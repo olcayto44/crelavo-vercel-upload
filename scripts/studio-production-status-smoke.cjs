@@ -22,5 +22,14 @@ const get=(d=deps,q="projectId="+project)=>handleProductionStatus(new Request("h
  [phase("generating",{status:"in_production",generation_status:"provider_generating",reserved_credits:500,updated_at:"2026-11-25T14:00:00Z"}),h,"reconciliation_required"],
  [base,{...h,user_id:id},"reconciliation_required"]
  ]){const response=await get({...deps,loadProduction:async()=>p,loadReservation:async()=>res});assert.equal(response.status,200);const out=await response.json();assert.equal(out.stage,expected);assert.equal(out.deliveryAvailable,expected==="ready");assert.equal(out.safeToRetryAutomatically,false);assert.equal(Boolean(out.deliveryZipUrl),expected==="ready");assert(!("percent" in out));assert(!("output_json" in out));}
+ const direct="projectId="+id+"&projectSource=website_production";
+ const directDeps={...deps,loadBinding:async()=>{throw Error("must not query pilot table");}};
+ const observed=await get(directDeps,direct);assert.equal(observed.status,200);assert.equal((await observed.json()).stage,"approved");
+ assert.equal((await get({...directDeps,loadProduction:async()=>({...base,user_id:project})},direct)).status,404);
+ assert.equal((await get({...directDeps,loadProduction:async()=>({...base,id:project})},direct)).status,404);
+ assert.equal((await get(directDeps,direct+"&projectSource=studio_project")).status,400);
+ assert.equal((await get(directDeps,"projectId="+id+"&projectSource=invalid")).status,400);
+ const delivered=await get({...directDeps,loadProduction:async()=>ready,loadReservation:async()=>({...h,state:"settled"})},direct);assert.equal(delivered.status,200);assert.equal((await delivered.json()).deliveryAvailable,true);
+ console.log("PASS normal Website status: owner-only persisted production, verified delivery");
  console.log("studio-production-status-smoke ok: owner, recorded stages, settled delivery, stale/uncertain holds, no retry (offline)");
 })().catch(e=>{console.error(e);process.exitCode=1;});
