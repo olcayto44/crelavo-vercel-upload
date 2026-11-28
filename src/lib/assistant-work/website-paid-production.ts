@@ -20,13 +20,19 @@ export function websitePaidProductionEnabled(env: NodeJS.ProcessEnv = process.en
     env.STUDIO_AGENT_ISOLATED_PREVIEW !== "true" &&
     Boolean(env.SUPABASE_SERVICE_ROLE_KEY?.trim()) &&
     (env.NEXT_PUBLIC_SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE ?? "").trim().replace(/\/$/, "") === "https://yahegfagwxvixjnybkaw.supabase.co" &&
-    env.CRELAVO_WEBSITE_COMMERCIAL_ACCEPTED === "true";
+    (env.CRELAVO_WEBSITE_COMMERCIAL_ACCEPTED === "true" || websiteOwnerAcceptanceEnabled(env));
 }
 
-// First Production release is canary-only. No configured users = no paid generation.
+// A separate owner-only acceptance flag permits a controlled paid customer test
+// without falsely declaring commercial acceptance. No public or list access.
+export function websiteOwnerAcceptanceEnabled(env:NodeJS.ProcessEnv=process.env){
+  return env.CRELAVO_WEBSITE_OWNER_ACCEPTANCE_ENABLED==="true" && /^\S+@\S+\.\S+$/.test(String(env.ADMIN_EMAIL??"").trim());
+}
+
+// After commercial acceptance, explicitly listed customers or the public may be enabled.
 export function websitePaidCanaryAllowed(userId: string, env: NodeJS.ProcessEnv = process.env) {
-  if (!z.string().uuid().safeParse(userId).success) return false;
-  if(env.VERCEL_ENV==="production"&&env.CRELAVO_WEBSITE_PUBLIC_PAID_ENABLED==="true")return true;
+  if (!websitePaidProductionEnabled(env) || env.CRELAVO_WEBSITE_COMMERCIAL_ACCEPTED!=="true" || !z.string().uuid().safeParse(userId).success) return false;
+  if(env.CRELAVO_WEBSITE_PUBLIC_PAID_ENABLED==="true")return true;
   const raw = String(env.CRELAVO_WEBSITE_ATOMIC_CANARY_USER_IDS || "").trim();
   if (!raw || raw.length > 5000) return false;
   const entries = raw.split(",").map(id => id.trim().toLowerCase());
@@ -37,6 +43,7 @@ export function websitePaidCanaryAllowed(userId: string, env: NodeJS.ProcessEnv 
 // Live acceptance: the configured owner can test using their own verified customer
 // account. Never trust an email sent in a request body or grant a credit exemption.
 export async function websitePaidLiveAccountAllowed(userId:string){
+  if(!websitePaidProductionEnabled())return false;
   if(websitePaidCanaryAllowed(userId))return true;
   const owner=String(process.env.ADMIN_EMAIL??"").trim().toLowerCase();
   if(!owner||!websitePaidProductionEnabled()||!z.string().uuid().safeParse(userId).success)return false;
