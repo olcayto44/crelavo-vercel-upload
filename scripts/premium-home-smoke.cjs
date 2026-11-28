@@ -289,3 +289,22 @@ async function ordinaryProviderAudit(){
  }
 }
 void ordinaryProviderAudit().catch(()=>{console.error("ordinary provider audit failed");process.exitCode=1});
+
+const {reviewWebsiteModelAccess,websiteReleaseFlags}=load("src/lib/website-release-review.ts");
+async function websiteReleaseReviewSmoke(){
+ const fixture=await reviewWebsiteModelAccess({OPENAI_API_KEY:"fixture"},async(url,init)=>{
+ assert.equal(init.method,"GET");assert.equal(init.redirect,"error");
+ return {ok:true,json:async()=>({id:url.split("/").at(-1)})};
+ });
+ assert(fixture.every(x=>x.status==="METADATA_VERIFIED"&&!x.productionVerified));
+ assert((await reviewWebsiteModelAccess({},async()=>{throw Error("unexpected request")})).every(x=>x.status==="KEY_NOT_IN_RUNTIME"));
+ assert.equal(websiteReleaseFlags({VERCEL_ENV:"production",CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED:"true"}).acceptanceVerified,false);
+ const route=read("src/app/api/admin/provider-connection-review/route.ts");
+ assert(route.includes('requireAdminPermission(request,"owner")')&&route.includes('INVALID_ORIGIN')&&route.includes("customerCreditsChanged:false"));
+ assert(read("src/components/ProviderConnectionReviewButton.tsx").includes("Website üretim modelleri"));
+ console.log("PASS Website exact model metadata and owner-only connection review (offline)");
+ if(process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="feat/crelavo-premium-v3-20261128"){
+ for(const row of await reviewWebsiteModelAccess(process.env))console.log("WEBSITE_MODEL_CHECK "+row.model+" "+row.status+" generation=unverified");
+ }
+}
+void websiteReleaseReviewSmoke().catch(()=>{console.error("website release review failed");process.exitCode=1});
