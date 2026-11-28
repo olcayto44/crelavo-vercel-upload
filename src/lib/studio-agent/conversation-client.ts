@@ -102,7 +102,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
   const actions=node('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
   if(selectedProduction&&canvasState==='ready'){
    const readyId=selectedProduction;
-   const editor=node('button',language==='tr'?'Siteyi incele ve düzenle':'Review and edit website');editor.type='button';editor.disabled=busy;editor.onclick=()=>window.open('/dashboard/website-draft?projectId='+encodeURIComponent(readyId),'_blank','noopener,noreferrer');actions.appendChild(editor);
+   const editor=node('button',language==='tr'?'Siteyi incele ve düzenle':'Review and edit website');editor.type='button';editor.disabled=busy;editor.onclick=()=>openPaidWebsiteEditor('edit');actions.appendChild(editor);
    const legacy=node('details');legacy.appendChild(node('summary',language==='tr'?'Diğer teslimat seçenekleri':'Other delivery options'));
    const preview=node('button','Canvas önizleme');preview.type='button';preview.disabled=busy;preview.onclick=()=>previewWebsite(readyId);legacy.appendChild(preview);
    const zip=node('button','ZIP indir');zip.type='button';zip.disabled=busy;zip.onclick=()=>downloadWebsiteZip(readyId);legacy.appendChild(zip);actions.appendChild(legacy);
@@ -342,7 +342,7 @@ function setDevice(value){device=value;document.querySelectorAll('[data-device]'
 function installWebsite(data){websitePreviewData=data;if(data.state!=='ready'||typeof data.html!=='string'){showCanvas('unavailable',data.reason);draw();return;}
  const doc=new DOMParser().parseFromString(data.html,'text/html');doc.querySelectorAll('script,base,iframe,object,embed,meta[http-equiv],link[rel="preload"],link[rel="modulepreload"]').forEach(n=>n.remove());doc.querySelectorAll('*').forEach(n=>{for(const a of [...n.attributes])if(/^on/i.test(a.name)||['srcdoc','formaction'].includes(a.name))n.removeAttribute(a.name)});doc.querySelectorAll('a[href]').forEach(n=>n.removeAttribute('href'));doc.querySelectorAll('form').forEach(n=>n.removeAttribute('action'));const policy=doc.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content="default-src 'none'; style-src 'unsafe-inline' https:; img-src data: https:; font-src https:; script-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'";doc.head.prepend(policy);
  const frame=node('iframe');frame.id='website-frame';frame.title='Doğrulanmış Website kaynağı — salt okunur';frame.setAttribute('sandbox','');frame.referrerPolicy='no-referrer';frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;$('#site-wrapper').replaceChildren(frame);
- const pages=$('#website-pages');pages.replaceChildren();data.pages.forEach(p=>{const option=node('option',p.label);option.value=p.path;pages.appendChild(option)});pages.disabled=false;pages.value=data.page||'index.html';showCanvas('ready');showAux('canvas');resizePreview();draw();
+ const pages=$('#website-pages');pages.replaceChildren();data.pages.forEach(p=>{const option=node('option',p.label);option.value=p.path;pages.appendChild(option)});pages.disabled=false;pages.value=data.page||'index.html';showCanvas('ready');if(activeView!=='paid-editor')showAux('canvas');resizePreview();draw();
 }
 async function previewWebsite(id,page='index.html'){const seq=epoch,load=++previewEpoch;showCanvas('loading');try{const data=await request('/api/studio/website-preview?projectId='+encodeURIComponent(id)+'&page='+encodeURIComponent(page));if(seq!==epoch||load!==previewEpoch||current.id!=='website'||selectedProduction!==id)return;if(data.projectId!==id)throw Error('Önizleme proje eşleşmesi doğrulanamadı.');installWebsite({...data,page});}catch(error){if(seq===epoch&&load===previewEpoch){websitePreviewData=null;showCanvas('unavailable');uiError=error.message;draw();}}}
 // Explicit handoff to the existing Website Builder draft API. This does not approve,
@@ -641,8 +641,15 @@ function studioWebsiteBrief(){
   locale:stored.locale||fields.language||''
  };
 }
+function openPaidWebsiteEditor(panel='edit'){
+ if(!session||current.id!=='website'||!selectedProduction||canvasState!=='ready'||websitePreviewData?.projectId!==selectedProduction)return;
+ activeView='paid-editor';document.querySelectorAll('[data-view]').forEach(button=>button.classList.remove('active'));
+ const root=$('#aux-panel');root.hidden=false;root.replaceChildren();root.style.padding='0';root.style.overflow='hidden';
+ const frame=document.createElement('iframe');frame.id='studio-website-editor-frame';frame.title='Website Studio — kayıtlı tasarım, CMS ve teslimat';frame.src='/dashboard/website-draft?projectId='+encodeURIComponent(selectedProduction)+'&embed=studio&panel='+encodeURIComponent(panel==='history'?'history':'edit');frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#110e1b';root.appendChild(frame);
+}
 function openFunctionalWebsiteBuilder(panel='builder'){
  if(current.id!=='website')return;
+ if(selectedProduction&&canvasState==='ready'&&websitePreviewData?.projectId===selectedProduction&&websiteData?.status==='ready'){openPaidWebsiteEditor(panel);return;}
  activeView='builder';
  document.querySelectorAll('[data-view]').forEach(button=>button.classList.remove('active'));
  const root=$('#aux-panel');
@@ -795,6 +802,12 @@ addEventListener('message',event=>{
  if(current.id!=='website'||!session)return;
  if(event.data.type==='crelavo-studio-website-updated'&&selectedProduction!==id)return;
  void openWebsite(id);
+});
+addEventListener('message',event=>{
+ const frame=$('#studio-website-editor-frame');
+ if(!session||!frame||event.origin!==parent.location.origin||event.source!==frame.contentWindow||event.data?.type!=='crelavo-studio-paid-website-saved')return;
+ if(current.id!=='website'||event.data.productionId!==selectedProduction||selectedProduction!==project?.productionId)return;
+ void previewWebsite(selectedProduction,$('#website-pages').value||'index.html');
 });
 addEventListener('resize',resizePreview);new ResizeObserver(resizePreview).observe($('.canvas'));
 addEventListener('message',async event=>{if(event.source!==parent||event.origin!==parent.location.origin||event.data?.type!=='crelavo-studio-session')return;const incoming=event.data.accessToken&&event.data.userId?{accessToken:event.data.accessToken,userId:event.data.userId}:null;if(session&&incoming&&session.userId===incoming.userId){session=incoming;return;}const initEpoch=++epoch;session=incoming;status=null;walletCache=null;liveProductionBalance=null;$('#prompt').value='';$('#file').value='';$('#b2-attachment').textContent='';referenceFile=null;project=null;mockState='';busy=false;pending=null;uiError='';resetProjectNav();clearCanvas();setup();if(!session)return;try{const initialStatus=await request('/api/studio/conversation');if(initEpoch!==epoch)return;status=initialStatus;
