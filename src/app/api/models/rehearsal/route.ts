@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {z} from "zod";
 export const runtime="nodejs";
@@ -18,10 +19,19 @@ export async function GET(req:Request){
  const id=new URL(req.url).searchParams.get("delivery");
  if(id!==null){
  if(!z.string().uuid().safeParse(id).success)return reply({error:"INVALID_ID"},400);
- const r=await a.db.from("model_rehearsal_runs").select("state,reservation_state,delivery_key,delivery_bytes").eq("user_id",a.owner).eq("job_id",id).maybeSingle();
+ const r=await a.db.from("model_rehearsal_runs").select("state,reservation_state,delivery_key,delivery_bytes,delivery_sha256").eq("user_id",a.owner).eq("job_id",id).maybeSingle();
  if(r.error||r.data?.state!=="ready"||r.data.reservation_state!=="settled"||r.data.delivery_key!==a.owner+"/"+id+"/rehearsal.mp4")return reply({error:"NOT_READY"},404);
  const config=await a.db.storage.getBucket(bucket);if(config.error||config.data?.public!==false)return reply({error:"STORAGE_UNAVAILABLE"},503);
  const storage=a.db.storage.from(bucket);
+ if(new URL(req.url).searchParams.get("editor")==="1"){
+ const bytes=r.data.delivery_bytes,digest=r.data.delivery_sha256;
+ if(!Number.isSafeInteger(bytes)||bytes<1||bytes>3000000||typeof digest!=="string"||!(/^[0-9a-f]{64}$/).test(digest))return reply({error:"DELIVERY_UNAVAILABLE"},503);
+ const file=await storage.download(r.data.delivery_key);
+ if(file.error||!file.data||file.data.size!==bytes)return reply({error:"DELIVERY_UNAVAILABLE"},503);
+ const buffer=await file.data.arrayBuffer();
+ if(createHash("sha256").update(Buffer.from(buffer)).digest("hex")!==digest)return reply({error:"DELIVERY_INTEGRITY_FAILED"},503);
+ return new Response(buffer,{headers:{"Content-Type":"video/mp4","Content-Length":String(bytes),"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Crelavo-Synthetic":"true","Content-Disposition":'attachment; filename="crelavo-test-rehearsal.mp4"'}});
+ }
  const preview=await storage.createSignedUrl(r.data.delivery_key,120),download=await storage.createSignedUrl(r.data.delivery_key,120,{download:"crelavo-test-rehearsal.mp4"});
  if(preview.error||download.error)return reply({error:"DELIVERY_UNAVAILABLE"},503);
  return reply({preview:preview.data.signedUrl,download:download.data.signedUrl,synthetic:true,expiresIn:120});
