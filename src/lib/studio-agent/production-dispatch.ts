@@ -3,10 +3,10 @@ import {dispatchWebsiteAdapter} from "./production-adapter";
 import {websiteProductionQuote} from "./production-routing";
 const uuid=z.string().uuid(),hash=z.string().regex(/^[a-f0-9]{64}$/);
 const common={categoryId:z.literal("website"),projectId:uuid,planHash:hash,projectSource:z.enum(["studio_project","website_production"]).optional()};
-const input=z.union([z.strictObject({...common,action:z.literal("quote")}),z.strictObject({...common,action:z.literal("dispatch"),confirmProduction:z.literal(true),quoteHash:hash,approvedCredits:z.number().int().positive()})]);
+const input=z.union([z.strictObject({...common,action:z.literal("quote")}),z.strictObject({...common,action:z.literal("dispatch"),confirmProduction:z.literal(true),quoteHash:hash,approvedCredits:z.number().int().positive(),deferUntilCredits:z.literal(true).optional()})]);
 const studio=z.object({id:uuid,user_id:uuid,category_id:z.literal("website"),production_id:uuid});
 const website=z.object({id:uuid,user_id:uuid,production_type:z.literal("website"),status:z.string(),estimated_credits:z.number().int().positive(),output_json:z.object({websiteAssistant:z.object({phase:z.string(),planHash:hash,approvedHash:hash,packId:z.string(),credits:z.number().int().positive()})})});
-type Deps={authenticate:()=>Promise<string|null>;loadStudio:(userId:string,projectId:string)=>Promise<unknown>;loadWebsite:(userId:string,productionId:string)=>Promise<unknown>;adapter:Parameters<typeof dispatchWebsiteAdapter>[3]};
+type Deps={authenticate:()=>Promise<string|null>;loadStudio:(userId:string,projectId:string)=>Promise<unknown>;loadWebsite:(userId:string,productionId:string)=>Promise<unknown>;adapter:Parameters<typeof dispatchWebsiteAdapter>[3];enqueue?:(userId:string,productionId:string,planHash:string,credits:number)=>Promise<string>};
 const fail=(status:number,code:string)=>Response.json({ok:false,code,executionReady:false,safeToRetryAutomatically:false},{status,headers:{"Cache-Control":"no-store"}});
 // Explicit user request only. Never invoke from generated assistant tool calls.
 export async function handleProductionDispatch(request:Request,d:Deps){
@@ -33,8 +33,16 @@ export async function handleProductionDispatch(request:Request,d:Deps){
  if(a.planHash!==q.data.planHash||a.approvedHash!==q.data.planHash||!(["approved","reserved","awaiting_payment"].includes(a.phase)||(a.phase==="ready"&&r.data.status==="ready")))return fail(409,"website_current_approval_required");
  let quote:ReturnType<typeof websiteProductionQuote>;
  try{quote=websiteProductionQuote({userId,projectId:projectId,productionId:productionId,planHash:a.planHash,packId:a.packId,storedCredits:a.credits,estimatedCredits:r.data.estimated_credits});}catch{return fail(409,"website_tariff_or_scope_changed");}
- if(q.data.action==="quote")return Response.json({ok:true,...quote,dispatchEnabled:d.adapter.enabled()},{headers:{"Cache-Control":"no-store"}});
+ if(q.data.action==="quote")return Response.json({ok:true,...quote,dispatchEnabled:d.adapter.enabled(),queueEnabled:!!d.enqueue&&d.adapter.enabled()},{headers:{"Cache-Control":"no-store"}});
  if(q.data.quoteHash!==quote.quoteHash||q.data.approvedCredits!==quote.credits)return fail(409,"production_quote_changed");
+ if(q.data.deferUntilCredits===true){
+  if(!d.enqueue)return fail(503,"website_queue_disabled");
+  try{
+   const state=await d.enqueue(userId,productionId,a.planHash,quote.credits);
+   if(state==="queued"||state==="waiting_credits"||state==="claimed")return Response.json({ok:true,state,productionId,chargedCredits:0,executionReady:false,safeToRetryAutomatically:false},{status:202,headers:{"Cache-Control":"no-store"}});
+   return fail(409,"website_queue_status_requires_review");
+  }catch{return fail(503,"website_queue_unconfirmed");}
+ }
  const context={source:"verified_server",userId,categoryId:"website",projectId:projectId,ownerUserId:userId,scopes:["produce"],creditAccount:"production",currentPlanHash:a.planHash,approval:{projectId:projectId,categoryId:"website",planHash:a.approvedHash,account:"production",source:"explicit_user_confirmation"},confirmedRestoreRevision:null,ownedMaterialIds:[]};
  const binding={userId,studioProjectId:projectId,productionId:productionId,categoryId:"website",planHash:a.planHash,approvalSource:"persisted_website_approval"};
  const result=await dispatchWebsiteAdapter({tool:"generate_website",args:{planHash:q.data.planHash}},context,binding,d.adapter);
