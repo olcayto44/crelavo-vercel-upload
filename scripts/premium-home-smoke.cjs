@@ -283,6 +283,17 @@ async function ordinaryProviderAudit(){
  assert.equal(extra.find(r=>r.provider==="dataforseo").status,"CONFIG_INCOMPLETE");
  assert.equal(extra.find(r=>r.provider==="minimax").status,"CONFIGURED_ONLY");
  assert(extra.every(r=>!r.productionVerified));
+ const checks=await checkOrdinaryProviders({VERCEL_ENV:"production",SHOTSTACK_API_KEY:"fixture",ELEVENLABS_API_KEY:"fixture",DATAFORSEO_LOGIN:"fixture-login",DATAFORSEO_PASSWORD:"fixture-password"},async(url,init)=>{
+ assert.equal(init.method,"GET");assert.equal(init.redirect,"error");
+ if(url.includes("shotstack.io")){assert.equal(url,"https://api.shotstack.io/edit/v1/templates");return {ok:true,json:async()=>({success:true,response:{templates:[]}})}}
+ if(url.includes("elevenlabs.io")){assert.equal(url,"https://api.elevenlabs.io/v1/models");assert.equal(init.headers["xi-api-key"],"fixture");return {ok:true,json:async()=>[{model_id:"fixture"}]}}
+ assert.equal(url,"https://api.dataforseo.com/v3/appendix/user_data");assert.equal(init.headers.Authorization,"Basic "+Buffer.from("fixture-login:fixture-password").toString("base64"));return {ok:true,json:async()=>({status_code:20000,cost:0,tasks_error:0,tasks:[{status_code:20000,result:[{}]}]})};
+ });
+ assert.equal(checks.find(r=>r.provider==="shotstack").status,"AUTHENTICATED");
+ assert.equal(checks.find(r=>r.provider==="elevenlabs").status,"MODEL_ENDPOINT_OK");
+ assert.equal(checks.find(r=>r.provider==="dataforseo").status,"AUTHENTICATED");
+ assert(checks.every(r=>!r.productionVerified));
+ console.log("PASS production Shotstack scope, ElevenLabs model metadata, DataForSEO account probe (offline)");
  console.log("PASS ordinary provider read-only audit and configured-vs-authenticated separation (offline)");
  if(process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="feat/crelavo-premium-v3-20261128"){
  for(const row of await checkOrdinaryProviders(process.env))console.log("ORDINARY_PROVIDER_CHECK "+row.provider+" "+row.status+" generation=unverified");
