@@ -1,0 +1,28 @@
+const assert=require("node:assert/strict"),crypto=require("node:crypto"),{DatabaseSync}=require("node:sqlite"),{load}=require("./studio-agent-test-loader.cjs");
+const {standaloneWebsiteMemberRecovery}=load("src/lib/website-selfhost-member-recovery.ts");
+const mod={exports:{}};new Function("module","require",standaloneWebsiteMemberRecovery)(mod,require);
+const db=new DatabaseSync(":memory:");
+db.exec("PRAGMA foreign_keys=ON; CREATE TABLE members(id TEXT PRIMARY KEY,username TEXT UNIQUE NOT NULL,display_name TEXT NOT NULL,salt TEXT NOT NULL,hash TEXT NOT NULL,state TEXT DEFAULT 'active',auth_version INTEGER DEFAULT 1)");
+let sent=[],status=0;
+const env={SITE_CUSTOMER_ACCOUNTS:"1",SITE_ACCOUNT_EMAIL:"1",SITE_EMAIL_FROM:"sender@example.com",SITE_RESEND_API_KEY:"fixture-not-real-key",SITE_PUBLIC_REGISTRATION:"1"};
+const deps={db,config:{modules:["accounts"],language:"en"},local:false,esc:String,hidden:()=>"",page:(_t,b)=>b,send:(_r,s)=>{status=s},redirect:()=>{status=303},value:(f,n,max)=>String(f.get(n)||"").trim().slice(0,max),token:()=>crypto.randomBytes(32).toString("hex"),hash:(pw,salt)=>crypto.scryptSync(pw,salt,64).toString("hex"),crypto,password:(f,n)=>{const p=f.get(n);if(typeof p!=="string"||p.length<16||p.length>256)throw Error("bad password");return p},equal:(a,b)=>a===b,transport:async(url,opts)=>{assert.equal(url,"https://api.resend.com/emails");sent.push(JSON.parse(opts.body));return Response.json({id:"fixture"})},env};
+const post=(m,p,data)=>m.post("/member/"+p,new URLSearchParams(data),{},null);
+(async()=>{
+ const off=mod.exports({...deps,env:{...env,SITE_PUBLIC_REGISTRATION:"0"}});assert(!off.guestControls().includes("/member/signup-request"));await post(off,"signup-request",{email:"member@example.com"});assert.equal(status,503);assert.equal(sent.length,0);
+ const on=mod.exports(deps);assert(on.guestControls().includes("/member/signup-complete"));
+ const email="member@example.com",password="a-long-test-password-123";
+ await post(on,"signup-request",{email});assert.equal(status,200);assert.equal(sent.length,1);
+ const code=sent[0].text.trim().split(/\s+/).at(-1);assert.match(code,/^[a-f0-9]{64}$/);
+ assert(!db.prepare("SELECT digest FROM member_signup_codes").get().digest.includes(code));
+ assert.equal(db.prepare("SELECT count(*) n FROM members").get().n,0);
+ await post(on,"signup-request",{email});assert.equal(sent.length,1);
+ const data={email,code,username:"fixture-user",display_name:"Fixture",next:password,confirm:password};
+ await post(on,"signup-complete",{...data,email:"other@example.com"});assert.equal(status,409);
+ await post(on,"signup-complete",data);assert.equal(status,303);
+ assert.equal(db.prepare("SELECT count(*) n FROM members").get().n,1);
+ assert.equal(db.prepare("SELECT email FROM member_verified_email").get().email,email);
+ assert.notEqual(db.prepare("SELECT hash FROM members").get().hash,password);
+ await post(on,"signup-complete",{...data,username:"another-user"});assert.equal(status,409);
+ await post(on,"signup-request",{email});assert.equal(sent.length,1);
+ console.log("PASS Website public registration: disabled default, mocked email, durable throttle, verified-before-create, atomic single use, hashed credentials");
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>db.close());
