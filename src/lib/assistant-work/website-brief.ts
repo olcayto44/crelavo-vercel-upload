@@ -1,6 +1,7 @@
 import { resolveReplyLanguage, replyLanguageInstruction } from "./chat-language.ts";
 import { translateWorkspaceText } from "./workspace-i18n.ts";
 import { createHash } from "node:crypto";
+import { paidWebsiteModuleFeatures } from "../website-paid-scope.ts";
 import { websitePageManifest, type WebsiteEngineInput } from "../website-engine.ts";
 export type AssistantWebsiteBrief = { brand: string; brief: string; audience: string; siteType: string; style: string; pages: string[]; features: string[]; locale: string };
 export type WebsiteMessage = { role: "user" | "assistant"; content: string };
@@ -18,7 +19,7 @@ export function missingWebsiteBrief(brief: AssistantWebsiteBrief) {
 export function unsupportedWebsiteScope(brief: AssistantWebsiteBrief, packId="") {
   const needs = [brief.siteType, ...brief.features, ...brief.pages];
   const supported=packId==="website_basic_admin"?new Set(["website with admin","business website with admin","blog cms","product catalog","order requests","customer accounts","booking requests"]):new Set<string>();
-  return needs.filter(s=>!supported.has(s.trim().toLowerCase())).filter((s) => /e.?commerce|checkout|shopping cart|payment processing|user accounts|membership|sepet|ödeme|odeme|giriş|giris|login|üyelik|uyelik|authentication|database|veritaban|booking system|rezervasyon sistemi|admin panel|yönetim panel|yonetim panel/i.test(s) || (/personalized recommendations|personalisation|kişiselleştirilmiş|kisisellestirilmis|user reviews|user ratings|kullanıcı yorum|kullanici yorum|kullanıcı puan|kullanici puan/i.test(s) && !/static|statik|demo|mock|sample|örnek|ornek|display.only/i.test(s)));
+  return needs.filter(s=>!supported.has(s.trim().toLowerCase())).filter((s) => paidWebsiteModuleFeatures.includes(s.trim().toLowerCase()) || /e.?commerce|checkout|shopping cart|payment processing|user accounts|membership|sepet|ödeme|odeme|giriş|giris|login|üyelik|uyelik|authentication|database|veritaban|booking system|rezervasyon sistemi|admin panel|yönetim panel|yonetim panel/i.test(s) || (/personalized recommendations|personalisation|kişiselleştirilmiş|kisisellestirilmis|user reviews|user ratings|kullanıcı yorum|kullanici yorum|kullanıcı puan|kullanici puan/i.test(s) && !/static|statik|demo|mock|sample|örnek|ornek|display.only/i.test(s)));
 }
 export const websitePlanHash = (brief: AssistantWebsiteBrief, packId: string) => createHash('sha256').update(JSON.stringify({ version: 1, brief, packId })).digest('hex');
 export const websiteEngineInput = (brief: AssistantWebsiteBrief): WebsiteEngineInput => ({ ...brief, scope: 'marketing_website' });
