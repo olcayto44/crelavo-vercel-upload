@@ -243,3 +243,11 @@ assert(rehearsalWorker.includes('db.rpc("model_rehearsal_claim_target"')&&!rehea
 assert(rehearsalRoute.includes('action:z.literal("cancelQueued")')&&rehearsalRoute.includes('model_rehearsal_cancel_queued'));
 assert(read("src/components/models/ModelRehearsalPanel.tsx").includes('action:"cancelQueued"'));
 console.log("PASS synthetic queue claim and cancellation wiring, stale reconciliation, no real wallet access (offline)");
+
+const privateEditor=read("src/components/models/ModelDeliveryEditor.tsx"),privateEditorPage=read("src/app/dashboard/studio-video-editor/model-test/page.tsx"),privateLocalEditor=read("src/components/studio/LocalVideoEditor.tsx");
+assert(rehearsalRoute.includes("DELIVERY_INTEGRITY_FAILED")&&rehearsalRoute.includes('createHash("sha256")')&&rehearsalRoute.includes('"X-Crelavo-Synthetic":"true"'));
+assert(privateEditor.includes("key={user.id+\":\"+jobId}")&&privateEditor.includes("cloudSyncEnabled={false}")&&privateEditor.includes("mp4Enabled={false}"));
+assert(privateEditorPage.includes('MODEL_REHEARSAL_ENABLED!=="true"')&&privateEditorPage.includes('index:false'));
+assert(privateLocalEditor.includes('expectedOwner?:string')&&privateLocalEditor.includes('if(!await addFiles([new File')&&privateLocalEditor.includes('data.user?.id!==expectedOwner'));
+assert(read("src/components/models/ModelRehearsalPanel.tsx").includes("/dashboard/studio-video-editor/model-test?job="));
+console.log("PASS gated private synthetic MP4 editor handoff and digest verification wiring (offline)");
