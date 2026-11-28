@@ -102,7 +102,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
   const actions=node('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
   if(selectedProduction&&canvasState==='ready'){
    const readyId=selectedProduction;
-   const editor=node('button',language==='tr'?'Siteyi incele ve düzenle':'Review and edit website');editor.type='button';editor.disabled=busy;editor.onclick=()=>openPaidWebsiteEditor('edit');actions.appendChild(editor);
+   const editor=node('button',language==='tr'?'Siteyi incele ve düzenle':'Review and edit website');editor.type='button';editor.disabled=busy;editor.onclick=()=>openFunctionalWebsiteBuilder('edit');actions.appendChild(editor);
    const legacy=node('details');legacy.appendChild(node('summary',language==='tr'?'Diğer teslimat seçenekleri':'Other delivery options'));
    const preview=node('button','Canvas önizleme');preview.type='button';preview.disabled=busy;preview.onclick=()=>previewWebsite(readyId);legacy.appendChild(preview);
    const zip=node('button','ZIP indir');zip.type='button';zip.disabled=busy;zip.onclick=()=>downloadWebsiteZip(readyId);legacy.appendChild(zip);actions.appendChild(legacy);
@@ -642,14 +642,14 @@ function studioWebsiteBrief(){
  };
 }
 function openPaidWebsiteEditor(panel='edit'){
- if(!session||current.id!=='website'||!selectedProduction||canvasState!=='ready'||websitePreviewData?.projectId!==selectedProduction)return;
+ if(!session||current.id!=='website'||!selectedProduction||canvasState!=='ready'||websitePreviewData?.projectId!==selectedProduction||websitePreviewData?.editable!==true)return;
  activeView='paid-editor';document.querySelectorAll('[data-view]').forEach(button=>button.classList.remove('active'));
  const root=$('#aux-panel');root.hidden=false;root.replaceChildren();root.style.padding='0';root.style.overflow='hidden';
  const frame=document.createElement('iframe');frame.id='studio-website-editor-frame';frame.title='Website Studio — kayıtlı tasarım, CMS ve teslimat';frame.src='/dashboard/website-draft?projectId='+encodeURIComponent(selectedProduction)+'&embed=studio&panel='+encodeURIComponent(panel==='history'?'history':'edit');frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#110e1b';root.appendChild(frame);
 }
 function openFunctionalWebsiteBuilder(panel='builder'){
  if(current.id!=='website')return;
- if(selectedProduction&&canvasState==='ready'&&websitePreviewData?.projectId===selectedProduction&&websiteData?.status==='ready'){openPaidWebsiteEditor(panel);return;}
+ if(selectedProduction&&canvasState==='ready'&&websitePreviewData?.projectId===selectedProduction&&websitePreviewData?.editable===true){openPaidWebsiteEditor(panel);return;}
  activeView='builder';
  document.querySelectorAll('[data-view]').forEach(button=>button.classList.remove('active'));
  const root=$('#aux-panel');
@@ -807,7 +807,7 @@ addEventListener('message',event=>{
  const frame=$('#studio-website-editor-frame');
  if(!session||!frame||event.origin!==parent.location.origin||event.source!==frame.contentWindow||event.data?.type!=='crelavo-studio-paid-website-saved')return;
  if(current.id!=='website'||event.data.productionId!==selectedProduction||selectedProduction!==project?.productionId)return;
- void previewWebsite(selectedProduction,$('#website-pages').value||'index.html');
+ void previewWebsite(selectedProduction,'index.html');
 });
 addEventListener('resize',resizePreview);new ResizeObserver(resizePreview).observe($('.canvas'));
 addEventListener('message',async event=>{if(event.source!==parent||event.origin!==parent.location.origin||event.data?.type!=='crelavo-studio-session')return;const incoming=event.data.accessToken&&event.data.userId?{accessToken:event.data.accessToken,userId:event.data.userId}:null;if(session&&incoming&&session.userId===incoming.userId){session=incoming;return;}const initEpoch=++epoch;session=incoming;status=null;walletCache=null;liveProductionBalance=null;$('#prompt').value='';$('#file').value='';$('#b2-attachment').textContent='';referenceFile=null;project=null;mockState='';busy=false;pending=null;uiError='';resetProjectNav();clearCanvas();setup();if(!session)return;try{const initialStatus=await request('/api/studio/conversation');if(initEpoch!==epoch)return;status=initialStatus;
