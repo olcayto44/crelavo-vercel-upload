@@ -41,8 +41,8 @@ async function safeFailureCode(provider:string,r:Response){
  return generic;
 }
 
-export async function checkOrdinaryProviders(env:Record<string,string|undefined>,request:typeof fetch=fetch){
- return Promise.all(probes.map(async p=>{
+export async function checkOrdinaryProviders(env:Record<string,string|undefined>,request:typeof fetch=fetch,only?:string){
+ return Promise.all(probes.filter(p=>!only||p.id===only).map(async p=>{
  const key=p.names.map(n=>env[n]?.trim()).find(v=>v&&!/^(TODO|your_|change_me)/i.test(v));
  const result=(status:string)=>({provider:p.id,status,productionVerified:false});
  if(!key)return result("KEY_NOT_IN_RUNTIME");
