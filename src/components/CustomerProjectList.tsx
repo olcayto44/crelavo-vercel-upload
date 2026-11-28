@@ -5,7 +5,18 @@ import {requireVerifiedBrowserUser,authHeaders} from "@/lib/auth-guards";
 type Project={id:string;title?:string;production_type?:string;status?:string;created_at?:string};
 export function CustomerProjectList(){
  const [rows,setRows]=useState<Project[]>([]),[state,setState]=useState<"loading"|"ready"|"error">("loading"),[message,setMessage]=useState(""),[search,setSearch]=useState(""),[reload,setReload]=useState(0),[filter,setFilter]=useState("all");
- useEffect(()=>{let active=true;setState("loading");setRows([]);void(async()=>{try{const auth=await requireVerifiedBrowserUser();if(!auth.ok)throw Error(auth.message);const response=await fetch("/api/productions?user_id="+encodeURIComponent(auth.user.id),{headers:authHeaders(auth.accessToken),cache:"no-store"});const data=await response.json();if(!response.ok||!Array.isArray(data.productions))throw Error("Projects could not be loaded.");if(active){setRows(Array.from(new Map<string,Project>(data.productions.filter((r:Project)=>typeof r.id==="string"&&/^[a-f0-9-]{36}$/i.test(r.id)).map((r:Project)=>[r.id,r])).values()));setState("ready");}}catch(e){if(active){setMessage(e instanceof Error?e.message:"Projects could not be loaded.");setState("error");}}})();return()=>{active=false;};},[reload]);
+ useEffect(()=>{
+  let active=true;const controller=new AbortController();
+  setState("loading");setMessage("");setRows([]);
+  const timer=setTimeout(()=>{if(active){active=false;controller.abort();setMessage("Project loading timed out. Your saved projects are not deleted. Select Refresh to try again.");setState("error");}},20000);
+  void(async()=>{try{
+   const auth=await requireVerifiedBrowserUser();if(!active)return;if(!auth.ok)throw Error(auth.message);
+   const response=await fetch("/api/productions?user_id="+encodeURIComponent(auth.user.id),{headers:authHeaders(auth.accessToken),cache:"no-store",signal:controller.signal});
+   const data=await response.json();if(!response.ok||!Array.isArray(data.productions))throw Error("Projects could not be loaded.");
+   if(active){setRows(Array.from(new Map<string,Project>(data.productions.filter((r:Project)=>typeof r.id==="string"&&/^[a-f0-9-]{36}$/i.test(r.id)).map((r:Project)=>[r.id,r])).values()));setState("ready");}
+  }catch(e){if(active){setMessage(e instanceof Error?e.message:"Projects could not be loaded.");setState("error");}}finally{clearTimeout(timer)}})();
+  return()=>{active=false;clearTimeout(timer);controller.abort();};
+ },[reload]);
  const groups:Record<string,string[]>={draft:["draft","pending","awaiting_payment"],active:["queued","in_production","running","processing","waiting_provider_config"],ready:["ready","completed"],issues:["failed","cancelled"]};
  const visible=rows.filter(r=>(filter==="all"||groups[filter]?.includes(r.status||""))&&([r.title,r.production_type,r.status].join(" ").toLowerCase()).includes(search.toLowerCase()));
  return <section className="card" style={{display:"grid",gap:12,minWidth:0}}><div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:8}}><h2>Saved projects</h2><button className="btn secondary" type="button" onClick={()=>setReload(v=>v+1)}>Refresh</button></div>
