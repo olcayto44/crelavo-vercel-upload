@@ -35,5 +35,16 @@ const run=(body=input,d=deps)=>handleProductionDispatch(new Request("https://exa
  const ready=await run();assert.equal(ready.status,200);assert.equal((await ready.json()).chargedCredits,500);assert.equal(calls,1);
  const unknown=await run(input,{...deps,adapter:{...deps.adapter,execute:async()=>{calls++;throw Error("timeout");}}});
  assert.equal(unknown.status,409);assert.equal((await unknown.json()).state,"reconciliation_required");assert.equal(calls,2);
+ for(const phase of ["reserved","awaiting_payment"]){
+  const recovered={...website,output_json:{websiteAssistant:{...website.output_json.websiteAssistant,phase}}};
+  const d={...deps,loadWebsite:async()=>recovered};
+  const q=await run({categoryId:"website",projectId,planHash,action:"quote"},d);assert.equal(q.status,200);assert.equal(calls,2);
+  const resumed=await run(input,{...d,adapter:{...deps.adapter,execute:async(raw,actor)=>{assert.deepEqual(raw,{productionId,planHash});assert.deepEqual(actor,{id:userId});return {status:200,payload:{ok:true,state:"already_ready",productionId,charged:0}};}}});
+  assert.equal(resumed.status,200);assert.equal((await resumed.json()).chargedCredits,0);
+ }
+ for(const phase of ["generating","generation_failed","draft"]){
+  const r=await run(input,{...deps,loadWebsite:async()=>({...website,output_json:{websiteAssistant:{...website.output_json.websiteAssistant,phase}}})});
+  assert.equal(r.status,409);assert.equal(calls,2);
+ }
  console.log("studio-production-dispatch-smoke ok: verified owner, persisted approval, explicit confirmation, disabled gates, one dispatch, no retry (offline)");
 })().catch(e=>{console.error(e);process.exitCode=1;});
