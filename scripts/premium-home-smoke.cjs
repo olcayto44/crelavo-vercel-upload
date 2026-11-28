@@ -234,3 +234,12 @@ assert(!modelFinance.includes(".insert(")&&!modelFinance.includes(".update("));
 assert(read("src/app/admin/finance/page.tsx").includes("<ModelFinanceReview/>"));
 assert(read("src/components/models/ModelCatalogEditor.tsx").includes('<option value="poyo">PoYo.ai</option>'));
 console.log("PASS PoYo blocked planning, receipt guards and owner-only finance review (offline)");
+
+const hardenedQueueSql=read("scripts/sql/model-rehearsal-queue-hardening.sql");
+assert(hardenedQueueSql.includes("pg_advisory_xact_lock")&&hardenedQueueSql.includes("interval '10 minutes'")&&hardenedQueueSql.includes("state in ('running','reconcile_required')"));
+assert(hardenedQueueSql.includes("model_rehearsal_cancel_queued")&&hardenedQueueSql.includes("reserved=reserved-r.test_credits"));
+assert(!hardenedQueueSql.includes("public.credit_balances")&&!hardenedQueueSql.includes("public.credit_events"));
+assert(rehearsalWorker.includes('db.rpc("model_rehearsal_claim_target"')&&!rehearsalWorker.includes('.from("model_rehearsal_runs").update('));
+assert(rehearsalRoute.includes('action:z.literal("cancelQueued")')&&rehearsalRoute.includes('model_rehearsal_cancel_queued'));
+assert(read("src/components/models/ModelRehearsalPanel.tsx").includes('action:"cancelQueued"'));
+console.log("PASS synthetic queue claim and cancellation wiring, stale reconciliation, no real wallet access (offline)");
