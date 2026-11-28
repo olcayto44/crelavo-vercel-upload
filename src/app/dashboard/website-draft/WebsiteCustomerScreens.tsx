@@ -12,7 +12,7 @@ export function WebsiteCustomerScreens({brand,modules,catalog}:{brand:string;mod
  ...(has("accounts")?[{id:"account" as const,label:"Üye giriş / kayıt"}]:[]),
  ...(has("accounts")&&has("orders")?[{id:"orders" as const,label:"Siparişlerim"}]:[]),
  ...(has("booking")?[{id:"booking" as const,label:"Randevu"}]:[]),
- ...(has("accounts")||has("orders")?[{id:"billing" as const,label:"Ödeme durumu"}]:[]
+ ...(has("accounts")||has("orders")?[{id:"billing" as const,label:"Ödeme durumu"}]:[])
  ];
  const [view,setView]=useState<View>(screens[0]?.id??"account"),[quantities,setQuantities]=useState<Record<string,number>>({});
  const selected=screens.some(s=>s.id===view)?view:screens[0]?.id;
