@@ -4,7 +4,7 @@ const uuid=z.string().uuid(),hash=z.string().regex(/^[a-f0-9]{64}$/);
 const binding=z.object({id:uuid,user_id:uuid,category_id:z.literal("website"),production_id:uuid});
 const row=z.object({id:uuid,user_id:uuid,production_type:z.literal("website"),status:z.string(),generation_status:z.string(),reserved_credits:z.number().int().nonnegative(),estimated_credits:z.number().int().positive(),updated_at:z.string(),output_json:z.object({websiteAssistant:z.object({phase:z.string(),planHash:hash,approvedHash:hash.nullable().optional()}),websiteBillingMode:z.unknown().optional(),websiteBillingPending:z.unknown().optional(),charged:z.unknown().optional(),websiteFiles:z.unknown().optional()})});
 const hold=z.object({production_id:uuid,user_id:uuid,plan_hash:hash,credits:z.number().int().positive(),state:z.enum(["reserved","settled","released","reconcile_required"])});
-type Deps={authenticate:()=>Promise<string|null>;loadBinding:(user:string,project:string)=>Promise<unknown>;loadProduction:(user:string,id:string)=>Promise<unknown>;loadReservation:(user:string,id:string)=>Promise<unknown>;loadAIJob?:(user:string,id:string)=>Promise<unknown>;now?:()=>number};
+type Deps={authenticate:()=>Promise<string|null>;loadBinding:(user:string,project:string)=>Promise<unknown>;loadProduction:(user:string,id:string)=>Promise<unknown>;loadReservation:(user:string,id:string)=>Promise<unknown>;loadAIJob?:(user:string,id:string)=>Promise<unknown>;loadPaidJob?:(user:string,id:string)=>Promise<unknown>;now?:()=>number};
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 const fail=(status:number,code:string)=>json({ok:false,code,safeToRetryAutomatically:false},status);
 export async function handleProductionStatus(request:Request,d:Deps){
@@ -52,8 +52,21 @@ export async function handleProductionStatus(request:Request,d:Deps){
   else if(valid&&approved&&h.data.state==="reserved"&&r.reserved_credits===h.data.credits&&job.data.state==="artifact_cost_pending"&&a.phase==="generating"){stage="provider_cost_pending";creditState="reserved";deliveryAvailable=false;}
   else if(job.data.state==="reconcile_required"||(job.data.state==="claimed"&&stale)||job.data.state!=="settled"&&deliveryAvailable){stage="reconciliation_required";creditState="unconfirmed";deliveryAvailable=false;}
  }
+ const paidRaw=d.loadPaidJob?await d.loadPaidJob(user,r.id):null;
+ const paid=z.object({production_id:uuid,user_id:uuid,plan_hash:hash,credits:z.number().int().positive(),state:z.enum(["queued","waiting_credits","claimed","ready","review","cancelled","expired"]),updated_at:z.string()}).safeParse(paidRaw);
+ const paidValid=paid.success&&paid.data.production_id===r.id&&paid.data.user_id===user&&paid.data.plan_hash===a.planHash&&paid.data.credits===r.estimated_credits&&approved;
+ if(paidRaw!==null&&!deliveryAvailable){
+  if(!paidValid){stage="reconciliation_required";creditState="unconfirmed";}
+  else if(stage==="approved"){
+   if(paid.data.state==="queued")stage="queued";
+   else if(paid.data.state==="waiting_credits")stage="waiting_credits";
+   else if(paid.data.state==="expired"||paid.data.state==="cancelled")stage="queue_expired";
+   else if(paid.data.state==="claimed"&&Number.isFinite(Date.parse(paid.data.updated_at))&&(d.now??Date.now)()-Date.parse(paid.data.updated_at)<=5*60*1000)stage="queued";
+   else{stage="reconciliation_required";creditState="unconfirmed";}
+  }
+ }
  // The existing execution is synchronous. These are observed milestones, never
  // percentages, estimated completion times, a claimed worker lease or a retry instruction.
- return json({ok:true,projectId:id.data,productionId:r.id,stage,creditState,deliveryAvailable,updatedAt:r.updated_at,queueMode:jobValid?"durable_ai_job":"synchronous",safeToRetryAutomatically:false,...(deliveryAvailable?{previewUrl:"/api/productions/"+r.id+"/delivery?file=preview",deliveryZipUrl:"/api/productions/"+r.id+"/delivery?file=zip"}:{})});
+ return json({ok:true,projectId:id.data,productionId:r.id,stage,creditState,deliveryAvailable,updatedAt:r.updated_at,queueMode:paidValid?"durable_paid_job":jobValid?"durable_ai_job":"synchronous",safeToRetryAutomatically:false,...(deliveryAvailable?{previewUrl:"/api/productions/"+r.id+"/delivery?file=preview",deliveryZipUrl:"/api/productions/"+r.id+"/delivery?file=zip"}:{})});
  }catch{return fail(503,"production_status_unavailable");}
 }
