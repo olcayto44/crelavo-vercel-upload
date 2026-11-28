@@ -4,10 +4,10 @@ import type {WebsitePaidCMSInput} from "@/lib/website-paid-cms";
 type Article=WebsitePaidCMSInput["articles"][number];type Product=WebsitePaidCMSInput["catalog"][number];
 const newArticle=():Article=>({slug:"",title:"",description:"",body:"",state:"draft"});
 const newProduct=():Product=>({sku:"",name:"",description:"",price_minor:0,currency:"TRY",stock:0,visible:false});
-export default function PaidWebsiteProjectTools({projectId,endpoint,token,version,initial,disabled,onReload,onBusy,onDirty}:{projectId:string;endpoint:string;token:string;version:number;initial:any;disabled:boolean;onReload:()=>void;onBusy?:(busy:boolean)=>void;onDirty?:(dirty:boolean)=>void}){
+export default function PaidWebsiteProjectTools({projectId,endpoint,token,version,initial,disabled,onReload,onBusy,onDirty}:{projectId?:string;endpoint:string;token:string;version:number;initial:any;disabled:boolean;onReload:()=>void;onBusy?:(busy:boolean)=>void;onDirty?:(dirty:boolean)=>void}){
  const [cms,setCms]=useState<WebsitePaidCMSInput>(initial.cms??{articles:[],catalog:[]}),[cmsVersion,setCmsVersion]=useState<number>(initial.cmsVersion??0),[instruction,setInstruction]=useState(""),[proposal,setProposal]=useState<any>(initial.revisionProposal??null),[available,setAvailable]=useState(Boolean(initial.revisionAvailable)),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  useEffect(()=>{
-  if(window.parent===window)return;
+  if(!projectId||window.parent===window)return;
   const receive=(event:MessageEvent)=>{
    if(event.origin!==window.location.origin||event.source!==window.parent||event.data?.type!=="crelavo-studio-revision-draft"||event.data.productionId!==projectId||typeof event.data.instruction!=="string")return;
    const draft=event.data.instruction.trim().slice(0,1500);if(!draft)return;
