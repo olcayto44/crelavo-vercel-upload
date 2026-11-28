@@ -119,6 +119,17 @@ const {load}=require('./studio-agent-test-loader.cjs');
   assert.equal((await db.query("select count(*)::int n from production_requests where request_metadata->>'source'='studio_premium_pilot_v1'")).rows[0].n,1);
   console.log("premium pilot: single-attempt database fence prevents concurrent or repeated new projects");
 
+  // An interrupted request after reservation but before dispatch must recover once.
+  await db.query("update credit_balances set balance=balance+30,topup_credits=topup_credits+30 where user_id=$1",[owner]);
+  const preDispatch=(await db.query(`insert into production_requests(user_id,production_type,package_id,title,prompt,status,generation_status,estimated_credits,input_json,output_json) values($1,'website',$2,'Reserved recovery','Isolated fixture','pending','pending',$3,'{}'::jsonb,$4::jsonb) returning id`,[owner,packId,credits,JSON.stringify({websiteAssistant:{phase:"approved",approvedHash:planHash,planHash,packId,credits,brief:hashBrief}})])).rows[0].id;
+  const preIdentity={userId:owner,productionId:preDispatch,planHash,credits};
+  await ledger.reserve(preIdentity);
+  let recoveredCalls=0;
+  const recovered=await runIsolatedWebsiteGeneration(preIdentity,{ledger,loadReserved,generate:async()=>{recoveredCalls++;return {files:[{path:"index.html",content:"<h1>Recovered</h1>"}],websiteContent:{},pageManifest:[]}}});
+  assert.equal(recovered.state,"ready");assert.equal(recoveredCalls,1);
+  assert.equal((await runIsolatedWebsiteGeneration(preIdentity,{ledger,loadReserved,generate:async()=>{throw Error("duplicate dispatch")}})).state,"already_reserved_or_finished");
+  for(const event of ["reserve","spend"])assert.equal((await db.query("select count(*)::int n from credit_events where type=$1 and note=$2",[event,"website:"+preDispatch])).rows[0].n,1);
+  console.log("PASS Website pre-dispatch reservation recovery: one reserve, one generation, one spend");
   console.log('website-atomic-flow-smoke ok: isolated owner-scoped approved brief -> atomic reserve -> one claim -> persisted files -> one spend -> verified preview and delivery links. No real provider, multi-session DB or browser payment.');
  }finally{await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
