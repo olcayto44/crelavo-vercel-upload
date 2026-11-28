@@ -1,16 +1,18 @@
 "use client";
 import {useEffect,useState} from "react";
+import {useAuth} from "@/components/auth/AuthProvider";
 import {useWorkspaceLanguage} from "@/components/assistant-work/useWorkspaceLanguage";
 import {authHeaders,requireVerifiedBrowserUser} from "@/lib/auth-guards";
 type Row={id:string;product_title?:string;package_name?:string;amount_usd?:number|null;commission_amount?:number|null;currency?:string;status?:string;payout_status?:string;credits?:number;created_at?:string;whop_payment_id?:string};
 type Data={payments?:Row[];commissions?:Row[];partner?:{partner_code:string;status:string;commission_percent:number;tier?:string}|null};
-export function CustomerAccountRecords({section}:{section:"payments"|"partner"}){
+export function CustomerAccountRecords({section}:{section:"payments"|"partner"}){const {user}=useAuth();return <ScopedAccountRecords key={(user?.id??"signed-out")+":"+section} owner={user?.id??""} section={section}/>;}
+function ScopedAccountRecords({section,owner}:{section:"payments"|"partner";owner:string}){
  const {t}=useWorkspaceLanguage();
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[attempt,setAttempt]=useState(0);
  useEffect(()=>{
   let active=true;const controller=new AbortController();setData(null);setError("");
   const timer=setTimeout(()=>{if(active){active=false;controller.abort();setError("Account records timed out. Please retry.");}},20000);
-  void(async()=>{try{const auth=await requireVerifiedBrowserUser();if(!active)return;if(!auth.ok)throw Error(auth.message);const res=await fetch("/api/customer/account?section="+section,{headers:authHeaders(auth.accessToken),cache:"no-store",signal:controller.signal});const body=await res.json();if(!res.ok)throw Error("Records unavailable.");if(active)setData(body);}catch(e){if(active)setError(e instanceof Error?e.message:"Records unavailable.");}finally{clearTimeout(timer)}})();
+  void(async()=>{try{const auth=await requireVerifiedBrowserUser();if(!active)return;if(!auth.ok)throw Error(auth.message);if(auth.user.id!==owner)throw Error("You must sign in to continue.");const res=await fetch("/api/customer/account?section="+section,{headers:authHeaders(auth.accessToken),cache:"no-store",signal:controller.signal});const body=await res.json();if(!res.ok)throw Error("Records unavailable.");if(active)setData(body);}catch(e){if(active)setError(e instanceof Error?e.message:"Records unavailable.");}finally{clearTimeout(timer)}})();
   return()=>{active=false;clearTimeout(timer);controller.abort();};
  },[section,attempt]);
  const payments=section==="payments",rows=payments?data?.payments:data?.commissions;

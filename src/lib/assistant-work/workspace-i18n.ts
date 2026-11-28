@@ -423,6 +423,38 @@ inactive|aktif değil|inaktiv|inactivo|inactif|غير نشط
 monthly|aylık|monatlich|mensual|mensuel|شهري
 yearly|yıllık|jährlich|anual|annuel|سنوي
 unknown|bilinmiyor|unbekannt|desconocido|inconnu|غير معروف
+Start creating|Üretmeye başlayın|Jetzt erstellen|Empieza a crear|Commencez à créer|ابدأ الإنشاء
+Choose a category and review the plan before any paid production.|Ücretli üretimden önce kategori seçin ve planı inceleyin.|Wählen Sie eine Kategorie und prüfen Sie den Plan vor der kostenpflichtigen Produktion.|Elige una categoría y revisa el plan antes de una producción de pago.|Choisissez une catégorie et examinez le plan avant toute production payante.|اختر فئة وراجع الخطة قبل أي إنتاج مدفوع.
+Website|Web sitesi|Website|Sitio web|Site web|موقع ويب
+AI Video|AI video|KI-Video|Vídeo IA|Vidéo IA|فيديو بالذكاء الاصطناعي
+Images|Görseller|Bilder|Imágenes|Images|الصور
+Plan and review a website.|Bir web sitesi planlayın ve inceleyin.|Eine Website planen und prüfen.|Planifica y revisa un sitio web.|Planifiez et examinez un site web.|خطط لموقع ويب وراجعه.
+Plan your video.|Videonuzu planlayın.|Planen Sie Ihr Video.|Planifica tu vídeo.|Planifiez votre vidéo.|خطط لفيديوك.
+Plan a visual project.|Görsel proje planlayın.|Ein visuelles Projekt planen.|Planifica un proyecto visual.|Planifiez un projet visuel.|خطط لمشروع مرئي.
+More services and support|Diğer hizmetler ve destek|Weitere Dienste und Support|Más servicios y soporte|Autres services et assistance|المزيد من الخدمات والدعم
+Partners|İş ortakları|Partner|Socios|Partenaires|الشركاء
+Live Sales|Canlı satış|Live-Verkauf|Ventas en directo|Vente en direct|المبيعات المباشرة
+Buy credits or choose a plan|Kredi satın al veya paket seç|Credits kaufen oder Plan wählen|Compra créditos o elige un plan|Achetez des crédits ou choisissez une formule|اشتر رصيدًا أو اختر خطة
+Return to Studio|Studio'ya dön|Zurück zum Studio|Volver al estudio|Retour au Studio|العودة إلى الاستوديو
+Manage your Whop purchases|Whop satın alımlarınızı yönetin|Whop-Käufe verwalten|Gestiona tus compras en Whop|Gérez vos achats Whop|أدر مشتريات Whop
+Open your personal orders using the email address you used at checkout. Review receipts and manage or cancel renewals there. Whop opens in a new tab; Crelavo stays open.|Ödeme sırasında kullandığınız e-posta ile siparişlerinizi açın. Makbuzları inceleyin, yenilemeleri yönetin veya iptal edin. Whop yeni sekmede açılır.|Öffnen Sie Ihre Bestellungen mit Ihrer beim Kauf verwendeten E-Mail. Prüfen Sie Belege und verwalten oder kündigen Sie Verlängerungen. Whop öffnet sich in einem neuen Tab.|Abre tus pedidos con el correo usado al pagar. Revisa recibos y gestiona o cancela renovaciones. Whop se abre en una nueva pestaña.|Ouvrez vos commandes avec l’adresse utilisée au paiement. Consultez les reçus et gérez ou annulez les renouvellements. Whop s’ouvre dans un nouvel onglet.|افتح طلباتك بالبريد المستخدم عند الدفع. راجع الإيصالات وأدر التجديد أو ألغِه. يفتح Whop في تبويب جديد.
+Open my Whop orders ↗|Whop siparişlerimi aç ↗|Meine Whop-Bestellungen öffnen ↗|Abrir mis pedidos de Whop ↗|Ouvrir mes commandes Whop ↗|فتح طلباتي في Whop ↗
+Compare plans|Paketleri karşılaştır|Pläne vergleichen|Comparar planes|Comparer les formules|قارن الخطط
+Billing support|Ödeme desteği|Abrechnungshilfe|Soporte de facturación|Assistance facturation|دعم الفوترة
+Contact support|Destekle iletişim kur|Support kontaktieren|Contactar con soporte|Contacter l’assistance|اتصل بالدعم
+Send your project or payment reference with your message. Do not include passwords or payment card details.|Mesajınıza proje veya ödeme referansını ekleyin. Şifre veya kart bilgisi göndermeyin.|Senden Sie die Projekt- oder Zahlungsreferenz mit. Keine Passwörter oder Kartendaten angeben.|Envía la referencia del proyecto o pago. No incluyas contraseñas ni datos de tarjetas.|Indiquez la référence du projet ou paiement. N’envoyez ni mot de passe ni données de carte.|أرسل مرجع المشروع أو الدفع. لا ترسل كلمات المرور أو بيانات البطاقات.
+Send a support request|Destek talebi gönder|Supportanfrage senden|Enviar solicitud de soporte|Envoyer une demande d’assistance|أرسل طلب دعم
+Email support|E-posta desteği|E-Mail-Support|Soporte por correo|Assistance par e-mail|الدعم بالبريد الإلكتروني
+Find your records|Kayıtlarınızı bulun|Ihre Datensätze finden|Encuentra tus registros|Retrouvez vos dossiers|اعثر على سجلاتك
+Support replies arrive by email; an in-app reply history is not available yet.|Destek yanıtları e-postayla gelir; uygulama içi yanıt geçmişi henüz yoktur.|Supportantworten kommen per E-Mail; ein Antwortverlauf in der App ist noch nicht verfügbar.|Las respuestas llegan por correo; aún no hay historial dentro de la aplicación.|Les réponses arrivent par e-mail ; l’historique intégré n’est pas encore disponible.|تصل ردود الدعم بالبريد؛ سجل الردود داخل التطبيق غير متاح بعد.
+New project|Yeni proje|Neues Projekt|Nuevo proyecto|Nouveau projet|مشروع جديد
+Staged image projects|Aşamalı görsel projeleri|Gestufte Bildprojekte|Proyectos de imagen por etapas|Projets d’image par étapes|مشاريع الصور المرحلية
+Studio & editing tools|Studio ve düzenleme araçları|Studio und Bearbeitungswerkzeuge|Estudio y herramientas de edición|Studio et outils de montage|الاستوديو وأدوات التحرير
+Plan a production or work directly with your own media.|Üretim planlayın veya kendi medyanızla doğrudan çalışın.|Planen Sie eine Produktion oder arbeiten Sie mit eigenen Medien.|Planifica una producción o trabaja con tus propios medios.|Planifiez une production ou travaillez avec vos propres médias.|خطط لإنتاج أو اعمل مباشرة بوسائطك.
+Open workspace|Çalışma alanını aç|Arbeitsbereich öffnen|Abrir espacio de trabajo|Ouvrir l’espace de travail|افتح مساحة العمل
+Online Video Editor|Çevrimiçi video editörü|Online-Videoeditor|Editor de vídeo en línea|Éditeur vidéo en ligne|محرر فيديو عبر الإنترنت
+Online Image Editor|Çevrimiçi görsel editörü|Online-Bildeditor|Editor de imágenes en línea|Éditeur d’image en ligne|محرر صور عبر الإنترنت
+Studio Media Library|Studio medya kütüphanesi|Studio-Medienbibliothek|Biblioteca multimedia del estudio|Médiathèque Studio|مكتبة وسائط الاستوديو
 `;
 export const workspaceLanguages = ["en", "tr", "de", "es", "fr", "ar"] as const;
 const table = new Map<string, Record<string, string>>();

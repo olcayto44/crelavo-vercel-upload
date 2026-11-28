@@ -5,6 +5,7 @@ import {SiteBrandLogo} from "@/components/SiteBrandLogo";
 const destinations = [
  ["Overview", "/dashboard"], ["Studio", "/dashboard/studio"], ["My projects", "/dashboard/productions"], ["Credits", "/dashboard/credits"], ["Billing", "/dashboard/billing"], ["Settings", "/dashboard/settings"], ["Support","/dashboard/contact"]
 ] as const;
+export function CustomerText({text}:{text:string}){const {t}=useWorkspaceLanguage();return <>{t(text)}</>}
 export function CustomerNav({active}:{active?:string}) {
  const {t}=useWorkspaceLanguage();
  return <nav aria-label="Customer dashboard" className="customer-navigation">

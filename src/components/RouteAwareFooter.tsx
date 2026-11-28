@@ -5,8 +5,6 @@ import { DashboardFooter } from "@/components/DashboardFooter";
 import { LocalizedSiteFooter } from "@/components/LocalizedSiteFooter";
 
 const EMBEDDED_DASHBOARD_FOOTER_PATHS = new Set([
-  "/dashboard/settings",
-  "/dashboard/contact",
   "/dashboard/productions",
   "/dashboard/live-sales-agent",
   "/dashboard/brand-kit",

@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
+import {useAuth} from "@/components/auth/AuthProvider";
 import {useWorkspaceLanguage} from "@/components/assistant-work/useWorkspaceLanguage";
 import {useEffect,useState} from "react";
 import {requireVerifiedBrowserUser,authHeaders} from "@/lib/auth-guards";
 type Project={id:string;title?:string;production_type?:string;status?:string;created_at?:string};
-export function CustomerProjectList(){
+export function CustomerProjectList(){const {user}=useAuth();return <ScopedProjectList key={user?.id??"signed-out"} owner={user?.id??""}/>;}
+function ScopedProjectList({owner}:{owner:string}){
  const {t}=useWorkspaceLanguage();
  const [rows,setRows]=useState<Project[]>([]),[state,setState]=useState<"loading"|"ready"|"error">("loading"),[message,setMessage]=useState(""),[search,setSearch]=useState(""),[reload,setReload]=useState(0),[filter,setFilter]=useState("all");
  useEffect(()=>{
@@ -12,7 +14,7 @@ export function CustomerProjectList(){
   setState("loading");setMessage("");setRows([]);
   const timer=setTimeout(()=>{if(active){active=false;controller.abort();setMessage("Project loading timed out. Your saved projects are not deleted. Select Refresh to try again.");setState("error");}},20000);
   void(async()=>{try{
-   const auth=await requireVerifiedBrowserUser();if(!active)return;if(!auth.ok)throw Error(auth.message);
+   const auth=await requireVerifiedBrowserUser();if(!active)return;if(!auth.ok)throw Error(auth.message);if(auth.user.id!==owner)throw Error("You must sign in to continue.");
    const response=await fetch("/api/customer/account?section=projects",{headers:authHeaders(auth.accessToken),cache:"no-store",signal:controller.signal});
    const data=await response.json();if(!response.ok||!Array.isArray(data.productions))throw Error("Projects could not be loaded.");
    if(active){setRows(Array.from(new Map<string,Project>(data.productions.filter((r:Project)=>typeof r.id==="string"&&/^[a-f0-9-]{36}$/i.test(r.id)).map((r:Project)=>[r.id,r])).values()));setState("ready");}
