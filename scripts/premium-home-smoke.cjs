@@ -294,6 +294,13 @@ async function ordinaryProviderAudit(){
  assert.equal(checks.find(r=>r.provider==="dataforseo").status,"AUTHENTICATED");
  assert(checks.every(r=>!r.productionVerified));
  console.log("PASS production Shotstack scope, ElevenLabs model metadata, DataForSEO account probe (offline)");
+ const denied=await checkOrdinaryProviders({GEMINI_API_KEY:"fixture",ELEVENLABS_API_KEY:"fixture"},async(url)=>new Response(JSON.stringify(url.includes("googleapis")?{error:{status:"PERMISSION_DENIED",message:"secret fixture",details:[{reason:"API_KEY_SERVICE_BLOCKED",metadata:{key:"private"}}]}}:{detail:{status:"missing_permissions",message:"private fixture"}}),{status:url.includes("googleapis")?403:400}));
+ assert.equal(denied.find(r=>r.provider==="gemini").status,"HTTP_403_API_KEY_SERVICE_BLOCKED");
+ assert.equal(denied.find(r=>r.provider==="elevenlabs").status,"HTTP_400_MISSING_PERMISSIONS");
+ assert(!JSON.stringify(denied).includes("private")&&!JSON.stringify(denied).includes("secret fixture"));
+ const unknown=await checkOrdinaryProviders({GEMINI_API_KEY:"fixture"},async()=>new Response(JSON.stringify({error:{details:[{reason:"UNREVIEWED_SECRET"}]}}),{status:403}));
+ assert.equal(unknown.find(r=>r.provider==="gemini").status,"HTTP_403");
+ console.log("PASS provider error reason allowlist and no raw error exposure");
  console.log("PASS ordinary provider read-only audit and configured-vs-authenticated separation (offline)");
  if(process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="feat/crelavo-premium-v3-20261128"){
  for(const row of await checkOrdinaryProviders(process.env))console.log("ORDINARY_PROVIDER_CHECK "+row.provider+" "+row.status+" generation=unverified");
