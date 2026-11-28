@@ -1,5 +1,6 @@
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {rateLimit,rateLimitResponse} from "@/lib/security";
+import {websitePaidQueueEnabled} from "@/lib/studio-agent/website-paid-queue";
 import {centralWebsiteAdapterEnabled} from "@/lib/studio-agent/production-adapter";
 import {handleProductionDispatch} from "@/lib/studio-agent/production-dispatch";
 import {executePaidWebsiteProduction,websitePaidProductionEnabled,websitePaidLiveAccountAllowed} from "@/lib/assistant-work/website-paid-production";
@@ -22,6 +23,7 @@ export async function POST(request:Request){
  authenticate:async()=>actor,
  loadStudio:async(userId,projectId)=>{const {data,error}=await db.from("studio_agent_projects").select("id,user_id,category_id,production_id").eq("id",projectId).eq("user_id",userId).eq("category_id","website").maybeSingle();if(error)throw Error("storage");return data;},
  loadWebsite:async(userId,productionId)=>{const {data,error}=await db.from("production_requests").select("id,user_id,production_type,status,estimated_credits,output_json").eq("id",productionId).eq("user_id",userId).eq("production_type","website").maybeSingle();if(error)throw Error("storage");return data;},
+ enqueue:enabled&&websitePaidQueueEnabled()?async(userId,productionId,planHash,credits)=>{const {data,error}=await db.rpc("website_paid_queue_submit",{p_user:userId,p_production:productionId,p_hash:planHash,p_credits:credits});if(error||typeof data!=="string")throw Error("queue_storage");return data;}:undefined,
  adapter:{enabled:()=>enabled,execute:executePaidWebsiteProduction}});
  }catch{return Response.json({ok:false,code:"studio_production_unavailable",safeToRetryAutomatically:false},{status:503,headers:{"Cache-Control":"no-store"}});}
 }
