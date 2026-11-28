@@ -1,3 +1,4 @@
+import {ProviderReadOnlyAudit} from "@/components/ProviderReadOnlyAudit";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminProviderTestPanel } from "@/components/AdminProviderTestPanel";
 import { cloudflareWafFinalChecks, providerLiveVerificationChecks } from "@/lib/edge-provider-final-checks";
@@ -91,6 +92,7 @@ export default function AdminProvidersPage() {
         </div>
       </section>
 
+      <ProviderReadOnlyAudit />
       <AdminProviderTestPanel />
 
       <section className="card admin-wide-card" style={{ marginTop: 20 }}>
