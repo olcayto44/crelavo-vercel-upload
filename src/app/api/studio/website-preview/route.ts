@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { bearerTokenFromRequest, supabaseAdmin } from "@/lib/supabase";
+import { WebsiteDesignSpec } from "@/lib/website-design-schema";
 import { buildPreviewHtml } from "@/lib/automatic-delivery-builder";
 import { websiteCreditDeliveryProof } from "@/lib/assistant-work/website-paid-delivery";
 import { rateLimit } from "@/lib/security";
@@ -44,6 +45,8 @@ export async function GET(request: Request) {
   if(!pages.some(page=>page.path===parsedPage.data))return json({ok:false,code:"page_not_found"},404);
   try{
     const html=buildPreviewHtml(row,parsedPage.data);
-    return json({ok:true,state:"ready",projectId:id,title:row.title,pages,html});
+    const plan=output.plan&&typeof output.plan==="object"?output.plan as Record<string,unknown>:{};
+    const editable=websiteCreditDeliveryProof(row,proof)&&WebsiteDesignSpec.safeParse(plan.editableDesign).success;
+    return json({ok:true,state:"ready",projectId:id,title:row.title,pages,html,editable});
   }catch{return json({ok:false,code:"website_preview_unavailable"},503);}
 }
