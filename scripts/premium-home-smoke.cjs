@@ -311,8 +311,8 @@ void websiteReleaseReviewSmoke().catch(()=>{console.error("website release revie
 
 async function savedPremiumWebsiteAcceptance(){
  if(process.env.VERCEL_ENV!=="preview"||process.env.VERCEL_GIT_COMMIT_REF!=="feat/crelavo-premium-v3-20261128")return;
- const origin="https://bwzxdxqgrgbsvndinmrv.supabase.co",key=process.env.STUDIO_AGENT_TEST_SERVICE_KEY,actor=process.env.STUDIO_WEBSITE_AI_TEST_USER_ID;
- if(process.env.STUDIO_AGENT_TEST_DATABASE_URL!==origin||process.env.STUDIO_AGENT_TEST_DATABASE_ORIGIN!==origin||!key||!actor||!/^[a-f0-9-]{36}$/i.test(actor)){console.log("SAVED_WEBSITE_ACCEPTANCE SKIPPED isolated credentials unavailable");return;}
+ const origin="https://bwzxdxqgrgbsvndinmrv.supabase.co",key=process.env.STUDIO_AGENT_TEST_SERVICE_KEY,actor=process.env.SAVED_WEBSITE_ACCEPTANCE_ACTOR;
+ if(process.env.SAVED_WEBSITE_ACCEPTANCE_ORIGIN!==origin||!key||!actor||!/^[a-f0-9-]{36}$/i.test(actor)){console.log("SAVED_WEBSITE_ACCEPTANCE SKIPPED isolated credentials unavailable");return;}
  const db=require("@supabase/supabase-js").createClient(origin,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(url,init)=>fetch(url,{...init,redirect:"error",signal:AbortSignal.timeout(15000)})}});
  const auth=await db.auth.admin.getUserById(actor);assert(!auth.error&&auth.data.user?.id===actor&&auth.data.user.email_confirmed_at,"isolated test owner not confirmed");
  const {data:row,error}=await db.from("production_requests").select("*").eq("user_id",actor).eq("production_type","website").eq("request_metadata->>source","studio_premium_pilot_v1").eq("status","ready").maybeSingle();
