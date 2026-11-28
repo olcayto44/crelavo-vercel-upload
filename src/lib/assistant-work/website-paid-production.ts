@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {paidWebsiteScopeAllowed} from "../website-paid-scope";
 import {websitePageManifest} from "../website-engine";
+import {websitePaidQueueEnabled} from "../studio-agent/website-paid-queue";
 import {productionCreditCheck} from "../studio-agent/production-credit-policy";
 import {preparePaidWebsiteAI,generatePaidWebsiteArtifact} from "./website-paid-ai";
 import {createWebsiteUsageJournal} from "./website-usage-journal";
@@ -59,7 +60,7 @@ const reply = (payload: Record<string, unknown>, status: number) => ({
   status, payload: { ...payload, executionReady: status === 200, safeToRetryAutomatically: false },
 });
 
-export async function executePaidWebsiteProduction(raw: unknown, user: { id: string }) {
+export async function executePaidWebsiteProduction(raw: unknown, user: { id: string }, workerClaim?: {updatedAt:string}) {
   if (!websitePaidProductionEnabled()) {
     return reply({ ok: false, code: "website_atomic_production_not_enabled" }, 503);
   }
@@ -85,6 +86,15 @@ export async function executePaidWebsiteProduction(raw: unknown, user: { id: str
     if (settlementError || settlement?.plan_hash !== planHash || state?.planHash !== planHash || !websiteCreditDeliveryProof(row, settlement))
       return reply({ ok: false, code: "website_generation_reconciliation_required" }, 409);
     return reply({ ok: true, state: "already_ready", productionId, charged: 0 }, 200);
+  }
+  // Queued consent cannot be bypassed by a direct render route. Only the
+  // authenticated internal worker may execute a matching claimed job.
+  const {data:queued,error:queueError}=await db.from("website_paid_jobs").select("state,plan_hash,updated_at,expires_at").eq("production_id",productionId).eq("user_id",user.id).maybeSingle();
+  if(queueError)return reply({ok:false,code:"website_queue_storage_unavailable"},503);
+  if(workerClaim){
+    if(!websitePaidQueueEnabled()||queued?.state!=="claimed"||queued.plan_hash!==planHash||queued.updated_at!==workerClaim.updatedAt||Date.parse(queued.expires_at)<=Date.now())return reply({ok:false,code:"website_queue_claim_unconfirmed"},409);
+  }else if(websitePaidQueueEnabled()||queued){
+    return reply({ok:false,code:"website_queue_confirmation_required",productionStarted:false},409);
   }
   if (!["approved","reserved","awaiting_payment"].includes(state?.phase) || state?.planHash !== planHash || state?.approvedHash !== planHash)
     return reply({ ok: false, code: "website_current_approval_required" }, 409);
