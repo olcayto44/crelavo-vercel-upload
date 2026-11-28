@@ -34,6 +34,7 @@ const input={brand:"Fixture Studio",brief:"A professional design business that c
   assert.equal(heroBudget.heroCeiling,40000);assert.equal(heroBudget.maximumMicroUSD,heroBudget.textCeiling+40000);
   const withHero=await generatePaidWebsiteArtifact({...input,pages:["Home"],features:["AI hero image"]},id,"landing_page");
   assert.equal(imageCalls,1);
+  assert.equal(withHero.plan.websiteCostSummary.textCalls,1);assert.equal(withHero.plan.websiteCostSummary.imageCalls,1);assert.equal(withHero.plan.websiteCostSummary.imageEstimatedMicroUSD,1300);assert.equal(withHero.plan.websiteCostSummary.actualMicroUSD,null);
   const hero=withHero.plan.websiteHeroMedia[0];
   const metadata=await require("sharp")(Buffer.from(hero.image_data,"base64")).metadata();
   assert.equal(metadata.format,"webp");assert.equal(metadata.width,1024);assert.equal(metadata.height,576);
@@ -86,6 +87,12 @@ const input={brand:"Fixture Studio",brief:"A professional design business that c
   assert.deepEqual(applied.websitePageMediaJournal,original.websitePageMediaJournal);
   await assert.rejects(()=>applyPageImageRevision(applied,prepared.slug,2,"Replay","2026-11-27T00:00:00Z"),/stale/);
   assert.equal(complete.plan.websiteHeroMedia.length,5);assert.equal(complete.plan.websitePageImageReceipts.length,5);
+  const costs=complete.plan.websiteCostSummary;assert.equal(costs.textCalls,2);assert.equal(costs.imageCalls,5);assert.equal(costs.receiptCount,7);assert.equal(costs.imageEstimatedMicroUSD,6500);assert.equal(costs.estimatedMicroUSD,costs.textEstimatedMicroUSD+6500);assert.equal(costs.actualMicroUSD,null);assert.equal(costs.invoiceState,"pending_reconciliation");
+  const {buildWebsiteCostSummary}=load("src/lib/assistant-work/website-cost-summary.ts");
+  assert.throws(()=>buildWebsiteCostSummary([complete.plan.websiteAIReceipts[0],complete.plan.websiteAIReceipts[0]],null,[],250000),/duplicate_or_invalid/);
+  assert.throws(()=>buildWebsiteCostSummary(complete.plan.websiteAIReceipts,complete.plan.websiteImageReceipt,complete.plan.websitePageImageReceipts.map((p,i)=>i===0?{...p,estimatedMicroUSD:0}:p),250000),/cost_mismatch/);
+  assert.throws(()=>buildWebsiteCostSummary(complete.plan.websiteAIReceipts,complete.plan.websiteImageReceipt,complete.plan.websitePageImageReceipts,1),/over_budget/);
+  console.log("PASS Website project usage summary, duplicate receipt rejection, hero counted once, invoice pending");
   assert.deepEqual(complete.plan.websitePageMediaCoverage,{required:5,delivered:5,invoicePending:true});
   assert.equal(complete.files.filter(f=>f.path.endsWith(".html")&&f.content.includes("data:image/webp;base64,")).length,5);
   assert(complete.plan.websitePageImageReceipts.every(r=>r.estimatedMicroUSD===1300&&r.invoicePending));
