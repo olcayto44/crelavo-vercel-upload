@@ -7,6 +7,11 @@ export async function GET(request:Request){
  if(error||!user?.id)return reply({error:"Sign in required."},401);
  if(!user.email||!(user.email_confirmed_at||user.confirmed_at))return reply({error:"Verify your email."},403);
  const section=new URL(request.url).searchParams.get("section");
+ if(section==="projects"){
+  const {data:rows,error:readError}=await db.from("production_requests").select("id,title,production_type,status,created_at").eq("user_id",user.id).neq("status","deleted").order("created_at",{ascending:false}).limit(100);
+  if(readError)return reply({error:"Projects could not be loaded."},503);
+  return reply({productions:rows??[]});
+ }
  if(section==="payments"){
   const {data:rows,error:readError}=await db.from("payment_fulfillments").select("id,whop_payment_id,product_title,amount_usd,credits,kind,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50);
   if(readError)return reply({error:"Payment history unavailable."},503);return reply({payments:rows??[]});

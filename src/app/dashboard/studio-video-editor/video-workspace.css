@@ -328,3 +328,6 @@
 .studio-tool-page .studio-render-result:fullscreen{display:flex!important;flex-direction:column;justify-content:center;align-items:center;width:100%;height:100%;background:#08090e;padding:16px;box-sizing:border-box;overflow:auto}
 .studio-tool-page .studio-render-result:fullscreen video{width:100%!important;max-height:78dvh!important;height:auto;object-fit:contain}
 .studio-result-view-controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
+.studio-tool-page:has(.studio-compact-video-editor){background:var(--cr-bg)!important}
+.studio-tool-page .studio-compact-video-editor{--surface:var(--cr-surface);--surface2:var(--cr-raised);--border:var(--cr-line);--ink:var(--cr-text);--muted:var(--cr-muted);--accent:var(--cr-primary);background:var(--cr-bg)!important}

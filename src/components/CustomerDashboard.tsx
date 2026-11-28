@@ -1,14 +1,18 @@
+"use client";
 import Link from "next/link";
+import {useWorkspaceLanguage} from "@/components/assistant-work/useWorkspaceLanguage";
 import {SiteBrandLogo} from "@/components/SiteBrandLogo";
 const destinations = [
  ["Overview", "/dashboard"], ["Studio", "/dashboard/studio"], ["My projects", "/dashboard/productions"], ["Credits", "/dashboard/credits"], ["Billing", "/dashboard/billing"], ["Settings", "/dashboard/settings"], ["Support","/dashboard/contact"]
 ] as const;
 export function CustomerNav({active}:{active?:string}) {
+ const {t}=useWorkspaceLanguage();
  return <nav aria-label="Customer dashboard" className="customer-navigation">
-  {destinations.map(([label,href])=><Link key={href} href={href} aria-current={href===active?"page":undefined}>{label}</Link>)}
+  {destinations.map(([label,href])=><Link key={href} href={href} aria-current={href===active?"page":undefined}>{t(label)}</Link>)}
  </nav>;
 }
 export function CustomerPage({active,title,description,children}:{active:string;title:string;description?:string;children:React.ReactNode}) {
+ const {t,language}=useWorkspaceLanguage();
  return <><style>{`
  html:has(.cr-customer-shell),html:has(.cr-customer-shell) body,html:has(.cr-customer-shell) #__next{background:var(--cr-bg,#0a0c13)!important;background-image:none!important;color-scheme:dark}
  html body main.cr-customer-shell.container.section{display:block!important;width:100%!important;max-width:none!important;min-height:calc(100dvh - 90px)!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:var(--cr-bg)!important;background-image:none!important;box-shadow:none!important;color:var(--cr-text)!important}
@@ -36,7 +40,7 @@ export function CustomerPage({active,title,description,children}:{active:string;
  html body .cr-customer-shell :is(a,button,input,select,textarea):focus-visible{outline:2px solid var(--cr-accent);outline-offset:3px}
  @media(max-width:980px){.cr-customer-head{display:none}}
  @media(max-width:820px){.cr-customer-layout{grid-template-columns:minmax(0,1fr);gap:16px}.cr-customer-side{position:static}.cr-customer-side>p{display:none}html body .cr-customer-shell .customer-navigation{flex-direction:row;flex-wrap:wrap}.cr-customer-head{padding:12px 16px}.cr-customer-content>header{margin-bottom:18px}}
- `}</style><main className="container section dashboard-shell-layout dashboard-postlaunch-shell cr-premium cr-customer-shell">
- <header className="cr-customer-head"><Link href="/" className="logo" aria-label="Crelavo home"><SiteBrandLogo/></Link><div className="cr-customer-head-links"><Link href="/models">AI Models</Link><Link href="/dashboard/studio">Open Studio</Link><Link href="/">Main site</Link></div></header>
- <div className="cr-customer-layout"><aside className="cr-customer-side"><p>CRELAVO WORKSPACE</p><CustomerNav active={active}/></aside><div className="cr-customer-content"><header><h1>{title}</h1>{description&&<p>{description}</p>}</header>{children}</div></div></main></>;
+ `}</style><main className="container section dashboard-shell-layout dashboard-postlaunch-shell cr-premium cr-customer-shell" lang={language}>
+ <header className="cr-customer-head"><Link href="/" className="logo" aria-label="Crelavo home"><SiteBrandLogo/></Link><div className="cr-customer-head-links"><Link href="/models">{t("AI Models")}</Link><Link href="/dashboard/studio">{t("Open Studio")}</Link><Link href="/">{t("Main site")}</Link></div></header>
+ <div className="cr-customer-layout"><aside className="cr-customer-side"><p>{t("CRELAVO WORKSPACE")}</p><CustomerNav active={active}/></aside><div className="cr-customer-content"><header><h1>{t(title)}</h1>{description&&<p>{t(description)}</p>}</header>{children}</div></div></main></>;
 }

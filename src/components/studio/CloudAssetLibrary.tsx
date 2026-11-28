@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase";
+import {useAuth} from "@/components/auth/AuthProvider";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type CloudRecord = {
@@ -21,6 +22,11 @@ const safeExtension = (file: File) => ({
 function errorText(err: unknown) { return err instanceof Error ? err.message : "The request failed."; }
 
 export default function CloudAssetLibrary() {
+ const {user,loading}=useAuth();
+ if(loading||!user?.id||!(user.email_confirmed_at||user.confirmed_at))return <p>Sign in and verify your email to open private cloud storage.</p>;
+ return <VerifiedCloudAssetLibrary key={user.id} accountId={user.id}/>;
+}
+function VerifiedCloudAssetLibrary({accountId}:{accountId:string}) {
  const [owner,setOwner]=useState("");
  const [projectId,setProjectId]=useState("");
  const [items,setItems]=useState<CloudRecord[]>([]);
@@ -44,7 +50,7 @@ export default function CloudAssetLibrary() {
   void (async()=>{
    try {
     const {data:{user},error}=await db.auth.getUser();
-    if(error||!user)throw new Error("Sign in to synchronize references across devices.");
+    if(error||!user||user.id!==accountId||!(user.email_confirmed_at||user.confirmed_at))throw new Error("Sign in to synchronize references across devices.");
     const {data:existing,error:lookupError}=await db.from("studio_projects").select("id")
      .eq("user_id",user.id).eq("category","elements").order("created_at",{ascending:true}).limit(1);
     if(lookupError)throw lookupError;
@@ -64,9 +70,10 @@ export default function CloudAssetLibrary() {
    }catch(err){if(mounted)setStatus(errorText(err));}
   })();
   return ()=>{mounted=false};
- },[db,refresh]);
+ },[db,refresh,accountId]);
  async function upload(){
-  if(busy||!owner||!projectId||!file)return;
+  if(busy||owner!==accountId||!projectId||!file)return;
+  if(items.length>=80)return setStatus("Cloud library limit: 80 references.");
   if(!label.trim())return setStatus("Enter a reference name.");
   if(file.size===0||file.size>25_000_000)return setStatus("File must be between 1 byte and 25 MB.");
   if(!allowed.test(file.type))return setStatus("Unsupported media type. Choose PNG, JPEG, WebP, GIF, MP4, WebM, MOV, MP3, M4A, WAV or OGG.");
@@ -96,6 +103,7 @@ export default function CloudAssetLibrary() {
  async function showPreview(item:CloudRecord){
   setBusy(true);
   try {
+   if(!item.object_path.startsWith(accountId+"/"+projectId+"/"))throw new Error("Reference ownership mismatch.");
    const {data,error}=await db.storage.from(BUCKET).createSignedUrl(item.object_path,60);
    if(error||!data?.signedUrl)throw error||new Error("Signed preview unavailable.");
    setPreview({id:item.id,url:data.signedUrl,mime:item.content_type||""});
@@ -112,7 +120,7 @@ export default function CloudAssetLibrary() {
   setStatus("Reference notes inserted. Media is not yet attached to AI generation.");
  }
  async function remove(item:CloudRecord){
-  if(busy||!window.confirm("Permanently remove this cloud reference?"))return;
+  if(busy||!item.object_path.startsWith(accountId+"/"+projectId+"/")||!window.confirm("Permanently remove this cloud reference?"))return;
   setBusy(true);
   try{
    const {error:storageError}=await db.storage.from(BUCKET).remove([item.object_path]);
