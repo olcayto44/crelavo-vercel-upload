@@ -28,7 +28,7 @@ assert.ok(client.includes("request('/api/websites/generate',{user_id:session.use
 assert.match(studio,/centralWebsiteReady: centralWebsiteAdapterEnabled\(\) && websitePaidProductionEnabled\(\)/);
 const dispatchSection=client.slice(client.indexOf("async function renderApprovedWebsite()"),client.indexOf("async function handoffWebsiteDraft()"));
 assert.ok(dispatchSection.includes("request('/api/studio/production',{...identity,action:'quote'})"));
-assert.ok(dispatchSection.includes("request('/api/studio/production',{...identity,action:'dispatch',confirmProduction:true,quoteHash:quote.quoteHash,approvedCredits:quote.credits})"));
+assert.ok(dispatchSection.includes("request('/api/studio/production',{...identity,action:'dispatch',confirmProduction:true,quoteHash:quote.quoteHash,approvedCredits:quote.credits,...(queue?{deferUntilCredits:true}:{})})"));
 assert.ok(dispatchSection.indexOf("action:'quote'")<dispatchSection.indexOf("window.confirm"));
 assert.ok(dispatchSection.includes("status?.realEnabled?'studio_project':'website_production'"));
 assert.ok(client.includes("/api/studio/production/status?projectId="));
