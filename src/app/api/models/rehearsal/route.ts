@@ -39,9 +39,10 @@ export async function POST(req:Request){
  const a=await auth(req);if(!a)return reply({error:"SIGN_IN"},401);
  const reader=req.body?.getReader();if(!reader)return reply({error:"INVALID_INPUT"},400);
  let size=0;const chunks:Uint8Array[]=[];try{for(;;){const v=await reader.read();if(v.done)break;size+=v.value.length;if(size>1024){await reader.cancel();return reply({error:"INVALID_INPUT"},400)}chunks.push(v.value)}}finally{reader.releaseLock()}
- const parsed=z.object({jobId:z.string().uuid(),acceptSynthetic:z.literal(true)}).strict().safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+ const parsed=z.union([z.object({jobId:z.string().uuid(),acceptSynthetic:z.literal(true)}).strict(),z.object({jobId:z.string().uuid(),action:z.literal("cancelQueued")}).strict()]).safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));
  if(!parsed.success)return reply({error:"INVALID_INPUT"},400);
- const r=await a.db.rpc("model_rehearsal_reserve",{p_user:a.owner,p_job:parsed.data.jobId});
+ const rpc="action" in parsed.data?"model_rehearsal_cancel_queued":"model_rehearsal_reserve";
+ const r=await a.db.rpc(rpc,{p_user:a.owner,p_job:parsed.data.jobId});
  if(r.error)return reply({error:"REHEARSAL_NOT_AVAILABLE"},409);
  if(!r.data||r.data.user_id!==a.owner)return reply({error:"STORAGE_UNAVAILABLE"},503);
  return reply({jobId:r.data.job_id,state:r.data.state,synthetic:true,renderingEnabled:false});
