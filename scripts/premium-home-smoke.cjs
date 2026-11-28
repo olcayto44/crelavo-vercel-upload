@@ -166,3 +166,29 @@ async function checkPoyoPreviewConnection(){
  ]);
 }
 void checkPoyoPreviewConnection();
+
+const {preparePoyoMagi,estimatePoyoMagi,poyoStatusUrl,readPoyoCreated,readPoyoStatus,requirePoyoCommercialActivation}=load("src/lib/model-poyo-task-contract.ts");
+const poyoFixture=preparePoyoMagi(params,origin);
+assert.equal(poyoFixture.url,"https://api.poyo.ai/api/generate/submit");
+assert.equal(poyoFixture.body.model,"magi-2");
+assert.equal(poyoFixture.body.input.aspect_ratio,"16:9");
+const poyoFrame2={...asset,url:origin+"/model-assets/end.jpg"};
+const poyoFrames=preparePoyoMagi({...params,mode:"image",assets:[asset,poyoFrame2]},origin);
+assert.deepEqual(poyoFrames.body.input.image_urls,[asset.url,poyoFrame2.url]);
+assert.equal(poyoFrames.body.input.aspect_ratio,"auto");
+assert.throws(()=>preparePoyoMagi({...params,mode:"image",assets:[asset,poyoFrame2,kieAudio]},origin));
+assert.throws(()=>preparePoyoMagi({...params,mode:"image",assets:[{...asset,url:"https://evil.example/model-assets/a.jpg"}]},origin));
+const poyoRef=preparePoyoMagi({...params,mode:"reference",assets:[asset,kieAudio]},origin);
+assert.deepEqual(poyoRef.body.input.reference_image_urls,[asset.url]);
+assert.deepEqual(poyoRef.body.input.reference_audio_urls,[kieAudio.url]);
+assert.deepEqual(estimatePoyoMagi(4),{providerCredits:64,estimatedMicroUsd:320000,approved:false});
+assert.equal(estimatePoyoMagi(31),null);
+assert.equal(poyoStatusUrl("fixture-01"),"https://api.poyo.ai/api/generate/status/fixture-01");
+assert.equal(readPoyoCreated({code:200,data:{task_id:"fixture-01",status:"not_started",created_time:"2026-11-28T10:00:00Z"}}),"fixture-01");
+assert.throws(()=>readPoyoCreated({code:402,data:{task_id:"fixture-01"}}));
+const poyoFinished={code:200,data:{task_id:"fixture-01",status:"finished",credits_amount:64,files:[{file_url:"https://storage.poyo.ai/example.mp4",file_type:"video"}]}};
+assert.deepEqual(readPoyoStatus(poyoFinished,"fixture-01"),{state:"reconcile_required",providerState:"finished",reportedCredits:64,videoCandidateCount:1,settlement:"not_verified"});
+assert.throws(()=>readPoyoStatus(poyoFinished,"different-task"));
+assert.throws(()=>readPoyoStatus({...poyoFinished,data:{...poyoFinished.data,credits_amount:-1}},"fixture-01"));
+assert.throws(()=>requirePoyoCommercialActivation());
+console.log("PASS PoYo MAGI-2 text, first/last frame, reference, tariff and status contract; production disabled (offline)");
