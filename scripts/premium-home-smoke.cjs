@@ -135,3 +135,34 @@ const internalTrialUI=read("src/components/models/KieTaskUsagePanel.tsx");
 assert(internalTrialUI.includes("<KieInternalTrialPanel/>")&&internalTrialUI.includes('!enabled||!confirm||busy||trial')&&internalTrialUI.includes('confirm:"MAGI2_TRIAL_4S_70_4"')&&internalTrialUI.includes('method:"POST"'));
 assert(internalTrialUI.includes("Gerçek deneme kapalı")&&internalTrialUI.includes("kesin harcama limiti değildir")&&internalTrialUI.includes("Tekrar üretim kapalı"));
 console.log("PASS Kie admin trial explicit-consent UI and repeat-dispatch prevention (static)");
+
+// PoYo preview checks are strictly read-only; never print a key or raw provider response.
+async function checkPoyoPreviewConnection(){
+ if(process.env.VERCEL_ENV!=="preview"||process.env.VERCEL_GIT_COMMIT_REF!=="feat/crelavo-premium-v3-20261128")return;
+ const key=process.env.POYO_API_KEY?.trim();
+ if(!key){console.log("POYO account check: KEY_MISSING");return}
+ async function readOnly(path,authenticated){
+ const r=await fetch("https://api.poyo.ai"+path,{method:"GET",headers:{Accept:"application/json",...(authenticated?{Authorization:"Bearer "+key}:{})},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});
+ if(!r.ok)return {status:"HTTP_"+r.status};
+ const d=await r.json();
+ if(d.code!==200)return {status:"API_"+([400,401,402,403,404,429,500,502,503].includes(d.code)?d.code:"other")};
+ return {status:"OK",data:d.data};
+ }
+ await Promise.all([
+ (async()=>{try{
+ const b=await readOnly("/api/user/balance",true);
+ if(b.status!=="OK"){console.log("POYO account check: "+b.status);return}
+ const v=b.data?.credits_amount;
+ if(typeof v!=="number"||!Number.isFinite(v)||v<0){console.log("POYO account check: INVALID_BALANCE_SCHEMA");return}
+ console.log("POYO account check: AUTHENTICATED; balance="+(v===0?"zero":"positive")+"; generation=disabled");
+ }catch{console.log("POYO account check: UNREACHABLE")}})(),
+ (async()=>{try{
+ const c=await readOnly("/v1/catalog/models/magi-2",false);
+ if(c.status!=="OK"){console.log("POYO MAGI catalog check: "+c.status);return}
+ const d=c.data,p=d?.input_schema?.properties;
+ if(d?.model_id!=="magi-2"||d.status!=="stable"||d.execution_mode!=="async"||d.billing?.credits_per_second!==16||p?.duration?.minimum!==4||p?.duration?.maximum!==30||!p?.resolution?.enum?.includes("1080p")){console.log("POYO MAGI catalog check: CONTRACT_OR_RATE_CHANGED");return}
+ console.log("POYO MAGI catalog check: VERIFIED; stable; 16 credits/sec; 4-30 sec; 1080p; account_model_entitlement=unverified");
+ }catch{console.log("POYO MAGI catalog check: UNREACHABLE")}})()
+ ]);
+}
+void checkPoyoPreviewConnection();
