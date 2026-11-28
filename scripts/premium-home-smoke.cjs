@@ -308,3 +308,45 @@ async function websiteReleaseReviewSmoke(){
  }
 }
 void websiteReleaseReviewSmoke().catch(()=>{console.error("website release review failed");process.exitCode=1});
+
+async function savedPremiumWebsiteAcceptance(){
+ if(process.env.VERCEL_ENV!=="preview"||process.env.VERCEL_GIT_COMMIT_REF!=="feat/crelavo-premium-v3-20261128")return;
+ const origin="https://bwzxdxqgrgbsvndinmrv.supabase.co",key=process.env.STUDIO_AGENT_TEST_SERVICE_KEY,actor=process.env.STUDIO_WEBSITE_AI_TEST_USER_ID;
+ if(process.env.STUDIO_AGENT_TEST_DATABASE_URL!==origin||process.env.STUDIO_AGENT_TEST_DATABASE_ORIGIN!==origin||!key||!actor||!/^[a-f0-9-]{36}$/i.test(actor)){console.log("SAVED_WEBSITE_ACCEPTANCE SKIPPED isolated credentials unavailable");return;}
+ const db=require("@supabase/supabase-js").createClient(origin,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(url,init)=>fetch(url,{...init,redirect:"error",signal:AbortSignal.timeout(15000)})}});
+ const auth=await db.auth.admin.getUserById(actor);assert(!auth.error&&auth.data.user?.id===actor&&auth.data.user.email_confirmed_at,"isolated test owner not confirmed");
+ const {data:row,error}=await db.from("production_requests").select("*").eq("user_id",actor).eq("production_type","website").eq("request_metadata->>source","studio_premium_pilot_v1").eq("status","ready").maybeSingle();
+ assert(!error&&row,"settled isolated pilot unavailable");
+ const {data:proof,error:proofError}=await db.from("website_credit_reservations").select("state,credits,plan_hash").eq("production_id",row.id).eq("user_id",actor).maybeSingle();
+ const {websiteCreditDeliveryProof}=load("src/lib/assistant-work/website-paid-delivery.ts");
+ assert(!proofError&&websiteCreditDeliveryProof(row,proof)&&proof.plan_hash===row.output_json.websiteAssistant.approvedHash,"pilot settlement proof invalid");
+ const output=row.output_json,plan=output.plan;
+ assert.equal(plan.editableDesign.pages.length,5);assert.equal(plan.websiteHeroMedia.length,5);
+ const sharp=require("sharp");
+ for(const media of plan.websiteHeroMedia){const bytes=Buffer.from(media.image_data,"base64");assert.equal(bytes.toString("base64"),media.image_data);const im=sharp(bytes,{limitInputPixels:1440*1440,failOn:"error"}),m=await im.metadata();assert.equal(m.format,"webp");assert.equal(m.width,media.width);assert.equal(m.height,media.height);await im.raw().toBuffer();}
+ const {renderPaidWebsiteDesign,paidDesignRevision}=load("src/lib/website-paid-design.ts");
+ const {buildDeliveryEntries,buildDeliveryZip,buildPreviewHtml}=load("src/lib/automatic-delivery-builder.ts");
+ const {websiteHasAdminPackage,websiteDeliveryVersionMatches}=load("src/lib/website-customer-delivery.ts");
+ const rendered=renderPaidWebsiteDesign(plan.editableDesign,5,plan.websiteHeroMedia,plan.approvedIndustryScope??undefined);
+ assert.equal(rendered.hash,plan.editableDesignHash,"stored design integrity");
+ assert.equal(rendered.pageManifest.length,5);
+ assert(!websiteHasAdminPackage(output),"unexpected pilot package");
+ const pages=rendered.pageManifest.map(p=>p.path);
+ for(const page of pages){const html=buildPreviewHtml(row,page);assert(html.includes("data:image/webp;base64,")&&html.includes("<style>"),"saved page preview missing image or CSS");}
+ const updated=structuredClone(plan.editableDesign);updated.pages[0].headline="Acceptance revision only — not saved";
+ const revised=paidDesignRevision(output,updated,5,new Date().toISOString());
+ assert.equal(revised.websiteDesignVersion,Number(output.websiteDesignVersion??1)+1);
+ assert.equal(revised.plan.websiteHeroMedia.length,5);
+ assert.deepEqual(revised.plan.websiteAIReceipts,plan.websiteAIReceipts);
+ assert.deepEqual(revised.plan.websitePageImageReceipts,plan.websitePageImageReceipts);
+ assert(!websiteDeliveryVersionMatches(revised,new URLSearchParams("version="+Number(output.websiteDesignVersion??1))));
+ assert(websiteDeliveryVersionMatches(revised,new URLSearchParams("version="+revised.websiteDesignVersion+"&cmsVersion="+Number(output.websiteCMSVersion??0))));
+ const entries=buildDeliveryEntries({...row,output_json:revised}),zip=Buffer.from(buildDeliveryZip(entries));
+ for(const page of pages)assert(entries.some(e=>e.name==="source/"+page&&String(e.content).includes("data:image/webp;base64,")));
+ assert(entries.some(e=>e.name==="source/index.html"&&String(e.content).includes("Acceptance revision only")));
+ assert.equal(new Set(entries.map(e=>e.name)).size,entries.length);
+ assert.equal(zip.readUInt32LE(0),0x04034b50);assert.equal(zip.readUInt32LE(zip.length-22),0x06054b50);assert.equal(zip.readUInt16LE(zip.length-12),entries.length);
+ let offset=0;for(const entry of entries){assert.equal(zip.readUInt32LE(offset),0x04034b50);const length=zip.readUInt32LE(offset+18),nameLen=zip.readUInt16LE(offset+26),extraLen=zip.readUInt16LE(offset+28),start=offset+30+nameLen+extraLen;assert.equal(zip.subarray(offset+30,offset+30+nameLen).toString(),entry.name);assert(zip.subarray(start,start+length).equals(Buffer.from(entry.content)));offset=start+length;}
+ console.log("SAVED_WEBSITE_ACCEPTANCE PASS five stored pages, decoded images, in-memory editor revision, exact ZIP entries; no writes, inference or customer billing");
+}
+void savedPremiumWebsiteAcceptance().catch(()=>{console.error("SAVED_WEBSITE_ACCEPTANCE FAILED");process.exitCode=1});
