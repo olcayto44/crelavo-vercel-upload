@@ -1,4 +1,5 @@
 import { resolveReplyLanguage } from "./chat-language.ts";
+import { adminWebsitePack, paidWebsiteModuleFeatures } from "../website-paid-scope.ts";
 import { generateWebsiteArtifact } from "../website-engine.ts";
 import { automaticDeliveryLinks } from "../automatic-delivery-builder.ts";
 import { groundedWebsiteReply, converseWebsiteBrief, missingWebsiteBrief, normalizeAssistantWebsiteBrief, unsupportedWebsiteScope, websiteEngineInput, websitePlanHash, type AssistantWebsiteBrief, type WebsiteMessage } from "./website-brief.ts";
@@ -39,7 +40,7 @@ export async function handleWebsiteAssistant(body: Json, user: { id: string; ema
       if (found.error || !found.data) return fail(404, 'website_project_not_found'); row = found.data;
       if (!row!.output_json?.websiteAssistant) return fail(409, 'website_legacy_project_use_content_editor');
     } else {
-      if (body.render === true || body.action === 'website_approve' || body.action === 'website_open' || body.action === 'website_select_package') return fail(409, 'website_brief_required');
+      if (body.render === true || body.action === 'website_approve' || body.action === 'website_open' || body.action === 'website_select_package' || body.action === 'website_select_modules') return fail(409, 'website_brief_required');
       const created = await deps.db.from('production_requests').insert({ user_id: user.id, production_type: 'website', package_id: 'website_builder', title: 'Website brief', prompt: String(body.prompt ?? '').slice(0, 6000), status: 'pending', generation_status: 'pending', estimated_credits: 0, reserved_credits: 0, input_json: { source: 'cinema_assistant' }, request_metadata: { source: 'cinema_assistant', category: 'website', engine: 'website_builder' }, output_json: { websiteAssistant: { brief: normalizeAssistantWebsiteBrief({}), messages: [], phase: 'draft' } } }).select('*').single();
       if (created.error || !created.data) return fail(502, 'website_project_create_failed'); row = created.data;
     }
@@ -49,6 +50,24 @@ export async function handleWebsiteAssistant(body: Json, user: { id: string; ema
     // later content revisions use the owner-scoped structured project editor.
     if(output.websiteBillingMode==="atomic_v1"||Number(row!.reserved_credits??0)>0||state.phase==="reserved")
       return fail(409,"website_paid_project_use_editor_or_status");
+    if (body.action === 'website_select_modules') {
+      if (row!.status !== 'pending' || !['draft','approved'].includes(state.phase))
+        return fail(409,'website_plan_not_editable');
+      if(state.packId!==adminWebsitePack||!deps.pack(adminWebsitePack))return fail(422,'website_admin_package_required');
+      const modules=body.modules;
+      if(!Array.isArray(modules)||modules.length>paidWebsiteModuleFeatures.length||
+        modules.some(m=>typeof m!=='string'||!paidWebsiteModuleFeatures.includes(m))||new Set(modules).size!==modules.length)
+        return fail(422,'website_module_selection_invalid');
+      const current=normalizeAssistantWebsiteBrief(state.brief);
+      const features=[...current.features.filter(f=>!paidWebsiteModuleFeatures.includes(f.trim().toLowerCase())),...modules];
+      if(features.length>12)return fail(422,'website_feature_limit');
+      const brief=normalizeAssistantWebsiteBrief({...current,features});
+      const planHash=websitePlanHash(brief,state.packId);
+      if(state.planHash===planHash)return {status:200,payload:{...payload(),spend:false}};
+      const next={...state,brief,planHash,approvedHash:null,approvedAt:null,phase:'draft'};
+      await save({input_json:{...json(row!.input_json),websiteBrief:brief},output_json:{...output,websiteAssistant:next}},state.phase);
+      return {status:200,payload:{...payload(),spend:false}};
+    }
     if (body.action === 'website_select_package') {
       if (row!.status !== 'pending' || !['draft','approved'].includes(state.phase))
         return fail(409,'website_plan_not_editable');
