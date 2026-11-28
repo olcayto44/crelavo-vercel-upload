@@ -47,6 +47,9 @@ jobs:
           npx tsc --noEmit
           node scripts/website-paid-production-gate-smoke.cjs
           node scripts/website-atomic-flow-smoke.cjs
+          node scripts/studio-production-dispatch-smoke.cjs
+          node scripts/studio-production-status-smoke.cjs
+          node scripts/studio-production-credit-policy-smoke.cjs
           node scripts/website-production-draft-smoke.cjs
           npm run smoke:website-assistant
       - name: AI copy, image contract, structured revision and CMS
