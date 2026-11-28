@@ -345,6 +345,11 @@ async function savedPremiumWebsiteAcceptance(){
  const {websiteCreditDeliveryProof}=load("src/lib/assistant-work/website-paid-delivery.ts");
  assert(!proofError&&websiteCreditDeliveryProof(row,proof)&&proof.plan_hash===row.output_json.websiteAssistant.approvedHash,"pilot settlement proof invalid");
  const output=row.output_json,plan=output.plan;
+ const {reconstructStoredWebsiteCostSummary}=load("src/lib/assistant-work/website-cost-summary.ts");
+ const restoredCost=reconstructStoredWebsiteCostSummary(plan.websiteAIReceipts,plan.websiteImageReceipt,plan.websitePageImageReceipts);
+ assert.equal(restoredCost.textCalls,2);assert.equal(restoredCost.imageCalls,5);assert.equal(restoredCost.estimatedMicroUSD,80644);assert.equal(restoredCost.actualMicroUSD,null);
+ console.log("SAVED_WEBSITE_COST PASS historical actual usage receipts; 2 text, 5 images, estimate 80644 microUSD, invoice pending");
+
  assert.equal(plan.editableDesign.pages.length,5);assert.equal(plan.websiteHeroMedia.length,5);
  const sharp=require("sharp");
  for(const media of plan.websiteHeroMedia){const bytes=Buffer.from(media.image_data,"base64");assert.equal(bytes.toString("base64"),media.image_data);const im=sharp(bytes,{limitInputPixels:1440*1440,failOn:"error"}),m=await im.metadata();assert.equal(m.format,"webp");assert.equal(m.width,media.width);assert.equal(m.height,media.height);await im.raw().toBuffer();}
