@@ -173,7 +173,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
  if(project){const p=planning();$('#b2-context').textContent+='\n'+planSummary(p);if(p.advanced)$('#b2-context').textContent+='\n'+p.advanced.decisions.length+' '+(language==='tr'?'kayıtlı karar':'saved decisions');$('.canvas').dataset.planState=p.state;$('.canvas').dataset.briefRevision=String(p.revision);}else{delete $('.canvas').dataset.planState;delete $('.canvas').dataset.briefRevision;} if(activeView==='brief')showAux('brief');window.studioWorkspace?.refresh(project,websitePreviewData,referenceFile);if(project){const p=planning(),caption=$('#canvas-caption');caption.textContent=caption.textContent.split(' · Brief r')[0]+' · Brief r'+p.revision+' · '+planSummary(p);} $('.chat').scrollTop=$('.chat').scrollHeight;
 }
 function resetProjectNav(){$('#saved-websites').replaceChildren();$('#saved-websites').hidden=true;$('#b2-projects').replaceChildren(node('option',t(17)));}
-function clearCanvas(){if($('.studio').dataset.websiteFocus==='true')toggleWebsiteFocus();previewEpoch++;selectedProduction=null;websiteData=null;websitePreviewData=null;canvasState='empty';$('#site-wrapper').replaceChildren();$('#website-pages').replaceChildren(node('option','Sayfa yok'));$('#website-pages').disabled=true;$('#preview-scale').textContent='';showCanvas('empty');}
+function clearCanvas(){if($('.studio').dataset.websiteFocus==='true')setWebsiteFocus(false);previewEpoch++;selectedProduction=null;websiteData=null;websitePreviewData=null;canvasState='empty';$('#site-wrapper').replaceChildren();$('#website-pages').replaceChildren(node('option','Sayfa yok'));$('#website-pages').disabled=true;$('#preview-scale').textContent='';showCanvas('empty');}
 function showCanvas(state,reason){
  canvasState=state;$('.canvas').dataset.state=state;
  $('#empty').hidden=state==='ready';$('#site-stage').hidden=state!=='ready';
@@ -338,7 +338,8 @@ function renderAdvancedPlan(root,p){const a=p.advanced;if(!project||mode!=='mock
  root.appendChild(node('p',language==='tr'?'Mock onay sürüme bağlıdır; brief/plan değişirse geçersiz olur. Hiçbir üretim aracı veya Production Credit işlemi bağlı değildir.':'Mock approval is tied to this version and invalidated by brief/plan changes. No production adapters or Production Credit operations are connected.'));
 }
 function resizePreview(){const frame=$('#website-frame');if(!frame)return;const stage=$('#site-stage');if(!stage.clientWidth||!stage.clientHeight)return;const available=Math.max(100,stage.clientWidth-16),width=device==='desktop'?available:device==='tablet'?768:390,scale=Math.min(1,available/width),height=Math.max(160,(stage.clientHeight-22)/scale);frame.style.cssText='display:block;border:0;background:white;width:'+width+'px;height:'+height+'px;transform:scale('+scale+');transform-origin:top left';$('#site-wrapper').style.cssText='width:'+width*scale+'px;height:'+height*scale+'px';$('#preview-scale').textContent=Math.round(width)+'px · '+Math.round(scale*100)+'%';}
-function toggleWebsiteFocus(){if(current.id!=='website')return;const studio=$('.studio'),on=studio.dataset.websiteFocus!=='true';studio.dataset.websiteFocus=String(on);const b=$('#website-focus');if(b){b.setAttribute('aria-pressed',String(on));b.textContent=on?'↙ Normal görünüm':'⛶ Geniş çalışma alanı';}requestAnimationFrame(resizePreview);}
+function toggleWebsiteFocus(){if(current.id==='website')setWebsiteFocus($('.studio').dataset.websiteFocus!=='true');}
+function setWebsiteFocus(on){const studio=$('.studio');studio.dataset.websiteFocus=String(on);const b=$('#website-focus');if(b){b.setAttribute('aria-pressed',String(on));b.textContent=on?'↙ Normal görünüm':'⛶ Geniş çalışma alanı';}requestAnimationFrame(resizePreview);}
 
 function setDevice(value){device=value;document.querySelectorAll('[data-device]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.device===device)));resizePreview();}
 function installWebsite(data){websitePreviewData=data;if(data.state!=='ready'||typeof data.html!=='string'){showCanvas('unavailable',data.reason);draw();return;}
@@ -484,9 +485,8 @@ async function renderApprovedWebsite(){
   const fresh=await websiteAssistantRequest({action:'website_open',productionId});
   if(seq!==epoch||project?.id!==projectId||project.productionId!==productionId)return;
   if(fresh.productionId!==productionId||fresh.status!=='ready')throw Error('Website proje bağlantısı doğrulanamadı.');
-  websiteData=fresh;selectedProduction=productionId;
+  if(!status?.realEnabled)applyWebsiteChat(fresh);else{websiteData=fresh;selectedProduction=productionId;void previewWebsite(productionId);}
   uiError='Web sitesi hazır. Önizleme, görsel editör ve ZIP teslimatı kullanılabilir.';
-  void previewWebsite(productionId);
 
  }catch(error){if(seq===epoch)showError(error);}
  finally{if(seq===epoch){busy=false;draw();if(activeView==='brief')showAux('brief');void refreshProductionBalance();}}
@@ -565,7 +565,7 @@ function applyWebsiteChat(result){
  const previous=project?.id===result.productionId?project:null;
  project={id:result.productionId,userId:session.userId,categoryId:'website',title:result.title||'Website projesi',
   productionId:result.productionId,snapshot:{categoryId:'website',revision:(previous?.snapshot?.revision||0)+1,fields},
-  messages};
+  messages:result.status==='ready'?[...messages,{role:'assistant',content:language==='tr'?'Web siteniz hazır. Canvas üzerinden sayfaları inceleyebilir, düzenleyebilir ve teslim alabilirsiniz.':'Your website is ready. Review pages, edit and download your saved project in Canvas.'}]:messages};
  serverPlanning=null;
  websiteData=result;
  selectedProduction=result.productionId;
