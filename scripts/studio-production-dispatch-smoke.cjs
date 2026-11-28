@@ -63,6 +63,17 @@ const run=(body=input,d=deps)=>handleProductionDispatch(new Request("https://exa
  ])assert.equal((await run(body,d)).status,status);
  assert.equal(calls,2);
  const directReady=await run(directDispatch,directDeps);assert.equal(directReady.status,200);assert.equal((await directReady.json()).chargedCredits,500);assert.equal(calls,3);
+ let queued=0,cancelled=0;
+ const queueDeps={...directDeps,enqueue:async(u,p,h,c)=>{assert.deepEqual([u,p,h,c],[userId,productionId,planHash,500]);queued++;return "queued";},cancelQueue:async(u,p,h)=>{assert.deepEqual([u,p,h],[userId,productionId,planHash]);cancelled++;return true;}};
+ const requestQueue={...directDispatch,deferUntilCredits:true};
+ assert.equal((await run(requestQueue,directDeps)).status,503);
+ assert.equal((await run({...requestQueue,confirmProduction:false},queueDeps)).status,400);
+ assert.equal((await run({...requestQueue,approvedCredits:1},queueDeps)).status,409);
+ assert.equal(queued,0);
+ const qres=await run(requestQueue,queueDeps);assert.equal(qres.status,202);const qout=await qres.json();assert.equal(qout.state,"queued");assert.equal(qout.chargedCredits,0);assert.equal(queued,1);assert.equal(calls,3);
+ const cancel={...direct,action:"cancel_queue"};
+ assert.equal((await run(cancel,{...queueDeps,loadWebsite:async()=>({...website,user_id:projectId})})).status,404);assert.equal(cancelled,0);
+ assert.equal((await run(cancel,queueDeps)).status,200);assert.equal(cancelled,1);assert.equal(calls,3);
  console.log("PASS normal Website project dispatch: no pilot table lookup, owner and category fences, exact quote, one dispatch");
  console.log("studio-production-dispatch-smoke ok: verified owner, persisted approval, explicit confirmation, disabled gates, one dispatch, no retry (offline)");
 })().catch(e=>{console.error(e);process.exitCode=1;});
