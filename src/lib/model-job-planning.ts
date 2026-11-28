@@ -1,7 +1,8 @@
 import {createHash} from "node:crypto";
 import {z} from "zod";
 import {estimateMagiCost,type MagiProvider} from "./model-production-contract";
-import {preflightModelJob,type VerifiedModelAsset} from "./model-media-contract";
+import {preflightModelJob,verifiedModelReferences,type VerifiedModelAsset} from "./model-media-contract";
+import {planProviderRouting} from "./model-provider-router";
 export const ModelJobInput=z.object({
  requestKey:z.string().uuid(),modelId:z.literal("magi-2"),provider:z.enum(["higgsfield","kie"]),
  mode:z.enum(["text","image","reference"]),prompt:z.string().trim().min(1).max(15000),
@@ -16,7 +17,8 @@ export function prepareBlockedModelJob(owner:string,raw:unknown,assets:VerifiedM
  const ordered=input.assetIds.map(id=>{const a=byId.get(id);if(!a)throw Error("asset_missing");return a});
  const {requestKey,modelId,provider,assetIds,...settings}=input;
  const preflight=preflightModelJob(owner,provider,settings,ordered,"https://media.crelavo.com");
+ const routing=planProviderRouting({...settings,assets:verifiedModelReferences(owner,modelId,ordered,"https://media.crelavo.com")},"https://media.crelavo.com");
  const plan={version:1,...settings,assetIds,assetDigests:ordered.map(a=>a.sha256)};
  const planHash=createHash("sha256").update(JSON.stringify(plan)).digest("hex");
- return {requestKey,modelId,provider,plan,planHash,estimate:estimateMagiCost(input.duration,provider as MagiProvider),preflight};
+ return {requestKey,modelId,provider,plan,planHash,estimate:estimateMagiCost(input.duration,provider as MagiProvider),preflight,routing};
 }
