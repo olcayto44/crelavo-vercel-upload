@@ -34,6 +34,7 @@ export function CustomerPage({active,title,description,children}:{active:string;
  html body .cr-customer-shell .btn.secondary{background:var(--cr-raised)!important;border-color:var(--cr-line)!important;color:var(--cr-text)!important}
  html body .cr-customer-shell :is(input,select,textarea){background:var(--cr-bg)!important;color:var(--cr-text)!important;border:1px solid var(--cr-line)!important;border-radius:8px!important;padding:10px;min-width:0;max-width:100%;box-sizing:border-box}
  html body .cr-customer-shell :is(a,button,input,select,textarea):focus-visible{outline:2px solid var(--cr-accent);outline-offset:3px}
+ @media(max-width:980px){.cr-customer-head{display:none}}
  @media(max-width:820px){.cr-customer-layout{grid-template-columns:minmax(0,1fr);gap:16px}.cr-customer-side{position:static}.cr-customer-side>p{display:none}html body .cr-customer-shell .customer-navigation{flex-direction:row;flex-wrap:wrap}.cr-customer-head{padding:12px 16px}.cr-customer-content>header{margin-bottom:18px}}
  `}</style><main className="container section dashboard-shell-layout dashboard-postlaunch-shell cr-premium cr-customer-shell">
  <header className="cr-customer-head"><Link href="/" className="logo" aria-label="Crelavo home"><SiteBrandLogo/></Link><div className="cr-customer-head-links"><Link href="/models">AI Models</Link><Link href="/dashboard/studio">Open Studio</Link><Link href="/">Main site</Link></div></header>
