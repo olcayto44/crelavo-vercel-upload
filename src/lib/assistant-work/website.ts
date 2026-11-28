@@ -39,7 +39,7 @@ export async function handleWebsiteAssistant(body: Json, user: { id: string; ema
       if (found.error || !found.data) return fail(404, 'website_project_not_found'); row = found.data;
       if (!row!.output_json?.websiteAssistant) return fail(409, 'website_legacy_project_use_content_editor');
     } else {
-      if (body.render === true || body.action === 'website_approve' || body.action === 'website_open') return fail(409, 'website_brief_required');
+      if (body.render === true || body.action === 'website_approve' || body.action === 'website_open' || body.action === 'website_select_package') return fail(409, 'website_brief_required');
       const created = await deps.db.from('production_requests').insert({ user_id: user.id, production_type: 'website', package_id: 'website_builder', title: 'Website brief', prompt: String(body.prompt ?? '').slice(0, 6000), status: 'pending', generation_status: 'pending', estimated_credits: 0, reserved_credits: 0, input_json: { source: 'cinema_assistant' }, request_metadata: { source: 'cinema_assistant', category: 'website', engine: 'website_builder' }, output_json: { websiteAssistant: { brief: normalizeAssistantWebsiteBrief({}), messages: [], phase: 'draft' } } }).select('*').single();
       if (created.error || !created.data) return fail(502, 'website_project_create_failed'); row = created.data;
     }
@@ -49,6 +49,21 @@ export async function handleWebsiteAssistant(body: Json, user: { id: string; ema
     // later content revisions use the owner-scoped structured project editor.
     if(output.websiteBillingMode==="atomic_v1"||Number(row!.reserved_credits??0)>0||state.phase==="reserved")
       return fail(409,"website_paid_project_use_editor_or_status");
+    if (body.action === 'website_select_package') {
+      if (row!.status !== 'pending' || !['draft','approved'].includes(state.phase))
+        return fail(409,'website_plan_not_editable');
+      const packId=typeof body.packId==='string'?body.packId:'';
+      const pack=deps.pack(packId);
+      if(!pack||!Number.isSafeInteger(pack.credits)||pack.credits<=0||(/admin|commerce|checkout/i.test(pack.label)&&packId!=='website_basic_admin'))
+        return fail(422,'website_select_static_package');
+      if(state.packId===packId&&state.credits===pack.credits)return {status:200,payload:{...payload(),spend:false}};
+      const brief=normalizeAssistantWebsiteBrief(state.brief);
+      const language=String(state.replyLanguage||resolveReplyLanguage('',state.messages??[]));
+      const reply=groundedWebsiteReply('',brief,language,true,packId);
+      const next={...state,brief,packId,credits:pack.credits,planHash:websitePlanHash(brief,packId),approvedHash:null,approvedAt:null,phase:'draft',messages:[...(state.messages??[]),{role:'assistant',content:reply}].slice(-30)};
+      await save({estimated_credits:pack.credits,output_json:{...output,websiteAssistant:next}},state.phase);
+      return {status:200,payload:{...payload(),spend:false}};
+    }
     if (body.action === "website_retry") {
       if (state.phase !== "generating" || Date.now() - Date.parse(String(state.generationStartedAt || row!.updated_at)) < 180000) return fail(409, "website_generation_not_stale_refresh_project");
       await save({ status: "failed", generation_status: "failed", output_json: { ...output, websiteAssistant: { ...state, phase: "generation_failed", error: "interrupted_generation_recovered" } } }, "generating");
