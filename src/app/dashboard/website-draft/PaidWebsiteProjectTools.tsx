@@ -4,8 +4,19 @@ import type {WebsitePaidCMSInput} from "@/lib/website-paid-cms";
 type Article=WebsitePaidCMSInput["articles"][number];type Product=WebsitePaidCMSInput["catalog"][number];
 const newArticle=():Article=>({slug:"",title:"",description:"",body:"",state:"draft"});
 const newProduct=():Product=>({sku:"",name:"",description:"",price_minor:0,currency:"TRY",stock:0,visible:false});
-export default function PaidWebsiteProjectTools({endpoint,token,version,initial,disabled,onReload,onBusy,onDirty}:{endpoint:string;token:string;version:number;initial:any;disabled:boolean;onReload:()=>void;onBusy?:(busy:boolean)=>void;onDirty?:(dirty:boolean)=>void}){
+export default function PaidWebsiteProjectTools({projectId,endpoint,token,version,initial,disabled,onReload,onBusy,onDirty}:{projectId:string;endpoint:string;token:string;version:number;initial:any;disabled:boolean;onReload:()=>void;onBusy?:(busy:boolean)=>void;onDirty?:(dirty:boolean)=>void}){
  const [cms,setCms]=useState<WebsitePaidCMSInput>(initial.cms??{articles:[],catalog:[]}),[cmsVersion,setCmsVersion]=useState<number>(initial.cmsVersion??0),[instruction,setInstruction]=useState(""),[proposal,setProposal]=useState<any>(initial.revisionProposal??null),[available,setAvailable]=useState(Boolean(initial.revisionAvailable)),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ useEffect(()=>{
+  if(window.parent===window)return;
+  const receive=(event:MessageEvent)=>{
+   if(event.origin!==window.location.origin||event.source!==window.parent||event.data?.type!=="crelavo-studio-revision-draft"||event.data.productionId!==projectId||typeof event.data.instruction!=="string")return;
+   const draft=event.data.instruction.trim().slice(0,1500);if(!draft)return;
+   setInstruction(draft);setMessage(available?"Talep Studio asistanından aktarıldı. AI önerisi için ayrıca onay verin.":"Dahil AI revizyonu bu projede kullanılabilir değil. Manuel düzenleme araçlarını kullanın.");
+  };
+  window.addEventListener("message",receive);
+  window.parent.postMessage({type:"crelavo-studio-paid-website-ready",productionId:projectId},window.location.origin);
+  return()=>window.removeEventListener("message",receive);
+ },[projectId,available]);
  const [preview,setPreview]=useState<{path:string;content:string}[]>([]),[previewPath,setPreviewPath]=useState("");
  const cmsDirty=JSON.stringify(cms)!==JSON.stringify(initial.cms??{articles:[],catalog:[]});
  useEffect(()=>{onDirty?.(cmsDirty);},[cmsDirty,onDirty]);
