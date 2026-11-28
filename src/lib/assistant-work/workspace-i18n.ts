@@ -455,6 +455,17 @@ Open workspace|Çalışma alanını aç|Arbeitsbereich öffnen|Abrir espacio de 
 Online Video Editor|Çevrimiçi video editörü|Online-Videoeditor|Editor de vídeo en línea|Éditeur vidéo en ligne|محرر فيديو عبر الإنترنت
 Online Image Editor|Çevrimiçi görsel editörü|Online-Bildeditor|Editor de imágenes en línea|Éditeur d’image en ligne|محرر صور عبر الإنترنت
 Studio Media Library|Studio medya kütüphanesi|Studio-Medienbibliothek|Biblioteca multimedia del estudio|Médiathèque Studio|مكتبة وسائط الاستوديو
+Transaction|İşlem|Transaktion|Transacción|Transaction|معاملة
+Amount unavailable|Tutar kullanılamıyor|Betrag nicht verfügbar|Importe no disponible|Montant indisponible|المبلغ غير متاح
+No linked payments recorded here. Check Whop for your complete receipt history.|Burada eşleşen ödeme kaydı yok. Tüm makbuzlar için Whop'u kontrol edin.|Keine verknüpften Zahlungen. Vollständige Belege finden Sie bei Whop.|No hay pagos vinculados. Consulta todos los recibos en Whop.|Aucun paiement lié. Consultez tous vos reçus sur Whop.|لا توجد مدفوعات مرتبطة. راجع جميع إيصالاتك في Whop.
+No recorded commissions.|Komisyon kaydı yok.|Keine Provisionen erfasst.|No hay comisiones registradas.|Aucune commission enregistrée.|لا توجد عمولات مسجلة.
+Latest 50 linked records.|Son 50 eşleşen kayıt.|Letzte 50 verknüpfte Datensätze.|Últimos 50 registros vinculados.|50 derniers enregistrements liés.|آخر 50 سجلًا مرتبطًا.
+For official invoices and cancellations, use Whop.|Resmî faturalar ve iptaller için Whop'u kullanın.|Für offizielle Rechnungen und Kündigungen verwenden Sie Whop.|Para facturas oficiales y cancelaciones, usa Whop.|Pour les factures officielles et les annulations, utilisez Whop.|استخدم Whop للفواتير الرسمية والإلغاء.
+Commission status is recorded by Crelavo, not a guarantee of payout.|Komisyon durumu Crelavo kaydıdır; ödeme garantisi değildir.|Der Provisionsstatus ist ein Crelavo-Eintrag, keine Auszahlungsgarantie.|El estado de comisión es un registro de Crelavo, no una garantía de pago.|Le statut de commission est enregistré par Crelavo, sans garantie de versement.|حالة العمولة سجل لدى Crelavo وليست ضمانًا للدفع.
+Reference|Referans|Referenz|Referencia|Référence|المرجع
+Code|Kod|Code|Código|Code|الرمز
+Commission|Komisyon|Provision|Comisión|Commission|العمولة
+No partner profile recorded. Apply through the partner program.|İş ortağı profili bulunamadı. İş ortaklığı programından başvurun.|Kein Partnerprofil erfasst. Bewerben Sie sich über das Partnerprogramm.|No hay perfil de socio. Solicítalo mediante el programa de socios.|Aucun profil partenaire. Postulez via le programme partenaire.|لا يوجد ملف شريك مسجل. تقدم عبر برنامج الشركاء.
 `;
 export const workspaceLanguages = ["en", "tr", "de", "es", "fr", "ar"] as const;
 const table = new Map<string, Record<string, string>>();
