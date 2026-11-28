@@ -50,6 +50,9 @@ jobs:
           node scripts/studio-production-dispatch-smoke.cjs
           node scripts/studio-production-status-smoke.cjs
           node scripts/studio-production-credit-policy-smoke.cjs
+          node scripts/website-paid-queue-smoke.cjs
+          node scripts/website-usage-journal-smoke.cjs
+          node scripts/studio-v2-wiring-smoke.cjs
           node scripts/website-production-draft-smoke.cjs
           npm run smoke:website-assistant
       - name: AI copy, image contract, structured revision and CMS
@@ -113,3 +116,17 @@ jobs:
           node-version: '24'
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node scripts/premium-home-browser-smoke.cjs
+
+  website-customer-browser:
+    if: github.ref == 'refs/heads/feat/crelavo-premium-v3-20261128'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/website-studio-customer-browser-smoke.cjs
