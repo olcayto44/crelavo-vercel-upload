@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-type Draft={model_id:string;name:string;developer:string;family:"video"|"image"|"audio";provider:"higgsfield"|"kie"|"unassigned";proposed_credits:number|null;pricing_unit:"second"|"output";proposed_micro_usd:number|null;revision:number};
+type Draft={model_id:string;name:string;developer:string;family:"video"|"image"|"audio";provider:"higgsfield"|"kie"|"poyo"|"unassigned";proposed_credits:number|null;pricing_unit:"second"|"output";proposed_micro_usd:number|null;revision:number};
 const initial:Draft={model_id:"",name:"",developer:"",family:"video",provider:"unassigned",proposed_credits:null,pricing_unit:"second",proposed_micro_usd:null,revision:0};
 export function ModelCatalogEditor(){
  const [enabled,setEnabled]=useState(false),[rows,setRows]=useState<Draft[]>([]),[draft,setDraft]=useState<Draft>(initial),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
@@ -14,7 +14,7 @@ export function ModelCatalogEditor(){
  <label>Model adı<input required maxLength={100} value={draft.name} onChange={e=>patch({name:e.target.value})}/></label>
  <label>Geliştirici<input required maxLength={100} value={draft.developer} onChange={e=>patch({developer:e.target.value})}/></label>
  <label>Tür<select value={draft.family} onChange={e=>patch({family:e.target.value as Draft["family"]})}><option value="video">Video</option><option value="image">Görsel</option><option value="audio">Ses</option></select></label>
- <label>Sağlayıcı<select value={draft.provider} onChange={e=>patch({provider:e.target.value as Draft["provider"]})}><option value="unassigned">Atanmadı</option><option value="higgsfield">Higgsfield</option><option value="kie">Kie.ai</option></select></label>
+ <label>Sağlayıcı<select value={draft.provider} onChange={e=>patch({provider:e.target.value as Draft["provider"]})}><option value="unassigned">Atanmadı</option><option value="higgsfield">Higgsfield</option><option value="kie">Kie.ai</option><option value="poyo">PoYo.ai</option></select></label>
  <label>Önerilen kredi<input type="number" min={1} max={100000} value={draft.proposed_credits??""} onChange={e=>patch({proposed_credits:e.target.value===""?null:Number(e.target.value)})}/></label>
  <label>Fiyat birimi<select value={draft.pricing_unit} onChange={e=>patch({pricing_unit:e.target.value as Draft["pricing_unit"]})}><option value="second">Saniye</option><option value="output">Çıktı</option></select></label>
  <label>Önerilen gider (mikro USD)<input type="number" min={0} max={100000000} value={draft.proposed_micro_usd??""} onChange={e=>patch({proposed_micro_usd:e.target.value===""?null:Number(e.target.value)})}/></label>
