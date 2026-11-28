@@ -19,3 +19,10 @@ export function buildWebsiteCostSummary(text:TextReceipt[],hero:ImageReceipt|nul
  if(estimatedMicroUSD>maximumMicroUSD)throw Error("website_cost_summary_over_budget");
  return {version:"website-cost-summary-v1" as const,currency:"USD" as const,textCalls:text.length,imageCalls:pages.length||(hero?1:0),receiptCount:ids.size,textEstimatedMicroUSD,imageEstimatedMicroUSD,estimatedMicroUSD,maximumMicroUSD,actualMicroUSD:null,invoiceState:"pending_reconciliation" as const};
 }
+
+// Database JSON is untrusted. The existing cost builder validates receipt identity,
+// policy, bounded estimates, duplicates, coverage and recomputed image cost.
+export function reconstructStoredWebsiteCostSummary(text:unknown,hero:unknown,pages:unknown){
+ if(!Array.isArray(text)||!Array.isArray(pages)||!text.every(x=>x&&typeof x==="object"&&!Array.isArray(x))||!pages.every(x=>x&&typeof x==="object"&&!Array.isArray(x))||(hero!=null&&(typeof hero!=="object"||Array.isArray(hero))))throw Error("website_stored_cost_receipts_invalid");
+ return buildWebsiteCostSummary(text as TextReceipt[],(hero??null) as ImageReceipt|null,pages as PageReceipt[],250000);
+}
