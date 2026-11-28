@@ -1,3 +1,4 @@
+import {ModelFinanceReview} from "@/components/models/ModelFinanceReview";
 import Link from "next/link";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminFinanceCards } from "@/components/AdminFinanceCards";
@@ -48,6 +49,7 @@ export default async function AdminFinancePage() {
       <div className="admin-table-wrap"><table className="table"><thead><tr><th>Dönem</th><th>Tamamlanan ödeme kaydı</th><th>Brüt kayıtlı tutar</th><th>Verilen kredi</th></tr></thead><tbody>{periods.map(p=><tr key={p.days}><td>{p.days===1?"Bugün":p.days+" gün"}</td><td>{fmt(p.count)}</td><td>{fmt(p.revenue,true)}</td><td>{fmt(p.credits)}</td></tr>)}</tbody></table></div>
       <div className="admin-info-grid"><div><span>Kesin API gideri</span><strong>Mutabakat gerekli</strong><small>Sağlayıcı faturası ile doğrulanmamış</small></div><div><span>Net kazanç</span><strong>Hesaplanmadı</strong><small>İadeler, komisyonlar, vergiler ve giderler gerekli</small></div></div>
       </section>
+      <ModelFinanceReview/>
       <details className="card admin-wide-card"><summary>Eski kredi ve maliyet simülasyonu (tahmini, muhasebe raporu değil)</summary><AdminFinanceCards /></details>
       <section className="card admin-wide-card" style={{ marginTop: 20 }}>
         <span className="badge">Production readiness / credit burn</span>
