@@ -7,6 +7,7 @@ import { supabaseBrowser } from "@/lib/supabase";
 
 type WebsitePlan = { editableDesign?: unknown; projectId?: string; brief?: { businessName?: string; businessDescription?: string }; manifest?: { entryPage?: string; pages?: Array<{ slug: string; title: string }>; features?: string[] }; status?: string };
 type WebsiteContent = { heroTitle: string; heroBody: string; primaryCta: string; [key: string]: unknown };
+type SavedWebsite={id:string;title:string;status:string;phase?:string|null;resume?:{planHash:string;credits:number}|null};
 type Outputs = { previewUrl: string; zipUrl: string; sourceUrl: string; readmeUrl: string; scope?: string; plan?: WebsitePlan; content?: WebsiteContent };
 
 export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onContentChange }: { initialProjectId?: string; editorOnly?: boolean; onContentChange?: () => void } = {}) {
@@ -15,11 +16,12 @@ export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onCon
   const previewFrame = useRef<HTMLIFrameElement>(null);
   const [previewPages, setPreviewPages] = useState<Array<{ title: string; path: string }>>([]);
   const [previewHtml, setPreviewHtml] = useState("");
-  const [savedProjects, setSavedProjects] = useState<Array<{ id: string; title: string; status: string }>>([]);
+  const [savedProjects, setSavedProjects] = useState<SavedWebsite[]>([]);
   const [projectId, setProjectId] = useState("");
   const [statusVariables, setStatusVariables] = useState<Record<string, string | number>>({});
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const productionLock=useRef(false);
   const [contentBusy, setContentBusy] = useState(false);
   const [revisionInstruction, setRevisionInstruction] = useState("");
   const [history, setHistory] = useState<Array<{ revision: number; createdAt: string; source?: string }>>([]);
@@ -129,6 +131,8 @@ export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onCon
   function moveFaq(index: number, direction: number) { setContent((current) => { const items = [...(Array.isArray(current.faq) ? current.faq : [])]; const next = index + direction; if (next < 0 || next >= items.length) return current; [items[index], items[next]] = [items[next], items[index]]; return { ...current, faq: items }; }); }
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if(productionLock.current)return;
+    productionLock.current=true;
     setBusy(true); setStatus("Checking the website price and available credits...");
     try {
       const { user, token } = await session();
@@ -143,13 +147,29 @@ export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onCon
       const quote=await post({action:"quote",...fields,site_type:fields.siteType,site_scope:fields.scope,pages:list(fields.pages),features:list(fields.features)});
       if(!Number.isSafeInteger(quote.credits)||quote.credits<=0||!quote.productionId||!quote.planHash)throw Error("Website quote not verified.");
       if(!window.confirm("Website production: "+quote.credits+" credits. Start production?")){setStatus("Production cancelled. No credits spent.");return;}
-      setProjectId(quote.productionId);setStatus("AI website production in progress...");
+      setProjectId(quote.productionId);setSavedProjects(current=>[{id:quote.productionId,title:fields.brand+" website",status:"pending"},...current.filter(p=>p.id!==quote.productionId)]);setStatus("AI website production in progress...");
       const data=await post({action:"generate",productionId:quote.productionId,planHash:quote.planHash,confirmProduction:true});
       if(!["ready","already_ready"].includes(data.state)||data.productionId!==quote.productionId)throw Error("Production outcome not confirmed. Open the saved project before trying again.");
       await openProject(quote.productionId);
       if(window.parent!==window)window.parent.postMessage({type:"crelavo-studio-website-created",productionId:quote.productionId},window.location.origin);
       notifyStudioUpdated(quote.productionId);
-    } catch(error){setStatus(error instanceof Error?error.message:"Website generation failed.");}finally{setBusy(false);}
+    } catch(error){setStatus(error instanceof Error?error.message:"Website generation failed.");}finally{productionLock.current=false;setBusy(false);}
+  }
+
+  async function resumeSaved(){
+    if(productionLock.current)return;
+    const project=savedProjects.find(p=>p.id===projectId),resume=project?.resume;
+    if(!project||!resume||!window.confirm("Resume the same approved website ("+resume.credits+" credits; no second reservation if already held)?"))return;
+    productionLock.current=true;setBusy(true);setStatus("Checking saved production...");
+    try{
+     const {user,token}=await session();if(!token)throw Error("Sign in again.");
+     const response=await fetch("/api/websites/generate",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({user_id:user.id,action:"generate",productionId:project.id,planHash:resume.planHash,confirmProduction:true})});
+     const data=await response.json().catch(()=>({}));
+     if(response.status===402){setStatus("Insufficient credits. Top up, then resume this same project.");if(window.confirm("Open credit purchase?"))window.open("/dashboard/payment","_blank","noopener,noreferrer");return;}
+     if(!response.ok||!data.ok||!["ready","already_ready"].includes(data.state)||data.productionId!==project.id)throw Error("Saved production not confirmed. Refresh My websites; a dispatched job must not be restarted automatically.");
+     setSavedProjects(current=>current.map(p=>p.id===project.id?{...p,status:"ready",phase:"ready",resume:null}:p));
+     await openProject(project.id);notifyStudioUpdated(project.id);
+    }catch(error){setStatus(error instanceof Error?error.message:"Saved production unavailable.");}finally{productionLock.current=false;setBusy(false);}
   }
 
   async function applyRevision(event: FormEvent) {
@@ -197,10 +217,12 @@ export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onCon
       <p>{t("Enter the site type, brand context, target audience, pages, features and visual direction. The output includes responsive website source, a preview, a ZIP source bundle and an installation README.")}</p>
       <div className="mini-card" style={{ marginBottom: '1rem' }}>
         <h2>{t("Open a saved website")}</h2>
-        <button className="btn secondary" type="button" disabled={contentBusy} onClick={listProjects}>{t("Load my websites")}</button>
-        {savedProjects.length > 0 ? <label>{t("Saved projects")}<select value={projectId} onChange={(event) => setProjectId(event.target.value)}><option value="">{t("Select a website")}</option>{savedProjects.map((project) => <option key={project.id} value={project.id}>{project.title} — {t(project.status)}</option>)}</select></label> : null}
+        <button className="btn secondary" type="button" disabled={contentBusy||busy} onClick={listProjects}>{t("Load my websites")}</button>
+        {savedProjects.length > 0 ? <label>{t("Saved projects")}<select value={projectId} onChange={(event) => setProjectId(event.target.value)}><option value="">{t("Select a website")}</option>{savedProjects.map((project) => <option key={project.id} value={project.id}>{project.title} — {t(project.phase||project.status)}</option>)}</select></label> : null}
         <details><summary>{t("Advanced")}</summary><label>{t("Project ID")}<input value={projectId} onChange={(event) => setProjectId(event.target.value)} placeholder={t("Existing website production ID")} /></label></details>
-        <button className="btn" type="button" disabled={contentBusy || !projectId.trim()} onClick={() => openProject(projectId)}>{t("Open website")}</button>
+        <button className="btn" type="button" disabled={busy||contentBusy || !projectId.trim()} onClick={() => openProject(projectId)}>{t("Open website")}</button>
+        {savedProjects.find(p=>p.id===projectId)?.resume?<button className="btn secondary" type="button" disabled={busy||contentBusy} onClick={()=>void resumeSaved()}>Resume approved production</button>:null}
+        {savedProjects.find(p=>p.id===projectId)?.phase==="generating"?<p>Provider dispatch is in progress or needs review. Refresh the project list instead of starting it again.</p>:null}
       </div>
       <form onSubmit={submit} className="form-grid">
         <label>{t("Website brief")}<textarea required minLength={20} rows={5} value={fields.brief} onChange={(event) => update("brief", event.target.value)} placeholder={t("What does it offer, what problem does it solve and what should the user do?")} /></label>
@@ -209,7 +231,7 @@ export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onCon
         <label>{t("Brand / product")}<input required value={fields.brand} onChange={(event) => update("brand", event.target.value)} /></label>
         <label>{t("Target audience")}<input required value={fields.audience} onChange={(event) => update("audience", event.target.value)} /></label>
         <label>{t("Pages")}<small>{t("comma-separated")}</small><input value={fields.pages} onChange={(event) => update("pages", event.target.value)} /></label>
-        <small>Optional features: AI hero image; for Basic Admin: Blog CMS, Product catalog, Order requests, Customer accounts, Booking requests. No live checkout or paid memberships.</small>
+        <small>Optional features: AI hero image; AI page images where enabled; for Basic Admin: Blog CMS, Product catalog, Order requests, Customer accounts, Booking requests. No live checkout or paid memberships.</small>
         <label>{t("Features")}<small>{t("comma-separated")}</small><input value={fields.features} onChange={(event) => update("features", event.target.value)} /></label>
         <label>Website language<select value={fields.locale} onChange={event=>update("locale",event.target.value)}><option value="en">English</option><option value="tr">Türkçe</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="zh-Hans">中文</option></select></label>
         <label>{t("Style / visual direction")}<input required value={fields.style} onChange={(event) => update("style", event.target.value)} /></label>
