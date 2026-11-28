@@ -3,6 +3,7 @@ import {paidWebsiteScopeAllowed} from "../website-paid-scope";
 import {websitePageManifest} from "../website-engine";
 import {productionCreditCheck} from "../studio-agent/production-credit-policy";
 import {preparePaidWebsiteAI,generatePaidWebsiteArtifact} from "./website-paid-ai";
+import {createWebsiteUsageJournal} from "./website-usage-journal";
 import {createWebsiteMediaJournal} from "./website-media-journal";
 import { getCategory } from "@/lib/crelavo/categoryCatalog";
 import { supabaseAdmin } from "@/lib/supabase";
@@ -99,7 +100,7 @@ export async function executePaidWebsiteProduction(raw: unknown, user: { id: str
   const check=productionCreditCheck(credits,available);
   if(!check.ok)return reply(check,check.status);
   }
-  try{const budget=preparePaidWebsiteAI(websiteEngineInput(brief),process.env,state.packId);if(budget.pageImageCount){const ready=await db.rpc("website_media_journal_ready");if(ready.error||ready.data!==true)throw Error("website_media_journal_unavailable");}}catch{return reply({ok:false,code:"website_ai_provider_or_scope_unavailable"},503);}
+  try{const usageReady=await db.rpc("website_provider_usage_ready");if(usageReady.error||usageReady.data!==true)throw Error("website_usage_journal_unavailable");const budget=preparePaidWebsiteAI(websiteEngineInput(brief),process.env,state.packId);if(budget.pageImageCount){const ready=await db.rpc("website_media_journal_ready");if(ready.error||ready.data!==true)throw Error("website_media_journal_unavailable");}}catch{return reply({ok:false,code:"website_ai_provider_or_scope_unavailable"},503);}
 
   }
   const ledger = createWebsiteCreditLedger(async (name, args) => {
@@ -119,7 +120,7 @@ export async function executePaidWebsiteProduction(raw: unknown, user: { id: str
   try {
     const result = await runIsolatedWebsiteGeneration(
       { userId: user.id, productionId, planHash, credits },
-      { ledger, loadReserved, generate:(input,id,pack)=>generatePaidWebsiteArtifact(input,id,pack,createWebsiteMediaJournal({userId:user.id,productionId,planHash},async(name,args)=>{const {data,error}=await db.rpc(name,args);return {data,error};})), remoteGeneration:true },
+      { ledger, loadReserved, generate:(input,id,pack)=>generatePaidWebsiteArtifact(input,id,pack,createWebsiteMediaJournal({userId:user.id,productionId,planHash},async(name,args)=>{const {data,error}=await db.rpc(name,args);return {data,error};}),process.env,createWebsiteUsageJournal({userId:user.id,productionId,planHash},async(name,args)=>{const {data,error}=await db.rpc(name,args);return {data,error};})), remoteGeneration:true },
     );
     if (result.state === "ready") return reply({
       ok: true, state: "ready", productionId, charged: credits,
