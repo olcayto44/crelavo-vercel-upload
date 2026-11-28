@@ -350,3 +350,15 @@ async function savedPremiumWebsiteAcceptance(){
  console.log("SAVED_WEBSITE_ACCEPTANCE PASS five stored pages, decoded images, in-memory editor revision, exact ZIP entries; no writes, inference or customer billing");
 }
 void savedPremiumWebsiteAcceptance().catch(()=>{console.error("SAVED_WEBSITE_ACCEPTANCE FAILED");process.exitCode=1});
+
+async function stagedProductionReadOnlyAudit(){
+ const env=process.env;
+ if(env.VERCEL_ENV!=="production"||env.VERCEL_GIT_COMMIT_REF!=="feat/crelavo-premium-v3-20261128")return;
+ const origin=(env.NEXT_PUBLIC_SUPABASE_URL??env.NEXT_PUBLIC_SUPABASE??"").trim().replace(/\/$/,"");
+ console.log("PRODUCTION_DATABASE_SCOPE "+(origin==="https://yahegfagwxvixjnybkaw.supabase.co"?"EXPECTED":"UNVERIFIED"));
+ const flags=websiteReleaseFlags(env);
+ for(const name of ["atomicSwitch","commercialSwitch","publicSwitch","heroSwitch","pageImageSwitch","isolatedPreview"])console.log("PRODUCTION_WEBSITE_FLAG "+name+" "+(flags[name]===true?"on":"off"));
+ for(const row of await checkOrdinaryProviders(env))console.log("PRODUCTION_PROVIDER_CHECK "+row.provider+" "+row.status+" generation=unverified");
+ for(const row of await reviewWebsiteModelAccess(env))console.log("PRODUCTION_WEBSITE_MODEL_CHECK "+row.model+" "+row.status+" generation=unverified");
+}
+void stagedProductionReadOnlyAudit().catch(()=>{console.error("PRODUCTION_READONLY_AUDIT_FAILED");process.exitCode=1});
