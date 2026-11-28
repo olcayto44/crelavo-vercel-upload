@@ -1,3 +1,4 @@
+import {productionCreditCheck} from "@/lib/studio-agent/production-credit-policy";
 import {isRetiredCategory} from "@/lib/retired-categories";
 import { resolveReplyLanguage } from "@/lib/assistant-work/chat-language";
 import { translateWorkspaceText } from "@/lib/assistant-work/workspace-i18n";
@@ -183,8 +184,9 @@ export async function POST(req: NextRequest) {
     const creditData = await creditResponse.json().catch(() => ({})) as Record<string, unknown>;
     if (!creditResponse.ok) return NextResponse.json({ ok: false, spend: false, code: "credit_read_failed", message: String(creditData.error || "Credit balance could not be read.") }, { status: creditResponse.status });
     const available = Number(creditData.available ?? creditData.balance ?? creditData.credits ?? 0);
-    if (priced.credits > 0 && available < priced.credits) {
-      return NextResponse.json({ ok: false, spend: false, code: "insufficient", message: `Not enough credits. Need ${priced.credits}. Balance ${available}.`, balance: available, need: priced.credits }, { status: 402 });
+    if (priced.credits !== 0) {
+      const creditCheck=productionCreditCheck(priced.credits,available);
+      if(!creditCheck.ok)return NextResponse.json(creditCheck,{status:creditCheck.status});
     }
 
     let result;
