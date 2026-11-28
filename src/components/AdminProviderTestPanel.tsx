@@ -8,6 +8,12 @@ import { supabaseBrowser } from "@/lib/supabase";
 const providerTests = [
   { id: "readiness", label: "Readiness" },
   { id: "openai", label: "OpenAI" },
+  { id: "gemini", label: "Gemini" },
+  { id: "replicate", label: "Replicate" },
+  { id: "minimax", label: "MiniMax" },
+  { id: "kie", label: "Kie.ai" },
+  { id: "poyo", label: "PoYo.ai" },
+  { id: "higgsfield", label: "Higgsfield" },
   { id: "google-maps", label: "Google Maps" },
   { id: "apify", label: "Apify" },
   { id: "dataforseo", label: "DataForSEO" },
@@ -29,9 +35,9 @@ const providerTests = [
 ];
 
 const safeBatchIds = ["readiness","openai","whop","tiktok","youtube","elevenlabs","heygen","stability","kling","fal","runway","shotstack","video","shopify"];
-const configOnly = new Set(["readiness","whop","indexnow","tiktok","youtube","music","kling","fal","runway","shotstack","video","shopify"]);
+const configOnly = new Set(["google-maps","apify","meta","minimax","higgsfield","readiness","whop","indexnow","tiktok","youtube","music","kling","fal","runway","shotstack","video","shopify"]);
 
-type TestResult = { ok?: boolean; error?: string; detail?: unknown; provider?: string };
+type TestResult = { ok?: boolean; error?: string; detail?: {status?:string}; provider?: string };
 
 export function AdminProviderTestPanel() {
   const [adminEmail, setAdminEmail] = useState("");
@@ -77,7 +83,6 @@ export function AdminProviderTestPanel() {
   }
   async function runIndividual(provider:string){
     if(lock.current)return;
-    if(["google-maps","dataforseo"].includes(provider)&&!window.confirm("This external lookup may incur provider charges. Continue?"))return;
     lock.current=true;try{await runTest(provider);}finally{lock.current=false;}
   }
 
@@ -85,7 +90,7 @@ export function AdminProviderTestPanel() {
     <section className="card admin-wide-card" style={{ marginTop: 20 }}>
       <span className="badge">Live provider tests</span>
       <h2>Run controlled API checks from admin</h2>
-      <p style={{ color: "var(--muted)", marginTop: 0 }}>These checks confirm keys and basic API access without showing secrets. Batch excludes potentially billable lookups. Configuration checks do not verify production permissions.</p>
+      <p style={{ color: "var(--muted)", marginTop: 0 }}>These checks confirm keys and basic API access without showing secrets. All checks are read-only or configuration-only; no paid lookup or generation is dispatched. Configuration checks do not verify production permissions.</p>
       <AdminCredentialFields adminEmail={adminEmail} adminToken={adminToken} onAdminEmailChange={setAdminEmail} onAdminTokenChange={setAdminToken} />
       <div className="admin-faq-actions" style={{ marginTop: 12 }}>
         <button className="btn" type="button" onClick={runSafeBatch} disabled={batch||Boolean(running)}>{running ? `Testing ${running}...` : "Run safe batch"}</button>
@@ -96,8 +101,8 @@ export function AdminProviderTestPanel() {
           return (
             <div key={item.id}>
               <span>{item.label}</span>
-              <strong>{result ? result.ok ? configOnly.has(item.id) ? "Configuration checked" : "Check returned" : "Failed" : "Not tested"}</strong>
-              <small>{result?.error || (result?.ok ? "Production not verified" : "Click test")}</small>
+              <strong>{result ? result.ok ? result.detail?.status==="AUTHENTICATED" ? "API access verified" : result.detail?.status==="MODEL_ENDPOINT_OK" ? "Model endpoint accessible" : configOnly.has(item.id)||result.detail?.status==="CONFIGURED_ONLY" ? "Configuration checked" : "Check returned" : "Failed" : "Not tested"}</strong>
+              <small>{result?.error || result?.detail?.status || (result?.ok ? "Production not verified" : "Click test")}</small>
               <button className="btn secondary" type="button" onClick={() => runIndividual(item.id)} disabled={batch||Boolean(running)}>{running === item.id ? "Testing..." : "Test"}</button>
               {result ? <pre style={{ whiteSpace: "pre-wrap", fontSize: 11, maxHeight: 140, overflow: "auto" }}>{result.ok ? "Check completed. See the read-only connection review for verification status." : "Check failed. Review provider configuration."}</pre> : null}
             </div>
