@@ -14,7 +14,7 @@ const matrix:Record<WebsiteModuleId,Coverage>={
  catalog:c("Visible items, stock and manual product editing","Search/filter, variants, product imagery and detail pages"),
  inventory:c("Single stock count, reservation, cancellation and expiry","Warehouse inventory, stock adjustment history and alerts"),
  checkout:c("Unpaid cart plus optional owner-only Stripe sandbox","Real checkout, shipping, tax, customer payment and reconciliation"),
- orders:c("Unpaid request lifecycle and stock changes","Customer-owned order access, paid settlement, receipts and returns"),
+ orders:c("Unpaid request lifecycle, stock changes and verified customer cart order history","Paid settlement, single-product legacy order ownership, receipts and returns"),
  booking:c("Slots, capacity, cancellation and manual rescheduling","Customer self-service, staff schedules, payment and automated confirmation"),
  crm:n("Contact pipeline, tasks, segmentation and consent management"),
  memberships:n("Verified paid entitlement, plan changes, billing and revocation"),
