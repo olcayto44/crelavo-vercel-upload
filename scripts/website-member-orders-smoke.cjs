@@ -1,0 +1,24 @@
+const assert=require("node:assert/strict"),crypto=require("node:crypto"),{DatabaseSync}=require("node:sqlite"),{load}=require("./studio-agent-test-loader.cjs");
+const {standaloneWebsiteCart}=load("src/lib/website-selfhost-cart.ts");
+const mod={exports:{}};new Function("module","require",standaloneWebsiteCart)(mod,require);
+const db=new DatabaseSync(":memory:");
+db.exec("PRAGMA foreign_keys=ON; CREATE TABLE products(sku TEXT PRIMARY KEY,name TEXT,price_minor INTEGER,currency TEXT,stock INTEGER,version INTEGER,visible INTEGER); INSERT INTO products VALUES('sample','Sample product',500,'USD',10,1,1); CREATE TABLE member_verified_email(member_id TEXT PRIMARY KEY,email TEXT UNIQUE); INSERT INTO member_verified_email VALUES('alice','alice@example.com'),('bob','bob@example.com')");
+let status=0,html="";
+const cart=mod.exports({db,config:{modules:["accounts","catalog","orders"],language:"en"},esc:String,field:(n)=>'<input name="'+n+'">',hidden:(n,v)=>'<input name="'+n+'" value="'+v+'">',page:(_t,b)=>b,send:(_r,s,b)=>{status=s;html=b},redirect:()=>{status=303;html=""},form:async req=>new URLSearchParams(req.fields),value:(f,n,max)=>String(f.get(n)||"").trim().slice(0,max),rate:()=>true,token:()=>crypto.randomBytes(32).toString("hex"),crypto,memberSession:req=>req.actor?{member:{id:req.actor,display_name:req.actor}}:null});
+db.exec("ALTER TABLE cart_orders ADD COLUMN expires_at INTEGER");
+const post=(path,actor,fields)=>cart.post(path,{actor,fields},{},"fixture");
+(async()=>{
+ await post("/cart/quote","alice",{qty_sample:"2"});assert.equal(status,200);const quote=html.match(/name="quote" value="([a-f0-9]{64})"/)[1];assert(html.includes("alice@example.com"));
+ await post("/cart/submit","bob",{quote});assert.equal(status,409);assert.equal(db.prepare("SELECT stock FROM products").get().stock,10);
+ await post("/cart/submit",null,{quote,name:"alice",email:"alice@example.com"});assert.equal(status,409);
+ await post("/cart/submit","alice",{quote,name:"fake",email:"fake@example.com"});assert.equal(status,303);
+ const order=db.prepare("SELECT * FROM cart_orders").get();assert.equal(order.member_id,"alice");assert.equal(order.email,"alice@example.com");assert.equal(order.name,"alice");assert.equal(db.prepare("SELECT stock FROM products").get().stock,8);
+ await post("/cart/submit","alice",{quote});assert.equal(status,303);assert.equal(db.prepare("SELECT stock FROM products").get().stock,8);
+ assert(cart.get("/member/orders",{}, {actor:"alice"}));assert.equal(status,200);assert(html.includes("Sample product"));assert(html.includes(order.id.slice(0,12)));
+ cart.get("/member/orders",{}, {actor:"bob"});assert.equal(status,200);assert(!html.includes(order.id.slice(0,12)));
+ cart.get("/member/orders",{}, {});assert.equal(status,403);
+ cart.get("/member/orders",{}, {actor:"unverified"});assert.equal(status,403);
+ await post("/cart/quote",null,{qty_sample:"1"});const guest=html.match(/name="quote" value="([a-f0-9]{64})"/)[1];await post("/cart/submit",null,{quote:guest,name:"alice",email:"alice@example.com"});assert.equal(status,303);
+ cart.get("/member/orders",{}, {actor:"alice"});assert(!html.includes(guest.slice(0,12)));
+ console.log("PASS Website member orders: verified session, quote ownership, cross-account isolation, guest isolation and idempotent stock");
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>db.close());
