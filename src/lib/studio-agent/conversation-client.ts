@@ -432,6 +432,8 @@ async function selectWebsitePack(packId){
 
 async function downloadWebsiteZip(id){
  if(busy||!session?.accessToken||mode!=='real'||current.id!=='website'||status?.isolatedPreview||id!==selectedProduction)return;
+ if(websitePreviewData?.projectId===id&&websitePreviewData?.editable===true){openPaidWebsiteEditor('delivery');return;}
+ if(websiteData?.status==='ready'&&websiteData?.productionId===id){uiError='Önce kayıtlı proje önizlemesini açın; ardından son onay ve ZIP indirme ekranına geçin.';draw();return;}
  const seq=epoch;busy=true;uiError='';draw();
  try{
   const response=await fetch('/api/productions/'+encodeURIComponent(id)+'/delivery?file=zip',{method:'GET',headers:{Authorization:'Bearer '+session.accessToken},credentials:'include',redirect:'error',cache:'no-store'});
@@ -709,7 +711,7 @@ function openPaidWebsiteEditor(panel='edit',instruction=''){
  if(!session||current.id!=='website'||!selectedProduction||canvasState!=='ready'||websitePreviewData?.projectId!==selectedProduction||websitePreviewData?.editable!==true)return;
  setWebsiteFocus(true);activeView='paid-editor';document.querySelectorAll('[data-view]').forEach(button=>button.classList.remove('active'));
  const root=$('#aux-panel');root.hidden=false;root.replaceChildren();root.style.padding='0';root.style.overflow='hidden';
- const frame=document.createElement('iframe');frame.id='studio-website-editor-frame';frame.title='Website Studio — kayıtlı tasarım, CMS ve teslimat';frame.src='/dashboard/website-draft?projectId='+encodeURIComponent(selectedProduction)+'&embed=studio&panel='+encodeURIComponent(panel==='history'?'history':'edit');frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#110e1b';
+ const frame=document.createElement('iframe');frame.id='studio-website-editor-frame';frame.title='Website Studio — kayıtlı tasarım, CMS ve teslimat';frame.src='/dashboard/website-draft?projectId='+encodeURIComponent(selectedProduction)+'&embed=studio&panel='+encodeURIComponent(panel==='history'?'history':panel==='delivery'?'delivery':'edit');frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#110e1b';
  if(instruction.trim())pendingEditorInstruction={productionId:selectedProduction,frame,instruction:instruction.trim().slice(0,1500)};else pendingEditorInstruction=null;
  root.appendChild(frame);
 }
