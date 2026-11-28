@@ -3,6 +3,16 @@ const {renderPaidWebsiteDesign,paidDesignRevision,paidDesignHistory}=load("src/l
 const {buildDeliveryEntries,buildPreviewHtml,buildDeliveryZip}=load("src/lib/automatic-delivery-builder.ts");
 const design={version:2,brand:"Fixture Studio",language:"en",layout:"editorial",palette:"ink",pages:[{slug:"home",nav:"Home",title:"Fixture Studio",description:"Design services for businesses.",headline:"A considered design practice",lead:"Design services for local businesses.",sections:[{heading:"Services",body:"Visual identity and website design."}],faq:[]}]};
 const built=renderPaidWebsiteDesign(design,1);
+const galleryDesign={...design,pages:[design.pages[0],{...design.pages[0],slug:"portfolio",nav:"Portfolio",title:"Design concepts",description:"Concept image collection for the studio."},{...design.pages[0],slug:"about",nav:"About",title:"About the practice",description:"Our approach to design."}]};
+const galleryMedia=["home","portfolio","about"].map((page_slug,i)=>({page_slug,image_data:Buffer.from("fixture-image-"+i+"-data-123456789").toString("base64"),alt:"Concept illustration "+i,width:1024,height:576,version:1,provenance:"ai_generated_verified"}));
+const gallery=renderPaidWebsiteDesign(galleryDesign,3,galleryMedia);
+const galleryPage=gallery.files.find(f=>f.path==="portfolio.html").content;
+assert(galleryPage.includes('class="concept-gallery"')&&galleryPage.includes("not photographs of completed client projects"));
+assert(galleryPage.includes(galleryMedia[0].image_data)&&galleryPage.includes(galleryMedia[2].image_data));
+assert(!gallery.files.find(f=>f.path==="index.html").content.includes('class="concept-gallery"'));
+assert(!renderPaidWebsiteDesign(galleryDesign,3,galleryMedia.slice(0,1)).files.find(f=>f.path==="portfolio.html").content.includes('class="concept-gallery"'));
+console.log("PASS Website concept gallery: saved media only, explicit concept labels, no invented portfolio projects");
+
 const output={websiteBillingMode:"atomic_v1",websiteBillingPending:false,charged:500,websiteFiles:built.files,plan:{editableDesign:built.design,editableDesignHash:built.hash},pageManifest:built.pageManifest};
 const production={id:"fixture",production_type:"website",title:"Fixture Studio",status:"ready",output_json:output};
 assert(buildPreviewHtml(production).includes("A considered design practice"));
