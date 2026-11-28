@@ -251,3 +251,29 @@ assert(privateEditorPage.includes('MODEL_REHEARSAL_ENABLED!=="true"')&&privateEd
 assert(privateLocalEditor.includes('expectedOwner?:string')&&privateLocalEditor.includes('if(!await addFiles([new File')&&privateLocalEditor.includes('data.user?.id!==expectedOwner'));
 assert(read("src/components/models/ModelRehearsalPanel.tsx").includes("/dashboard/studio-video-editor/model-test?job="));
 console.log("PASS gated private synthetic MP4 editor handoff and digest verification wiring (offline)");
+
+const guides=load("src/lib/magi-guides.ts"),modelRegistry=load("src/lib/ai-models.ts");
+const guideUrls=new Set();
+for(const locale of modelRegistry.modelLocales)for(const id of guides.magiGuideIds){const g=guides.magiGuides[locale][id];assert(g.title&&g.description&&g.sections.length===3&&g.example&&g.question&&g.answer);assert(!guideUrls.has(guides.magiGuidePath(locale,id)));guideUrls.add(guides.magiGuidePath(locale,id));assert.equal(Object.keys(guides.magiGuideAlternates(id)).length,6);}
+assert.equal(guideUrls.size,30);
+assert(!guides.isMagiGuideId("unsupported"));
+assert(read("src/app/sitemap.ts").includes("magiGuideAlternates(id)"));
+assert(read("src/components/models/ModelPages.tsx").includes("<MagiGuideLinks locale={locale}/>"));
+const guidePageCode=read("src/components/models/MagiGuidePages.tsx");
+assert(guidePageCode.includes("BreadcrumbList")&&guidePageCode.includes('"@type":"Article"')&&guidePageCode.includes("c.pending"));
+for(const l of modelRegistry.modelLocales){const route="src/app/"+(l==="en"?"":l+"/")+"models/magi-2/[guide]/page.tsx";assert(read(route).includes("generateStaticParams")&&read(route).includes("dynamicParams=false"));}
+console.log("PASS 30 unique MAGI-2 guide routes, five languages, sitemap hreflang, article and honest access status (offline)");
+const {checkOrdinaryProviders}=load("src/lib/provider-readonly-audit.ts");
+async function ordinaryProviderAudit(){
+ const mock=await checkOrdinaryProviders({OPENAI_API_KEY:"fixture-only",FAL_KEY:"fixture-only",POYO_API_KEY:"fixture-only"},async(url,init)=>{assert.equal(init.method,"GET");assert.equal(init.redirect,"error");return {ok:true,json:async()=>url.includes("openai.com")?{data:[]}:{code:200,data:{credits_amount:0}}}});
+ assert.equal(mock.find(r=>r.provider==="openai").status,"AUTHENTICATED");
+ assert.equal(mock.find(r=>r.provider==="poyo").status,"AUTHENTICATED");
+ assert.equal(mock.find(r=>r.provider==="fal").status,"CONFIGURED_ONLY");
+ assert.equal(mock.find(r=>r.provider==="gemini").status,"KEY_NOT_IN_RUNTIME");
+ assert(mock.every(r=>!r.productionVerified));
+ console.log("PASS ordinary provider read-only audit and configured-vs-authenticated separation (offline)");
+ if(process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="feat/crelavo-premium-v3-20261128"){
+ for(const row of await checkOrdinaryProviders(process.env))console.log("ORDINARY_PROVIDER_CHECK "+row.provider+" "+row.status+" generation=unverified");
+ }
+}
+void ordinaryProviderAudit().catch(()=>{console.error("ordinary provider audit failed");process.exitCode=1});
