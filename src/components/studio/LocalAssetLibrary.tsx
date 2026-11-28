@@ -51,6 +51,7 @@ export default function LocalAssetLibrary({allowAnonymousLocalSave=false,cloudSy
     const candidate=new URLSearchParams(window.location.search).get("studioCategory");
     if(candidate&&/^[a-z0-9_]{1,40}$/.test(candidate))setStudioReturnCategory(candidate);
   },[]);
+ const [cloudOpen,setCloudOpen]=useState(false);
  const [owner,setOwner]=useState("");
  const [status,setStatus]=useState("Checking your Crelavo account…");
  const [records,setRecords]=useState<DisplayAsset[]>([]);
@@ -166,7 +167,7 @@ export default function LocalAssetLibrary({allowAnonymousLocalSave=false,cloudSy
      </div>}
     </section>
    </div>
-   {cloudSyncEnabled?<details className="cloud-details"><summary>Cloud sync & private references (sign-in required)</summary><CloudAssetLibrary /></details>:<p>Cloud synchronization is not enabled in this release. Local references remain in this browser.</p>}
-   <p style={{fontSize:11,color:"#aa99b9",marginTop:16}}>These are real media files stored in IndexedDB on this device, separated by signed-in account. They are not synchronized across devices or connected to AI identity training, motion transfer, or render pipelines yet.</p>
+   {cloudSyncEnabled?<details className="cloud-details" onToggle={e=>setCloudOpen(e.currentTarget.open)}><summary>Cloud sync & private references (sign-in required)</summary>{cloudOpen&&<CloudAssetLibrary />}</details>:<p>Cloud synchronization is not enabled in this release. Local references remain in this browser.</p>}
+   <p style={{fontSize:11,color:"#aa99b9",marginTop:16}}>Local references stay on this device. Explicit uploads in the private cloud section are stored separately; neither library automatically attaches media to AI training or rendering.</p>
  </section>;
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useWorkspaceLanguage } from "@/components/assistant-work/useWorkspaceLanguage";
 import { authHeaders, requireVerifiedBrowserUser } from "@/lib/auth-guards";
 
 type CreditState = {
@@ -22,89 +24,39 @@ type CreditState = {
 };
 
 export function CreditBalanceCard({compact=false}:{compact?:boolean} = {}) {
-  const [credits, setCredits] = useState<CreditState>({ balance: 0, reserved: 0, available: 0, current_subscription_credits: 0, rolled_over_credits: 0, topup_credits: 0, bonus_credits: 0, rollover_cap: 0, subscription_status: "inactive", billing_cycle_ends_at: null, preview: { remaining: 0, trial_remaining: 0, business_trial_used: false } });
-  const [mode, setMode] = useState("loading");
-
-  useEffect(() => {
-    async function loadCredits() {
-      const auth = await requireVerifiedBrowserUser();
-
-      if (!auth.ok) {
-        setMode("login");
-        return;
-      }
-
-      fetch(`/api/credits?user_id=${auth.user.id}`, { cache: "no-store", headers: authHeaders(auth.accessToken) })
-        .then((res) => res.json())
-        .then((data) => {
-          if (typeof data.available === "number") {
-            setCredits({
-              balance: data.balance ?? 0,
-              reserved: data.reserved ?? 0,
-              available: data.available ?? 0,
-              current_subscription_credits: data.current_subscription_credits ?? 0,
-              rolled_over_credits: data.rolled_over_credits ?? 0,
-              topup_credits: data.topup_credits ?? 0,
-              bonus_credits: data.bonus_credits ?? 0,
-              rollover_cap: data.rollover_cap ?? 0,
-              subscription_status: data.subscription_status ?? "inactive",
-              active_subscription_package: data.active_subscription_package ?? null,
-              active_subscription_billing: data.active_subscription_billing ?? null,
-               billing_cycle_ends_at: data.billing_cycle_ends_at ?? null,
-               billing_status: data.billing_status ?? data.subscription_status ?? "inactive",
-               billing_update_url: data.billing_update_url ?? "/dashboard/payment",
-               preview: data.preview ?? { remaining: 0, trial_remaining: 0, business_trial_used: false }
-             });
-            setMode("live");
-            return;
-          }
-          setMode("error");
-        })
-        .catch(() => setMode("error"));
-    }
-
-    function onCreditsUpdated() { void loadCredits(); }
-
-    loadCredits();
-    window.addEventListener("clipora:credits-updated", onCreditsUpdated);
-    return () => window.removeEventListener("clipora:credits-updated", onCreditsUpdated);
-  }, []);
-
-  return (
-    <div className="card">
-      <span>Credits</span>
-      <strong>{mode === "loading" ? "Loading…" : mode === "live" ? credits.available.toLocaleString() : "Unavailable"}</strong>
-      <p>Available balance</p>
-       {mode === "live" ? <small>Total: {credits.balance} · Reserved: {credits.reserved}</small> : null}
-       {mode === "live" && credits.billing_status && credits.billing_status !== "active" ? <div style={{ display: "grid", gap: 6, marginTop: 10 }}><strong>Billing: {credits.billing_status}</strong><small>Review your billing status before starting a new paid production.</small><a className="btn secondary" href={credits.billing_update_url || "/dashboard/payment"}>Update payment</a></div> : null}
-       {mode === "live" && !compact ? <small style={{ display: "block", marginTop: 8 }}>Preview remaining: {credits.preview?.remaining ?? 0} · Trial remaining: {credits.preview?.trial_remaining ?? 0}</small> : null}
-      {mode === "live" && !compact ? (
-        <div style={{ display: "grid", gap: 4, marginTop: 10 }}>
-          <small>Subscription: {credits.active_subscription_package?.replaceAll("_"," ") || "No recurring package recorded"} · {credits.subscription_status.replaceAll("_"," ")}{credits.active_subscription_billing ? " · "+credits.active_subscription_billing : ""}</small>
-          <small>Monthly: {credits.current_subscription_credits.toLocaleString()} · Rollover: {credits.rolled_over_credits.toLocaleString()}</small>
-          <small>Top-up: {credits.topup_credits.toLocaleString()} · Bonus: {credits.bonus_credits.toLocaleString()}</small>
-          {credits.rollover_cap > 0 ? <small>Rollover cap: {credits.rollover_cap.toLocaleString()} · Status: {credits.subscription_status}</small> : null}
-          {credits.billing_cycle_ends_at ? <small>Recorded cycle end: {new Date(credits.billing_cycle_ends_at).toLocaleDateString()}</small> : null}
-        </div>
-      ) : null}
-      {mode === "live" && credits.available <= 0 ? (
-        <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
-          <strong>You have 0 credits.</strong><small>Choose a credit option to continue production.</small>
-          <a className="btn" href="/pricing">View credit options</a>
-        </div>
-      ) : null}
-      {mode === "login" ? (
-        <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
-          <small>You need to sign in.</small>
-          <a className="btn secondary" href="/auth/login">Sign in to load credits</a>
-        </div>
-      ) : null}
-      {mode === "error" ? (
-        <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
-          <small>Credit data could not be loaded.</small>
-          <button className="btn secondary" type="button" onClick={()=>window.location.reload()}>Retry</button>
-        </div>
-      ) : null}
-    </div>
-  );
+ const {user}=useAuth(),{language,t}=useWorkspaceLanguage();
+ return <AccountCredits key={user?.id??"signed-out"} owner={user?.id??""} compact={compact} language={language} t={t}/>;
+}
+function AccountCredits({owner,compact,language,t}:{owner:string;compact:boolean;language:string;t:(s:string)=>string}){
+ const [credits,setCredits]=useState<CreditState|null>(null),[mode,setMode]=useState("loading"),[attempt,setAttempt]=useState(0);
+ useEffect(()=>{
+  let active=true;let controller:AbortController|null=null;let epoch=0;
+  async function load(){
+   const current=++epoch;controller?.abort();const c=new AbortController();controller=c;
+   setMode("loading");setCredits(null);
+   if(!owner){setMode("login");return}
+   const timer=setTimeout(()=>{if(active&&epoch===current){c.abort();setMode("error");}},15000);
+   try{
+    const auth=await requireVerifiedBrowserUser();if(!active||epoch!==current||c.signal.aborted)return;
+    if(!auth.ok||auth.user.id!==owner){setMode("login");return}
+    const r=await fetch("/api/credits?user_id="+encodeURIComponent(owner),{cache:"no-store",headers:authHeaders(auth.accessToken),signal:c.signal});
+    const data=await r.json();if(!r.ok||!Number.isFinite(data.available)||!Number.isFinite(data.balance)||!Number.isFinite(data.reserved))throw Error("credit_read");
+    if(active&&epoch===current&&!c.signal.aborted){setCredits(data);setMode("live")}
+   }catch{if(active&&epoch===current)setMode("error")}finally{clearTimeout(timer)}
+  }
+  const refresh=()=>void load(),visible=()=>{if(document.visibilityState==="visible")refresh()};
+  refresh();window.addEventListener("clipora:credits-updated",refresh);window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",visible);
+  return()=>{active=false;epoch++;controller?.abort();window.removeEventListener("clipora:credits-updated",refresh);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",visible)};
+ },[owner,attempt]);
+ const fmt=(n:unknown)=>typeof n==="number"&&Number.isFinite(n)?n.toLocaleString(language):"—";
+ const metric=(label:string,value:unknown)=><div key={label} style={{padding:"12px 0",borderTop:"1px solid var(--cr-line,#343c51)"}}><small>{t(label)}</small><strong style={{display:"block",fontSize:20,marginTop:4}}>{fmt(value)}</strong></div>;
+ return <section className="card" aria-label={t("Credits")} style={{display:"grid",gap:12}}>
+ <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><div><span>{t("Available balance")}</span><strong role="status" style={{display:"block",fontSize:"clamp(28px,4vw,44px)",lineHeight:1.25}}>{mode==="live"&&credits?fmt(credits.available):mode==="loading"?t("Loading…"):t("Unavailable")}</strong></div><button type="button" className="btn secondary" disabled={mode==="loading"} onClick={()=>setAttempt(a=>a+1)}>{t("Refresh")}</button></div>
+ {mode==="live"&&credits&&<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(120px,100%),1fr))",gap:12}}>{metric("Total credits",credits.balance)}{metric("Reserved credits",credits.reserved)}{!compact&&<>{metric("Subscription credits",credits.current_subscription_credits)}{metric("Rollover credits",credits.rolled_over_credits)}{metric("Purchased top-up",credits.topup_credits)}{metric("Bonus credits",credits.bonus_credits)}</>}</div>
+ {!compact&&<div style={{borderTop:"1px solid var(--cr-line,#343c51)",paddingTop:12}}><h3>{t("Subscription")}</h3><p>{credits.active_subscription_package?.replaceAll("_"," ")||t("No recurring package recorded")} · {t(credits.subscription_status||"unknown")}{credits.active_subscription_billing?" · "+t(credits.active_subscription_billing):""}</p>{credits.billing_cycle_ends_at&&Number.isFinite(Date.parse(credits.billing_cycle_ends_at))&&<p>{t("Recorded cycle end")}: {new Date(credits.billing_cycle_ends_at).toLocaleDateString(language)}</p>}{credits.rollover_cap>0&&<p>{t("Rollover cap")}: {fmt(credits.rollover_cap)}</p>}<p>{t("Billing status")}: {t(credits.billing_status||credits.subscription_status||"unknown")}</p><a className="btn secondary" href="/dashboard/billing">{t("Manage billing")}</a></div>}
+ {credits.available<=0&&<p role="status">{t("Choose a credit option to continue production.")}</p>}
+ <a className="btn" href="/pricing">{t("View credit options")}</a></>}
+ {mode==="login"&&<a className="btn secondary" href="/auth/login">{t("Sign in to load credits")}</a>}
+ {mode==="error"&&<p role="alert">{t("Credit data could not be loaded.")}</p>}
+ </section>
 }

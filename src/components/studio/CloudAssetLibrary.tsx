@@ -23,7 +23,7 @@ function errorText(err: unknown) { return err instanceof Error ? err.message : "
 
 export default function CloudAssetLibrary() {
  const {user,loading}=useAuth();
- if(loading||!user?.id||!(user.email_confirmed_at||user.confirmed_at))return <p>Sign in and verify your email to open private cloud storage.</p>;
+ if(loading||!user?.id)return <p>Sign in and verify your email to open private cloud storage.</p>;
  return <VerifiedCloudAssetLibrary key={user.id} accountId={user.id}/>;
 }
 function VerifiedCloudAssetLibrary({accountId}:{accountId:string}) {

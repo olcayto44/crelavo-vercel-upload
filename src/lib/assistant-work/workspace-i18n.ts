@@ -349,6 +349,80 @@ Revision failed.|Revizyon uygulanamadı.|Überarbeitung fehlgeschlagen.|Falló l
 Rollback failed.|Sürüm geri yüklenemedi.|Wiederherstellung fehlgeschlagen.|Falló la restauración.|La restauration a échoué.|فشلت الاستعادة.
 Website request failed.|Website isteği başarısız.|Website-Anfrage fehlgeschlagen.|Falló la solicitud del sitio.|La demande du site a échoué.|فشل طلب الموقع.
 Website content update failed.|Website içeriği güncellenemedi.|Website-Inhalt konnte nicht aktualisiert werden.|No se pudo actualizar el contenido.|Impossible de modifier le contenu.|تعذر تحديث محتوى الموقع.
+Overview|Genel bakış|Übersicht|Resumen|Vue d’ensemble|نظرة عامة
+Studio|Stüdyo|Studio|Estudio|Studio|الاستوديو
+My projects|Projelerim|Meine Projekte|Mis proyectos|Mes projets|مشاريعي
+Credits|Krediler|Credits|Créditos|Crédits|الأرصدة
+Billing|Ödemeler|Abrechnung|Facturación|Facturation|الفوترة
+Settings|Ayarlar|Einstellungen|Ajustes|Paramètres|الإعدادات
+Support|Destek|Support|Soporte|Assistance|الدعم
+AI Models|AI modelleri|KI-Modelle|Modelos IA|Modèles IA|نماذج الذكاء الاصطناعي
+Open Studio|Stüdyoyu aç|Studio öffnen|Abrir estudio|Ouvrir le studio|افتح الاستوديو
+Main site|Ana site|Hauptseite|Sitio principal|Site principal|الموقع الرئيسي
+CRELAVO WORKSPACE|CRELAVO ÇALIŞMA ALANI|CRELAVO ARBEITSPLATZ|ESPACIO CRELAVO|ESPACE CRELAVO|مساحة عمل CRELAVO
+Your workspace|Çalışma alanınız|Ihr Arbeitsbereich|Tu espacio de trabajo|Votre espace de travail|مساحة عملك
+Start a project, manage your files and check your available credits.|Proje başlatın, dosyalarınızı yönetin ve kullanılabilir kredilerinizi kontrol edin.|Starten Sie ein Projekt, verwalten Sie Dateien und prüfen Sie Ihre Credits.|Inicia un proyecto, gestiona tus archivos y consulta tus créditos.|Lancez un projet, gérez vos fichiers et consultez vos crédits.|ابدأ مشروعًا وأدر ملفاتك وتحقق من رصيدك.
+Your credits|Kredileriniz|Ihre Credits|Tus créditos|Vos crédits|رصيدك
+Review your balance before buying more credits.|Yeni kredi almadan önce bakiyenizi inceleyin.|Prüfen Sie Ihr Guthaben vor dem Kauf.|Consulta tu saldo antes de comprar más créditos.|Vérifiez votre solde avant un achat.|راجع رصيدك قبل شراء المزيد.
+Billing & subscription|Ödeme ve abonelik|Abrechnung und Abonnement|Facturación y suscripción|Facturation et abonnement|الفوترة والاشتراك
+Review your Crelavo credit balance and manage purchases in your customer account.|Crelavo kredi bakiyenizi ve satın alımlarınızı inceleyin.|Prüfen Sie Ihr Guthaben und verwalten Sie Käufe.|Consulta tu saldo y gestiona tus compras.|Consultez vos crédits et gérez vos achats.|راجع رصيدك وأدر مشترياتك.
+Manage your account and Studio preferences.|Hesabınızı ve Studio tercihlerinizi yönetin.|Verwalten Sie Ihr Konto und Ihre Studio-Einstellungen.|Gestiona tu cuenta y preferencias del estudio.|Gérez votre compte et vos préférences Studio.|أدر حسابك وتفضيلات الاستوديو.
+Find your saved projects and open their delivery details.|Kayıtlı projelerinizi ve teslimat ayrıntılarını açın.|Finden Sie gespeicherte Projekte und Lieferdetails.|Encuentra tus proyectos y detalles de entrega.|Retrouvez vos projets et détails de livraison.|اعثر على مشاريعك وتفاصيل التسليم.
+Need help with a project, payment or your account?|Proje, ödeme veya hesabınızla ilgili yardıma mı ihtiyacınız var?|Benötigen Sie Hilfe bei Projekt, Zahlung oder Konto?|¿Necesitas ayuda con un proyecto, pago o cuenta?|Besoin d’aide pour un projet, paiement ou compte ?|هل تحتاج مساعدة في مشروع أو دفع أو حساب؟
+Saved projects|Kayıtlı projeler|Gespeicherte Projekte|Proyectos guardados|Projets enregistrés|المشاريع المحفوظة
+Refresh|Yenile|Aktualisieren|Actualizar|Actualiser|تحديث
+Loading your projects…|Projeler yükleniyor…|Projekte werden geladen…|Cargando proyectos…|Chargement des projets…|جارٍ تحميل المشاريع…
+Search projects|Proje ara|Projekte suchen|Buscar proyectos|Rechercher des projets|البحث عن مشاريع
+Title, category or status|Başlık, kategori veya durum|Titel, Kategorie oder Status|Título, categoría o estado|Titre, catégorie ou statut|العنوان أو الفئة أو الحالة
+No matching projects.|Eşleşen proje yok.|Keine passenden Projekte.|No hay proyectos coincidentes.|Aucun projet correspondant.|لا توجد مشاريع مطابقة.
+You have no saved projects yet.|Henüz kayıtlı projeniz yok.|Noch keine gespeicherten Projekte.|Aún no tienes proyectos guardados.|Aucun projet enregistré pour l’instant.|لا توجد مشاريع محفوظة بعد.
+Untitled project|Başlıksız proje|Unbenanntes Projekt|Proyecto sin título|Projet sans titre|مشروع بلا عنوان
+Open project|Projeyi aç|Projekt öffnen|Abrir proyecto|Ouvrir le projet|افتح المشروع
+Prepare to publish|Yayına hazırla|Veröffentlichung vorbereiten|Preparar publicación|Préparer la publication|التحضير للنشر
+{count} of {total} projects|{total} projeden {count} tanesi|{count} von {total} Projekten|{count} de {total} proyectos|{count} projets sur {total}|{count} من {total} مشاريع
+Draft / waiting|Taslak / bekliyor|Entwurf / wartend|Borrador / espera|Brouillon / attente|مسودة / انتظار
+In progress|İşlemde|In Bearbeitung|En curso|En cours|قيد التنفيذ
+Failed / cancelled|Başarısız / iptal|Fehlgeschlagen / abgebrochen|Fallido / cancelado|Échec / annulé|فشل / إلغاء
+Project loading timed out. Your saved projects are not deleted. Select Refresh to try again.|Proje yükleme zaman aşımına uğradı. Kayıtlarınız silinmedi. Yenile ile tekrar deneyin.|Zeitüberschreitung beim Laden. Projekte wurden nicht gelöscht. Aktualisieren Sie erneut.|Tiempo de carga agotado. Tus proyectos no se han borrado. Actualiza para reintentar.|Délai de chargement dépassé. Vos projets ne sont pas supprimés. Actualisez pour réessayer.|انتهت مهلة التحميل. لم تُحذف مشاريعك. حدّث لإعادة المحاولة.
+Projects could not be loaded.|Projeler yüklenemedi.|Projekte konnten nicht geladen werden.|No se pudieron cargar los proyectos.|Impossible de charger les projets.|تعذر تحميل المشاريع.
+Recorded payments|Kayıtlı ödemeler|Erfasste Zahlungen|Pagos registrados|Paiements enregistrés|المدفوعات المسجلة
+Partner account|İş ortağı hesabı|Partnerkonto|Cuenta de socio|Compte partenaire|حساب الشريك
+Loading records…|Kayıtlar yükleniyor…|Datensätze werden geladen…|Cargando registros…|Chargement des données…|جارٍ تحميل السجلات…
+Account records timed out. Please retry.|Kayıt yükleme zaman aşımına uğradı. Tekrar deneyin.|Zeitüberschreitung. Bitte erneut versuchen.|Tiempo agotado. Inténtalo de nuevo.|Délai dépassé. Réessayez.|انتهت المهلة. حاول مجددًا.
+Records unavailable.|Kayıtlar kullanılamıyor.|Datensätze nicht verfügbar.|Registros no disponibles.|Données indisponibles.|السجلات غير متاحة.
+Account|Hesap|Konto|Cuenta|Compte|الحساب
+Account support|Hesap desteği|Kontohilfe|Soporte de cuenta|Assistance compte|دعم الحساب
+Sign out|Çıkış yap|Abmelden|Cerrar sesión|Se déconnecter|تسجيل الخروج
+Studio language|Studio dili|Studio-Sprache|Idioma del estudio|Langue du Studio|لغة الاستوديو
+Preferred language|Tercih edilen dil|Bevorzugte Sprache|Idioma preferido|Langue préférée|اللغة المفضلة
+Save on this device|Bu cihazda kaydet|Auf diesem Gerät speichern|Guardar en este dispositivo|Enregistrer sur cet appareil|الحفظ على هذا الجهاز
+Studio preference saved on this browser.|Studio tercihi bu tarayıcıya kaydedildi.|Studio-Einstellung im Browser gespeichert.|Preferencia guardada en este navegador.|Préférence enregistrée dans ce navigateur.|تم حفظ التفضيل في هذا المتصفح.
+Language preference does not change your account security settings.|Dil tercihi hesap güvenlik ayarlarınızı değiştirmez.|Die Sprachwahl ändert keine Kontosicherheit.|El idioma no cambia la seguridad de tu cuenta.|La langue ne modifie pas la sécurité du compte.|لا يغير تفضيل اللغة إعدادات أمان حسابك.
+Use the same verified email for Whop purchases. For account email changes, contact support.|Whop satın alımlarında aynı doğrulanmış e-postayı kullanın. E-posta değişikliği için destekle iletişime geçin.|Verwenden Sie für Whop-Käufe dieselbe verifizierte E-Mail. Bei Änderungen wenden Sie sich an den Support.|Usa el mismo correo verificado para compras en Whop. Contacta con soporte para cambiarlo.|Utilisez la même adresse vérifiée pour Whop. Contactez l’assistance pour la modifier.|استخدم البريد الموثق نفسه لمشتريات Whop. تواصل مع الدعم لتغييره.
+Available balance|Kullanılabilir bakiye|Verfügbares Guthaben|Saldo disponible|Solde disponible|الرصيد المتاح
+Total credits|Toplam kredi|Gesamtcredits|Créditos totales|Crédits totaux|إجمالي الرصيد
+Reserved credits|Rezerve kredi|Reservierte Credits|Créditos reservados|Crédits réservés|الرصيد المحجوز
+Subscription credits|Abonelik kredisi|Abonnement-Credits|Créditos de suscripción|Crédits d’abonnement|رصيد الاشتراك
+Rollover credits|Devreden kredi|Übertragene Credits|Créditos acumulados|Crédits reportés|الرصيد المرحّل
+Purchased top-up|Satın alınan ek kredi|Gekaufte Zusatzcredits|Créditos adicionales comprados|Crédits supplémentaires achetés|الرصيد الإضافي المشترى
+Bonus credits|Bonus kredi|Bonuscredits|Créditos de bonificación|Crédits bonus|الرصيد الإضافي المجاني
+Subscription|Abonelik|Abonnement|Suscripción|Abonnement|الاشتراك
+No recurring package recorded|Düzenli abonelik kaydı yok|Kein laufendes Abonnement erfasst|Sin suscripción recurrente registrada|Aucun abonnement récurrent enregistré|لا يوجد اشتراك دوري مسجل
+Recorded cycle end|Kayıtlı dönem bitişi|Erfasstes Periodenende|Fin del ciclo registrado|Fin de période enregistrée|نهاية الدورة المسجلة
+Rollover cap|Devir üst sınırı|Übertragungslimit|Límite de acumulación|Limite de report|حد الترحيل
+Billing status|Ödeme durumu|Abrechnungsstatus|Estado de facturación|État de facturation|حالة الفوترة
+Manage billing|Ödemeleri yönet|Abrechnung verwalten|Gestionar facturación|Gérer la facturation|إدارة الفوترة
+View credit options|Kredi seçeneklerini gör|Credit-Optionen ansehen|Ver opciones de créditos|Voir les options de crédits|عرض خيارات الرصيد
+Choose a credit option to continue production.|Üretime devam etmek için kredi seçeneği belirleyin.|Wählen Sie eine Credit-Option für die Produktion.|Elige una opción de créditos para continuar.|Choisissez une option de crédits pour continuer.|اختر خيار رصيد لمتابعة الإنتاج.
+Sign in to load credits|Kredileri görmek için giriş yap|Anmelden, um Credits zu laden|Inicia sesión para ver créditos|Connectez-vous pour voir vos crédits|سجل الدخول لعرض الرصيد
+Credit data could not be loaded.|Kredi bilgileri yüklenemedi.|Credit-Daten konnten nicht geladen werden.|No se pudieron cargar los créditos.|Impossible de charger les crédits.|تعذر تحميل بيانات الرصيد.
+Loading…|Yükleniyor…|Wird geladen…|Cargando…|Chargement…|جارٍ التحميل…
+Unavailable|Kullanılamıyor|Nicht verfügbar|No disponible|Indisponible|غير متاح
+active|aktif|aktiv|activo|actif|نشط
+inactive|aktif değil|inaktiv|inactivo|inactif|غير نشط
+monthly|aylık|monatlich|mensual|mensuel|شهري
+yearly|yıllık|jährlich|anual|annuel|سنوي
+unknown|bilinmiyor|unbekannt|desconocido|inconnu|غير معروف
 `;
 export const workspaceLanguages = ["en", "tr", "de", "es", "fr", "ar"] as const;
 const table = new Map<string, Record<string, string>>();
