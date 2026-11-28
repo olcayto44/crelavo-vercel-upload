@@ -7,7 +7,7 @@ import {renderPaidWebsiteDesign} from "../website-paid-design";
 import {generateSingleOpenAIWebsiteImage} from "../studio-agent/image-provider";
 import type {WebsiteHeroMediaInput} from "../website-hero-media";
 import type {CostPolicy} from "../studio-agent/cost-policy";
-import {websitePremiumImagePlan,generatePremiumWebsiteMedia} from "./website-premium-media";
+import {websitePremiumImagePlan,generatePremiumWebsiteMedia,websitePageImageCeilingMicroUSD,estimateWebsiteImageReceipt} from "./website-premium-media";
 import type {WebsiteMediaJournal} from "./website-media-journal";
 const sharp:typeof import("sharp").default=require("sharp");
 export const paidWebsitePolicy:CostPolicy={version:"website-paid-v2",model:"gpt-6.1-terra",inputLimit:12000,outputLimit:1200,requestMicroUSD:50000,totalMicroUSD:250000,userRPM:1,systemRPM:2,inputRate:3000000,outputRate:5000000};
@@ -28,9 +28,10 @@ export function preparePaidWebsiteAI(input:WebsiteEngineInput,env:NodeJS.Process
  const prepared=prepareEditableWebsiteBrief(input,true);
  const textCeiling=websitePaidBatches(input).reduce((sum,b)=>sum+prepareWebsiteAICopy(b,paidWebsitePolicy,true).maxCost,0);
  const pageImages=wantsPageImages(input)?websitePremiumImagePlan(prepared):null;
- const cost=textCeiling+(pageImages?.maximumMicroUSD??0);
+ const heroCeiling=!pageImages&&wantsHero(input)?websitePageImageCeilingMicroUSD:0;
+ const cost=textCeiling+(pageImages?.maximumMicroUSD??heroCeiling);
  if(cost>paidWebsitePolicy.totalMicroUSD)throw Error("website_ai_total_budget_exceeded");
- return {textCeiling,maximumMicroUSD:cost,pageImageCount:pageImages?.targets.length??0};
+ return {textCeiling,heroCeiling,maximumMicroUSD:cost,pageImageCount:pageImages?.targets.length??0};
 }
 export async function generatePaidWebsiteArtifact(input:WebsiteEngineInput,id:string,packId="business_website",journal?:WebsiteMediaJournal,env:NodeJS.ProcessEnv=process.env){
  const budget=preparePaidWebsiteAI(input,env,packId);
@@ -57,6 +58,8 @@ export async function generatePaidWebsiteArtifact(input:WebsiteEngineInput,id:st
   const prompt=("Original professional website hero photograph for "+input.brand+". "+(copy.artDirection?.heroImageBrief??input.style)+". No logos, readable text, celebrities or claims.").slice(0,1200);
   const image=await generateSingleOpenAIWebsiteImage({prompt,aspect:"16:9"},env.OPENAI_API_KEY!);
   if(image.state!=="artifact_validated")throw Error("website_ai_image_unconfirmed");
+  const imageEstimate=estimateWebsiteImageReceipt(image.receipt);
+  if(imageEstimate>budget.heroCeiling||imageEstimate+results.reduce((n,r)=>n+r.receipt.estimatedMicroUSD,0)>budget.maximumMicroUSD)throw Error("website_ai_hero_budget_mismatch");
   const webp=await sharp(image.bytes).resize(1024,576,{fit:"fill"}).webp({quality:70}).toBuffer();
   if(webp.toString("base64").length>180000)throw Error("website_ai_image_size");
   media.push({page_slug:"home",image_data:webp.toString("base64"),alt:input.brand.slice(0,120)+" — website visual",width:1024,height:576,version:1,provenance:"ai_generated_verified"});imageReceipt=image.receipt;
