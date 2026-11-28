@@ -220,3 +220,17 @@ assert.equal(router.reviewQueueCapacity({verifiedLimit:2,inFlight:0,queued:0,max
 console.log("PASS central provider routing, no ambiguous retry, price planning, queue guard; no dispatch (offline)");
 
 assert.equal(blockedPlan.routing.state,"blocked");assert.equal(blockedPlan.routing.selectedProvider,null);assert(blockedPlan.routing.candidates.some(c=>c.provider==="poyo"&&c.compatible&&!c.eligible));assert(plannedRoute.includes("routing:plan.routing"));console.log("PASS authenticated blocked job planner includes central provider candidates; no paid dispatch");
+
+const poyoBlocked=prepareBlockedModelJob(queueOwner,{...queueInput,provider:"poyo",duration:4},[]);
+assert.equal(poyoBlocked.provider,"poyo");
+assert.equal(poyoBlocked.estimate,320000);
+assert.equal(poyoBlocked.preflight.dispatchAllowed,false);
+assert.equal(poyoBlocked.routing.selectedProvider,null);
+assert.equal(prepareCommercialDispatch("poyo",commercialRequest,"https://media.crelavo.com",{...proof,provider:"poyo"}).allowed,false);
+assert.equal(reconcileCostEvidence({...receiptFixture,provider:"poyo"},{...receiptExpected,provider:"poyo"}).reason,"receipt_provenance_unverified");
+const modelFinance=read("src/components/models/ModelFinanceReview.tsx");
+assert(modelFinance.includes("session?.email!==owner")&&modelFinance.includes('VERCEL_ENV==="preview"')&&modelFinance.includes("bwzxdxqgrgbsvndinmrv"));
+assert(!modelFinance.includes(".insert(")&&!modelFinance.includes(".update("));
+assert(read("src/app/admin/finance/page.tsx").includes("<ModelFinanceReview/>"));
+assert(read("src/components/models/ModelCatalogEditor.tsx").includes('<option value="poyo">PoYo.ai</option>'));
+console.log("PASS PoYo blocked planning, receipt guards and owner-only finance review (offline)");
