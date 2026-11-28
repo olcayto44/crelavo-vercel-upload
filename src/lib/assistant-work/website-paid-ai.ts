@@ -1,3 +1,4 @@
+import {withWebsiteUsage,type WebsiteUsageJournal} from "./website-usage-journal";
 import {buildWebsiteCostSummary} from "./website-cost-summary";
 import {generateWebsiteArtifact,websitePageManifest,type WebsiteEngineInput} from "../website-engine";
 import {generateWebsiteAICopy,prepareWebsiteAICopy,requireCompleteWebsiteCopy,type WebsiteAICopy} from "../studio-agent/website-ai-copy";
@@ -34,12 +35,13 @@ export function preparePaidWebsiteAI(input:WebsiteEngineInput,env:NodeJS.Process
  if(cost>paidWebsitePolicy.totalMicroUSD)throw Error("website_ai_total_budget_exceeded");
  return {textCeiling,heroCeiling,maximumMicroUSD:cost,pageImageCount:pageImages?.targets.length??0};
 }
-export async function generatePaidWebsiteArtifact(input:WebsiteEngineInput,id:string,packId="business_website",journal?:WebsiteMediaJournal,env:NodeJS.ProcessEnv=process.env){
+export async function generatePaidWebsiteArtifact(input:WebsiteEngineInput,id:string,packId="business_website",journal?:WebsiteMediaJournal,env:NodeJS.ProcessEnv=process.env,usageJournal?:WebsiteUsageJournal){
  const budget=preparePaidWebsiteAI(input,env,packId);
  if(wantsPageImages(input)&&!journal)throw Error("website_media_journal_required");
  const batches=websitePaidBatches(input),results=[];
- for(const batch of batches){
-  const result=await generateWebsiteAICopy(batch,{enabled:()=>Boolean(env.OPENAI_API_KEY?.trim()),apiKey:env.OPENAI_API_KEY!,policy:paidWebsitePolicy,customer:true});
+ for(const [index,batch] of batches.entries()){
+  const ceiling=prepareWebsiteAICopy(batch,paidWebsitePolicy,true).maxCost;
+  const result=await withWebsiteUsage(usageJournal,"text-"+(index+1),ceiling,()=>generateWebsiteAICopy(batch,{enabled:()=>Boolean(env.OPENAI_API_KEY?.trim()),apiKey:env.OPENAI_API_KEY!,policy:paidWebsitePolicy,customer:true}),r=>{if(r.state!=="validated")throw Error("website_ai_output_unconfirmed");return r.receipt;});
   if(result.state!=="validated")throw Error("website_ai_output_unconfirmed");
   requireCompleteWebsiteCopy(batch,result.copy);
   if(wantsPageImages(input)&&result.copy.secondaryPages?.some(p=>(p.additionalSections?.length??0)<1))throw Error("website_premium_page_content_incomplete");
@@ -52,12 +54,18 @@ export async function generatePaidWebsiteArtifact(input:WebsiteEngineInput,id:st
  const media:WebsiteHeroMediaInput[]=[];let imageReceipt:ImageReceipt|null=null;let pageMediaEvidence:Awaited<ReturnType<typeof generatePremiumWebsiteMedia>>["receipts"]=[];
  if(wantsPageImages(input)){
   if(design.pages.slice(1).some(p=>p.sections.length<2))throw Error("website_premium_page_content_incomplete");
-  const batch=await generatePremiumWebsiteMedia(design,env.OPENAI_API_KEY!,input.brief,fetch,journal);
+  const combined:WebsiteMediaJournal=async(slug,action,payload)=>{
+   const op="image-"+slug,ceiling=websitePageImageCeilingMicroUSD;
+   if(action==="start"){await journal!(slug,action,payload);await usageJournal?.(op,"start",ceiling);}
+   else if(action==="validated"){await usageJournal?.(op,"metered",ceiling,payload.receipt as Record<string,unknown>);await journal!(slug,action,payload);}
+   else{try{await usageJournal?.(op,"uncertain",ceiling);}finally{await journal!(slug,action,payload);}}
+  };
+  const batch=await generatePremiumWebsiteMedia(design,env.OPENAI_API_KEY!,input.brief,fetch,combined);
   if(batch.media.length!==budget.pageImageCount||batch.estimatedMicroUSD+results.reduce((n,r)=>n+r.receipt.estimatedMicroUSD,0)>budget.maximumMicroUSD)throw Error("website_ai_page_batch_budget_mismatch");
   media.push(...batch.media);pageMediaEvidence=batch.receipts;imageReceipt=batch.receipts.find(r=>r.pageSlug==="home")?.receipt??null;
  }else if(wantsHero(input)){
   const prompt=("Original professional website hero photograph for "+input.brand+". "+(copy.artDirection?.heroImageBrief??input.style)+". No logos, readable text, celebrities or claims.").slice(0,1200);
-  const image=await generateSingleOpenAIWebsiteImage({prompt,aspect:"16:9"},env.OPENAI_API_KEY!);
+  const image=await withWebsiteUsage(usageJournal,"image-home",budget.heroCeiling,()=>generateSingleOpenAIWebsiteImage({prompt,aspect:"16:9"},env.OPENAI_API_KEY!),r=>{if(r.state!=="artifact_validated")throw Error("website_ai_image_unconfirmed");return r.receipt;});
   if(image.state!=="artifact_validated")throw Error("website_ai_image_unconfirmed");
   const imageEstimate=estimateWebsiteImageReceipt(image.receipt);
   if(imageEstimate>budget.heroCeiling||imageEstimate+results.reduce((n,r)=>n+r.receipt.estimatedMicroUSD,0)>budget.maximumMicroUSD)throw Error("website_ai_hero_budget_mismatch");
