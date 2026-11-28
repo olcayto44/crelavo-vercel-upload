@@ -1,3 +1,4 @@
+import {WebsiteUsageFinanceReview} from "@/components/models/WebsiteUsageFinanceReview";
 import {ModelFinanceReview} from "@/components/models/ModelFinanceReview";
 import Link from "next/link";
 import { AdminShell } from "@/components/AdminShell";
@@ -50,6 +51,7 @@ export default async function AdminFinancePage() {
       <div className="admin-info-grid"><div><span>Kesin API gideri</span><strong>Mutabakat gerekli</strong><small>Sağlayıcı faturası ile doğrulanmamış</small></div><div><span>Net kazanç</span><strong>Hesaplanmadı</strong><small>İadeler, komisyonlar, vergiler ve giderler gerekli</small></div></div>
       </section>
       <ModelFinanceReview/>
+      <WebsiteUsageFinanceReview/>
       <details className="card admin-wide-card"><summary>Eski kredi ve maliyet simülasyonu (tahmini, muhasebe raporu değil)</summary><AdminFinanceCards /></details>
       <section className="card admin-wide-card" style={{ marginTop: 20 }}>
         <span className="badge">Production readiness / credit burn</span>
