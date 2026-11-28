@@ -1,3 +1,4 @@
+import {ProviderConnectionReviewButton} from "@/components/ProviderConnectionReviewButton";
 import {ProviderReadOnlyAudit} from "@/components/ProviderReadOnlyAudit";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminProviderTestPanel } from "@/components/AdminProviderTestPanel";
@@ -92,6 +93,7 @@ export default function AdminProvidersPage() {
         </div>
       </section>
 
+      <ProviderConnectionReviewButton />
       <ProviderReadOnlyAudit />
       <AdminProviderTestPanel />
 
