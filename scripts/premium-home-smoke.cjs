@@ -301,6 +301,12 @@ async function ordinaryProviderAudit(){
  const unknown=await checkOrdinaryProviders({GEMINI_API_KEY:"fixture"},async()=>new Response(JSON.stringify({error:{details:[{reason:"UNREVIEWED_SECRET"}]}}),{status:403}));
  assert.equal(unknown.find(r=>r.provider==="gemini").status,"HTTP_403");
  console.log("PASS provider error reason allowlist and no raw error exposure");
+ const legacy=read("src/app/api/admin/provider-tests/route.ts");
+ assert(legacy.includes("checkOrdinaryProviders(process.env,fetch,provider)")&&legacy.includes('requireAdminPermission(request,"providers")'));
+ for(const forbidden of ["geocodeAddress","getKeywordVolume","keyLocation","requireProviderEnv","response.text","APIFY_BASE_URL"])assert(!legacy.includes(forbidden),"legacy diagnostic must not expose or bill: "+forbidden);
+ let selected=0;await checkOrdinaryProviders({OPENAI_API_KEY:"fixture",HEYGEN_API_KEY:"fixture"},async(url)=>{selected++;assert(url.includes("openai.com"));return Response.json({data:[]})},"openai");
+ assert.equal(selected,1);console.log("PASS legacy provider diagnostics read-only, selected provider only, no billable lookups");
+
  console.log("PASS ordinary provider read-only audit and configured-vs-authenticated separation (offline)");
  if(process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="feat/crelavo-premium-v3-20261128"){
  for(const row of await checkOrdinaryProviders(process.env))console.log("ORDINARY_PROVIDER_CHECK "+row.provider+" "+row.status+" generation=unverified");
