@@ -268,9 +268,21 @@ async function ordinaryProviderAudit(){
  const mock=await checkOrdinaryProviders({OPENAI_API_KEY:"fixture-only",FAL_KEY:"fixture-only",POYO_API_KEY:"fixture-only"},async(url,init)=>{assert.equal(init.method,"GET");assert.equal(init.redirect,"error");return {ok:true,json:async()=>url.includes("openai.com")?{data:[]}:{code:200,data:{credits_amount:0}}}});
  assert.equal(mock.find(r=>r.provider==="openai").status,"AUTHENTICATED");
  assert.equal(mock.find(r=>r.provider==="poyo").status,"AUTHENTICATED");
- assert.equal(mock.find(r=>r.provider==="fal").status,"CONFIGURED_ONLY");
+ assert.equal(mock.find(r=>r.provider==="fal").status,"RESPONSE_UNVERIFIED");
  assert.equal(mock.find(r=>r.provider==="gemini").status,"KEY_NOT_IN_RUNTIME");
  assert(mock.every(r=>!r.productionVerified));
+ const extra=await checkOrdinaryProviders({RUNWAY_API_KEY:"fixture",SHOTSTACK_API_KEY:"fixture",FAL_KEY:"fixture",DATAFORSEO_LOGIN:"fixture",MINIMAX_API_KEY:"fixture"},async(url,init)=>{
+ assert.equal(init.method,"GET");assert.equal(init.redirect,"error");
+ if(url.includes("runwayml.com")){assert.equal(init.headers["X-Runway-Version"],"2024-11-06");return {ok:true,json:async()=>({creditBalance:0,tier:{}})}}
+ if(url.includes("shotstack.io")){assert.equal(init.headers["x-api-key"],"fixture");return {ok:true,json:async()=>({success:true,response:{templates:[]}})}}
+ assert(url.includes("api.fal.ai"));return {ok:true,json:async()=>({prices:[{endpoint_id:"fal-ai/flux/dev",unit_price:.025,currency:"USD"}]})};
+ });
+ assert.equal(extra.find(r=>r.provider==="runway").status,"AUTHENTICATED");
+ assert.equal(extra.find(r=>r.provider==="shotstack").status,"AUTHENTICATED");
+ assert.equal(extra.find(r=>r.provider==="fal").status,"PRICE_ENDPOINT_OK");
+ assert.equal(extra.find(r=>r.provider==="dataforseo").status,"CONFIG_INCOMPLETE");
+ assert.equal(extra.find(r=>r.provider==="minimax").status,"CONFIGURED_ONLY");
+ assert(extra.every(r=>!r.productionVerified));
  console.log("PASS ordinary provider read-only audit and configured-vs-authenticated separation (offline)");
  if(process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="feat/crelavo-premium-v3-20261128"){
  for(const row of await checkOrdinaryProviders(process.env))console.log("ORDINARY_PROVIDER_CHECK "+row.provider+" "+row.status+" generation=unverified");
