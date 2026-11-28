@@ -218,3 +218,5 @@ assert.equal(router.reviewQueueCapacity({verifiedLimit:1,inFlight:1,queued:0,max
 assert.equal(router.reviewQueueCapacity({verifiedLimit:2,inFlight:0,queued:10,maxQueued:10}).reason,"queue_limit");
 assert.equal(router.reviewQueueCapacity({verifiedLimit:2,inFlight:0,queued:0,maxQueued:10}).admit,false);
 console.log("PASS central provider routing, no ambiguous retry, price planning, queue guard; no dispatch (offline)");
+
+assert.equal(blockedPlan.routing.state,"blocked");assert.equal(blockedPlan.routing.selectedProvider,null);assert(blockedPlan.routing.candidates.some(c=>c.provider==="poyo"&&c.compatible&&!c.eligible));assert(plannedRoute.includes("routing:plan.routing"));console.log("PASS authenticated blocked job planner includes central provider candidates; no paid dispatch");
