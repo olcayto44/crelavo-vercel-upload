@@ -82,7 +82,8 @@ export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onCon
         siteType: bounded(item.siteType, 120) || current.siteType,
         style: bounded(item.style, 240) || current.style,
         pages: entries(item.pages) || current.pages,
-        features: entries(item.features) || current.features
+        features: entries(item.features) || current.features,
+        locale: ["en","tr","de","fr","zh-Hans"].includes(String(item.locale)) ? String(item.locale) : current.locale
       }));
       setStatus("Studio V2 brief loaded. Review the fields before generating your website.");
     };
