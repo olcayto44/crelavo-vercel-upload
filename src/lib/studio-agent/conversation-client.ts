@@ -399,7 +399,15 @@ async function checkCentralWebsiteStatus(){
   if(fresh.productionId!==productionId)throw Error('Website proje bağlantısı doğrulanamadı.');
   websiteData=fresh;selectedProduction=productionId;
   uiError='Üretim durumu: '+String(fresh.status||'bilinmiyor');
-  if(fresh.status==='ready')void previewWebsite(productionId);
+  if(window.__studioB2?.centralWebsiteReady&&fresh.website?.approvedHash===fresh.website?.planHash&&fresh.website?.planHash){
+   const source=status?.realEnabled?'studio_project':'website_production';
+   const observed=await request('/api/studio/production/status?projectId='+encodeURIComponent(projectId)+'&projectSource='+source);
+   if(seq!==epoch||project?.id!==projectId||project.productionId!==productionId)return;
+   if(observed.productionId!==productionId)throw Error('Üretim durumu doğrulanamadı.');
+   const stages={approved:'Onaylandı',credits_reserved:'Kredi ayrıldı',queued:'Kuyrukta',generating:'Üretiliyor',settlement_pending:'Kredi işlemi bekliyor',provider_cost_pending:'Maliyet doğrulanıyor',ready:'Teslimata hazır',failed_released:'Başarısız, rezervasyon kaldırıldı',reconciliation_required:'İşlem doğrulama gerektiriyor'};
+   uiError='Üretim durumu: '+(stages[observed.stage]||'Doğrulanamadı');
+   if(observed.deliveryAvailable===true)void previewWebsite(productionId);
+  }else if(fresh.status==='ready')void previewWebsite(productionId);
 
  }catch(error){if(seq===epoch)showError(error);}
  finally{if(seq===epoch){busy=false;draw();if(activeView==='brief')showAux('brief');}}
@@ -413,10 +421,19 @@ async function renderApprovedWebsite(){
  const seq=epoch,projectId=project.id,productionId=project.productionId,planHash=w.planHash;
  busy=true;uiError='';draw();
  try{
-  // Both Website entry points reuse the persisted production plan and prepaid coordinator.
-  // The live Website assistant stores its own production ID; no parallel agent database is required.
-  if(!window.confirm('Bu web sitesinin üretimi '+w.credits+' kredi. Başlatılsın mı?'))return;
-  const result=await request('/api/websites/generate',{user_id:session.userId,action:'generate',productionId,planHash,confirmProduction:true});
+  // Choose the activated route before dispatch. Never fall back after a failed or uncertain request.
+  let result;
+  if(window.__studioB2?.centralWebsiteReady){
+   const identity={categoryId:'website',projectId,planHash,projectSource:status?.realEnabled?'studio_project':'website_production'};
+   const quote=await request('/api/studio/production',{...identity,action:'quote'});
+   if(seq!==epoch||project?.id!==projectId||project.productionId!==productionId)return;
+   if(!quote.dispatchEnabled||quote.planHash!==planHash||quote.packId!==w.packId||quote.credits!==w.credits||!quote.quoteHash)throw Error('Üretim fiyatı veya yetkisi doğrulanamadı. Planı yeniden açın.');
+   if(!window.confirm('Bu web sitesinin üretimi '+quote.credits+' kredi. Başlatılsın mı?'))return;
+   result=await request('/api/studio/production',{...identity,action:'dispatch',confirmProduction:true,quoteHash:quote.quoteHash,approvedCredits:quote.credits});
+  }else{
+   if(!window.confirm('Bu web sitesinin üretimi '+w.credits+' kredi. Başlatılsın mı?'))return;
+   result=await request('/api/websites/generate',{user_id:session.userId,action:'generate',productionId,planHash,confirmProduction:true});
+  }
   if(seq!==epoch||project?.id!==projectId||project.productionId!==productionId)return;
   if(!['ready','already_ready'].includes(result.state)||result.productionId!==productionId)throw Error('Teslimat henüz doğrulanmadı. Proje durumunu kontrol edin.');
   const fresh=await websiteAssistantRequest({action:'website_open',productionId});
