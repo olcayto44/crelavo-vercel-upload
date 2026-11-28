@@ -42,6 +42,6 @@ export async function POST(req:Request){
  const {data,error}=await a.db.rpc("model_register_blocked_job",{p_user:a.owner,p_key:plan.requestKey,p_model:plan.modelId,p_provider:plan.provider,p_hash:plan.planHash,p_plan:plan.plan,p_estimate:plan.estimate});
  if(error)return reply({error:error.message.includes("request_conflict")?"REQUEST_CONFLICT":error.message.includes("plan_quota")?"PLAN_QUOTA":"STORAGE_UNAVAILABLE"},error.message.includes("request_conflict")?409:error.message.includes("plan_quota")?429:503);
  if(!data||data.user_id!==a.owner||data.reserved_credits!==0||data.spent_credits!==0||!["blocked","cancelled"].includes(data.state))return reply({error:"STORAGE_UNAVAILABLE"},503);
- return reply({job:{id:data.id,state:data.state,progress:0,estimatedMicroUsd:plan.estimate,reservedCredits:0,spentCredits:0},renderingEnabled:false});
+ return reply({job:{id:data.id,state:data.state,progress:0,estimatedMicroUsd:plan.estimate,reservedCredits:0,spentCredits:0},routing:plan.routing,renderingEnabled:false});
  }catch{return reply({error:"STORAGE_UNAVAILABLE"},503)}
 }
