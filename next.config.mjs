@@ -54,6 +54,14 @@ const nextConfig = {
         source: "/:path*",
         headers: environmentHeaders
       },
+      // Only trusted, authenticated Studio tools may be embedded by Crelavo itself.
+      // Public pages, authentication, payments and admin remain DENY.
+      ...["/dashboard/website-draft","/dashboard/website-builder","/dashboard/studio-image-editor","/dashboard/studio-video-editor","/dashboard/studio-elements"].map(source=>({
+        source,
+        headers: environmentHeaders.filter(h=>["X-Frame-Options","Content-Security-Policy"].includes(h.key)).map(h=>({
+          ...h,value:h.key==="X-Frame-Options"?"SAMEORIGIN":h.value.replace("frame-ancestors 'none'","frame-ancestors 'self'")
+        }))
+      })),
       {
         source: "/admin/:path*",
         headers: privateRouteHeaders
