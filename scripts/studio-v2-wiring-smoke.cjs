@@ -47,6 +47,26 @@ assert.match(client,/if\(!status\?\.realEnabled&&mode==='real'&&current\.id!=='w
 assert.match(client,/Kategori planı · sohbet taslağı/,'non-Website plan must be inspectable in Canvas');
 assert.match(client,/Planı Canvas/,'non-Website chat must expose a visible plan control');
 assert.match(client,/restoreLocalCategoryChat/,'plan conversation should restore active tab history');
+// Normal customer project memory and preview must not overwrite each other.
+assert.match(client,/function installWebsite\(data\)\{websitePreviewData=data;/);
+assert.match(client,/const websiteMemoryKey=\(\)=> 'crelavo-website-active:'\+session\?\.userId/);
+assert.match(client,/async function restoreWebsiteMemory\(\)/);
+assert.match(client,/result\.productionId!==id\)return;applyWebsiteChat\(result\)/);
+assert.match(client,/rememberWebsiteIdentity\(result\.productionId\)/);
+assert.match(client,/forgetWebsiteIdentity\(\);websiteSelectedPackId=''/);
+assert.match(client,/else await restoreWebsiteMemory\(\)/);
+assert.match(client,/websitePreviewData\?\.editable===true/);
+assert.match(client,/studio-website-editor-frame/);
+assert.match(client,/event\.source!==frame\.contentWindow\|\|event\.data\?\.type!=='crelavo-studio-paid-website-saved'/);
+assert.match(client,/event\.data\.productionId!==selectedProduction\|\|selectedProduction!==project\?\.productionId/);
+assert.match(client,/if\(activeView!=='paid-editor'\)showAux\('canvas'\)/);
+assert.match(canvas,/WebsiteDesignSpec\.safeParse\(plan\.editableDesign\)\.success/);
+const paidEditor=read('src/app/dashboard/website-draft/WebsiteDraftWorkspace.tsx');
+assert.match(paidEditor,/notifyStudioSaved\(\)/);
+assert.match(paidEditor,/onReload=\{reloadSaved\}/);
+assert.match(paidEditor,/onSaved=\{reloadSaved\}/);
+assert.match(paidEditor,/window\.location\.origin/);
+console.log('PASS Website project memory and paid editor wiring: separate preview, account-scoped restoration, verified editor, same-frame save notification');
 const builderForm=read('src/components/WebsiteBuilderForm.tsx');
 assert.match(client,/crelavo-studio-website-brief/,'Studio must transfer Website brief to Builder');
 assert.match(client,/studioWebsiteBrief\(\)/,'Studio must use current customer brief');
