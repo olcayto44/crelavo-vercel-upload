@@ -4,6 +4,7 @@ import { studioViewTemplate, studioViewController } from "@/lib/studio-agent/stu
 import { studioConversationClientScript } from "@/lib/studio-agent/conversation-client";
 import { getCategoryContract } from "@/lib/studio-agent/requirements";
 import { getCategory } from "@/lib/crelavo/categoryCatalog";
+import {paidWebsiteModuleFeatures} from "@/lib/website-paid-scope";
 import {centralWebsiteAdapterEnabled} from "@/lib/studio-agent/production-adapter";
 import {websitePaidProductionEnabled} from "@/lib/assistant-work/website-paid-production";
 
@@ -18,6 +19,7 @@ export default function StudioProductionPage() {
     centralWebsiteReady: centralWebsiteAdapterEnabled() && websitePaidProductionEnabled(),
     stagedImageWorkspace: true,
     websitePacks: (getCategory("website")?.packs || []).filter(pack => typeof pack.credits === "number").map(pack => ({ id:pack.id, label:pack.label, credits:pack.credits })),
+    websiteModuleFeatures: paidWebsiteModuleFeatures,
     mockAllowed: false,
     requirements: Object.fromEntries(configuration.categories.map(c => [c.id, getCategoryContract(c.id).fields])),
     defaults: Object.fromEntries(configuration.categories.map(c => [c.id, getCategoryContract(c.id).defaults])),
