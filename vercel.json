@@ -9,6 +9,10 @@
     {
       "path": "/api/studio/stage-worker",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/studio/website-paid-worker",
+      "schedule": "* * * * *"
     }
   ]
 }
