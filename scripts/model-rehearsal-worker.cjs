@@ -29,9 +29,7 @@ async function run(){
  if(reserved.data.state==="ready"){console.log("model-rehearsal-worker: fixture already delivered");return}
  if(reserved.data.state!=="queued")throw Error("fixture_not_queued");
  }
- const claim=expectedJob
- ? await db.from("model_rehearsal_runs").update({state:"running",progress:25,updated_at:new Date().toISOString()}).eq("user_id",owner).eq("job_id",expectedJob).eq("state","queued").select("job_id,user_id,state").maybeSingle()
- : await db.rpc("model_rehearsal_claim",{p_user:owner});
+ const claim=await db.rpc("model_rehearsal_claim_target",{p_user:owner,p_job:expectedJob});
  if(claim.error)throw Error("claim_failed");
  const row=claim.data;if(!row?.job_id){console.log("model-rehearsal-worker: idle");return}
  if(row.user_id!==owner||!uuid.test(row.job_id)||row.state!=="running")throw Error("claim_invalid");
