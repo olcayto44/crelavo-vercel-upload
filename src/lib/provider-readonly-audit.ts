@@ -1,6 +1,6 @@
 // Server-side, read-only credential diagnostics. No generation, billing or writes.
 import {providerEnvAliases} from "./providers/aliases";
-type Probe={id:string;names:readonly string[];url?:string;header?:string;prefix?:string;shape?:(d:any)=>boolean};
+type Probe={id:string;names:readonly string[];url?:string;header?:string;prefix?:string;extraHeaders?:Record<string,string>;successStatus?:string;requires?:readonly string[];shape?:(d:any)=>boolean};
 const probes:Probe[]=[
 {id:"openai",names:providerEnvAliases.openai,url:"https://api.openai.com/v1/models",shape:d=>Array.isArray(d?.data)},
 {id:"gemini",names:providerEnvAliases.gemini,url:"https://generativelanguage.googleapis.com/v1beta/models",header:"x-goog-api-key",prefix:"",shape:d=>Array.isArray(d?.models)},
@@ -11,10 +11,10 @@ const probes:Probe[]=[
 {id:"kie",names:["KIE_API_KEY"],url:"https://api.kie.ai/api/v1/chat/credit",shape:d=>d?.code===200&&typeof d?.data==="number"&&Number.isFinite(d.data)},
 {id:"poyo",names:["POYO_API_KEY"],url:"https://api.poyo.ai/api/user/balance",shape:d=>d?.code===200&&typeof d?.data?.credits_amount==="number"&&Number.isFinite(d.data.credits_amount)},
 {id:"minimax",names:providerEnvAliases.minimax},
-{id:"fal",names:providerEnvAliases.fal},
-{id:"runway",names:providerEnvAliases.runway},
-{id:"shotstack",names:providerEnvAliases.shotstack},
-{id:"dataforseo",names:providerEnvAliases.dataForSeoLogin},
+{id:"fal",names:providerEnvAliases.fal,url:"https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai%2Fflux%2Fdev",prefix:"Key ",successStatus:"PRICE_ENDPOINT_OK",shape:d=>Array.isArray(d?.prices)&&d.prices.some((p:any)=>p.endpoint_id==="fal-ai/flux/dev"&&typeof p.unit_price==="number"&&p.currency==="USD")},
+{id:"runway",names:providerEnvAliases.runway,url:"https://api.dev.runwayml.com/v1/organization",extraHeaders:{"X-Runway-Version":"2024-11-06"},shape:d=>typeof d?.creditBalance==="number"&&Number.isFinite(d.creditBalance)&&typeof d?.tier==="object"&&d.tier!==null},
+{id:"shotstack",names:providerEnvAliases.shotstack,url:"https://api.shotstack.io/edit/stage/templates",header:"x-api-key",prefix:"",shape:d=>d?.success===true&&Array.isArray(d?.response?.templates)},
+{id:"dataforseo",names:providerEnvAliases.dataForSeoLogin,requires:providerEnvAliases.dataForSeoPassword},
 {id:"higgsfield",names:["HIGGSFIELD_API_KEY"]}
 ];
 export async function checkOrdinaryProviders(env:Record<string,string|undefined>,request:typeof fetch=fetch){
@@ -22,11 +22,12 @@ export async function checkOrdinaryProviders(env:Record<string,string|undefined>
  const key=p.names.map(n=>env[n]?.trim()).find(v=>v&&!/^(TODO|your_|change_me)/i.test(v));
  const result=(status:string)=>({provider:p.id,status,productionVerified:false});
  if(!key)return result("KEY_NOT_IN_RUNTIME");
+ if(p.requires&&!p.requires.some(n=>env[n]?.trim()&&!/^(TODO|your_|change_me)/i.test(env[n]!.trim())))return result("CONFIG_INCOMPLETE");
  if(!p.url||!p.shape)return result("CONFIGURED_ONLY");
  try{
- const r=await request(p.url,{method:"GET",headers:{Accept:"application/json",[p.header??"Authorization"]:(p.prefix??"Bearer ")+key},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
+ const r=await request(p.url,{method:"GET",headers:{Accept:"application/json",...p.extraHeaders,[p.header??"Authorization"]:(p.prefix??"Bearer ")+key},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
  if(!r.ok)return result("HTTP_"+r.status);
- const d=await r.json();return result(p.shape(d)?"AUTHENTICATED":"RESPONSE_UNVERIFIED");
+ const d=await r.json();return result(p.shape(d)?p.successStatus??"AUTHENTICATED":"RESPONSE_UNVERIFIED");
  }catch{return result("UNREACHABLE")}
  }));
 }
