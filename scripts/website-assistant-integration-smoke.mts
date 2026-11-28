@@ -32,6 +32,19 @@ function environment() {
   const prepare = async () => { const draft = await call({ action: 'revise', prompt: 'Please prepare our business website.', websiteBrief: brief }); assert(draft.status === 200, 'brief preparation failed'); const id = draft.payload.productionId!; const hash = (draft.payload as any).website.planHash; return { id, hash, draft }; };
   return { rows, settledProofs, db, call, prepare, counts: () => ({ generates, charges, balance }), controls: { price: (n: number) => packageCredits = n, balance: (n: number) => balance = n, generation: (value: boolean) => failGeneration = value, payment: (value: boolean) => failPayment = value, finalize: () => failFinalize = true } };
 }
+const selection=environment();
+const unpriced=await selection.call({action:"revise",prompt:"Prepare a corporate website.",websiteBrief:brief,packId:""});
+const selectedId=unpriced.payload.productionId!;
+assert(!(unpriced.payload as any).website.review.ready,"package must be selected");
+assert((await selection.call({action:"website_select_package",productionId:selectedId,packId:"business"},"stranger")).status===404,"package selection must verify owner");
+assert((await selection.call({action:"website_select_package",productionId:selectedId,packId:"invalid"})).status===422,"invalid package must be rejected");
+const selected=await selection.call({action:"website_select_package",productionId:selectedId,packId:"business"});
+assert(selected.status===200&&(selected.payload as any).website.packId==="business"&&(selected.payload as any).website.credits===1500&&(selected.payload as any).spend===false,"package must save immediately without charge");
+assert((selected.payload as any).website.review.ready,"selected package should unblock plan");
+assert(selection.rows.size===1&&selection.counts().charges===0&&selection.counts().generates===0,"selection must retain same project and avoid production");
+const reloaded=await selection.call({action:"website_open",productionId:selectedId});
+assert((reloaded.payload as any).website.packId==="business","selection must persist after reopen");
+console.log("PASS Website package selection: owner check, no new project, no debit, persisted plan");
 const env = environment(); const { id, hash, draft } = await env.prepare();
 assert(env.counts().charges === 0 && env.counts().generates === 0, 'conversation must not charge or generate');
 assert((draft.payload as any).body !== 'Please prepare our business website.', 'assistant must reply rather than echo');
