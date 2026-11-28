@@ -56,6 +56,7 @@ const createGroups = [
 ];
 
 export function Header({ navLinks = defaultPublicNavLinks, languageOverride, premium = true }: HeaderProps) {
+  const modelRoot=languageOverride&&["tr","de","fr","zh"].includes(languageOverride)?"/"+languageOverride+"/models":"/models";
   const activeNavLinks = navLinks
     .filter((item) => item.active)
     .sort((a, b) => a.order - b.order)
@@ -76,7 +77,7 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride, pre
       </Link>
       <nav className="cr-primary-nav" aria-label="Primary navigation">
         <PublicMegaMenu id="create" label="Create" href="/categories" groups={[...createGroups,{title:"Studio & editors",links:[{label:"Crelavo Studio",href:"/studio"},{label:"Video Editor",href:"/tools/video-editor"},{label:"Image Editor",href:"/tools/image-editor"},{label:"Media Library",href:"/tools/media-library"},{label:"My projects",href:"/dashboard/productions"}]}]}/>
-        <PublicMegaMenu id="models" label="AI Models" href="/models" groups={[{title:"Video models",links:[{label:"MAGI-2",href:"/models/magi-2"}]},{title:"Explore",links:[{label:"All AI models",href:"/models"}]}]}/>
+        <PublicMegaMenu id="models" label="AI Models" href={modelRoot} groups={[{title:"Video models",links:[{label:"MAGI-2",href:modelRoot+"/magi-2"},{label:"MiniMax Hailuo 2.3",href:modelRoot+"#hailuo"},{label:"Runway Gen-4.5 / Turbo",href:modelRoot+"#runway"},{label:"Wan 2.2",href:modelRoot+"#wan"},{label:"HeyGen",href:modelRoot+"#heygen"}]},{title:"Image models",links:[{label:"OpenAI Image",href:modelRoot+"#openai-image"},{label:"Stability AI",href:modelRoot+"#stability"},{label:"MiniMax Image-01",href:modelRoot+"#minimax-image"}]},{title:"Voice & explore",links:[{label:"ElevenLabs",href:modelRoot+"#elevenlabs"},{label:"All AI models",href:modelRoot}]}]}/>
         {activeNavLinks.map(item=>item.label==="Tools"?<PublicMegaMenu key="tools" id="tools" label="Tools" href="/tools" groups={[{title:"Studio tools",links:[{label:"Crelavo Studio",href:"/studio"},{label:"Video Editor",href:"/tools/video-editor"},{label:"Image Editor",href:"/tools/image-editor"},{label:"Media Library",href:"/tools/media-library"}]},...footerGroups.slice(0,3).map(g=>({title:g.title,links:g.links.slice(0,4)}))]}/>:<LocalizedNavLink href={item.href} key={item.href+"-"+item.label} label={item.label} languageOverride={languageOverride}/>)}
       </nav>
       <div className="nav-session-bar" aria-label="Account and credits">
