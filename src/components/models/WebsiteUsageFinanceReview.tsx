@@ -1,7 +1,13 @@
 import {buildWebsiteCostSummary} from "@/lib/assistant-work/website-cost-summary";
+import {z} from "zod";
 import {cookies} from "next/headers";
 import {ADMIN_SESSION_COOKIE,getAdminSessionPayload,getExpectedAdminEmail} from "@/lib/admin-session";
 import {supabaseAdmin} from "@/lib/supabase";
+const receiptId=z.string().regex(/^[A-Za-z0-9_-]{8,160}$/);
+const textReceipt=z.object({provider:z.literal("openai"),model:z.literal("gpt-6.1-terra"),requestId:z.string().regex(/^[A-Za-z0-9_-]{8,200}$/),estimatedMicroUSD:z.number().int().min(1).max(50000),policyVersion:z.literal("website-paid-v2")});
+const imageReceipt=z.object({provider:z.literal("openai"),model:z.literal("gpt-image-2.6-flare"),providerRequestId:receiptId,imageCount:z.literal(1),sha256:z.string().regex(/^[a-f0-9]{64}$/),width:z.literal(1280),height:z.literal(720),mime:z.literal("image/png"),costState:z.literal("pending_reconciliation"),usage:z.object({textTokens:z.number().int().min(0).max(100000),outputTokens:z.number().int().min(1).max(100000)})});
+const pageReceipt=z.object({pageSlug:z.string().min(1).max(200),receipt:imageReceipt,estimatedMicroUSD:z.number().int().min(1).max(40000),invoicePending:z.literal(true)});
+const storedReceipts=z.object({text:z.array(textReceipt).min(1).max(2),hero:imageReceipt.nullable(),pages:z.array(pageReceipt).max(5)});
 type Usage={version:string;currency:string;textCalls:number;imageCalls:number;receiptCount:number;estimatedMicroUSD:number;actualMicroUSD:null;invoiceState:string};
 function valid(raw:unknown):raw is Usage{
  if(!raw||typeof raw!=="object")return false;
@@ -20,8 +26,8 @@ export async function WebsiteUsageFinanceReview(){
  const db=supabaseAdmin();
  const r=await db.from("production_requests").select("id,summary:output_json->plan->websiteCostSummary,text:output_json->plan->websiteAIReceipts,hero:output_json->plan->websiteImageReceipt,pages:output_json->plan->websitePageImageReceipts").eq("production_type","website").eq("status","ready").eq("output_json->>websiteBillingMode","atomic_v1").order("created_at",{ascending:false}).limit(50);
  if(!r.error&&r.data){examined=r.data.length;rows=r.data.flatMap(row=>{
- try{if(!Array.isArray(row.text)||!Array.isArray(row.pages))return [];
- const reconstructed=buildWebsiteCostSummary(row.text,row.hero??null,row.pages,250000);
+ try{const parsed=storedReceipts.safeParse({text:row.text,hero:row.hero??null,pages:row.pages});if(!parsed.success)return [];
+ const reconstructed=buildWebsiteCostSummary(parsed.data.text,parsed.data.hero,parsed.data.pages,250000);
  if(row.summary!=null&&(!valid(row.summary)||row.summary.estimatedMicroUSD!==reconstructed.estimatedMicroUSD||row.summary.textCalls!==reconstructed.textCalls||row.summary.imageCalls!==reconstructed.imageCalls))return [];
  return [{id:row.id,summary:reconstructed,source:row.summary==null?"Saklanan kullanım kayıtları":"Doğrulanmış özet"}];
  }catch{return []}
