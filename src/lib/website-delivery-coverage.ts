@@ -6,7 +6,7 @@ const matrix:Record<WebsiteModuleId,Coverage>={
  cms:c("Versioned basic page content and local editorial publishing","Complete page/section, menu, media, scheduling and CMS operations"),
  seo:c("Canonical, sitemap, robots, redirects, social metadata","Verified domain, reciprocal hreflang, factual content and indexing review"),
  media:c("Reviewed WebP hero images embedded in generated pages","Full asset library, video, crop, rights history and real image production"),
- accounts:c("Optional invitation, login, profile, suspension and recovery","Public registration, account deletion, roles and real email acceptance"),
+ accounts:c("Invitation, login, profile, suspension, recovery and opt-in email-first public registration","Customer email configuration and delivery tests, account deletion and roles"),
  forms:c("Local contact inbox, review and deletion","Configurable forms, spam mitigation, assignment and retention"),
  analytics:c("Optional daily aggregate page request counts","Consent-aware visitor/conversion analytics and reporting"),
  localization:c("Single-language design and localized template labels","Translated page variants, language switch and reciprocal alternates"),
