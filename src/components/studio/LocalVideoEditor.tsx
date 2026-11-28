@@ -231,7 +231,7 @@ async function seek(video: HTMLVideoElement, at: number) {
     video.currentTime = at;
   });
 }
-export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabled=false,cloudSyncEnabled=false}:{allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean}={}) {
+export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabled=false,cloudSyncEnabled=false,rehearsalJobId}:{allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean;rehearsalJobId?:string}={}) {
   const [studioReturnCategory,setStudioReturnCategory]=useState("video");
   useEffect(()=>{
     const candidate=new URLSearchParams(window.location.search).get("studioCategory");
@@ -716,7 +716,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     output.current = null;
     setDownloadUrl(null);
   }
-  async function addFiles(list: FileList | null) {
+  async function addFiles(list: FileList | File[] | null,expectedOwner?:string) {
     if (!list?.length || busy) return;
     const incoming: Clip[] = [];
     for (const file of Array.from(list).slice(0, Math.max(0, 30 - clips.length))) {
@@ -730,10 +730,32 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
         incoming.push({ id: crypto.randomUUID(), file, name: file.name.slice(0, 130), url, duration: length, start: 0, end: length });
       } catch (error) { URL.revokeObjectURL(url); setState(error instanceof Error ? error.message : "Video unavailable."); }
     }
+    if(expectedOwner){
+      const {data,error}=await supabaseBrowser().auth.getUser();
+      if(error||data.user?.id!==expectedOwner){for(const clip of incoming)URL.revokeObjectURL(clip.url);throw Error("Session changed");}
+    }
     if (incoming.length) {
       rememberClips(); cleanupOutput(); setClips(existing => [...existing, ...incoming]); setActive(current => current || incoming[0].id);
       setState(incoming.length + " new clip(s) added · " + (clips.length + incoming.length) + " clips in timeline. Rearrange, trim, or remove before exporting.");
     }
+    return incoming.length>0;
+  }
+  const [rehearsalImported,setRehearsalImported]=useState(false);
+  const rehearsalLock=useRef(false);
+  async function importRehearsal(){
+    if(!rehearsalJobId||!authUser||projectOwner!==authUser.id||!signedIn||busy||projectSaving||clips.length||rehearsalImported||rehearsalLock.current)return;
+    const owner=authUser.id;rehearsalLock.current=true;setProjectSaving(true);
+    try{
+      const {data}=await supabaseBrowser().auth.getSession();
+      if(data.session?.user.id!==owner)throw Error("Session changed");
+      const response=await fetch("/api/models/rehearsal?delivery="+encodeURIComponent(rehearsalJobId)+"&editor=1",{headers:{Authorization:"Bearer "+data.session.access_token},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(20000)});
+      if(!response.ok||response.headers.get("X-Crelavo-Synthetic")!=="true"||response.headers.get("Content-Type")!=="video/mp4")throw Error("Private test delivery unavailable");
+      const length=Number(response.headers.get("Content-Length"));if(!Number.isSafeInteger(length)||length<1||length>3000000)throw Error("Invalid delivery length");
+      const blob=await response.blob();if(blob.size!==length)throw Error("Incomplete delivery");
+      if(!await addFiles([new File([blob],"crelavo-test-rehearsal.mp4",{type:"video/mp4"})],owner))throw Error("Invalid video metadata");
+      setRatio("16:9");setRehearsalImported(true);
+    }catch{setState(t("Private test import failed. Check your session and retry.","Özel test aktarımı başarısız. Oturumu kontrol edip yeniden dene."));}
+    finally{rehearsalLock.current=false;setProjectSaving(false);}
   }
   function update(id: string, patch: Partial<Clip>) {
     if (busy||projectSaving) return; rememberClips(); cleanupOutput();
@@ -1024,7 +1046,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
 
 
     <div className={"editor-main-grid studio-workspace-grid"+(mediaCollapsed?" is-media-collapsed":"")+(inspectorCollapsed?" is-inspector-collapsed":"")} style={{gridTemplateRows:`minmax(220px,1fr) min(${timelineHeight}px, 52%)`}}>
-      <div className="studio-left-workspace"><nav className="studio-tool-rail" aria-label="Editing tools">{([["▣","Media","clip","all"],["T","Text","text","all"],["▧","Images","images","image"],["◇","Transitions","effects","all"],["♫","Audio","audio","audio"],["▱","Layers","layers","all"]] as const).map(([glyph,label,tab,filter])=><button key={label} type="button" onClick={()=>{setInspectorTab(tab);setMediaFilter(filter);setMediaSearch("")}}><StudioIcon name={label}/><small>{t(label,({Media:"Medya",Text:"Metin",Images:"Görseller",Transitions:"Geçişler",Audio:"Ses",Layers:"Katmanlar"} as Record<string,string>)[label]||label)}</small></button>)}</nav><aside className="studio-media-library"><h2><span>{t("Media library","Medya kütüphanesi")}</span><span> · {clips.length}</span></h2>      <label className="studio-media-drop" onDragOver={e=>{if(!busy&&e.dataTransfer.types.includes("Files"))e.preventDefault()}} onDrop={e=>{if(e.dataTransfer.files.length){e.preventDefault();if(!busy)void addFiles(e.dataTransfer.files)}}}><StudioIcon name="Upload"/><strong>{t("+ Add videos", "+ Video ekle")}</strong><small>{t("Drop video files here · local max 2 GB/file","Videoları buraya bırakın · dosya başına 2 GB")}</small><input aria-label="Add local video clips" disabled={busy} type="file" multiple accept={accept} onChange={e => { void addFiles(e.target.files); e.currentTarget.value = ""; }} hidden /></label>
+      <div className="studio-left-workspace"><nav className="studio-tool-rail" aria-label="Editing tools">{([["▣","Media","clip","all"],["T","Text","text","all"],["▧","Images","images","image"],["◇","Transitions","effects","all"],["♫","Audio","audio","audio"],["▱","Layers","layers","all"]] as const).map(([glyph,label,tab,filter])=><button key={label} type="button" onClick={()=>{setInspectorTab(tab);setMediaFilter(filter);setMediaSearch("")}}><StudioIcon name={label}/><small>{t(label,({Media:"Medya",Text:"Metin",Images:"Görseller",Transitions:"Geçişler",Audio:"Ses",Layers:"Katmanlar"} as Record<string,string>)[label]||label)}</small></button>)}</nav><aside className="studio-media-library"><h2><span>{t("Media library","Medya kütüphanesi")}</span><span> · {clips.length}</span></h2>      {rehearsalJobId&&<div className="mini-card"><small>{t("Synthetic test video — not AI output","Teknik test videosu — AI çıktısı değil")}</small><button type="button" disabled={!signedIn||projectOwner!==authUser?.id||busy||projectSaving||clips.length>0||rehearsalImported} onClick={()=>void importRehearsal()}>{rehearsalImported?t("Test imported","Test aktarıldı"):t("Import private test MP4","Özel test MP4’ünü aktar")}</button></div>}<label className="studio-media-drop" onDragOver={e=>{if(!busy&&e.dataTransfer.types.includes("Files"))e.preventDefault()}} onDrop={e=>{if(e.dataTransfer.files.length){e.preventDefault();if(!busy)void addFiles(e.dataTransfer.files)}}}><StudioIcon name="Upload"/><strong>{t("+ Add videos", "+ Video ekle")}</strong><small>{t("Drop video files here · local max 2 GB/file","Videoları buraya bırakın · dosya başına 2 GB")}</small><input aria-label="Add local video clips" disabled={busy} type="file" multiple accept={accept} onChange={e => { void addFiles(e.target.files); e.currentTarget.value = ""; }} hidden /></label>
         <div className="studio-media-imports"><button type="button" disabled={busy} onClick={()=>{setInspectorTab("audio");musicPicker.current?.click()}}>+ Music</button><button type="button" disabled={busy} onClick={()=>{setInspectorTab("audio");voicePicker.current?.click()}}>+ Voice</button><button type="button" disabled={busy||!duration||imageLayers.length>=8} onClick={()=>{setInspectorTab("images");imagePicker.current?.click()}}>+ Image</button></div><div className="studio-media-filters">{(["all","video","audio","image"] as const).map(f=><button key={f} type="button" aria-pressed={mediaFilter===f} onClick={()=>setMediaFilter(f)}>{f==="all"?"All":f[0].toUpperCase()+f.slice(1)}</button>)}</div><input className="studio-media-search" aria-label="Search media" placeholder="Search media…" value={mediaSearch} onChange={e=>setMediaSearch(e.target.value)}/>
         <div className="studio-media-cards">
           {clips.map((clip, index) => (mediaFilter==="all"||mediaFilter==="video")&&clip.name.toLowerCase().includes(mediaSearch.toLowerCase())&&<div key={clip.id}
