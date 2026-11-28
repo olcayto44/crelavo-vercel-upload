@@ -22,7 +22,7 @@ export async function handleProductionDispatch(request:Request,d:Deps){
  try{w=await d.loadWebsite(userId,p.data.production_id);}catch{return fail(503,"production_storage_unavailable");}
  const r=website.safeParse(w);if(!r.success||r.data.user_id!==userId||r.data.id!==p.data.production_id)return fail(404,"website_project_not_found");
  const a=r.data.output_json.websiteAssistant;
- if(a.planHash!==q.data.planHash||a.approvedHash!==q.data.planHash||!(a.phase==="approved"||(a.phase==="ready"&&r.data.status==="ready")))return fail(409,"website_current_approval_required");
+ if(a.planHash!==q.data.planHash||a.approvedHash!==q.data.planHash||!(["approved","reserved","awaiting_payment"].includes(a.phase)||(a.phase==="ready"&&r.data.status==="ready")))return fail(409,"website_current_approval_required");
  let quote:ReturnType<typeof websiteProductionQuote>;
  try{quote=websiteProductionQuote({userId,projectId:p.data.id,productionId:p.data.production_id,planHash:a.planHash,packId:a.packId,storedCredits:a.credits,estimatedCredits:r.data.estimated_credits});}catch{return fail(409,"website_tariff_or_scope_changed");}
  if(q.data.action==="quote")return Response.json({ok:true,...quote,dispatchEnabled:d.adapter.enabled()},{headers:{"Cache-Control":"no-store"}});
