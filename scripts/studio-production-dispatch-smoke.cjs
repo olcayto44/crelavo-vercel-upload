@@ -48,5 +48,21 @@ const run=(body=input,d=deps)=>handleProductionDispatch(new Request("https://exa
   const r=await run(input,{...deps,loadWebsite:async()=>({...website,output_json:{websiteAssistant:{...website.output_json.websiteAssistant,phase}}})});
   assert.equal(r.status,409);assert.equal(calls,2);
  }
+ const direct={categoryId:"website",projectId:productionId,projectSource:"website_production",planHash};
+ const directDeps={...deps,loadStudio:async()=>{throw Error("must not query pilot table");}};
+ const directQuote=await run({...direct,action:"quote"},directDeps);
+ assert.equal(directQuote.status,200);const dq=await directQuote.json();assert.equal(dq.credits,500);assert.equal(calls,2);
+ const directDispatch={...direct,action:"dispatch",confirmProduction:true,quoteHash:dq.quoteHash,approvedCredits:500};
+ for(const [body,d,status] of [
+  [directDispatch,{...directDeps,loadWebsite:async()=>({...website,user_id:projectId})},404],
+  [directDispatch,{...directDeps,loadWebsite:async()=>({...website,id:projectId})},404],
+  [directDispatch,{...directDeps,loadWebsite:async()=>({...website,production_type:"video"})},404],
+  [{...directDispatch,quoteHash:quote.quoteHash},directDeps,409],
+  [{...directDispatch,projectSource:"bad"},directDeps,400],
+  [directDispatch,{...directDeps,adapter:{...deps.adapter,enabled:()=>false}},503]
+ ])assert.equal((await run(body,d)).status,status);
+ assert.equal(calls,2);
+ const directReady=await run(directDispatch,directDeps);assert.equal(directReady.status,200);assert.equal((await directReady.json()).chargedCredits,500);assert.equal(calls,3);
+ console.log("PASS normal Website project dispatch: no pilot table lookup, owner and category fences, exact quote, one dispatch");
  console.log("studio-production-dispatch-smoke ok: verified owner, persisted approval, explicit confirmation, disabled gates, one dispatch, no retry (offline)");
 })().catch(e=>{console.error(e);process.exitCode=1;});
