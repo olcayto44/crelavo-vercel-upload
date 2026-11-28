@@ -21,15 +21,17 @@ const input={brand:"Fixture Studio",brief:"A professional design business that c
    return Response.json({id:"chatcmpl-fixture-"+calls,model:req.model,usage:{prompt_tokens:100,completion_tokens:200},choices:[{finish_reason:"stop",message:{content:JSON.stringify({headline:"Design with purpose",intro:"Websites and visual identities for small businesses.",eyebrow:"Independent design",features:[{title:"Website design",body:"Clear interfaces for business customers."},{title:"Visual identity",body:"Thoughtful design for a consistent brand."},{title:"Editorial layout",body:"Readable pages with a clear structure."}],faq:[{question:"What do you design?",answer:"Websites and visual identities."},{question:"Who is the service for?",answer:"Small businesses."},{question:"Can we discuss the brief?",answer:"Share your website needs."}],secondaryPages:b.pages.slice(1).map(pageTitle=>({pageTitle,title:pageTitle+" | Fixture Studio",description:"Explore "+pageTitle+" at Fixture Studio.",headline:pageTitle+" at Fixture Studio",lead:"Information about "+pageTitle+" for small businesses.",section:{heading:pageTitle,body:"Contact the studio to discuss your design needs."},additionalSections:[{heading:"Planning "+pageTitle,body:"Define the scope before starting the project."}]}))})}}]});};
   const copyTransport=global.fetch;
   const png=await require("sharp")({create:{width:1280,height:720,channels:3,background:"#345678"}}).png().toBuffer();
-  let imageCalls=0,invalidImage=false;
+  let imageCalls=0,invalidImage=false,outputTokens=40;
   process.env.CRELAVO_WEBSITE_AI_HERO_ENABLED="true";
   global.fetch=async(url,opts)=>{
     if(url!=="https://api.openai.com/v1/images/generations")return copyTransport(url,opts);
     imageCalls++;
     const req=JSON.parse(opts.body);
     assert.equal(req.n,1);assert.equal(req.size,"1280x720");
-    return Response.json({usage:{input_tokens:20,output_tokens:40,input_tokens_details:{text_tokens:20,image_tokens:0}},data:[{b64_json:invalidImage?Buffer.from("invalid").toString("base64"):png.toString("base64")}]},{headers:{"x-request-id":"req_fixture_website_image_123"}});
+    return Response.json({usage:{input_tokens:20,output_tokens:outputTokens,input_tokens_details:{text_tokens:20,image_tokens:0}},data:[{b64_json:invalidImage?Buffer.from("invalid").toString("base64"):png.toString("base64")}]},{headers:{"x-request-id":"req_fixture_website_image_123"}});
   };
+  const heroBudget=preparePaidWebsiteAI({...input,pages:["Home"],features:["AI hero image"]},process.env,"landing_page");
+  assert.equal(heroBudget.heroCeiling,40000);assert.equal(heroBudget.maximumMicroUSD,heroBudget.textCeiling+40000);
   const withHero=await generatePaidWebsiteArtifact({...input,pages:["Home"],features:["AI hero image"]},id,"landing_page");
   assert.equal(imageCalls,1);
   const hero=withHero.plan.websiteHeroMedia[0];
@@ -41,6 +43,10 @@ const input={brand:"Fixture Studio",brief:"A professional design business that c
   invalidImage=true;
   await assert.rejects(()=>generatePaidWebsiteArtifact({...input,pages:["Home"],features:["AI hero image"]},id,"landing_page"),/website_ai_image_unconfirmed/);
   assert.equal(imageCalls,2,"invalid image must not trigger a second provider attempt");
+  invalidImage=false;outputTokens=2000;
+  await assert.rejects(()=>generatePaidWebsiteArtifact({...input,pages:["Home"],features:["AI hero image"]},id,"landing_page"),/website_page_image_budget_exceeded/);
+  assert.equal(imageCalls,3);outputTokens=40;
+  console.log("PASS Website standalone hero budget ceiling and no retry after over-budget provider receipt");
   const premium={...input,features:["AI page images"]};
   assert.throws(()=>preparePaidWebsiteAI(premium,{OPENAI_API_KEY:"fixture",CRELAVO_WEBSITE_AI_HERO_ENABLED:"true"}),/page_batch_not_enabled/);
   process.env.CRELAVO_WEBSITE_AI_PAGE_BATCH_ENABLED="true";invalidImage=false;
