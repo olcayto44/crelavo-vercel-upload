@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {load}=require('./studio-agent-test-loader.cjs');
 let databaseReads=0;
-const {websitePaidProductionEnabled,websitePaidCanaryAllowed,executePaidWebsiteProduction}=load('src/lib/assistant-work/website-paid-production.ts',{
+const {websitePaidProductionEnabled,websitePaidCanaryAllowed,websiteOwnerAcceptanceEnabled,executePaidWebsiteProduction}=load('src/lib/assistant-work/website-paid-production.ts',{
  '@/lib/supabase':{supabaseAdmin:()=>{databaseReads++;throw Error('database_must_not_be_called_when_disabled');}},
  '@/lib/crelavo/categoryCatalog':{getCategory:()=>({packs:[]})},
  '../website-engine':{websitePageManifest:()=>{throw Error('page_manifest_must_not_run_when_disabled');}},
@@ -17,6 +17,14 @@ assert.equal(websitePaidProductionEnabled(base),true);
 const {websiteHasAdminPackage,websiteDeliveryVersionMatches}=load('src/lib/website-customer-delivery.ts');const output={websiteDesignVersion:3,websiteCMSVersion:2,websiteAssistant:{packId:'website_basic_admin'},plan:{approvedIndustryScope:{sector:'custom',extraModules:[]}}};assert.equal(websiteHasAdminPackage(output),true);assert.equal(websiteHasAdminPackage({...output,websiteAssistant:{packId:'business_website'}}),false);assert.equal(websiteDeliveryVersionMatches(output,new URLSearchParams('version=3&cmsVersion=2')),true);assert.equal(websiteDeliveryVersionMatches(output,new URLSearchParams('version=3&cmsVersion=1')),false);
 const user='11111111-1111-4111-8111-111111111111';
 assert.equal(websitePaidCanaryAllowed(user,base),false,'no canary list must fail closed');
+const ownerOnly={...base,CRELAVO_WEBSITE_COMMERCIAL_ACCEPTED:"false",CRELAVO_WEBSITE_OWNER_ACCEPTANCE_ENABLED:"true",ADMIN_EMAIL:"owner@example.test",CRELAVO_WEBSITE_PUBLIC_PAID_ENABLED:"true",CRELAVO_WEBSITE_ATOMIC_CANARY_USER_IDS:user};
+assert.equal(websiteOwnerAcceptanceEnabled(ownerOnly),true);
+assert.equal(websitePaidProductionEnabled(ownerOnly),true,"owner acceptance is separate from commercial approval");
+assert.equal(websitePaidCanaryAllowed(user,ownerOnly),false,"owner acceptance must not activate public or list");
+assert.equal(websitePaidProductionEnabled({...ownerOnly,ADMIN_EMAIL:""}),false);
+assert.equal(websitePaidProductionEnabled({...ownerOnly,VERCEL_ENV:"preview"}),false);
+assert.equal(websitePaidCanaryAllowed(user,{...base,CRELAVO_WEBSITE_PUBLIC_PAID_ENABLED:"true"}),true);
+assert.equal(websitePaidCanaryAllowed(user,{...base,VERCEL_ENV:"preview",CRELAVO_WEBSITE_PUBLIC_PAID_ENABLED:"true"}),false);
 assert.equal(websitePaidCanaryAllowed(user,{...base,CRELAVO_WEBSITE_ATOMIC_CANARY_USER_IDS:user}),true);
 assert.equal(websitePaidCanaryAllowed(user,{...base,CRELAVO_WEBSITE_ATOMIC_CANARY_USER_IDS:'22222222-2222-4222-8222-222222222222'}),false);
 assert.equal(websitePaidCanaryAllowed('invalid',{...base,CRELAVO_WEBSITE_ATOMIC_CANARY_USER_IDS:user}),false);
