@@ -163,7 +163,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
  project?.title&&!/ (brief|projesi|project)$/i.test(project.title)?project.title:
  current.label+({tr:' projesi',en:' project',de:' Projekt',es:' proyecto',fr:' projet',ar:' مشروع'}[language]||' project'));
  $('#project-title').textContent=title;
- for(const account of ['assistant','production'])$('#b2-'+account+'-balance').textContent=(account==='assistant'?'Assistant':'Production')+' Credits: '+(walletCache?walletCache[account].available:(account==='production'&&Number.isFinite(liveProductionBalance)?liveProductionBalance:'—'))+(mode==='mock'?' (mock)':'');
+ for(const account of ['assistant','production'])$('#b2-'+account+'-balance').textContent=(account==='assistant'?'Assistant':'Production')+' Credits: '+(account==='production'&&mode==='real'&&!status?.isolatedPreview?(Number.isFinite(liveProductionBalance)?liveProductionBalance:'—'):(walletCache?walletCache[account].available:'—'))+(mode==='mock'?' (mock)':'');
  $('#mode-badge').textContent=mode==='mock'?'Demo · simülasyon':'Gerçek sohbet';$('#b2-mode-note').textContent=current.id==='website'&&mode==='real'&&!status?.realEnabled
  ?'Website brief sohbeti etkin. Site üretimi için Canvas üzerindeki Website oluştur aracını kullanın; otomatik kredi tahsilatı kapalı.'
  :mode==='real'&&!status?.realEnabled?'Planlama sohbeti mevcut asistan API ile çalışır. Üretim ve kredi tahsilatı başlatılmaz; sohbet yalnız bu tarayıcı sekmesinde saklanır.'
@@ -429,7 +429,7 @@ async function checkCentralWebsiteStatus(){
   }else if(fresh.status==='ready')void previewWebsite(productionId);
 
  }catch(error){if(seq===epoch)showError(error);}
- finally{if(seq===epoch){busy=false;draw();if(activeView==='brief')showAux('brief');}}
+ finally{if(seq===epoch){busy=false;draw();if(activeView==='brief')showAux('brief');void refreshProductionBalance();}}
 }
 async function cancelQueuedWebsite(){
  if(busy||!session||!project?.productionId||current.id!=='website'||!window.__studioB2?.centralWebsiteReady)return;
@@ -442,6 +442,18 @@ async function cancelQueuedWebsite(){
   if(result.state!=='cancelled'||result.productionId!==productionId)throw Error('İptal doğrulanamadı.');
   uiError='Bekleyen üretim iptal edildi.';
  }catch(error){if(seq===epoch)showError(error);}finally{if(seq===epoch){busy=false;draw();if(activeView==='brief')showAux('brief');}}
+}
+let creditRefreshSeq=0;
+async function refreshProductionBalance(){
+ if(!session||mode!=='real'||status?.isolatedPreview)return;
+ const actor=session.userId,seq=epoch,ticket=++creditRefreshSeq;
+ try{
+  const credits=await request('/api/credits/balance?user_id='+encodeURIComponent(actor));
+  if(seq!==epoch||session?.userId!==actor||ticket!==creditRefreshSeq)return;
+  if(!Number.isSafeInteger(credits.available)||credits.available<0)throw Error('invalid_balance');
+  liveProductionBalance=credits.available;
+ }catch(_error){if(seq!==epoch||session?.userId!==actor||ticket!==creditRefreshSeq)return;liveProductionBalance=null;}
+ draw();
 }
 async function renderApprovedWebsite(){
  if(busy||!session||!project||mode!=='real'||current.id!=='website'||status?.isolatedPreview||!project.productionId)return;
@@ -477,7 +489,7 @@ async function renderApprovedWebsite(){
   void previewWebsite(productionId);
 
  }catch(error){if(seq===epoch)showError(error);}
- finally{if(seq===epoch){busy=false;draw();if(activeView==='brief')showAux('brief');}}
+ finally{if(seq===epoch){busy=false;draw();if(activeView==='brief')showAux('brief');void refreshProductionBalance();}}
 }
 
 async function handoffWebsiteDraft(){
@@ -836,6 +848,7 @@ addEventListener('message',event=>{
  }
  void previewWebsite(selectedProduction,'index.html');
 });
+addEventListener('focus',()=>{void refreshProductionBalance();});document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshProductionBalance();});
 addEventListener('resize',resizePreview);new ResizeObserver(resizePreview).observe($('.canvas'));
 addEventListener('message',async event=>{if(event.source!==parent||event.origin!==parent.location.origin||event.data?.type!=='crelavo-studio-session')return;const incoming=event.data.accessToken&&event.data.userId?{accessToken:event.data.accessToken,userId:event.data.userId}:null;if(session&&incoming&&session.userId===incoming.userId){session=incoming;return;}const initEpoch=++epoch;session=incoming;status=null;walletCache=null;liveProductionBalance=null;$('#prompt').value='';$('#file').value='';$('#b2-attachment').textContent='';referenceFile=null;project=null;mockState='';busy=false;pending=null;uiError='';resetProjectNav();clearCanvas();setup();if(!session)return;try{const initialStatus=await request('/api/studio/conversation');if(initEpoch!==epoch)return;status=initialStatus;
  try{
