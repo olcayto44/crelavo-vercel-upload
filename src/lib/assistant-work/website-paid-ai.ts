@@ -1,10 +1,11 @@
+import {buildWebsiteCostSummary} from "./website-cost-summary";
 import {generateWebsiteArtifact,websitePageManifest,type WebsiteEngineInput} from "../website-engine";
 import {generateWebsiteAICopy,prepareWebsiteAICopy,requireCompleteWebsiteCopy,type WebsiteAICopy} from "../studio-agent/website-ai-copy";
 import {buildEditableWebsiteFromCopy,prepareEditableWebsiteBrief} from "../studio-agent/website-editable-artifact";
 import {paidWebsiteScope} from "../website-paid-scope";
 import {buildWebsiteSelfHostedBundle} from "../website-selfhost-bundle";
 import {renderPaidWebsiteDesign} from "../website-paid-design";
-import {generateSingleOpenAIWebsiteImage} from "../studio-agent/image-provider";
+import {generateSingleOpenAIWebsiteImage,type ImageReceipt} from "../studio-agent/image-provider";
 import type {WebsiteHeroMediaInput} from "../website-hero-media";
 import type {CostPolicy} from "../studio-agent/cost-policy";
 import {websitePremiumImagePlan,generatePremiumWebsiteMedia,websitePageImageCeilingMicroUSD,estimateWebsiteImageReceipt} from "./website-premium-media";
@@ -48,7 +49,7 @@ export async function generatePaidWebsiteArtifact(input:WebsiteEngineInput,id:st
  const artifact=await generateWebsiteArtifact(input,id,{mode:"validated_copy",copy});
  const base=buildEditableWebsiteFromCopy(input,copy,true,secondary),scope=paidWebsiteScope(packId,input.features);
  const design=scope?{...base,industryScope:scope}:base;
- const media:WebsiteHeroMediaInput[]=[];let imageReceipt:unknown=null;let pageMediaEvidence:Awaited<ReturnType<typeof generatePremiumWebsiteMedia>>["receipts"]=[];
+ const media:WebsiteHeroMediaInput[]=[];let imageReceipt:ImageReceipt|null=null;let pageMediaEvidence:Awaited<ReturnType<typeof generatePremiumWebsiteMedia>>["receipts"]=[];
  if(wantsPageImages(input)){
   if(design.pages.slice(1).some(p=>p.sections.length<2))throw Error("website_premium_page_content_incomplete");
   const batch=await generatePremiumWebsiteMedia(design,env.OPENAI_API_KEY!,input.brief,fetch,journal);
@@ -64,8 +65,9 @@ export async function generatePaidWebsiteArtifact(input:WebsiteEngineInput,id:st
   if(webp.toString("base64").length>180000)throw Error("website_ai_image_size");
   media.push({page_slug:"home",image_data:webp.toString("base64"),alt:input.brand.slice(0,120)+" — website visual",width:1024,height:576,version:1,provenance:"ai_generated_verified"});imageReceipt=image.receipt;
  }
+ const websiteCostSummary=buildWebsiteCostSummary(results.map(r=>r.receipt),imageReceipt,pageMediaEvidence,budget.maximumMicroUSD);
  const rendered=renderPaidWebsiteDesign(design,5,media,scope);
  if(wantsPageImages(input)&&media.some(m=>!rendered.files.some(f=>f.path===(m.page_slug==="home"?"index.html":m.page_slug+".html")&&f.content.includes("data:image/webp;base64,"+m.image_data))))throw Error("website_premium_media_not_embedded");
  if(scope)buildWebsiteSelfHostedBundle({design,revision:1,catalog:[],articles:[],heroMedia:media});
- return {...artifact,files:rendered.files,pageManifest:rendered.pageManifest,plan:{...artifact.plan,status:"approved" as const,editableDesign:design,editableDesignHash:rendered.hash,websiteAIReceipt:first.receipt,websiteAIReceipts:results.map(r=>r.receipt),websiteHeroMedia:media,websiteImageReceipt:imageReceipt,websitePageImageReceipts:pageMediaEvidence,websitePageMediaCoverage:wantsPageImages(input)?{required:budget.pageImageCount,delivered:media.length,invoicePending:true}:null,approvedIndustryScope:scope??null},websiteContent:{siteTitle:design.brand,heroTitle:design.pages[0].headline,heroBody:design.pages[0].lead}};
+ return {...artifact,files:rendered.files,pageManifest:rendered.pageManifest,plan:{...artifact.plan,status:"approved" as const,editableDesign:design,editableDesignHash:rendered.hash,websiteCostSummary,websiteAIReceipt:first.receipt,websiteAIReceipts:results.map(r=>r.receipt),websiteHeroMedia:media,websiteImageReceipt:imageReceipt,websitePageImageReceipts:pageMediaEvidence,websitePageMediaCoverage:wantsPageImages(input)?{required:budget.pageImageCount,delivered:media.length,invoicePending:true}:null,approvedIndustryScope:scope??null},websiteContent:{siteTitle:design.brand,heroTitle:design.pages[0].headline,heroBody:design.pages[0].lead}};
 }
