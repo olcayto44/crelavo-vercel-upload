@@ -16,6 +16,16 @@ const base={VERCEL_ENV:'production',CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED:'true',C
 assert.equal(websitePaidProductionEnabled(base),true);
 const {websiteHasAdminPackage,websiteDeliveryVersionMatches}=load('src/lib/website-customer-delivery.ts');const output={websiteDesignVersion:3,websiteCMSVersion:2,websiteAssistant:{packId:'website_basic_admin'},plan:{approvedIndustryScope:{sector:'custom',extraModules:[]}}};assert.equal(websiteHasAdminPackage(output),true);assert.equal(websiteHasAdminPackage({...output,websiteAssistant:{packId:'business_website'}}),false);assert.equal(websiteDeliveryVersionMatches(output,new URLSearchParams('version=3&cmsVersion=2')),true);assert.equal(websiteDeliveryVersionMatches(output,new URLSearchParams('version=3&cmsVersion=1')),false);
 const user='11111111-1111-4111-8111-111111111111';
+const fs=require("node:fs");
+const executor=fs.readFileSync("src/lib/assistant-work/website-paid-production.ts","utf8");
+const worker=fs.readFileSync("src/app/api/studio/website-paid-worker/route.ts","utf8");
+assert(executor.indexOf('from("website_paid_jobs")')<executor.indexOf("const ledger = createWebsiteCreditLedger"));
+assert(executor.includes('else if(websitePaidQueueEnabled()||queued)'));
+assert(executor.includes('queued?.state!=="claimed"'));
+assert(executor.includes('Date.parse(queued.updated_at)!==Date.parse(workerClaim.updatedAt)'));
+assert(executor.includes('queued.plan_hash!==planHash'));
+assert(worker.includes('executePaidWebsiteProduction(raw,user,{updatedAt:stamp})'));
+
 assert.equal(websitePaidCanaryAllowed(user,base),false,'no canary list must fail closed');
 const ownerOnly={...base,CRELAVO_WEBSITE_COMMERCIAL_ACCEPTED:"false",CRELAVO_WEBSITE_OWNER_ACCEPTANCE_ENABLED:"true",ADMIN_EMAIL:"owner@example.test",CRELAVO_WEBSITE_PUBLIC_PAID_ENABLED:"true",CRELAVO_WEBSITE_ATOMIC_CANARY_USER_IDS:user};
 assert.equal(websiteOwnerAcceptanceEnabled(ownerOnly),true);
