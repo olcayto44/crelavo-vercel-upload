@@ -19,7 +19,7 @@ const safeExtension = (file: File) => ({
  "audio/mpeg": ".mp3", "audio/mp4": ".m4a", "audio/wav": ".wav",
  "audio/ogg": ".ogg", "audio/webm": ".webm"
 } as Record<string, string>)[file.type.toLowerCase()] || "";
-function errorText(err: unknown) { return err instanceof Error ? err.message : "The request failed."; }
+function errorText(err: unknown) { return err instanceof Error ? err.message : "The request failed. Check your session and retry."; }
 
 export default function CloudAssetLibrary() {
  const {user,loading}=useAuth();
@@ -32,6 +32,7 @@ function VerifiedCloudAssetLibrary({accountId}:{accountId:string}) {
  const [items,setItems]=useState<CloudRecord[]>([]);
  const [status,setStatus]=useState("Checking cloud access…");
  const [busy,setBusy]=useState(false);
+ const [testStatus,setTestStatus]=useState("");
  const [label,setLabel]=useState("");
  const [kind,setKind]=useState("reference");
  const [description,setDescription]=useState("");
@@ -71,6 +72,28 @@ function VerifiedCloudAssetLibrary({accountId}:{accountId:string}) {
   })();
   return ()=>{mounted=false};
  },[db,refresh,accountId]);
+ async function testCloud(){
+  if(busy||owner!==accountId||!projectId)return;
+  setBusy(true);setTestStatus("Testing your private storage…");
+  // Known tiny synthetic PNG, no customer file, no AI provider and no credits.
+  const raw=Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0Z8AAAAASUVORK5CYII="),c=>c.charCodeAt(0));
+  const path=accountId+"/"+projectId+"/cloud-check-"+uuid()+".png";
+  let uploaded=false,matched=false,cleaned=false;
+  try{
+   const auth=await db.auth.getUser();
+   if(auth.error||auth.data.user?.id!==accountId||!(auth.data.user.email_confirmed_at||auth.data.user.confirmed_at))throw Error("Verified session required.");
+   const write=await db.storage.from(BUCKET).upload(path,new Blob([raw],{type:"image/png"}),{contentType:"image/png",upsert:false});
+   if(write.error)throw write.error;uploaded=true;
+   const read=await db.storage.from(BUCKET).download(path);
+   if(read.error||!read.data)throw Error("Download failed.");
+   const actual=new Uint8Array(await read.data.arrayBuffer());matched=actual.length===raw.length&&actual.every((b,i)=>b===raw[i]);
+   if(!matched)throw Error("File integrity check failed.");
+   const remove=await db.storage.from(BUCKET).remove([path]);if(remove.error)throw remove.error;cleaned=true;
+   setTestStatus("PASS: private upload, download, byte integrity and cleanup verified in your signed-in session.");
+  }catch{
+   setTestStatus("Cloud check failed. No credit charged."+(uploaded&&!cleaned?" Test file cleanup needs verification.":""));
+  }finally{if(uploaded&&!cleaned){const cleanup=await db.storage.from(BUCKET).remove([path]).catch(()=>null);if(cleanup&&!cleanup.error)setTestStatus("Cloud check failed; temporary file removed. No credit charged.");}setBusy(false);}
+ }
  async function upload(){
   if(busy||owner!==accountId||!projectId||!file)return;
   if(items.length>=80)return setStatus("Cloud library limit: 80 references.");
@@ -137,7 +160,7 @@ function VerifiedCloudAssetLibrary({accountId}:{accountId:string}) {
   <h2 style={{fontSize:15,margin:"0 0 5px"}}>Cloud Reference Library</h2>
   <p style={{fontSize:11,color:"#c3b2d0",marginTop:0}}>Private Supabase storage for signed-in users. Separate from local device references.</p>
   <p role="status" aria-live="polite" style={{fontSize:12,color:"#d6b7f5"}}>{status}</p>
-  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:9}}>
+  <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",margin:"10px 0"}}><button type="button" disabled={busy||!owner||!projectId} onClick={()=>void testCloud()}>Test private cloud connection</button><small>Uploads and removes a tiny test image. No AI or credits.</small></div>{testStatus&&<p role="status">{testStatus}</p>}<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:9}}>
    <label style={{fontSize:11}}>Reference name<input value={label} onChange={e=>setLabel(e.target.value)} maxLength={100} style={{display:"block",width:"100%"}} /></label>
    <label style={{fontSize:11}}>Reference kind<select value={kind} onChange={e=>setKind(e.target.value)} style={{display:"block",width:"100%"}}>{allowedTypes.map(k=><option value={k} key={k}>{k}</option>)}</select></label>
    <label style={{fontSize:11}}>Media file (max 25 MB)<input id="studio-cloud-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/webm" onChange={e=>setFile(e.target.files?.[0]||null)} style={{display:"block",maxWidth:"100%"}} /></label>

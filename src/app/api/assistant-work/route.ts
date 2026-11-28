@@ -67,6 +67,7 @@ export async function POST(req: NextRequest) {
     const scene = String(body.scene || "01");
     const action = String(body.action || "revise");
     const extras = body.extras && typeof body.extras === "object" ? body.extras as Record<string,string> : {};
+    if (category !== "website" && body.render === true && (/^Planning only[. —]/i.test(prompt)||typeof extras.model==="string"&&extras.model.trim()&&extras.model!=="auto")) return NextResponse.json({ok:false,spend:false,productionStarted:false,code:"explicit_model_production_not_enabled",message:"Model-specific paid production requires the central approved route. No provider request was made."},{status:409});
     if (category === "website") {
       // Studio's existing plan approval stays intact; paid rendering goes ONLY
       // through the independent, fail-closed atomic credit coordinator.

@@ -1,0 +1,10 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs");
+const {centralVideoQuote}=load("src/lib/studio-agent/central-video-policy.ts");
+const owner="11111111-1111-4111-8111-111111111111",input={modelId:"runway-gen4.5",packId:"controlled_1080p_video_test",prompt:"A synthetic scene",duration:8,aspect:"16:9"};
+const a=centralVideoQuote(input,owner,599,{RUNWAY_API_KEY:"fixture"});
+assert.equal(a.packageCredits,600);assert.equal(a.creditCheck.status,402);assert.equal(a.creditCheck.shortfall,1);assert.equal(a.providerConfigured,true);assert.equal(a.dispatchEnabled,false);assert.equal(a.providerCostMicroUSD,null);assert.equal(a.fallbackAllowed,false);
+const b=centralVideoQuote(input,owner,600,{});assert.equal(b.creditCheck.ok,true);assert.equal(b.providerConfigured,false);assert.equal(a.planHash,b.planHash);
+assert.notEqual(centralVideoQuote({...input,duration:9},owner,600,{}).planHash,a.planHash);
+assert.notEqual(centralVideoQuote({...input,modelId:"magi-2"},owner,600,{}).planHash,a.planHash);
+assert.throws(()=>centralVideoQuote({...input,credits:1},owner,600,{}));assert.throws(()=>centralVideoQuote({...input,modelId:"unknown"},owner,600,{}));assert.throws(()=>centralVideoQuote({...input,duration:99},owner,600,{}));
+console.log("PASS central video quote: explicit model, server tariff, owner-bound hash, insufficient credit, no provider dispatch or fallback");
