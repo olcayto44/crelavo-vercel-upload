@@ -92,7 +92,7 @@ export async function executePaidWebsiteProduction(raw: unknown, user: { id: str
   const {data:queued,error:queueError}=await db.from("website_paid_jobs").select("state,plan_hash,updated_at,expires_at").eq("production_id",productionId).eq("user_id",user.id).maybeSingle();
   if(queueError)return reply({ok:false,code:"website_queue_storage_unavailable"},503);
   if(workerClaim){
-    if(!websitePaidQueueEnabled()||queued?.state!=="claimed"||queued.plan_hash!==planHash||queued.updated_at!==workerClaim.updatedAt||Date.parse(queued.expires_at)<=Date.now())return reply({ok:false,code:"website_queue_claim_unconfirmed"},409);
+    if(!websitePaidQueueEnabled()||queued?.state!=="claimed"||queued.plan_hash!==planHash||Date.parse(queued.updated_at)!==Date.parse(workerClaim.updatedAt)||Date.parse(queued.expires_at)<=Date.now())return reply({ok:false,code:"website_queue_claim_unconfirmed"},409);
   }else if(websitePaidQueueEnabled()||queued){
     return reply({ok:false,code:"website_queue_confirmation_required",productionStarted:false},409);
   }
