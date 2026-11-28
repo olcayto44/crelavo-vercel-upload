@@ -404,7 +404,7 @@ async function checkCentralWebsiteStatus(){
    const observed=await request('/api/studio/production/status?projectId='+encodeURIComponent(projectId)+'&projectSource='+source);
    if(seq!==epoch||project?.id!==projectId||project.productionId!==productionId)return;
    if(observed.productionId!==productionId)throw Error('Üretim durumu doğrulanamadı.');
-   const stages={approved:'Onaylandı',credits_reserved:'Kredi ayrıldı',queued:'Kuyrukta',generating:'Üretiliyor',settlement_pending:'Kredi işlemi bekliyor',provider_cost_pending:'Maliyet doğrulanıyor',ready:'Teslimata hazır',failed_released:'Başarısız, rezervasyon kaldırıldı',reconciliation_required:'İşlem doğrulama gerektiriyor'};
+   const stages={approved:'Onaylandı',waiting_credits:'Kredi bekleniyor',queue_expired:'Kuyruk onayı süresi doldu',credits_reserved:'Kredi ayrıldı',queued:'Kuyrukta',generating:'Üretiliyor',settlement_pending:'Kredi işlemi bekliyor',provider_cost_pending:'Maliyet doğrulanıyor',ready:'Teslimata hazır',failed_released:'Başarısız, rezervasyon kaldırıldı',reconciliation_required:'İşlem doğrulama gerektiriyor'};
    uiError='Üretim durumu: '+(stages[observed.stage]||'Doğrulanamadı');
    if(observed.deliveryAvailable===true)void previewWebsite(productionId);
   }else if(fresh.status==='ready')void previewWebsite(productionId);
@@ -428,13 +428,15 @@ async function renderApprovedWebsite(){
    const quote=await request('/api/studio/production',{...identity,action:'quote'});
    if(seq!==epoch||project?.id!==projectId||project.productionId!==productionId)return;
    if(!quote.dispatchEnabled||quote.planHash!==planHash||quote.packId!==w.packId||quote.credits!==w.credits||!quote.quoteHash)throw Error('Üretim fiyatı veya yetkisi doğrulanamadı. Planı yeniden açın.');
-   if(!window.confirm('Bu web sitesinin üretimi '+quote.credits+' kredi. Başlatılsın mı?'))return;
-   result=await request('/api/studio/production',{...identity,action:'dispatch',confirmProduction:true,quoteHash:quote.quoteHash,approvedCredits:quote.credits});
+   const queue=quote.queueEnabled===true;
+   if(!window.confirm('Bu web sitesinin üretimi '+quote.credits+' kredi. '+(queue?'Üretim kuyruğa alınır. Kredi yetersizse 24 saat içinde bakiye yeterli olduğunda otomatik başlar. Onaylıyor musunuz?':'Başlatılsın mı?')))return;
+   result=await request('/api/studio/production',{...identity,action:'dispatch',confirmProduction:true,quoteHash:quote.quoteHash,approvedCredits:quote.credits,...(queue?{deferUntilCredits:true}:{})});
   }else{
    if(!window.confirm('Bu web sitesinin üretimi '+w.credits+' kredi. Başlatılsın mı?'))return;
    result=await request('/api/websites/generate',{user_id:session.userId,action:'generate',productionId,planHash,confirmProduction:true});
   }
   if(seq!==epoch||project?.id!==projectId||project.productionId!==productionId)return;
+  if(['queued','waiting_credits','claimed'].includes(result.state)&&result.productionId===productionId){uiError=result.state==='waiting_credits'?'Kredi bekleniyor. Yeterli kredi yüklendiğinde onaylanan üretim otomatik başlayabilir.':'Üretim kuyruğa alındı. Durumu kontrol edebilirsiniz.';return;}
   if(!['ready','already_ready'].includes(result.state)||result.productionId!==productionId)throw Error('Teslimat henüz doğrulanmadı. Proje durumunu kontrol edin.');
   const fresh=await websiteAssistantRequest({action:'website_open',productionId});
   if(seq!==epoch||project?.id!==projectId||project.productionId!==productionId)return;
