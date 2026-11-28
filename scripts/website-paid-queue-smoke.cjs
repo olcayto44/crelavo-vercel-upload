@@ -1,0 +1,25 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs");
+const {runWebsitePaidQueueOnce,websitePaidQueueEnabled}=load("src/lib/studio-agent/website-paid-queue.ts");
+const user="11111111-1111-4111-8111-111111111111",id="22222222-2222-4222-8222-222222222222",hash="a".repeat(64),now=Date.parse("2026-11-28T12:00:00Z");
+const job={production_id:id,user_id:user,plan_hash:hash,credits:1500,state:"queued",expires_at:new Date(now+86400000).toISOString(),updated_at:new Date(now).toISOString()};
+const insufficient={status:402,payload:{ok:false,code:"insufficient_credits",productionStarted:false}};
+const ready={status:200,payload:{ok:true,state:"ready",productionId:id,charged:1500}};
+let calls=0,finishes=[],claim=true,result=insufficient;
+const deps={loadNext:async()=>job,claim:async()=>claim,finish:async(j,state)=>{finishes.push(state);return true;},execute:async(raw,actor)=>{calls++;assert.deepEqual(raw,{productionId:id,planHash:hash});assert.deepEqual(actor,{id:user});return result;},now:()=>now};
+(async()=>{
+ assert.equal(websitePaidQueueEnabled({VERCEL_ENV:"production",STUDIO_V2_WEBSITE_PAID_QUEUE_ENABLED:"true",CRON_SECRET:"fixture"}),true);
+ for(const e of [{},{VERCEL_ENV:"preview",STUDIO_V2_WEBSITE_PAID_QUEUE_ENABLED:"true",CRON_SECRET:"fixture"},{VERCEL_ENV:"production",STUDIO_V2_WEBSITE_PAID_QUEUE_ENABLED:"true"},{VERCEL_ENV:"production",STUDIO_V2_WEBSITE_PAID_QUEUE_ENABLED:"true",CRON_SECRET:"fixture",STUDIO_AGENT_ISOLATED_PREVIEW:"true"}])assert.equal(websitePaidQueueEnabled(e),false);
+ assert.equal((await runWebsitePaidQueueOnce({...deps,loadNext:async()=>null})).state,"idle");
+ claim=false;assert.equal((await runWebsitePaidQueueOnce(deps)).state,"claim_conflict");assert.equal(calls,0);
+ claim=true;assert.equal((await runWebsitePaidQueueOnce({...deps,loadNext:async()=>({...job,expires_at:new Date(now-1).toISOString()})})).state,"expired");assert.equal(calls,0);
+ assert.equal((await runWebsitePaidQueueOnce(deps)).state,"waiting_credits");assert.equal(calls,1);
+ result=ready;assert.equal((await runWebsitePaidQueueOnce({...deps,loadNext:async()=>({...job,state:"waiting_credits"})})).state,"ready");assert.equal(calls,2);
+ result={status:200,payload:{ok:true,state:"already_ready",productionId:id,charged:0}};assert.equal((await runWebsitePaidQueueOnce(deps)).state,"ready");
+ result={status:402,payload:{ok:false,code:"insufficient_credits"}};assert.equal((await runWebsitePaidQueueOnce(deps)).state,"review");
+ result={status:409,payload:{ok:false,code:"website_generation_reconciliation_required"}};assert.equal((await runWebsitePaidQueueOnce(deps)).state,"review");
+ assert.equal((await runWebsitePaidQueueOnce({...deps,execute:async()=>{throw Error("timeout")}})).state,"review");
+ await assert.rejects(runWebsitePaidQueueOnce({...deps,loadNext:async()=>({...job,state:"claimed"})}),/queue_record_invalid/);
+ await assert.rejects(runWebsitePaidQueueOnce({...deps,finish:async()=>false}),/queue_result_unconfirmed/);
+ assert.deepEqual(finishes,["expired","waiting_credits","ready","ready","review","review","review"]);
+ console.log("PASS Website paid queue: disabled gates, claim conflict, expiry, credit wait and safe resume, uncertain outcome never retries (offline)");
+})().catch(e=>{console.error(e);process.exitCode=1;});
