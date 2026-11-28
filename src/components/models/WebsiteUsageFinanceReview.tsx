@@ -27,7 +27,7 @@ export async function WebsiteUsageFinanceReview(){
  const r=await db.from("production_requests").select("id,summary:output_json->plan->websiteCostSummary,text:output_json->plan->websiteAIReceipts,hero:output_json->plan->websiteImageReceipt,pages:output_json->plan->websitePageImageReceipts").eq("production_type","website").eq("status","ready").eq("output_json->>websiteBillingMode","atomic_v1").order("created_at",{ascending:false}).limit(50);
  if(!r.error&&r.data){examined=r.data.length;rows=r.data.flatMap(row=>{
  try{const parsed=storedReceipts.safeParse({text:row.text,hero:row.hero??null,pages:row.pages});if(!parsed.success)return [];
- const reconstructed=buildWebsiteCostSummary(parsed.data.text,parsed.data.hero,parsed.data.pages,250000);
+ const reconstructed=reconstructStoredWebsiteCostSummary(parsed.data.text,parsed.data.hero,parsed.data.pages);
  if(row.summary!=null&&(!valid(row.summary)||row.summary.estimatedMicroUSD!==reconstructed.estimatedMicroUSD||row.summary.textCalls!==reconstructed.textCalls||row.summary.imageCalls!==reconstructed.imageCalls))return [];
  return [{id:row.id,summary:reconstructed,source:row.summary==null?"Saklanan kullanım kayıtları":"Doğrulanmış özet"}];
  }catch{return []}
