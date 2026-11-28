@@ -577,7 +577,7 @@ async function sendMessage(defaults=[]){
  const seq=epoch;busy=true;uiError='';draw();
  try{
   if(current.id==='website'&&mode==='real'&&!status?.realEnabled){
-   if(websiteData?.status==='ready'&&selectedProduction===project?.productionId){uiError='Teslim edilmiş siteyi değiştirmek için Website editöründeki AI revizyonu veya CMS araçlarını açın.';openFunctionalWebsiteBuilder('edit');return;}
+   if(websiteData?.status==='ready'&&selectedProduction===project?.productionId){uiError='Düzenleme talebi editöre aktarılır; öneriyi ayrıca onaylayın.';if(websitePreviewData?.editable===true&&canvasState==='ready'){openPaidWebsiteEditor('edit',message);$('#prompt').value='';}else openFunctionalWebsiteBuilder('edit');return;}
    const result=await websiteAssistantRequest({action:'revise',prompt:message,
      ...(websiteSelectedPackId?{packId:websiteSelectedPackId}:{}),...(websiteData?.website&&websiteData.productionId&&websiteData.status!=='ready'?{productionId:websiteData.productionId}:{})});
    if(seq!==epoch)return;
@@ -641,11 +641,14 @@ function studioWebsiteBrief(){
   locale:stored.locale||fields.language||''
  };
 }
-function openPaidWebsiteEditor(panel='edit'){
+let pendingEditorInstruction=null;
+function openPaidWebsiteEditor(panel='edit',instruction=''){
  if(!session||current.id!=='website'||!selectedProduction||canvasState!=='ready'||websitePreviewData?.projectId!==selectedProduction||websitePreviewData?.editable!==true)return;
  activeView='paid-editor';document.querySelectorAll('[data-view]').forEach(button=>button.classList.remove('active'));
  const root=$('#aux-panel');root.hidden=false;root.replaceChildren();root.style.padding='0';root.style.overflow='hidden';
- const frame=document.createElement('iframe');frame.id='studio-website-editor-frame';frame.title='Website Studio — kayıtlı tasarım, CMS ve teslimat';frame.src='/dashboard/website-draft?projectId='+encodeURIComponent(selectedProduction)+'&embed=studio&panel='+encodeURIComponent(panel==='history'?'history':'edit');frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#110e1b';root.appendChild(frame);
+ const frame=document.createElement('iframe');frame.id='studio-website-editor-frame';frame.title='Website Studio — kayıtlı tasarım, CMS ve teslimat';frame.src='/dashboard/website-draft?projectId='+encodeURIComponent(selectedProduction)+'&embed=studio&panel='+encodeURIComponent(panel==='history'?'history':'edit');frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#110e1b';
+ if(instruction.trim())pendingEditorInstruction={productionId:selectedProduction,frame,instruction:instruction.trim().slice(0,1500)};else pendingEditorInstruction=null;
+ root.appendChild(frame);
 }
 function openFunctionalWebsiteBuilder(panel='builder'){
  if(current.id!=='website')return;
@@ -805,8 +808,13 @@ addEventListener('message',event=>{
 });
 addEventListener('message',event=>{
  const frame=$('#studio-website-editor-frame');
- if(!session||!frame||event.origin!==parent.location.origin||event.source!==frame.contentWindow||event.data?.type!=='crelavo-studio-paid-website-saved')return;
+ if(!session||!frame||event.origin!==parent.location.origin||event.source!==frame.contentWindow||!['crelavo-studio-paid-website-saved','crelavo-studio-paid-website-ready'].includes(event.data?.type))return;
  if(current.id!=='website'||event.data.productionId!==selectedProduction||selectedProduction!==project?.productionId)return;
+ if(event.data.type==='crelavo-studio-paid-website-ready'){
+  const draft=pendingEditorInstruction;
+  if(draft?.frame===frame&&draft.productionId===selectedProduction){frame.contentWindow.postMessage({type:'crelavo-studio-revision-draft',productionId:selectedProduction,instruction:draft.instruction},parent.location.origin);pendingEditorInstruction=null;}
+  return;
+ }
  void previewWebsite(selectedProduction,'index.html');
 });
 addEventListener('resize',resizePreview);new ResizeObserver(resizePreview).observe($('.canvas'));
