@@ -49,16 +49,16 @@ export async function runIsolatedWebsiteGeneration(
     if(!settlement||typeof settlement!=="object"||!("state" in settlement)||settlement.state!=="settled")return {state:"reconciliation_required" as const,charged:false,settlement};
     return {state:"ready" as const,charged:true,settlement};
   }
-  // Finished or interrupted attempts are never sent to the provider again.
-  if (stored.phase !== "approved") return { state: "already_reserved_or_finished" as const, charged: false };
+  // A reservation without a successful claim is safe to resume. A claimed attempt is never replayed.
+  if (stored.phase !== "approved" && stored.phase !== "reserved") return { state: "already_reserved_or_finished" as const, charged: false };
   // Validate before reserving so invalid/stale packs never hold a user's credits.
   const reservation = await deps.ledger.reserve({ ...identity, credits: input.credits });
-  if (!reservation || typeof reservation !== "object" || !("fresh" in reservation) ||
-      (reservation as { fresh?: unknown }).fresh !== true) {
+  if (!reservation || typeof reservation !== "object" || !("state" in reservation) || reservation.state !== "reserved") {
     return { state: "already_reserved_or_finished" as const, charged: false };
   }
   // Refetch after the transaction to confirm the plan stayed locked.
   const confirmed = await deps.loadReserved(input.productionId, input.userId);
+  if (confirmed && typeof confirmed === "object" && "phase" in confirmed && confirmed.phase !== "reserved") return {state:"already_reserved_or_finished" as const,charged:false};
   const held = z.strictObject({
     userId: z.string().uuid(), productionId: z.string().uuid(), phase: z.literal("reserved"),
     planHash: z.string(), approvedHash: z.string(), packId: z.string(), credits: z.number().int(),
