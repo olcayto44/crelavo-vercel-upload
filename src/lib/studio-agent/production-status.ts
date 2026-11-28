@@ -12,13 +12,19 @@ export async function handleProductionStatus(request:Request,d:Deps){
  let user:string|null;try{user=await d.authenticate();}catch{return fail(503,"authentication_unavailable");}
  if(!user||!uuid.safeParse(user).success)return fail(401,"sign_in");
  const q=new URL(request.url).searchParams;
- if(q.getAll("projectId").length!==1||Array.from(q.keys()).some(k=>k!=="projectId"))return fail(400,"invalid_request");
+ if(q.getAll("projectId").length!==1||q.getAll("projectSource").length>1||Array.from(q.keys()).some(k=>k!=="projectId"&&k!=="projectSource"))return fail(400,"invalid_request");
  const id=uuid.safeParse(q.get("projectId"));if(!id.success)return fail(400,"invalid_request");
+ const source=q.get("projectSource")??"studio_project";
+ if(source!=="studio_project"&&source!=="website_production")return fail(400,"invalid_request");
  try{
- const b=binding.safeParse(await d.loadBinding(user,id.data));
- if(!b.success||b.data.id!==id.data||b.data.user_id!==user)return fail(404,"project_not_found");
- const p=row.safeParse(await d.loadProduction(user,b.data.production_id));
- if(!p.success||p.data.id!==b.data.production_id||p.data.user_id!==user)return fail(404,"production_not_found");
+ let productionId=id.data;
+ if(source==="studio_project"){
+  const b=binding.safeParse(await d.loadBinding(user,id.data));
+  if(!b.success||b.data.id!==id.data||b.data.user_id!==user)return fail(404,"project_not_found");
+  productionId=b.data.production_id;
+ }
+ const p=row.safeParse(await d.loadProduction(user,productionId));
+ if(!p.success||p.data.id!==productionId||p.data.user_id!==user)return fail(404,"production_not_found");
  const r=p.data,a=r.output_json.websiteAssistant;
  const raw=await d.loadReservation(user,r.id),h=hold.safeParse(raw);
  let stage="reconciliation_required",creditState="unconfirmed",deliveryAvailable=false;
