@@ -53,7 +53,15 @@ export async function GET(request:Request){try{const a=await owned(request);if("
   return new Response(new Uint8Array(zip),{headers:{"Content-Type":"application/zip","Content-Disposition":'attachment; filename="website-test-source.zip"',"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
  }
  return out(view(a));}catch{return out({ok:false,code:"project_unavailable"},503);}}
+// Briefly protect an in-flight revision's receipt checkpoint against concurrent
+// edits in another tab. Legacy/stale claims remain available for manual editing.
+function activeRevisionClaim(a:Owned){
+ const revision=a.row.output_json?.websiteAIRevision;
+ const started=Date.parse(revision?.claimStartedAt??"");
+ return revision?.state==="claimed"&&Number.isFinite(started)&&started<=Date.now()&&Date.now()-started<120000;
+}
 async function save(a:Owned,version:number,design:unknown,revisionApplied=false){
+ if(activeRevisionClaim(a))return out({ok:false,code:"revision_in_progress"},409);
  if(version!==Number(a.row.output_json.websiteDesignVersion??1))return out({ok:false,code:"version_conflict"},409);
  const parsed=WebsiteDesignSpec.parse(design);const now=new Date().toISOString(),next=paidDesignRevision(a.row.output_json,parsed,a.limit,now);
  if(revisionApplied)Object.assign(next,{websiteAIRevision:{...a.row.output_json.websiteAIRevision,state:"applied"}});
@@ -68,6 +76,7 @@ export async function POST(request:Request){try{const a=await owned(request);if(
  if(new URL(request.url).searchParams.get("operation")==="admin-preview"){if(!websiteHasAdminPackage(a.row.output_json))return out({ok:false,code:"cms_package_required"},403);return out({ok:true,pages:buildWebsiteAdminPreview(a.design)});}
  if(new URL(request.url).searchParams.has("format"))return out({ok:false,code:"use_saved_delivery"},403);
  const operation=new URL(request.url).searchParams.get("operation");
+ if(activeRevisionClaim(a)&&(operation==="media"||operation==="cms"||operation==="revision"))return out({ok:false,code:"revision_in_progress"},409);
  if(a.testOnly&&operation==="cms")return out({ok:false,code:"isolated_paid_operations_disabled"},403);
  if(a.testOnly&&(operation==="revision"||operation==="revision-preview"||operation==="revision-quote")&&!revisionProviderKey(a))return out({ok:false,code:"isolated_paid_operations_disabled"},403);
  if(operation==="media"){
@@ -141,7 +150,7 @@ export async function POST(request:Request){try{const a=await owned(request);if(
   if(quote.maximumMicroUSD>50000||(a.testOnly||p.quoteHash!==undefined)&&p.quoteHash!==quote.quoteHash)return out({ok:false,code:"revision_quote_changed"},409);
   // One included bounded proposal per settled paid project, no extra customer debit.
   // Claim durably before provider; no retry after a timeout or concurrent update.
-  let claimed={...output,websiteAIRevision:{state:"claimed",baseVersion:version,baseHash:context.baseHash,quoteHash:quote.quoteHash,maximumMicroUSD:quote.maximumMicroUSD}},at=new Date().toISOString();
+  let claimed={...output,websiteAIRevision:{state:"claimed",baseVersion:version,baseHash:context.baseHash,quoteHash:quote.quoteHash,maximumMicroUSD:quote.maximumMicroUSD,claimStartedAt:new Date().toISOString()}},at=new Date().toISOString();
   const {data:claim,error:claimError}=await a.db.from("production_requests").update({output_json:claimed,updated_at:at}).eq("id",a.row.id).eq("user_id",a.actor).eq("status","ready").eq("updated_at",a.row.updated_at).select("id").maybeSingle();
   if(claimError||!claim)return out({ok:false,code:"revision_claim_unconfirmed"},409);
   try{
