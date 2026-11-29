@@ -478,8 +478,8 @@ function watchWebsiteStatus(){
    }
    const pending=['waiting_credits','queued','credits_reserved','generating','settlement_pending','provider_cost_pending'];
    if(pending.includes(observed.stage)){later();return;}
-   if(['failed_released','reconciliation_required','queue_expired'].includes(observed.stage)){
-    uiError=language==='tr'?'Üretim kontrolü gerekiyor. Durumu kontrol edin; yeniden ücretli istek göndermeyin.':'Check production status; do not submit another paid request.';
+   if(['failed_released','reconciliation_required','queue_expired','queue_cancelled'].includes(observed.stage)){
+    uiError=observed.stage==='queue_cancelled'?(language==='tr'?'Bekleyen üretim iptal edildi.':'Queued production cancelled.'):observed.stage==='queue_expired'?(language==='tr'?'Kuyruk onayının süresi doldu.':'Queue approval expired.'):language==='tr'?'Üretim kontrolü gerekiyor. Durumu kontrol edin; yeniden ücretli istek göndermeyin.':'Check production status; do not submit another paid request.';
     draw();void refreshProductionBalance();
    }
   }catch{if(valid())later();}
@@ -501,7 +501,7 @@ async function checkCentralWebsiteStatus(){
    const observed=await request('/api/studio/production/status?projectId='+encodeURIComponent(projectId)+'&projectSource='+source);
    if(seq!==epoch||project?.id!==projectId||project.productionId!==productionId)return;
    if(observed.productionId!==productionId)throw Error('Üretim durumu doğrulanamadı.');
-   const stages={approved:'Onaylandı',waiting_credits:'Kredi bekleniyor',queue_expired:'Kuyruk onayı süresi doldu',credits_reserved:'Kredi ayrıldı',queued:'Kuyrukta',generating:'Üretiliyor',settlement_pending:'Kredi işlemi bekliyor',provider_cost_pending:'Maliyet doğrulanıyor',ready:'Teslimata hazır',failed_released:'Başarısız, rezervasyon kaldırıldı',reconciliation_required:'İşlem doğrulama gerektiriyor'};
+   const stages={approved:'Onaylandı',waiting_credits:'Kredi bekleniyor',queue_expired:'Kuyruk onayı süresi doldu',queue_cancelled:'Kuyruk onayı iptal edildi',credits_reserved:'Kredi ayrıldı',queued:'Kuyrukta',generating:'Üretiliyor',settlement_pending:'Kredi işlemi bekliyor',provider_cost_pending:'Maliyet doğrulanıyor',ready:'Teslimata hazır',failed_released:'Başarısız, rezervasyon kaldırıldı',reconciliation_required:'İşlem doğrulama gerektiriyor'};
    uiError='Üretim durumu: '+(stages[observed.stage]||'Doğrulanamadı');
    if(observed.deliveryAvailable===true)void previewWebsite(productionId);else if(['waiting_credits','queued','credits_reserved','generating','settlement_pending','provider_cost_pending'].includes(observed.stage))watchWebsiteStatus();
   }else if(fresh.status==='ready')void previewWebsite(productionId);
