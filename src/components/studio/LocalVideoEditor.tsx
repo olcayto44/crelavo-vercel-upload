@@ -416,7 +416,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
   const t=(english:string,turkish:string)=>editorLanguage==="tr"?turkish:workspaceTranslate(english);
   function changeEditorLanguage(value:string){setLanguage(value);const url=new URL(window.location.href);url.searchParams.set("uiLang",value);window.history.replaceState(window.history.state,"",url);}
   
-  function navigateEditor(href:string){if(busy||mp4Busy||projectSaving)return;if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;window.location.assign(href);}
+  function navigateEditor(href:string){if(busy||mp4Busy||projectSaving)return;if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;if(window.parent!==window&&new URLSearchParams(location.search).get("embedded")==="1"){window.parent.postMessage({type:"crelavo-video-editor-close"},location.origin);return;}window.location.assign(href);}
 
   const files = useRef<Clip[]>([]);
   const output = useRef<string | null>(null);
@@ -759,14 +759,17 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
         const response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal});
         if(!response.ok)throw Error("Source unavailable");
         const mime=response.headers.get("Content-Type")?.split(";")[0]||"";
-        const length=Number(response.headers.get("Content-Length"));
-        if(!mime.startsWith("video/")||!Number.isFinite(length)||length<=0||length>100_000_000)throw Error("Source type or size unsupported");
-        const blob=await response.blob();
-        if(!alive||blob.size!==length)throw Error("Incomplete source");
+        const length=Number(response.headers.get("Content-Length")||0);
+        if(!mime.startsWith("video/")&&mime!=="application/octet-stream")throw Error("Source type unsupported");
+        if(length>100_000_000||!response.body)throw Error("Source size unsupported");
+        const reader=response.body.getReader();const chunks:Uint8Array<ArrayBuffer>[]=[];let total=0;
+        try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>100_000_000){await reader.cancel();throw Error("Source too large");}chunks.push(new Uint8Array(part.value));}}finally{reader.releaseLock();}
+        const blob=new Blob(chunks,{type:mime==="application/octet-stream"?"video/mp4":mime});
+        if(!alive||!total||(length>0&&total!==length))throw Error("Incomplete source");
         const base=typeof event.data.name==="string"?event.data.name.replace(/[^a-zA-Z0-9 _-]/g,"").slice(0,90):"Studio video";
-        if(!await addFiles([new File([blob],(base||"Studio video")+(mime==="video/webm"?".webm":".mp4"),{type:mime})],owner))throw Error("Invalid source");
+        if(!await addFiles([new File([blob],(base||"Studio video")+(mime==="video/webm"?".webm":".mp4"),{type:blob.type})],owner))throw Error("Invalid source");
       }catch{if(alive)setState(t("Automatic video import unavailable. Upload the source file manually.","Otomatik video aktarımı yapılamadı. Kaynak dosyayı elle yükleyin."));}
-      finally{}
+      finally{if(alive)embeddedImport.current=true;}
     }
     window.addEventListener("message",acceptStudioSource);
     window.parent.postMessage({type:"crelavo-video-editor-ready",userId:owner},location.origin);
@@ -1077,7 +1080,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
         {chosen && <p className="studio-selected-clip-note">Preview: selected clip only when paused; Play advances through the timeline. Transition mixing and external audio are not previewed.</p>}</div></details></div></header>
 
 
-    <div className={"editor-main-grid studio-workspace-grid"+(mediaCollapsed?" is-media-collapsed":"")+(inspectorCollapsed?" is-inspector-collapsed":"")} style={{gridTemplateRows:`minmax(180px,1fr) min(${timelineHeight}px, 48%)`}}>
+    <div className={"editor-main-grid studio-workspace-grid"+(mediaCollapsed?" is-media-collapsed":"")+(inspectorCollapsed?" is-inspector-collapsed":"")} style={{gridTemplateRows:`minmax(180px,1fr) min(${clips.length?timelineHeight:140}px, 48%)`}}>
       <div className="studio-left-workspace"><nav className="studio-tool-rail" aria-label="Editing tools">{([["▣","Media","clip","all"],["T","Text","text","all"],["▧","Images","images","image"],["◇","Transitions","effects","all"],["♫","Audio","audio","audio"],["▱","Layers","layers","all"]] as const).map(([glyph,label,tab,filter])=><button key={label} type="button" onClick={()=>{setInspectorTab(tab);setInspectorCollapsed(false);setMediaFilter(filter);setMediaSearch("")}}><StudioIcon name={label}/><small>{t(label,({Media:"Medya",Text:"Metin",Images:"Görseller",Transitions:"Geçişler",Audio:"Ses",Layers:"Katmanlar"} as Record<string,string>)[label]||label)}</small></button>)}</nav><aside className="studio-media-library"><h2><span>{t("Media library","Medya kütüphanesi")}</span><span> · {clips.length}</span></h2>      {rehearsalJobId&&<div className="mini-card"><small>{t("Synthetic test video — not AI output","Teknik test videosu — AI çıktısı değil")}</small><button type="button" disabled={!signedIn||projectOwner!==authUser?.id||busy||projectSaving||clips.length>0||rehearsalImported} onClick={()=>void importRehearsal()}>{rehearsalImported?t("Test imported","Test aktarıldı"):t("Import private test MP4","Özel test MP4’ünü aktar")}</button></div>}<label className="studio-media-drop" onDragOver={e=>{if(!busy&&e.dataTransfer.types.includes("Files"))e.preventDefault()}} onDrop={e=>{if(e.dataTransfer.files.length){e.preventDefault();if(!busy)void addFiles(e.dataTransfer.files)}}}><StudioIcon name="Upload"/><strong>{t("+ Add videos", "+ Video ekle")}</strong><small>{t("Drop video files here · local max 2 GB/file","Videoları buraya bırakın · dosya başına 2 GB")}</small><input aria-label="Add local video clips" disabled={busy} type="file" multiple accept={accept} onChange={e => { void addFiles(e.target.files); e.currentTarget.value = ""; }} hidden /></label>
         <div className="studio-media-imports"><button type="button" disabled={busy} onClick={()=>{setInspectorTab("audio");musicPicker.current?.click()}}>+ Music</button><button type="button" disabled={busy} onClick={()=>{setInspectorTab("audio");voicePicker.current?.click()}}>+ Voice</button><button type="button" disabled={busy||!duration||imageLayers.length>=8} onClick={()=>{setInspectorTab("images");imagePicker.current?.click()}}>+ Image</button></div><div className="studio-media-filters">{(["all","video","audio","image"] as const).map(f=><button key={f} type="button" aria-pressed={mediaFilter===f} onClick={()=>setMediaFilter(f)}>{f==="all"?"All":f[0].toUpperCase()+f.slice(1)}</button>)}</div><input className="studio-media-search" aria-label="Search media" placeholder="Search media…" value={mediaSearch} onChange={e=>setMediaSearch(e.target.value)}/>
         <div className="studio-media-cards">
