@@ -32,5 +32,11 @@ export async function POST(req:Request){
   if(v.action==="create")return out({ok:true,job:await poyoCreate(env,user,v.draft,v.planHash,v.approvedCredits)});
   if(v.action==="download")return out({ok:true,url:await poyoDownload(env,user,v.download)});
   return out({ok:true,result:await poyoTick(env,user,v.action==="poll"),job:await poyoView(env,user)});
- }catch{return out({ok:false,code:"poyo_outcome_unconfirmed_check_status"},503)}
+ }catch(err){
+ const reason=err instanceof Error?err.message:"";
+ const allowed=["poyo_preflight_ffmpeg_unavailable","poyo_preflight_private_storage_unavailable","quote_changed","step_unavailable"];
+ const code=allowed.includes(reason)?reason:"poyo_outcome_unconfirmed_check_status";
+ console.warn("[poyo-canary]",code);
+ return out({ok:false,code},503)
+}
 }
