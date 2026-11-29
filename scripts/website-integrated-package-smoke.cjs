@@ -122,10 +122,13 @@ const input={brand:"Fixture Studio",brief:"A professional design business that c
   const revisionFixture=(content,finish="stop")=>async()=>{revisionPosts++;return Response.json({id:"chatcmpl-fixture-evidence",model:"gpt-6.1-terra",usage:{prompt_tokens:100,completion_tokens:40},choices:[{finish_reason:finish,message:{content:JSON.stringify(content)}}]});};
   for(const [content,finish,error] of [
    [{expectedRevision:1,commands:[]},"stop",/revision_no_supported_changes/],
+   [{expectedRevision:1,commands:[],reason:"clarify"},"stop",/revision_clarification_needed/],
+   [{expectedRevision:1,commands:[],reason:"already_set"},"stop",/revision_already_set/],
+   [{expectedRevision:2,commands:[]},"stop",/revision_commands_invalid/],
    [{expectedRevision:1,commands:[{op:"headline",page:"nonexistent",value:"Invalid"}]},"stop",/revision_commands_invalid/],
    [{expectedRevision:1,commands:[]},"length",/revision_output_incomplete/]
   ]){await assert.rejects(()=>proposePaidWebsiteRevision(context,"Change homepage headline","fixture",revisionFixture(content,finish),async receipt=>{revisionEvidence.push(receipt)}),error);}
-  assert.equal(revisionPosts,3);assert.equal(revisionEvidence.length,3);assert(revisionEvidence.every(r=>r.requestId==="chatcmpl-fixture-evidence"&&r.estimatedMicroUSD>0));
+  assert.equal(revisionPosts,6);assert.equal(revisionEvidence.length,6);assert(revisionEvidence.every(r=>r.requestId==="chatcmpl-fixture-evidence"&&r.estimatedMicroUSD>0));
   await assert.rejects(()=>proposePaidWebsiteRevision(context,"Change homepage headline","fixture",async()=>new Response("",{status:429}),async()=>{throw Error("must not record a fake receipt")}),/revision_provider_http_429/);
   console.log("PASS Website AI revision: metered receipt before command validation, unsupported and incomplete results, sanitized HTTP error; mock only");
   assert.equal(revised.design.pages[0].headline,"A new headline");assert.equal(applySavedPaidRevision(context,{state:"proposed",proposal:revised.proposal}).pages[0].headline,"A new headline");
