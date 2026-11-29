@@ -42,3 +42,35 @@ const {centralCategoryInventory,centralCategoryContract}=load("src/lib/studio-ag
 const categoryInventory=centralCategoryInventory();assert.equal(categoryInventory.length,28);assert.equal(new Set(categoryInventory.map(c=>c.id)).size,28);assert.equal(centralCategoryContract("admin_project"),null);assert(categoryInventory.every(c=>c.operations.length&&c.operations.every(o=>o.executionReady===false&&o.requiresOwnerBinding&&o.requiresExplicitApproval&&o.automaticFallback===false)));assert.equal(centralCategoryContract("video_clipping").operations.find(o=>o.operation==="semantic_genre_highlights").adapter,"not_implemented");assert.equal(centralCategoryContract("website").operations[0].adapter,"website");console.log("PASS 28-category shared contract, explicit adapter gaps and fail-closed readiness");
 
 const magiQuote=centralVideoQuote({...input,modelId:"magi-2",duration:30},owner,600,{POYO_API_KEY:"fixture"});assert.equal(magiQuote.provider,"poyo");assert.equal(magiQuote.recommendation.listEstimateMicroUSD,2400000);assert.equal(magiQuote.providerConfigured,true);assert.equal(magiQuote.dispatchEnabled,false);assert.equal(magiQuote.candidateTariff.isApprovedTariff,false);assert.equal(compareVideoProviderEvidence({...input,modelId:"magi-2",duration:4},{})[0].listEstimateMicroUSD,320000);assert.equal(suggestVideoRoute({...input,modelId:"magi-2",duration:31},{POYO_API_KEY:"fixture"}),null);console.log("PASS MAGI-2 PoYo published price and exact model planning only");
+
+const {poyoMagiPayload,poyoMagiCost,submitPoyoMagi,pollPoyoMagi}=load("src/lib/studio-agent/poyo-magi-central-video.ts");
+const {poyoMagiCanaryPlan}=load("src/lib/studio-agent/poyo-magi-canary-plan.ts");
+const magiInput={model:"magi-2",prompt:"A blue glass vase on a table. Quiet room ambience.",duration:4,aspect:"16:9",generateAudio:true};
+assert.deepEqual(poyoMagiPayload(magiInput),{model:"magi-2",input:{prompt:magiInput.prompt,duration:4,aspect_ratio:"16:9",generate_audio:true}});
+assert.deepEqual(poyoMagiCost(magiInput),{credits:64,microUSD:320000});
+assert.throws(()=>poyoMagiPayload({...magiInput,duration:31}));
+const magiDraft={jobId:task,title:"PoYo isolated fixture",input:magiInput,autoResume:false};
+const magiPlan=poyoMagiCanaryPlan(magiDraft,owner,task,320000,99999);
+assert.equal(magiPlan.expectedProviderCredits,64);assert.equal(magiPlan.dispatchEnabled,false);assert.equal(magiPlan.customerTariffApproved,false);
+assert.equal(magiPlan.creditCheck.ok,true);assert.equal(poyoMagiCanaryPlan(magiDraft,owner,task,320000,0).creditCheck.ok,false);
+assert.throws(()=>poyoMagiCanaryPlan({...magiDraft,input:{...magiInput,duration:5}},owner,task,320000,99999));
+assert.throws(()=>poyoMagiCanaryPlan(magiDraft,owner,task,319999,99999));
+assert.throws(()=>poyoMagiCanaryPlan(magiDraft,owner,owner,320000,99999));
+assert.notEqual(magiPlan.planHash,poyoMagiCanaryPlan(magiDraft,task,task,320000,99999).planHash);
+(async()=>{
+ let calls=0;const fixtureId="poyo-test-task";
+ const transport=async(url,opts)=>{
+  calls++;assert.equal(opts.redirect,"error");
+  if(opts.method==="POST"){assert.equal(url,"https://api.poyo.ai/api/generate/submit");assert.deepEqual(JSON.parse(opts.body),poyoMagiPayload(magiInput));return Response.json({code:200,data:{task_id:fixtureId,status:"not_started"}});}
+  assert.equal(url,"https://api.poyo.ai/api/generate/status/"+fixtureId);
+  return Response.json({code:200,data:{task_id:fixtureId,status:"finished",credits_amount:64,files:[{file_type:"video",file_url:"https://fixture.invalid/video.mp4"}]}});
+ };
+ assert.equal((await submitPoyoMagi(magiInput,"fixture",transport)).taskId,fixtureId);
+ assert.equal((await pollPoyoMagi(fixtureId,"fixture",64,transport)).providerCredits,64);
+ assert.equal((await pollPoyoMagi(fixtureId,"fixture",80,transport)).state,"review");
+ await assert.rejects(()=>pollPoyoMagi("../bad","fixture",64,transport));
+ assert.equal(calls,3);
+ let attempts=0;await assert.rejects(()=>submitPoyoMagi(magiInput,"fixture",async()=>{attempts++;throw Error("timeout")}));assert.equal(attempts,1);
+ await assert.rejects(()=>submitPoyoMagi(magiInput,"fixture",async()=>Response.json({code:400,data:null})));
+ console.log("PASS PoYo MAGI-2 exact payload, owner-bound four-second budget, receipt check and no retry (mock only)");
+})().catch(e=>{console.error(e);process.exitCode=1});
