@@ -38,3 +38,14 @@ const q=api.slice(api.indexOf('if(operation==="quick-edit")'),api.indexOf('if(op
 assert(q.includes("p.resultHash!==rendered.hash")&&q.includes("p.version!==Number")&&q.includes("providerCalled:false"));
 assert(!q.includes("proposePaidWebsiteRevision")&&!q.includes("fetch("));
 console.log("PASS free Website quick edit: repeatable versioned changes, stable preview hash, preserved charge and rejection of stale or unsupported commands");
+
+let isolatedClients=0;
+const {websiteEditorTestEnvironment}=load("src/lib/website-editor-test-environment.ts",{"@supabase/supabase-js":{createClient:(origin,key)=>{assert.equal(origin,"https://bwzxdxqgrgbsvndinmrv.supabase.co");assert.equal(key,"fixture-service");isolatedClients++;return {fixture:true}}}});
+const testEnv={VERCEL_ENV:"preview",VERCEL_GIT_COMMIT_REF:"feat/crelavo-premium-v3-20261128",STUDIO_WEBSITE_EDITOR_TEST_ENABLED:"true",STUDIO_POYO_TEST_DATABASE_URL:"https://bwzxdxqgrgbsvndinmrv.supabase.co",STUDIO_POYO_TEST_USER_ID:"11111111-1111-4111-8111-111111111111",STUDIO_AGENT_TEST_SERVICE_KEY:"fixture-service",STUDIO_POYO_TEST_PUBLISHABLE_KEY:"sb_publishable_fixture"};
+for(const patch of [{VERCEL_ENV:"production"},{VERCEL_GIT_COMMIT_REF:"main"},{STUDIO_WEBSITE_EDITOR_TEST_ENABLED:"false"},{STUDIO_POYO_TEST_DATABASE_URL:"https://yahegfagwxvixjnybkaw.supabase.co"},{STUDIO_AGENT_TEST_SERVICE_KEY:""},{STUDIO_POYO_TEST_PUBLISHABLE_KEY:"private_fixture"}])assert.equal(websiteEditorTestEnvironment({...testEnv,...patch}),null);
+assert.equal(isolatedClients,0);
+assert.equal(websiteEditorTestEnvironment(testEnv).projectId,"a2f62741-e1f7-473f-8c85-7f24290a1d60");assert.equal(isolatedClients,1);
+assert(api.includes("actor!==test.owner||id.data!==test.projectId"));
+assert(api.includes('a.testOnly&&(operation==="revision"||operation==="revision-preview"||operation==="cms")'));
+assert(api.includes('if(!a.testOnly)return out({ok:false,code:"not_available"},403)'));
+console.log("PASS isolated Website editor: preview branch/owner/project gates, fixed test DB and no paid operations; isolated ZIP only");
