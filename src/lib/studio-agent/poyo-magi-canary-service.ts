@@ -1,3 +1,4 @@
+import {extractContinuityFrame} from "./video-continuity-frame";
 import {pollPoyoMagi} from "./poyo-magi-central-video";
 import {z} from "zod";
 import {createClient} from "@supabase/supabase-js";
@@ -63,7 +64,7 @@ export async function poyoTick(e:PoyoEnv,user:string,pollOnly:boolean){
  const d:PoyoRunnerDeps={key:e.key,enabled:()=>!!poyoCanaryEnvironment(),rpc:async(name,args)=>{const r=await e.e.db.rpc(name,args);return {data:r.data,error:r.error};},prepareDelivery:(id,url)=>preparePoyoMagiDelivery(id,url,e.origins,ffmpeg,store)};
  return j.state==="running"?poyoCanaryPoll(user,e.job,d):poyoCanarySubmit(user,e.job,j.plan_hash,d);
 }
-export async function poyoDownload(e:PoyoEnv,user:string,download:boolean){
+async function poyoReadDelivery(e:PoyoEnv,user:string){
  check(e,user);const j=await stageJob(e.e,user,e.job);
  if(!j||j.tariff_version!==tariff||j.state!=="ready"||j.spent_credits!==j.total_credits)throw Error("video_not_ready");
  const r=await e.e.db.from("central_poyo_runs").select("proof").eq("job_id",e.job).eq("user_id",user).eq("ordinal",0).eq("state","ready").single();
@@ -71,8 +72,16 @@ export async function poyoDownload(e:PoyoEnv,user:string,download:boolean){
  const {audioVerified,providerCredits,...proof}=r.data.proof;
  if(audioVerified!==true||providerCredits!==64)throw Error("receipt_invalid");
  const store=await centralVideoPrivateStore(e.e.db,50_000_000);
- await readPrivateVideoDelivery({owner:user,job:e.job,ordinal:0},proof,store.read);
+ const bytes=await readPrivateVideoDelivery({owner:user,job:e.job,ordinal:0},proof,store.read);
+ return {bytes,proof,store};
+}
+export async function poyoDownload(e:PoyoEnv,user:string,download:boolean){
+ const {proof,store}=await poyoReadDelivery(e,user);
  return store.sign(proof.path,download);
+}
+export async function poyoContinuityFrame(e:PoyoEnv,user:string){
+ const {bytes,proof}=await poyoReadDelivery(e,user);
+ return extractContinuityFrame(bytes,assertPoyoFfmpegAvailable(),proof.durationSeconds);
 }
 
  // Recovery is explicitly requested by the authenticated owner. Never submits a job.
