@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {promisify} from "node:util";
 import sharp from "sharp";
-import {assertPoyoFfmpegAvailable} from "./poyo-ffmpeg-runtime";
+import {assertPoyoFfmpegAvailable} from "./poyo-ffmpeg-runtime.ts";
 const exec=promisify(execFile);
 export const libraryMime={
  "image/jpeg":{kind:"image",limit:29999999},"image/png":{kind:"image",limit:29999999},"image/webp":{kind:"image",limit:29999999},
