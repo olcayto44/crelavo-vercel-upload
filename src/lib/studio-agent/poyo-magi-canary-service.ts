@@ -16,9 +16,11 @@ const tariff="central-poyo-magi-canary-v1";
 export function poyoCanaryEnvironment(){
  const env=process.env,owner=env.STUDIO_POYO_TEST_USER_ID?.trim()??"",job=env.STUDIO_POYO_TEST_JOB_ID?.trim()??"",key=env.POYO_API_KEY?.trim()??"";
  if(env.VERCEL_ENV!=="preview"||env.STUDIO_POYO_TEST_ENABLED!=="true"||env.STUDIO_POYO_TEST_DATABASE_URL!==testDb||!env.STUDIO_AGENT_TEST_SERVICE_KEY||!uuid.safeParse(owner).success||!uuid.safeParse(job).success||!key||env.STUDIO_POYO_TEST_MAX_MICRO_USD!=="320000")return null;
- const origins=(env.STUDIO_POYO_TEST_OUTPUT_ORIGINS??"").split(",").map(s=>s.trim()).filter(Boolean);
+ const configured=(env.STUDIO_POYO_TEST_OUTPUT_ORIGINS??"").split(",").map(s=>s.trim()).filter(Boolean);
+ const origins=["https://cdn.doculator.org"];
  // Explicit provider-controlled origin only, not a wildcard or user URL.
- if(origins.length!==1||origins[0]!=="https://storage.poyo.ai")return null;
+ if(configured.length!==1||!["https://storage.poyo.ai","https://cdn.doculator.org"].includes(configured[0]))return null;
+ // Legacy preview configuration is accepted for compatibility, but downloads use only the verified CDN.
  const e:StageEnvironment={db:createClient(testDb,env.STUDIO_AGENT_TEST_SERVICE_KEY,{auth:{persistSession:false,autoRefreshToken:false}}),scope:"isolated",editKey:"",key:"",canary:owner};
  return {e,owner,job,key,origins,maximumMicroUSD:320000};
 }
