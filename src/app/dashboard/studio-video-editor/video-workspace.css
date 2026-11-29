@@ -331,3 +331,26 @@
 
 .studio-tool-page:has(.studio-compact-video-editor){background:var(--cr-bg)!important}
 .studio-tool-page .studio-compact-video-editor{--surface:var(--cr-surface);--surface2:var(--cr-raised);--border:var(--cr-line);--ink:var(--cr-text);--muted:var(--cr-muted);--accent:var(--cr-primary);background:var(--cr-bg)!important}
+
+/* Workstation layout: picture first, consistent compact controls, full-width timeline. */
+.studio-tool-page .studio-compact-video-editor{--surface:var(--cr-surface,#181622);--surface2:var(--cr-raised,#24202e);--border:var(--cr-line,#393344);--ink:var(--cr-text,#f4f0ff);--muted:var(--cr-muted,#b7afc6);--accent:var(--cr-primary,#9365ef)}
+.studio-tool-page .studio-compact-video-editor .studio-tool-rail button{min-height:38px;gap:2px;padding:5px 2px}
+.studio-tool-page .studio-compact-video-editor .studio-tool-rail button small{font-size:9px;line-height:1.2}
+.studio-tool-page .studio-compact-video-editor .studio-inspector-tabs{position:sticky;top:0;z-index:2;background:var(--surface);display:flex;flex-wrap:wrap}
+.studio-tool-page .studio-compact-video-editor .studio-inspector-tabs button{flex:1 0 auto;min-height:28px}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-resizer{cursor:ns-resize;touch-action:none;background:transparent;position:relative}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-resizer:after{content:'';position:absolute;left:calc(50% - 20px);top:2px;width:40px;height:3px;border-radius:4px;background:var(--muted)}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-toolbar,.studio-tool-page .studio-compact-video-editor .studio-track-toolbar,.studio-tool-page .studio-compact-video-editor .studio-track-actions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;min-width:0}
+.studio-tool-page .studio-compact-video-editor :is(.studio-timeline-toolbar,.studio-track-toolbar,.studio-track-actions) button{white-space:nowrap;flex-shrink:0;min-height:27px}
+@media(min-width:821px){
+.studio-tool-page .studio-compact-video-editor>.studio-workspace-grid{grid-template-columns:clamp(180px,18vw,248px) minmax(0,1fr) clamp(225px,22vw,305px)!important;grid-template-areas:"media preview inspector" "timeline timeline timeline"!important;gap:6px!important}
+.studio-tool-page .studio-compact-video-editor>.studio-workspace-grid.is-media-collapsed{grid-template-columns:0 minmax(0,1fr) clamp(225px,22vw,305px)!important}
+.studio-tool-page .studio-compact-video-editor>.studio-workspace-grid.is-inspector-collapsed{grid-template-columns:clamp(180px,18vw,248px) minmax(0,1fr) 0!important}
+.studio-tool-page .studio-compact-video-editor>.studio-workspace-grid.is-media-collapsed.is-inspector-collapsed{grid-template-columns:0 minmax(0,1fr) 0!important}
+.studio-tool-page .studio-compact-video-editor .studio-left-workspace{grid-template-columns:46px minmax(0,1fr)!important;gap:4px}
+.studio-tool-page .studio-compact-video-editor .studio-media-cards{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
+.studio-tool-page .studio-compact-video-editor .studio-inspector{overflow:auto!important;overscroll-behavior:contain}
+.studio-tool-page .studio-compact-video-editor .studio-preview-pane{overflow:hidden;min-width:0}
+.studio-tool-page .studio-compact-video-editor .studio-workspace-timeline{min-width:0;min-height:0}
+}
+@media(min-width:821px) and (max-width:1050px){.studio-tool-page .studio-compact-video-editor .studio-media-cards{grid-template-columns:minmax(0,1fr)}}
