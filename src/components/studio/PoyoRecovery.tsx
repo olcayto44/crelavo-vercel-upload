@@ -31,7 +31,7 @@ export default function PoyoRecovery({databaseUrl,publishableKey}:{databaseUrl:s
   try{
    const check=await fetch("/api/studio/poyo-magi-canary",{headers:{Authorization:"Bearer "+token},cache:"no-store",redirect:"error"});
    if(!check.ok)throw Error("owner");
-   const r=await db.auth.updateUser({password});if(r.error)throw Error("update");
+   const r=await db.auth.updateUser({password});if(r.error){if(r.error.code==="same_password"){setMessage("Yeni parola eski parolayla aynı olamaz. Farklı bir parola belirleyip tekrar deneyin.");return;}if(r.error.code==="weak_password"){setMessage("Daha güçlü bir parola belirleyin.");return;}throw Error("update");}
    await db.auth.signOut({scope:"local"});setToken("");setPassword("");setConfirm("");
    setMessage("Test hesabının parolası değiştirildi. Üretim ekranına dönüp giriş yapabilirsiniz.");
   }catch{setMessage("Parola güncellenemedi. Yeni bir sıfırlama bağlantısı isteyin.");}finally{setBusy(false)}
