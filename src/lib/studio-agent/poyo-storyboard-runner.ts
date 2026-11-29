@@ -2,6 +2,7 @@ import {z} from "zod";
 import {MagiStudioDraft,type VerifiedMagiAsset} from "./poyo-magi-full-contract";
 import {submitPoyoStoryboardScene,pollPoyoMagi} from "./poyo-magi-central-video";
 import {verifiedVideoPath} from "./central-video-delivery";
+const derivedFrame=z.strictObject({id:z.string().uuid(),sha256:z.string().regex(/^[a-f0-9]{64}$/),sourceVideoHash:z.string().regex(/^[a-f0-9]{64}$/),bytes:z.number().int().min(32).max(2000000),width:z.literal(1920),height:z.literal(1080),path:z.string()});
 const uuid=z.string().uuid(),hash=z.string().regex(/^[a-f0-9]{64}$/),task=z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 const claim=z.object({claimed:z.boolean(),state:z.string(),ordinal:z.number().int().min(0).max(19).optional(),token:uuid.optional(),sceneHash:hash.optional()});
 const poll=z.object({claimed:z.boolean(),state:z.string(),ordinal:z.number().int().min(0).max(19).optional(),lease:uuid.optional(),taskId:task.optional(),duration:z.number().int().min(4).max(30).optional()});
@@ -15,6 +16,7 @@ export type StoryboardRunnerDeps={
  prepare:(owner:string,job:string,ordinal:number,sceneHash:string)=>Promise<{draft:unknown;assets:readonly VerifiedMagiAsset[];sceneHash:string}>;
  // A durable authorization check after all network/asset preflight and before POST.
  authorize:(owner:string,job:string,ordinal:number,token:string,sceneHash:string)=>Promise<boolean>;
+ storeFrame:(owner:string,job:string,proof:Proof)=>Promise<z.infer<typeof derivedFrame>>;
  deliver:(identity:{owner:string;job:string;ordinal:number},url:string,expected:{duration:number;aspect:"16:9";generateAudio:true;providerCredits:number})=>Promise<Proof>;
 };
 async function rpc(d:StoryboardRunnerDeps,name:string,args:Record<string,unknown>){const r=await d.rpc(name,args);if(r.error||!r.data)throw Error(name+"_unconfirmed");return r.data;}
@@ -55,6 +57,8 @@ export async function storyboardPoll(owner:string,job:string,d:StoryboardRunnerD
   if(result.state!=="output"){await rpc(d,"central_storyboard_poll_finish",{...args,p_outcome:result.state,p_proof:null});return {state:result.state==="pending"?"submitted":"review"}}
   const proof=proofSchema.parse(await d.deliver({owner,job,ordinal:c.ordinal},result.url,expected));
   if(proof.path!==verifiedVideoPath({owner,job,ordinal:c.ordinal},proof.sha256)||Math.abs(proof.durationSeconds-c.duration)>0.5||proof.providerCredits!==expected.providerCredits)throw Error("storyboard_delivery_invalid");
-  return await rpc(d,"central_storyboard_poll_finish",{...args,p_outcome:"ready",p_proof:proof});
+  const frame=c.ordinal===0?derivedFrame.parse(await d.storeFrame(owner,job,proof)):undefined;
+  if(frame&&(frame.sourceVideoHash!==proof.sha256||frame.path!==owner+"/"+frame.id+"/original"))throw Error("storyboard_frame_scope");
+  return await rpc(d,"central_storyboard_poll_finish",{...args,p_outcome:"ready",p_proof:{...proof,...(frame?{frame}:{})}});
  }catch{try{await rpc(d,"central_storyboard_poll_finish",{...args,p_outcome:"review",p_proof:null})}catch{/* no repeat POST */}return {state:"review"}}
 }
