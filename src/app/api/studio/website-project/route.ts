@@ -108,17 +108,30 @@ export async function POST(request:Request){try{const a=await owned(request);if(
   paidRevisionPrompt(context,p.instruction);
   // One included bounded proposal per settled paid project, no extra customer debit.
   // Claim durably before provider; no retry after a timeout or concurrent update.
-  const claimed={...output,websiteAIRevision:{state:"claimed",baseVersion:version,baseHash:context.baseHash}},at=new Date().toISOString();
+  let claimed={...output,websiteAIRevision:{state:"claimed",baseVersion:version,baseHash:context.baseHash}},at=new Date().toISOString();
   const {data:claim,error:claimError}=await a.db.from("production_requests").update({output_json:claimed,updated_at:at}).eq("id",a.row.id).eq("user_id",a.actor).eq("status","ready").eq("updated_at",a.row.updated_at).select("id").maybeSingle();
   if(claimError||!claim)return out({ok:false,code:"revision_claim_unconfirmed"},409);
   try{
-   const result=await proposePaidWebsiteRevision(context,p.instruction,process.env.OPENAI_API_KEY!);
+   const result=await proposePaidWebsiteRevision(context,p.instruction,process.env.OPENAI_API_KEY!,fetch,async receipt=>{
+    const stamped=new Date().toISOString(),evidence={...claimed,websiteAIRevision:{...claimed.websiteAIRevision,receipt,invoicePending:true}};
+    const saved=await a.db.from("production_requests").update({output_json:evidence,updated_at:stamped}).eq("id",a.row.id).eq("user_id",a.actor).eq("status","ready").eq("updated_at",at).select("id").maybeSingle();
+    if(saved.error||!saved.data)throw Error("revision_receipt_storage_unconfirmed");
+    claimed=evidence;at=stamped;
+   });
    renderPaidWebsiteDesign(result.design,a.limit,output.plan?.websiteHeroMedia??[],output.plan?.approvedIndustryScope??undefined);
    const next={...claimed,websiteAIRevision:{state:"proposed",proposal:result.proposal,receipt:result.receipt}};
    const {data,error}=await a.db.from("production_requests").update({output_json:next,updated_at:new Date().toISOString()}).eq("id",a.row.id).eq("user_id",a.actor).eq("status","ready").eq("updated_at",at).select("id").maybeSingle();
    if(error||!data)return out({ok:false,code:"revision_outcome_unconfirmed"},409);
    return out({ok:true,proposal:result.proposal,design:result.design,additionalCredits:0});
-  }catch(e){const code=e instanceof Error?e.message:"";console.warn("[website-revision]",JSON.stringify({code:/^revision_[a-z_]{1,60}$/.test(code)?code:"revision_result_unverified"}));return out({ok:false,code:"revision_outcome_unconfirmed"},409);}
+  }catch(e){
+   const raw=e instanceof Error?e.message:"",code=/^revision_(?:[a-z_]{1,60}|provider_http_[1-5][0-9]{2})$/.test(raw)?raw:"revision_result_unverified";
+   console.warn("[website-revision]",JSON.stringify({code}));
+   const failed={...claimed,websiteAIRevision:{...claimed.websiteAIRevision,state:"review_required",failureCode:code,reviewAt:new Date().toISOString()}};
+   // Compare-and-swap protects a newer saved design or a concurrent update.
+   const recorded=await a.db.from("production_requests").update({output_json:failed,updated_at:new Date().toISOString()}).eq("id",a.row.id).eq("user_id",a.actor).eq("status","ready").eq("updated_at",at).select("id").maybeSingle();
+   if(recorded.error||!recorded.data)return out({ok:false,code:"revision_outcome_unconfirmed"},409);
+   return out({ok:false,code:["revision_no_supported_changes","revision_output_incomplete","revision_commands_invalid"].includes(code)?code:"revision_outcome_unconfirmed"},409);
+  }
  }
  const rendered=renderPaidWebsiteDesign(await readBoundedWebsiteJson(request,48000),a.limit,a.row.output_json?.plan?.websiteHeroMedia??[],a.row.output_json?.plan?.approvedIndustryScope??undefined),css=rendered.files.find(f=>f.path==="styles.css")!.content;
  return out({ok:true,pages:rendered.files.filter(f=>f.path.endsWith(".html")).map(f=>({path:f.path,content:f.content.replace('<link rel="stylesheet" href="./styles.css">',()=>"<style>"+css+"</style>")}))});
