@@ -48,6 +48,15 @@ export default function PoyoMagiWorkspace({databaseUrl,publishableKey}:{database
    await request(token,{action:kind});valid(epoch);await refresh(token,epoch);
   });
  }
+ // Only check an already recorded provider task. Never automatically start production.
+ useEffect(()=>{
+  if(!session||job?.state!=="running"||!job.runs.some(r=>r.providerTaskRecorded)||busy)return;
+  const timer=window.setTimeout(()=>{if(document.visibilityState==="visible"&&!lock.current)void action("poll");},15000);
+  // A hidden tab resumes via a fresh read-only refresh when visible.
+  const onVisible=()=>{if(document.visibilityState==="visible"&&!lock.current)void action("refresh");};
+  document.addEventListener("visibilitychange",onVisible);
+  return()=>{window.clearTimeout(timer);document.removeEventListener("visibilitychange",onVisible);};
+ },[session,job,busy]);
  return <main className="cr-premium" style={{maxWidth:1000,margin:"auto",padding:"32px 20px",display:"grid",gap:18}}>
  <h1>Video üretimi — izole kabul testi</h1><p>PoYo MAGI-2 · 1080p · 4 saniye · sesli · Test hesabı. Gerçek sağlayıcı maliyeti oluşabilir; canlı müşterilere açık değildir. Test projesi tek üretimle sınırlıdır.</p>
  {!session?<form onSubmit={e=>{e.preventDefault();void signIn()}} style={{display:"grid",gap:10,maxWidth:450}}><label>Test hesabı e-posta<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Test hesabı parola<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="cr-action" disabled={busy}>Test hesabıyla giriş</button></form>:<>
