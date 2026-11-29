@@ -1,3 +1,4 @@
+import "../dashboard/studio-video-editor/video-workspace.css";
 import {notFound} from "next/navigation";
 import {poyoCanaryEnvironment} from "@/lib/studio-agent/poyo-magi-canary-service";
 import PoyoMagiWorkspace from "@/components/studio/PoyoMagiWorkspace";
