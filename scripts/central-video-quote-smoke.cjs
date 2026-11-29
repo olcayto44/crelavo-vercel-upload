@@ -225,3 +225,51 @@ assert.throws(()=>compileStoryboardContinuation(...continueArgs,{...previousRece
 assert.throws(()=>compileStoryboardContinuation(...continueArgs,previousReceipt,{...continuationFrame,status:"revoked"}),/continuation_frame_unverified/);
 assert.throws(()=>compileStoryboardContinuation(...continueArgs,previousReceipt,{...continuationFrame,sha256:"0".repeat(64)}),/continuation_frame_unverified/);
 console.log("PASS storyboard predecessor-frame handoff: owner and scene scoped receipt, exact source hash, retained references and unchanged provider estimate; no dispatch");
+
+const {storyboardSubmit,storyboardPoll}=load("src/lib/studio-agent/poyo-storyboard-runner.ts");
+(async()=>{
+ const job=ids[14],token=ids[13],lease=ids[12],sceneHash="a".repeat(64),digest="b".repeat(64);
+ let state="queued",ordinal=0,posts=0,gets=0,deny=false,uncertain=false,invalidProof=false,recordFailed=false,creditLow=true;
+ const scenes=[{mode:"text",prompt:"First scene",duration:4,aspect:"16:9",generateAudio:true},{mode:"references",prompt:"Next scene @Image1",duration:6,aspect:"16:9",generateAudio:true,images:[ids[5]],videos:[],audio:[]}];
+ const signed={id:ids[5],owner,kind:"image",mime:"image/jpeg",url:origin+"/storage/v1/object/sign/model-original-quarantine/"+owner+"/"+ids[5]+"/original?token=fixture"};
+ const d={enabled:()=>true,key:"fixture",origin,rpc:async(name,args)=>{
+  assert.equal(args.p_user,owner);assert.equal(args.p_job,job);
+  if(name==="central_storyboard_claim"){
+   if(creditLow)return {data:{claimed:false,state:"paused_credits"},error:null};
+   if(state!=="queued")return {data:{claimed:false,state},error:null};
+   state="claimed";return {data:{claimed:true,state,ordinal,token,sceneHash},error:null};
+  }
+  if(name==="central_storyboard_record_task"){assert.equal(args.p_token,token);if(recordFailed)return {error:"fixture error",data:null};state="submitted"}
+  else if(name==="central_storyboard_release_unsubmitted"){state="queued"}
+  else if(name==="central_storyboard_submission_review"){state="review"}
+  else if(name==="central_storyboard_poll_claim"){if(state!=="submitted")return {data:{claimed:false,state},error:null};state="polling";return {data:{claimed:true,state,ordinal,lease,taskId:"fixture_"+ordinal,duration:scenes[ordinal].duration},error:null}}
+  else if(name==="central_storyboard_poll_finish"){
+   assert.equal(args.p_lease,lease);
+   if(args.p_outcome==="ready"){assert.equal(args.p_proof.providerCredits,scenes[ordinal].duration*16);ordinal++;state=ordinal===scenes.length?"ready":"queued"}else state=args.p_outcome==="pending"?"submitted":"review";
+  }else throw Error("unexpected RPC "+name);
+  return {data:{state},error:null};
+ },prepare:async(_owner,_job,n,h)=>({draft:scenes[n],assets:n?[signed]:[],sceneHash:h}),authorize:async()=>!deny,
+ transport:async(url,opt)=>{
+  if(opt.method==="POST"){
+   posts++;assert.equal(url,"https://api.poyo.ai/api/generate/submit");
+   const payload=JSON.parse(opt.body);assert.equal(payload.model,"magi-2");assert.equal(payload.input.duration,scenes[ordinal].duration);
+   if(ordinal===1)assert.deepEqual(payload.input.reference_image_urls,[signed.url]);
+   if(uncertain)throw Error("mock timeout");
+   return new Response(JSON.stringify({code:200,data:{task_id:"fixture_"+ordinal,status:"pending"}}));
+  }
+  gets++;return new Response(JSON.stringify({code:200,data:{task_id:"fixture_"+ordinal,status:"finished",credits_amount:scenes[ordinal].duration*16,files:[{file_type:"video",file_url:"https://cdn.doculator.org/fixture.mp4"}]}}));
+ },deliver:async(id,url,e)=>({status:"decoded_mp4",sha256:digest,byteLength:100,durationSeconds:e.duration,width:1920,height:1080,path:owner+"/"+job+"/"+id.ordinal+"/"+digest+".mp4",audioVerified:true,providerCredits:invalidProof?1:e.providerCredits})};
+ assert.equal((await storyboardSubmit(owner,job,sceneHash,d)).state,"paused_credits");assert.equal(posts,0);
+ creditLow=false;deny=true;assert.equal((await storyboardSubmit(owner,job,sceneHash,d)).state,"not_dispatched");assert.equal(posts,0);
+ deny=false;assert.equal((await storyboardSubmit(owner,job,sceneHash,d)).state,"submitted");
+ assert.equal((await storyboardSubmit(owner,job,sceneHash,d)).dispatched,false);assert.equal(posts,1);
+ assert.equal((await storyboardPoll(owner,job,d)).state,"queued");assert.equal(ordinal,1);
+ assert.equal((await storyboardSubmit(owner,job,sceneHash,d)).state,"submitted");assert.equal(posts,2);
+ assert.equal((await storyboardPoll(owner,job,d)).state,"ready");assert.equal(gets,2);
+ assert.equal((await storyboardSubmit(owner,job,sceneHash,d)).dispatched,false);
+ state="queued";ordinal=0;uncertain=true;assert.equal((await storyboardSubmit(owner,job,sceneHash,d)).state,"review");assert.equal(posts,3);assert.equal((await storyboardSubmit(owner,job,sceneHash,d)).dispatched,false);assert.equal(posts,3);
+ state="queued";uncertain=false;recordFailed=true;assert.equal((await storyboardSubmit(owner,job,sceneHash,d)).state,"review");assert.equal(posts,4);
+ state="queued";recordFailed=false;invalidProof=true;assert.equal((await storyboardSubmit(owner,job,sceneHash,d)).state,"submitted");assert.equal((await storyboardPoll(owner,job,d)).state,"review");assert.equal(ordinal,0);
+ assert.equal((await storyboardSubmit(owner,job,sceneHash,{...d,enabled:()=>false})).state,"disabled");assert.equal(posts,5);
+ console.log("PASS storyboard runner mock: ordered 4s and 6s scenes, credit pause, permission denial, duplicate prevention, timeout/record failure review, invalid receipt rejection, no real provider call");
+})().catch(e=>{console.error(e);process.exitCode=1});
