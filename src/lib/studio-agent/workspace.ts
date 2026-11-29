@@ -232,6 +232,6 @@ else if(view==='details'){wrap.append(make('h2','Proje bilgileri'));const entrie
 function refresh(p,data,file){project=p;site=data;reference=file;
  const zip=q('[data-website-export]');if(zip)zip.disabled=!(site?.state==='ready');
 const selected=q('.empty-reference-slot span');if(selected)selected.textContent=reference?reference.name+' · yerel seçim, yüklenmedi':'Henüz referans yok';const summary=q('#workspace-media-summary');if(summary)summary.textContent=mediaSummary();if(!['canvas','brief','assets'].includes(active))showView(active);adjust();}
-window.studioWorkspace={configure,refresh,showView,showVideoLibrary,showVideoProject,getSelectedVideo(){return activeVideo&&isReadyVideo(activeVideo)?{url:activeVideo.videoUrl,name:activeVideo.title}:null;},setView(view){active=view;if(view==='canvas')q('#aux-panel').hidden=true;}};addEventListener('resize',adjust);new ResizeObserver(adjust).observe(q('.canvas'));
+window.studioWorkspace={configure,refresh,showView,showVideoLibrary,showVideoProject,getSelectedVideo(){return activeVideo&&isReadyVideo(activeVideo)?{id:activeVideo.id,url:activeVideo.videoUrl,name:activeVideo.title}:null;},setView(view){active=view;if(view==='canvas')q('#aux-panel').hidden=true;}};addEventListener('resize',adjust);new ResizeObserver(adjust).observe(q('.canvas'));
 })();
 `;
