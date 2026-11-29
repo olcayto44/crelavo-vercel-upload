@@ -29,16 +29,21 @@ export async function storyboardSubmit(owner:string,job:string,planHash:string,d
  if(!c.claimed)return {state:c.state,dispatched:false};
  if(c.ordinal===undefined||!c.token||!c.sceneHash)throw Error("storyboard_claim_invalid");
  const args={p_user:owner,p_job:job,p_ordinal:c.ordinal,p_token:c.token};
- let attempted=false;
+ let attempted=false,acceptedTask:string|undefined;
  try{
   const p=await d.prepare(owner,job,c.ordinal,c.sceneHash),draft=MagiStudioDraft.parse(p.draft);
   if(p.sceneHash!==c.sceneHash||draft.mode==="frames"||draft.aspect!=="16:9"||draft.generateAudio!==true||!d.enabled())throw Error("storyboard_preflight");
   if(!await d.authorize(owner,job,c.ordinal,c.token,c.sceneHash)||!d.enabled())throw Error("storyboard_authorization");
   attempted=true;
   const accepted=await submitPoyoStoryboardScene(owner,draft,p.assets,d.origin,d.key,d.transport);
-  await rpc(d,"central_storyboard_record_task",{...args,p_task:accepted.taskId});
+  acceptedTask=accepted.taskId;
+  await rpc(d,"central_storyboard_record_task",{...args,p_task:acceptedTask});
   return {state:"submitted",dispatched:true};
- }catch{
+ }catch(e){
+  const code=e instanceof Error?e.message:"";
+  const safeCode=/^poyo_http_[1-5][0-9]{2}$/.test(code)||["poyo_submit_transport_unconfirmed","poyo_submit_envelope_unconfirmed","poyo_submit_task_id_unconfirmed","central_storyboard_record_task_unconfirmed","storyboard_preflight","storyboard_authorization","storyboard_reference_set","storyboard_reference_scope","storyboard_delivery_shape_not_verified"].includes(code)?code:"storyboard_unknown_error";
+  // Internal logs deliberately omit payloads, credentials, signed URLs and user identifiers.
+  console.warn("[storyboard-submit]",JSON.stringify({ordinal:c.ordinal,attempted,code:safeCode,...(acceptedTask?{acceptedTaskId:acceptedTask}:{})}));
   // A timeout after POST is never treated as a free rejection or automatically retried.
   try{await rpc(d,attempted?"central_storyboard_submission_review":"central_storyboard_release_unsubmitted",args)}catch{/* preserve durable claim for review */}
   return {state:attempted?"review":"not_dispatched",dispatched:attempted?"unconfirmed" as const:false};
