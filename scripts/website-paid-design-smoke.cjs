@@ -59,3 +59,16 @@ assert.notEqual(quote.quoteHash,paidRevisionQuote({...context,version:2},"Change
 console.log("PASS isolated AI revision quote: exact saved version, request scope, 50000 microUSD ceiling and explicit consent; no provider request");
 assert(api.includes('if(!a.testOnly)return out({ok:false,code:"not_available"},403)'));
 console.log("PASS isolated Website editor: preview branch/owner/project gates, fixed test DB, paid operations disabled by default; isolated ZIP only");
+
+const {websiteRevisionCommercialPlan}=load("src/lib/website-revision-commercial-plan.ts");
+const owner="11111111-1111-4111-8111-111111111111";
+const candidate=websiteRevisionCommercialPlan(context,"Change the headline",owner,100000);
+assert.equal(candidate.approvedTariff,false);assert.equal(candidate.dispatchEnabled,false);assert.equal(candidate.chargeEnabled,false);assert.equal(candidate.invoiceVerified,false);
+assert(candidate.minimumCandidateCredits>0&&candidate.minimumCandidateCredits*candidate.minimumPublishedCreditMicroUSD>=2*candidate.maximumProviderMicroUSD);
+assert(candidate.creditCheck.ok);
+const insufficient=websiteRevisionCommercialPlan(context,"Change the headline",owner,0);
+assert.equal(insufficient.creditCheck.code,"insufficient_credits");assert.equal(insufficient.planHash,candidate.planHash);
+assert.notEqual(websiteRevisionCommercialPlan(context,"Change the headline","22222222-2222-4222-8222-222222222222",100000).planHash,candidate.planHash);
+assert.notEqual(websiteRevisionCommercialPlan(context,"Change the palette",owner,100000).planHash,candidate.planHash);
+assert.throws(()=>websiteRevisionCommercialPlan(context,"Change the headline",owner,-1),/credit_policy_unavailable/);
+console.log("PASS commercial Website revision candidate: central wallet policy, cost margin floor, owner and design binding, no charge/dispatch");
