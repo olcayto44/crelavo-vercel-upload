@@ -100,22 +100,14 @@ begin
  return jsonb_build_object('state',next_state,'spent',j.spent_credits+s.credits,'remaining',j.total_credits-j.spent_credits-s.credits);
 end $function$;
 CREATE OR REPLACE FUNCTION public.central_poyo_record_task(p_user uuid, p_job uuid, p_ordinal integer, p_token uuid, p_task text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SET search_path TO ''
+ RETURNS jsonb LANGUAGE plpgsql SET search_path TO ''
 AS $function$
 begin
- if p_ordinal<>0 or p_task is null or p_task !~ '^[A-Za-z0-9_-]{1,128} perform 1 from public.studio_stage_jobs where id=p_job and user_id=p_user and state='running' and category='video' and tariff_version='central-poyo-magi-canary-v1' for update;
- if not found then raise exception 'video_job_not_running';end if;
- update public.central_poyo_runs set state='submitted',task_id=p_task,updated_at=now() where job_id=p_job and ordinal=p_ordinal and user_id=p_user and claim_token=p_token and state='submitting' and task_id is null;
- if not found then raise exception 'video_submit_fence';end if;
- return jsonb_build_object('state','submitted');
-end $function$
- then raise exception 'invalid_poyo_task'; end if;
+ if p_ordinal<>0 or p_task is null or p_task !~ '^[A-Za-z0-9_-]{1,128}$' then raise exception 'invalid_poyo_task'; end if;
  perform 1 from public.studio_stage_jobs where id=p_job and user_id=p_user and state='running' and category='video' and tariff_version='central-poyo-magi-canary-v1' for update;
- if not found then raise exception 'video_job_not_running';end if;
+ if not found then raise exception 'video_job_not_running'; end if;
  update public.central_poyo_runs set state='submitted',task_id=p_task,updated_at=now() where job_id=p_job and ordinal=p_ordinal and user_id=p_user and claim_token=p_token and state='submitting' and task_id is null;
- if not found then raise exception 'video_submit_fence';end if;
+ if not found then raise exception 'video_submit_fence'; end if;
  return jsonb_build_object('state','submitted');
 end $function$;
 CREATE OR REPLACE FUNCTION public.central_poyo_submission_review(p_user uuid, p_job uuid, p_ordinal integer, p_token uuid)
