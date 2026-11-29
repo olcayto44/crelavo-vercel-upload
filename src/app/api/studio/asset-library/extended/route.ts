@@ -1,8 +1,8 @@
 import {z} from "zod";
-import {randomUUID,createHash} from "node:crypto";
+import {randomUUID} from "node:crypto";
 import {libraryAuth} from "@/lib/studio-agent/library-environment";
 import {libraryMime,verifyLibraryMedia,type LibraryMime} from "@/lib/studio-agent/library-media-verification";
-import {magiStudioQuote,magiRatios} from "@/lib/studio-agent/poyo-magi-full-contract";
+import {LibraryScene,compileLibraryScene,type LibraryProfile,type LibraryReference} from "@/lib/studio-agent/library-model-planning";
 import {rateLimit} from "@/lib/security";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=120;
 const id=z.string().uuid(),mime=z.enum(["image/jpeg","image/png","image/webp","video/mp4","video/quicktime","audio/mpeg","audio/wav"]),bucket="model-original-quarantine";
@@ -14,7 +14,7 @@ const schema=z.discriminatedUnion("action",[
  z.strictObject({action:z.literal("collection_create"),name:z.string().trim().min(1).max(120),description:z.string().max(1500),projectId:id.nullable(),testJob:z.boolean().default(false),items:z.array(z.strictObject({id,version:z.number().int().positive()})).min(1).max(20)}),
  z.strictObject({action:z.literal("collection_remove"),id}),
  z.strictObject({action:z.literal("template_create"),template:z.enum(["product_ad","short_film","influencer"]),projectId:id.nullable(),testJob:z.boolean().default(false)}),
- z.strictObject({action:z.literal("plan"),id,model:z.literal("magi-2"),prompt:z.string().trim().min(1).max(15000),duration:z.number().int().min(4).max(30),aspect:z.enum(magiRatios),generateAudio:z.boolean(),seed:z.number().int().min(0).max(2147483647).optional()})
+ z.strictObject({action:z.literal("plan"),id,...LibraryScene.shape})
 ]);
 const out=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private,no-store","X-Robots-Tag":"noindex,nofollow"}});
 export async function GET(req:Request){
@@ -75,24 +75,24 @@ export async function POST(req:Request){
  if(c.error||!c.data)return out({ok:false},404);
  const l=await a.db.from("studio_library_collection_items").select("item_id,version").eq("collection_id",x.id).eq("user_id",a.user).order("ordinal");
  if(l.error||!l.data?.length)throw Error("collection_empty");
- const mediaIds=new Set<string>(),lines=[x.prompt];
+ const mediaIds=new Set<string>(),profiles:LibraryProfile[]=[];
  for(const link of l.data){
   const [i,v,m]=await Promise.all([a.db.from("studio_library_items").select("id,kind,name").eq("id",link.item_id).eq("user_id",a.user).is("archived_at",null).single(),a.db.from("studio_library_versions").select("snapshot").eq("item_id",link.item_id).eq("user_id",a.user).eq("version",link.version).single(),a.db.from("studio_library_media_links").select("media_id").eq("item_id",link.item_id).eq("user_id",a.user).eq("version",link.version).order("ordinal")]);
   if(i.error||v.error||m.error||!i.data||!v.data)throw Error("collection_item_unavailable");
-  const snapshot=v.data.snapshot;lines.push(i.data.kind+": "+i.data.name+" (V"+link.version+"). "+String(snapshot.description??"")+". "+Object.entries(snapshot.attributes??{}).map(([k,val])=>k+": "+String(val)).join("; "));
-  for(const row of m.data??[])mediaIds.add(row.media_id);
+  const snapshot=v.data.snapshot,ids=(m.data??[]).map(row=>row.media_id);
+  profiles.push({id:i.data.id,version:link.version,kind:i.data.kind,name:i.data.name,description:String(snapshot.description??""),attributes:Object.fromEntries(Object.entries(snapshot.attributes??{}).map(([k,val])=>[k,String(val)])),mediaIds:ids});
+  ids.forEach(id=>mediaIds.add(id));
  }
- const images:string[]=[],videos:string[]=[],audio:string[]=[];let vd=0,ad=0;
+ if(mediaIds.size>20)return out({ok:false,code:"reference_limit"},400);
+ const refs:LibraryReference[]=[];
  for(const mid of mediaIds){
-  const [m,p]=await Promise.all([a.db.from("model_media_assets").select("id,kind,state,duration_ms").eq("id",mid).eq("user_id",a.user).eq("model_id","library-asset").single(),a.db.from("studio_library_permissions").select("status,identity_kind,face_allowed,voice_allowed").eq("media_id",mid).eq("user_id",a.user).single()]);
+  const [m,p]=await Promise.all([a.db.from("model_media_assets").select("id,kind,mime,bytes,sha256,state,duration_ms").eq("id",mid).eq("user_id",a.user).eq("model_id","library-asset").single(),a.db.from("studio_library_permissions").select("status,identity_kind,face_allowed,voice_allowed").eq("media_id",mid).eq("user_id",a.user).single()]);
   if(m.error||p.error||m.data?.state!=="verified"||p.data?.status!=="verified")return out({ok:false,code:"permission_review_required"},409);
-  if(p.data.identity_kind!=="original_or_licensed"&&(m.data.kind==="audio"?!p.data.voice_allowed:!p.data.face_allowed))return out({ok:false,code:"permission_scope"},409);
-  if(m.data.kind==="image")images.push(mid);else if(m.data.kind==="video"){videos.push(mid);vd+=Number(m.data.duration_ms)}else if(m.data.kind==="audio"){audio.push(mid);ad+=Number(m.data.duration_ms)}else throw Error("media_kind");
+  if(!["image","video","audio"].includes(m.data.kind))throw Error("media_kind");
+  refs.push({id:mid,owner:a.user,kind:m.data.kind as LibraryReference["kind"],mime:m.data.mime,bytes:Number(m.data.bytes),sha256:m.data.sha256,durationMs:m.data.duration_ms,status:p.data.status,identityKind:p.data.identity_kind,faceAllowed:p.data.face_allowed,voiceAllowed:p.data.voice_allowed});
  }
- if(vd>30000||ad>30000||!x.generateAudio&&audio.length)return out({ok:false,code:"reference_duration_or_audio"},400);
- const base={prompt:lines.join("\n\n"),duration:x.duration,aspect:x.aspect,generateAudio:x.generateAudio,...(x.seed===undefined?{}:{seed:x.seed})};
- const quote=magiStudioQuote(mediaIds.size?{...base,mode:"references",images,videos,audio}:{...base,mode:"text"});
- const hash=createHash("sha256").update(JSON.stringify({owner:a.user,collection:x.id,versions:l.data,draft:quote.draft})).digest("hex");
- return out({ok:true,plan:{...quote,hash,collectionId:x.id,model:x.model,referenceCounts:{images:images.length,videos:videos.length,audio:audio.length},dispatchEnabled:false}});
+ const {action,id:collectionId,...scene}=x;
+ try{const plan=compileLibraryScene(a.user,scene,profiles,refs);return out({ok:true,plan:{...plan,collectionId}})}
+ catch(e){const code=e instanceof Error?e.message:"";const safe=["permission_review_required","permission_scope","reference_limit","reference_audio_disabled","model_audio_needs_visual","model_resolution_unsupported","model_seed_unsupported","frame_reference_conflict","reference_duration","reference_mime","reference_bytes"].includes(code)?code:"invalid_scene_plan";return out({ok:false,code},409);}
  }catch{return out({ok:false,code:"library_operation_unconfirmed"},503)}
 }
