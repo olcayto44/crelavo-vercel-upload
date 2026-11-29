@@ -6,7 +6,7 @@ import {poyoCanarySubmit,poyoCanaryPoll,type PoyoRunnerDeps} from "./poyo-magi-c
 import {preparePoyoMagiDelivery} from "./poyo-magi-delivery";
 import {centralVideoPrivateStore} from "./central-video-private-store";
 import {readPrivateVideoDelivery} from "./central-video-delivery";
-import {assertFfmpegAvailable} from "../ffmpeg-runtime";
+import {assertPoyoFfmpegAvailable} from "./poyo-ffmpeg-runtime";
 import {validateProductionSafety} from "../content-safety";
 import {rejectSuspiciousText} from "../security";
 import type {StageEnvironment} from "./stage-environment";
@@ -55,7 +55,7 @@ export async function poyoTick(e:PoyoEnv,user:string,pollOnly:boolean){
  const p=await poyoQuote(e,user,{jobId:e.job,title:j.title,input:s.data.input,autoResume:false});
  if(p.planHash!==j.plan_hash||p.totalCredits!==j.total_credits||p.totalCredits!==s.data.credits||s.data.ordinal!==0)throw Error("quote_changed");
  let ffmpeg:string;
- try{ffmpeg=assertFfmpegAvailable();}catch{throw Error("poyo_preflight_ffmpeg_unavailable");}
+ try{ffmpeg=assertPoyoFfmpegAvailable();}catch{throw Error("poyo_preflight_ffmpeg_unavailable");}
  const store=await centralVideoPrivateStore(e.e.db).catch(()=>{throw Error("poyo_preflight_private_storage_unavailable");});
  const d:PoyoRunnerDeps={key:e.key,enabled:()=>!!poyoCanaryEnvironment(),rpc:async(name,args)=>{const r=await e.e.db.rpc(name,args);return {data:r.data,error:r.error};},prepareDelivery:(id,url)=>preparePoyoMagiDelivery(id,url,e.origins,ffmpeg,store)};
  return j.state==="running"?poyoCanaryPoll(user,e.job,d):poyoCanarySubmit(user,e.job,j.plan_hash,d);
