@@ -208,3 +208,20 @@ assert.throws(()=>compileLibraryStoryboard(owner,ids[12],storyboard,[{...libProf
 assert.notEqual(story.hash,compileLibraryStoryboard(owner,ids[12],storyboard,[{...libProfile,version:3}],[refImage,refVoice,refVideo]).hash);
 assert.notEqual(story.hash,compileLibraryStoryboard(owner,ids[13],storyboard,[libProfile],[refImage,refVoice,refVideo]).hash);
 console.log("PASS storyboard: ordered 60-second scene plan, shared pinned references and seed, predecessor dependency, budget, revoked rights, reference slot and plan hash; no paid dispatch");
+
+const {compileStoryboardContinuation}=load("src/lib/studio-agent/storyboard-continuation.ts");
+const continuationFrame={...refImage,id:ids[5],mime:"image/jpeg",sha256:"d".repeat(64)};
+const previousReceipt={owner,storyboardId:ids[14],sceneId:story.scenes[0].id,ordinal:0,planHash:story.scenes[0].plan.hash,videoHash:"e".repeat(64),frameId:continuationFrame.id,frameHash:continuationFrame.sha256,frameSourceVideoHash:"e".repeat(64),state:"verified_delivery"};
+const continueArgs=[owner,ids[14],story.hash,ids[12],storyboard,1,[libProfile],[refImage,refVoice,refVideo]];
+const nextScene=compileStoryboardContinuation(...continueArgs,previousReceipt,continuationFrame);
+assert.equal(nextScene.dispatchEnabled,false);assert.equal(nextScene.framePosition,2);
+assert.deepEqual(nextScene.plan.draft.images,[refImage.id,continuationFrame.id]);
+assert.deepEqual(nextScene.plan.draft.audio,[refVoice.id]);assert.deepEqual(nextScene.plan.draft.videos,[refVideo.id]);assert.equal(nextScene.plan.draft.seed,42);
+assert.equal(nextScene.plan.providerMicroUSD,story.scenes[1].plan.providerMicroUSD);
+assert(nextScene.plan.draft.prompt.includes("@Image2"));
+assert.throws(()=>compileStoryboardContinuation(...continueArgs,{...previousReceipt,sceneId:story.scenes[2].id},continuationFrame),/continuation_receipt_scope/);
+assert.throws(()=>compileStoryboardContinuation(...continueArgs,{...previousReceipt,owner:task},continuationFrame),/continuation_receipt_scope/);
+assert.throws(()=>compileStoryboardContinuation(...continueArgs,{...previousReceipt,frameSourceVideoHash:"f".repeat(64)},continuationFrame),/continuation_receipt_scope/);
+assert.throws(()=>compileStoryboardContinuation(...continueArgs,previousReceipt,{...continuationFrame,status:"revoked"}),/continuation_frame_unverified/);
+assert.throws(()=>compileStoryboardContinuation(...continueArgs,previousReceipt,{...continuationFrame,sha256:"0".repeat(64)}),/continuation_frame_unverified/);
+console.log("PASS storyboard predecessor-frame handoff: owner and scene scoped receipt, exact source hash, retained references and unchanged provider estimate; no dispatch");
