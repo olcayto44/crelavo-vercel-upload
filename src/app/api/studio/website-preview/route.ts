@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   const {data:proof,error:proofError}=await db.from("website_credit_reservations")
     .select("state,credits").eq("production_id",id).eq("user_id",auth.user.id).maybeSingle();
   if(proofError)return json({ok:false,code:"website_credit_proof_unavailable"},503);
-  if(proof||output.websiteBillingMode==="atomic_v1"||output.websiteBillingPending===true) {
+  if(proof||output.websiteBillingMode==="atomic_v1"||output.websiteBillingPending===true||Boolean(output.websiteAssistant)) {
     if(!websiteCreditDeliveryProof(row,proof))return json({ok:false,code:"website_atomic_delivery_not_settled"},409);
   }
   if(row.status!=="ready")return json({ok:true,state:"unavailable",reason:"output_not_ready",projectId:id,title:row.title,pages:[]});
