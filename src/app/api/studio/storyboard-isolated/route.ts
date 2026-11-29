@@ -1,7 +1,7 @@
 import {z} from "zod";
 import {bearerTokenFromRequest} from "@/lib/supabase";
 import {rateLimit} from "@/lib/security";
-import {storyboardTestEnvironment,storyboardTestView,storyboardTestCreate,storyboardTestTick,storyboardTestFilm} from "@/lib/studio-agent/storyboard-isolated-service";
+import {storyboardTestEnvironment,storyboardTestView,storyboardTestCreate,storyboardTestTick,storyboardTestFilm,storyboardSampleCreate} from "@/lib/studio-agent/storyboard-isolated-service";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=120;
 const out=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private,no-store","X-Robots-Tag":"noindex,nofollow"}});
 async function auth(req:Request){
@@ -12,6 +12,7 @@ async function auth(req:Request){
 }
 const schema=z.discriminatedUnion("action",[
  z.strictObject({action:z.literal("create"),id:z.string().uuid(),hash:z.string().regex(/^[a-f0-9]{64}$/),confirm:z.literal(true),fictionalOnly:z.literal(true),approvedProviderMicroUSD:z.literal(640000),approvedTestCredits:z.literal(388)}),
+ z.strictObject({action:z.literal("sample"),confirm:z.literal(true),approvedProviderMicroUSD:z.literal(640000),approvedTestCredits:z.literal(388)}),
  z.strictObject({action:z.literal("tick"),confirm:z.literal(true)}),
  z.strictObject({action:z.literal("poll")}),z.strictObject({action:z.literal("assemble")}),z.strictObject({action:z.literal("download")})
 ]);
@@ -24,6 +25,7 @@ export async function POST(req:Request){
  try{for(;;){const r=await rd.read();if(r.done)break;n+=r.value.length;if(n>4096){await rd.cancel();return out({ok:false},413)}chunks.push(r.value)}}finally{rd.releaseLock()}
  const x=schema.safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));if(!x.success)return out({ok:false},400);
  const v=x.data;
+ if(v.action==="sample")return out({ok:true,view:await storyboardSampleCreate(a.e,a.owner)});
  if(v.action==="create")return out({ok:true,view:await storyboardTestCreate(a.e,a.owner,v.id,v.hash)});
  if(v.action==="assemble"||v.action==="download")return out({ok:true,...await storyboardTestFilm(a.e,a.owner,v.action)});
  return out({ok:true,view:await storyboardTestTick(a.e,a.owner,v.action==="poll")});
