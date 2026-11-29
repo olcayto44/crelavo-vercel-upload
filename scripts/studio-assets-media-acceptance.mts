@@ -3,7 +3,8 @@ import {createRequire} from "node:module";
 const {load}=createRequire(import.meta.url)("./studio-agent-test-loader.cjs");
 const {compileLibraryScene}=load("src/lib/studio-agent/library-model-planning.ts");
 const {rehearseLibraryPayload}=load("src/lib/studio-agent/library-payload-rehearsal.ts");
-import {randomUUID} from "node:crypto";
+import {randomUUID,createHash} from "node:crypto";
+import {extractContinuityFrame} from "../src/lib/studio-agent/video-continuity-frame.ts";
 import {mkdtemp,readFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -55,5 +56,19 @@ async function main(){
   const removed=await admin.storage.from(bucket).remove(paths);await rm(dir,{recursive:true,force:true});assert(!removed.error,"fixture cleanup failed");
  }
  console.log("PASS asset library: real signed private PNG/WAV/MP4 upload, read-back and decode, invalid media rejection, anonymous access blocked, fixture cleanup; no provider call");
+ // Verify the previously paid, already settled output only. No new job or provider request.
+ const owner=process.env.STUDIO_POYO_TEST_USER_ID,job=process.env.STUDIO_POYO_TEST_JOB_ID;
+ assert(owner&&job);
+ const row=await admin.from("central_poyo_runs").select("state,proof").eq("job_id",job).eq("user_id",owner).eq("ordinal",0).maybeSingle();
+ if(row.error)throw Error("existing_delivery_lookup");
+ if(row.data?.state==="ready"){
+  const p=row.data.proof;assert(p&&p.path===owner+"/"+job+"/0/"+p.sha256+".mp4");
+  const v=await admin.storage.from("central-video-private").download(p.path);assert(!v.error&&v.data);
+  const bytes=Buffer.from(await v.data.arrayBuffer());assert.equal(bytes.length,p.byteLength);assert.equal(createHash("sha256").update(bytes).digest("hex"),p.sha256);
+  const frame=await extractContinuityFrame(bytes,assertPoyoFfmpegAvailable(),p.durationSeconds);
+  assert.equal(frame.width,1920);assert.equal(frame.height,1080);assert(frame.bytes.length>32);
+  console.log("PASS existing paid MAGI-2 delivery hash and actual 1080p ending frame extraction; no new production");
+ }
+
 }
 main().catch(e=>{console.error("Asset library fixture acceptance failed:",e instanceof Error&&/^[a-z0-9_ ]+$/i.test(e.message)?e.message:"verification_error");process.exitCode=1});
