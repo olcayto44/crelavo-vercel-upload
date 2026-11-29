@@ -32,6 +32,14 @@ assert.ok(dispatchSection.includes("request('/api/studio/production',{...identit
 assert.ok(dispatchSection.indexOf("action:'quote'")<dispatchSection.indexOf("window.confirm"));
 assert.ok(dispatchSection.includes("status?.realEnabled?'studio_project':'website_production'"));
 assert.ok(client.includes("/api/studio/production/status?projectId="));
+const watchSource=client.slice(client.indexOf("function watchWebsiteStatus()"),client.indexOf("async function checkCentralWebsiteStatus()"));
+assert(watchSource.includes("/api/studio/production/status?projectId="));
+assert(watchSource.includes("generation===websiteStatusGeneration")&&watchSource.includes("session?.userId===actor")&&watchSource.includes("project?.productionId===productionId"));
+assert(watchSource.includes("observed.deliveryAvailable===true&&observed.stage==='ready'")&&watchSource.includes("fresh.productionId!==productionId||fresh.status!=='ready'"));
+assert(watchSource.includes("document.hidden")&&watchSource.includes("Date.now()>=deadline"));
+assert(!watchSource.includes("action:'dispatch'")&&!watchSource.includes("/api/websites/generate"));
+assert(client.includes("stopWebsiteStatusWatch();uiError='Bekleyen üretim iptal edildi.'"));
+console.log("PASS Website automatic status watch: bounded, account/project scoped, hidden tab pause, settled delivery and no paid re-dispatch");
 assert.equal((dispatchSection.match(/\/api\/websites\/generate/g)||[]).length,1);
 assert.ok(dispatchSection.indexOf("}else{")<dispatchSection.indexOf("/api/websites/generate"));
 assert.match(client,/Website üretim planı/,'assistant sidebar must expose a Website production plan');
