@@ -49,3 +49,24 @@ export function parseWebsiteDemoRequest(message:string,revision:number,page:stri
  }
  return WebsiteRevisionProposal.parse({expectedRevision:revision,commands});
 }
+
+// Recognize only unambiguous local editing intents; everything else goes to
+// the separately approved AI path. Explicit requests to change a theme without
+// specifying a color choose a different supported theme, not a random edit.
+export function parseWebsiteAssistantRequest(message:string,revision:number,page:string,current:unknown){
+ const d=WebsiteDesignSpec.parse(current),raw=message.trim();
+ if(raw.length>1500)throw Error("request_too_long");
+ try{return parseWebsiteDemoRequest(raw,revision,page);}catch(e){if(!(e instanceof Error)||e.message!=="unsupported_command")throw e;}
+ const text=raw.toLocaleLowerCase("tr-TR").replace(/[.!?]+$/,"").replace(/\s+/g," ").trim();
+ const proposal=(commands:z.infer<typeof WebsiteRevisionCommand>[])=>WebsiteRevisionProposal.parse({expectedRevision:revision,commands});
+ const palette=text.match(/^(?:(?:site(?:nin)? |arka plan |tema |temayı |renk |rengi |renkleri )?)(koyu|açık|yeşil)(?: renk| tema)?(?: olsun| yap| yapar mısın| yapabilir misin| olarak değiştir)?$/);
+ if(palette){const value=({koyu:"ink",açık:"sand",yeşil:"forest"} as const)[palette[1] as "koyu"|"açık"|"yeşil"];return proposal([{op:"palette",value}]);}
+ const reversePalette=text.match(/^(?:siteyi|rengi|renkleri|temayı) (koyu|açık|yeşil)(?: renk| tema)?(?: yap| olsun| olarak değiştir)$/);
+ if(reversePalette)return proposal([{op:"palette",value:({koyu:"ink",açık:"sand",yeşil:"forest"} as const)[reversePalette[1] as "koyu"|"açık"|"yeşil"]}]);
+ if(/^(?:site(?:nin)? )?(?:rengi|renkleri|renk|temayı|tema) (?:değiştir|değiştirir misin|değiştirebilir misin)$/.test(text))return proposal([{op:"palette",value:d.palette==="ink"?"sand":"ink"}]);
+ const layout=text.match(/^(?:tasarımı? |düzeni? )?(galeri|editoryal|hizmet)(?: tasarımı| düzeni)?(?: yap| olsun| olarak değiştir)$/);
+ if(layout)return proposal([{op:"layout",value:({galeri:"gallery",editoryal:"editorial",hizmet:"service"} as const)[layout[1] as "galeri"|"editoryal"|"hizmet"]}]);
+ const literal=raw.match(/^(?:(ana sayfa(?:nın)?|home)\s+)?(başlık|başlığı|açıklama|açıklamayı)\s+(?:şu olsun\s*:?\s*|şöyle olsun\s*:?\s*|olarak değiştir\s*:\s*|yap\s*:\s*)(.+)$/i);
+ if(literal)return proposal([{op:literal[2].toLocaleLowerCase("tr-TR").startsWith("baş")?"headline":"lead",page:literal[1]?"home":page,value:literal[3].trim()}]);
+ throw Error("unsupported_command");
+}
