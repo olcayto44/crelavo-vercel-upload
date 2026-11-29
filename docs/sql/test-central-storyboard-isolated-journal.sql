@@ -1,0 +1,45 @@
+-- Isolated rollback-only synthetic acceptance. No provider call.
+begin;
+do $$
+declare u uuid; c uuid; f uuid; j uuid:=gen_random_uuid(); a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); prof jsonb; d jsonb; s jsonb; h text:=repeat('7',64); token uuid; lease uuid; r jsonb; w public.credit_balances%rowtype; n bigint;
+begin
+ select user_id into u from public.central_poyo_runs where state='ready' limit 1;
+ select * into w from public.credit_balances where user_id=u for update;
+ if w.balance-w.reserved<194 then raise exception 'fixture_wallet_unavailable';end if;
+ select count(*) into n from public.credit_events where user_id=u;
+ c:=public.studio_library_template_create(u,'short_film',null,null);
+ select jsonb_agg(jsonb_build_object('id',item_id,'version',version) order by ordinal) into prof from public.studio_library_collection_items where collection_id=c;
+ d:=jsonb_build_object('title','Synthetic journal','aspect','16:9','generateAudio',true,'budgetMicroUSD',640000,'scenes',jsonb_build_array(jsonb_build_object('id',a,'title','First','duration',4,'continuePrevious',false),jsonb_build_object('id',b,'title','Second','duration',4,'continuePrevious',true)));
+ s:=jsonb_build_array(jsonb_build_object('id',a,'title','First','ordinal',0,'duration',4,'hash',repeat('b',64),'dependsOn',null),jsonb_build_object('id',b,'title','Second','ordinal',1,'duration',4,'hash',repeat('c',64),'dependsOn',a));
+ f:=public.studio_storyboard_save(u,c,h,d,prof,s);
+ perform public.central_storyboard_create(u,f,j,h);
+ perform public.central_storyboard_create(u,f,j,h);
+ if (select count(*) from public.studio_stage_steps where job_id=j)<>2 then raise exception 'job_duplicate';end if;
+ update public.credit_balances set reserved=balance where user_id=u;
+ r:=public.central_storyboard_claim(u,j,h);
+ if r->>'state'<>'paused_credits' then raise exception 'credit_pause';end if;
+ update public.credit_balances set reserved=w.reserved where user_id=u;
+ r:=public.central_storyboard_claim(u,j,h);
+ if r->>'claimed'<>'true' or r->>'ordinal'<>'0' or r->>'sceneHash'<>repeat('b',64) then raise exception 'claim_failed';end if;
+ token:=(r->>'token')::uuid;
+ if (public.central_storyboard_claim(u,j,h)->>'claimed')<>'false' then raise exception 'double_claim';end if;
+ if public.central_storyboard_authorize(u,j,0,token,repeat('x',64)) then raise exception 'wrong_hash_authorized';end if;
+ if not public.central_storyboard_authorize(u,j,0,token,repeat('b',64)) then raise exception 'authorization_failed';end if;
+ if public.central_storyboard_authorize(u,j,0,token,repeat('b',64)) then raise exception 'double_authorization';end if;
+ r:=public.central_storyboard_release_unsubmitted(u,j,0,token);
+ if r->>'state'<>'queued' or (select reserved from public.credit_balances where user_id=u)<>w.reserved then raise exception 'release_failed';end if;
+ r:=public.central_storyboard_claim(u,j,h);token:=(r->>'token')::uuid;
+ if not public.central_storyboard_authorize(u,j,0,token,repeat('b',64)) then raise exception 'second_authorization_failed';end if;
+ perform public.central_storyboard_record_task(u,j,0,token,'synthetic_storyboard_fixture_'||replace(j::text,'-',''));
+ begin perform public.central_storyboard_record_task(u,j,0,token,'duplicate_fixture');raise exception 'duplicate_task_accepted';exception when others then if sqlerrm<>'storyboard_task_fence' then raise;end if;end;
+ r:=public.central_storyboard_poll_claim(u,j);
+ if r->>'claimed'<>'true' then raise exception 'poll_claim_failed';end if;lease:=(r->>'lease')::uuid;
+ if (public.central_storyboard_poll_claim(u,j)->>'claimed')<>'false' then raise exception 'double_poll';end if;
+ r:=public.central_storyboard_poll_finish(u,j,0,lease,'pending',null);
+ if r->>'state'<>'submitted' then raise exception 'pending_failed';end if;
+ r:=public.central_storyboard_poll_claim(u,j);lease:=(r->>'lease')::uuid;
+ r:=public.central_storyboard_poll_finish(u,j,0,lease,'ready','{}');
+ if r->>'state'<>'review' or (select spent_credits from public.studio_stage_jobs where id=j)<>0 or (select count(*) from public.credit_events where user_id=u)<>n then raise exception 'settlement_gate_failed';end if;
+ if (public.central_storyboard_claim(u,j,h)->>'claimed')<>'false' then raise exception 'review_replay';end if;
+end $$;rollback;
+select has_function_privilege('anon','public.central_storyboard_claim(uuid,uuid,text)','execute') anon_execute,has_function_privilege('authenticated','public.central_storyboard_claim(uuid,uuid,text)','execute') authenticated_execute,has_function_privilege('service_role','public.central_storyboard_claim(uuid,uuid,text)','execute') server_execute;
