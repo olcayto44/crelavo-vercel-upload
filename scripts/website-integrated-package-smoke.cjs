@@ -118,6 +118,16 @@ const input={brand:"Fixture Studio",brief:"A professional design business that c
   assert(bundle.entries.some(e=>e.name==="server.cjs"));assert(bundle.zip.length>100);
   const context=prepareWebsiteRevisionContext({siteId:id,version:1,design});
   const revised=await proposePaidWebsiteRevision(context,"Change homepage headline","fixture",async()=>Response.json({id:"chatcmpl-fixture-revision",model:"gpt-6.1-terra",usage:{prompt_tokens:100,completion_tokens:40},choices:[{finish_reason:"stop",message:{content:JSON.stringify({expectedRevision:1,commands:[{op:"headline",page:"home",value:"A new headline"}]})}}]}));
+  let revisionEvidence=[],revisionPosts=0;
+  const revisionFixture=(content,finish="stop")=>async()=>{revisionPosts++;return Response.json({id:"chatcmpl-fixture-evidence",model:"gpt-6.1-terra",usage:{prompt_tokens:100,completion_tokens:40},choices:[{finish_reason:finish,message:{content:JSON.stringify(content)}}]});};
+  for(const [content,finish,error] of [
+   [{expectedRevision:1,commands:[]},"stop",/revision_no_supported_changes/],
+   [{expectedRevision:1,commands:[{op:"headline",page:"nonexistent",value:"Invalid"}]},"stop",/revision_commands_invalid/],
+   [{expectedRevision:1,commands:[]},"length",/revision_output_incomplete/]
+  ]){await assert.rejects(()=>proposePaidWebsiteRevision(context,"Change homepage headline","fixture",revisionFixture(content,finish),async receipt=>{revisionEvidence.push(receipt)}),error);}
+  assert.equal(revisionPosts,3);assert.equal(revisionEvidence.length,3);assert(revisionEvidence.every(r=>r.requestId==="chatcmpl-fixture-evidence"&&r.estimatedMicroUSD>0));
+  await assert.rejects(()=>proposePaidWebsiteRevision(context,"Change homepage headline","fixture",async()=>new Response("",{status:429}),async()=>{throw Error("must not record a fake receipt")}),/revision_provider_http_429/);
+  console.log("PASS Website AI revision: metered receipt before command validation, unsupported and incomplete results, sanitized HTTP error; mock only");
   assert.equal(revised.design.pages[0].headline,"A new headline");assert.equal(applySavedPaidRevision(context,{state:"proposed",proposal:revised.proposal}).pages[0].headline,"A new headline");
   assert.throws(()=>applySavedPaidRevision({...context,version:2},{state:"proposed",proposal:revised.proposal}),/stale/);
   console.log("Website integrated package: five languages, bounded page batches, real transport contract fixture, CMS/catalog/admin runtime, exact revision proposal (offline)");
