@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ffmpeg from "ffmpeg-static";
 import { verifyMp4Bytes, readBoundedVideo, MAX_VIDEO_BYTES } from "../src/lib/verified-mp4.ts";
+import {preparePrivateVideoDelivery,readPrivateVideoDelivery} from "../src/lib/studio-agent/central-video-delivery.ts";
 if (!ffmpeg) throw Error("ffmpeg missing");
 const dir=mkdtempSync(join(tmpdir(),"crelavo-video-fixture-"));
 try {
@@ -18,5 +19,18 @@ try {
  await assert.rejects(()=>readBoundedVideo(new Response("fake",{headers:{"content-type":"text/html"}})));
  await assert.rejects(()=>readBoundedVideo(new Response("fake",{headers:{"content-type":"video/mp4","content-length":String(MAX_VIDEO_BYTES+1)}})));
  assert.deepEqual(await readBoundedVideo(new Response(new Uint8Array(bytes),{headers:{"content-type":"video/mp4","content-length":String(bytes.length)}})),bytes);
+ const id={owner:"11111111-1111-4111-8111-111111111111",job:"22222222-2222-4222-8222-222222222222",ordinal:0};
+ const objects=new Map<string,Buffer>();
+ const store={put:async(path:string,data:Buffer)=>{objects.set(path,Buffer.from(data))},read:async(path:string)=>Buffer.from(objects.get(path)??[])};
+ const source="https://approved-provider.example/output.mp4",origins=["https://approved-provider.example"];
+ const transport:typeof fetch=async(url,options)=>{assert.equal(url,source);assert.equal(options?.redirect,"error");return new Response(new Uint8Array(bytes),{headers:{"content-type":"video/mp4"}})};
+ const delivery=await preparePrivateVideoDelivery(id,source,origins,ffmpeg,store,transport);
+ assert.equal(delivery.sha256,proof.sha256);
+ assert.deepEqual(await readPrivateVideoDelivery(id,delivery,store.read),bytes);
+ await assert.rejects(()=>readPrivateVideoDelivery({...id,owner:"33333333-3333-4333-8333-333333333333"},delivery,store.read));
+ await assert.rejects(()=>preparePrivateVideoDelivery(id,"https://untrusted.example/output.mp4",origins,ffmpeg,store,transport));
+ objects.set(delivery.path,Buffer.from("tampered"));
+ await assert.rejects(()=>readPrivateVideoDelivery(id,delivery,store.read));
+ console.log("PASS: actual decoded MP4 fixture, owner/job-bound delivery path, roundtrip hash, wrong-owner and corrupt-object rejection; in-memory storage only");
  console.log("PASS: real MP4 decoding, malformed/truncated files and bounded downloads");
 } finally {rmSync(dir,{recursive:true,force:true});}
