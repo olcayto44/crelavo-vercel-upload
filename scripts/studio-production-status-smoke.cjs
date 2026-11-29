@@ -30,6 +30,14 @@ const get=(d=deps,q="projectId="+project)=>handleProductionStatus(new Request("h
  assert.equal((await get(directDeps,direct+"&projectSource=studio_project")).status,400);
  assert.equal((await get(directDeps,"projectId="+id+"&projectSource=invalid")).status,400);
  const delivered=await get({...directDeps,loadProduction:async()=>ready,loadReservation:async()=>({...h,state:"settled"})},direct);assert.equal(delivered.status,200);assert.equal((await delivered.json()).deliveryAvailable,true);
+ const queue={production_id:id,user_id:user,plan_hash:hash,credits:500,state:"queued",updated_at:new Date(now).toISOString()};
+ for(const [state,expected] of [["queued","queued"],["waiting_credits","waiting_credits"],["cancelled","queue_cancelled"],["expired","queue_expired"],["claimed","queued"],["review","reconciliation_required"],["ready","reconciliation_required"]]){
+  const response=await get({...deps,loadPaidJob:async()=>({...queue,state})});const out=await response.json();assert.equal(out.stage,expected);assert.equal(out.deliveryAvailable,false);assert.equal(out.safeToRetryAutomatically,false);
+ }
+ for(const state of ["review","cancelled","expired","ready","waiting_credits","queued"]){
+  const response=await get({...deps,loadProduction:async()=>phase("generating",{status:"in_production",generation_status:"provider_generating",reserved_credits:500}),loadReservation:async()=>h,loadPaidJob:async()=>({...queue,state})});const out=await response.json();assert.equal(out.stage,"reconciliation_required");assert.equal(out.deliveryAvailable,false);assert.equal(out.safeToRetryAutomatically,false);
+ }
+ console.log("PASS Website queue status: distinct cancellation and expiry; conflicting worker and reservation states require review");
  console.log("PASS normal Website status: owner-only persisted production, verified delivery");
  console.log("studio-production-status-smoke ok: owner, recorded stages, settled delivery, stale/uncertain holds, no retry (offline)");
 })().catch(e=>{console.error(e);process.exitCode=1;});
