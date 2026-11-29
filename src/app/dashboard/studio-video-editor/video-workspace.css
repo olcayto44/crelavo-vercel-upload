@@ -354,3 +354,22 @@
 .studio-tool-page .studio-compact-video-editor .studio-workspace-timeline{min-width:0;min-height:0}
 }
 @media(min-width:821px) and (max-width:1050px){.studio-tool-page .studio-compact-video-editor .studio-media-cards{grid-template-columns:minmax(0,1fr)}}
+
+/* Media cards retain their full source frame and scroll as a unit on short viewports. */
+.studio-tool-page .studio-compact-video-editor .studio-left-workspace{min-height:0;overflow:hidden}
+.studio-tool-page .studio-compact-video-editor .studio-media-library{min-height:0;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-gutter:stable}
+.studio-tool-page .studio-compact-video-editor .studio-media-library>.studio-media-cards{flex:0 0 auto;min-height:max-content;overflow:visible;grid-auto-rows:max-content;align-content:start;padding:2px 2px 12px;grid-template-columns:minmax(0,1fr)}
+.studio-tool-page .studio-compact-video-editor .studio-media-cards>.studio-timeline-clip{height:auto!important;min-height:0;max-height:none!important;overflow:visible;display:flex;flex-direction:column;gap:5px;padding:6px!important;box-sizing:border-box}
+.studio-tool-page .studio-compact-video-editor .studio-media-cards .studio-timeline-thumb{width:100%;height:auto!important;min-height:0;aspect-ratio:16/9;flex:none;overflow:hidden;margin:0;background:#0b0a10}
+.studio-tool-page .studio-compact-video-editor .studio-media-cards .studio-timeline-thumb img{width:100%;height:100%;min-height:0;object-fit:contain!important;object-position:center;display:block}
+.studio-tool-page .studio-compact-video-editor .studio-media-cards .studio-timeline-actions{display:flex;flex-wrap:wrap;gap:4px}
+.studio-tool-page .studio-compact-video-editor .studio-media-cards .studio-timeline-actions button{min-height:26px}
+.studio-tool-page .studio-compact-video-editor .studio-workspace-timeline{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0 9px 7px;gap:5px}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-heading{font-size:13px;min-height:30px;padding:0 2px}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-toolbar{padding:4px 0;border-block:1px solid var(--border);gap:5px}
+.studio-tool-page .studio-compact-video-editor .studio-track-grid{row-gap:4px;align-items:center}
+.studio-tool-page .studio-compact-video-editor .studio-track-grid>span{font-size:11px;color:var(--muted);padding-left:4px}
+.studio-tool-page .studio-compact-video-editor .studio-track-scroll{padding-bottom:10px}
+.studio-tool-page .studio-compact-video-editor .studio-video-track-clip{border-radius:5px}
+.studio-tool-page .studio-compact-video-editor .studio-track-actions{padding:4px 0 0;border-top:1px solid var(--border)}
+.studio-tool-page .studio-compact-video-editor .studio-preview-pane{background:var(--surface)}
