@@ -6,5 +6,5 @@ export const metadata={title:"Website Studio · İzole kabul testi",robots:{inde
 export default function Page(){
  const e=websiteEditorTestEnvironment();
  if(!e)notFound();
- return <WebsiteEditorAcceptance origin={e.origin} publishableKey={e.publishableKey} projectId={e.projectId}/>;
+ return <WebsiteEditorAcceptance origin={e.origin} publishableKey={e.publishableKey} projectId={e.projectId} aiTestEnabled={process.env.STUDIO_WEBSITE_EDITOR_TEST_AI_MAX_MICRO_USD==="50000"&&!!process.env.STUDIO_AGENT_TEST_PROVIDER_KEY?.trim()}/>;
 }
