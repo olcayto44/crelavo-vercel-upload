@@ -86,6 +86,31 @@ async function main(){
   await assert.rejects(()=>preparePoyoStoryboardDelivery(identity,"https://cdn.doculator.org/fixture.mp4",["https://cdn.doculator.org"],assertPoyoFfmpegAvailable(),store,{...expected,providerCredits:64},transport));
   await assert.rejects(()=>preparePoyoStoryboardDelivery(identity,"https://cdn.doculator.org/fixture.mp4",["https://cdn.doculator.org"],assertPoyoFfmpegAvailable(),store,{...expected,duration:4,providerCredits:64},transport));
   console.log("PASS storyboard delivery: decoded 8s 1080p audio MP4, 128-credit receipt contract and tamper rejection; fixture transport only");
+  // Real storage path round-trip for derived JPEG and final MP4 using only the existing paid clip.
+  const {centralVideoPrivateStore}=load("src/lib/studio-agent/central-video-private-store.ts");
+  const {readPrivateVideoDelivery,verifiedVideoPath}=load("src/lib/studio-agent/central-video-delivery.ts");
+  const fixtureJob=randomUUID(),frameId=randomUUID(),framePath=owner+"/"+frameId+"/original";
+  const privateStore=await centralVideoPrivateStore(admin,50_000_000);
+  const filmPath=verifiedVideoPath({owner,job:fixtureJob,ordinal:99},film.proof.sha256);
+  try{
+   const upload=await admin.storage.from(bucket).upload(framePath,new Uint8Array(frame.bytes),{contentType:"image/jpeg",upsert:false,cacheControl:"0"});assert(!upload.error,"derived frame upload");
+   const signed=await admin.storage.from(bucket).createSignedUrl(framePath,120);assert(!signed.error&&signed.data?.signedUrl);
+   const frameResponse=await fetch(signed.data.signedUrl,{redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000)});assert(frameResponse.ok);assert.equal(frameResponse.headers.get("content-type")?.split(";")[0],"image/jpeg");
+   assert.equal(createHash("sha256").update(Buffer.from(await frameResponse.arrayBuffer())).digest("hex"),createHash("sha256").update(frame.bytes).digest("hex"));
+   assert((await client.storage.from(bucket).download(framePath)).error,"anonymous derived frame access");
+   const {audioVerified,sceneCount,...fp}=film.proof,finalProof={...fp,path:filmPath};
+   await privateStore.put(filmPath,film.bytes);
+   const roundtrip=await readPrivateVideoDelivery({owner,job:fixtureJob,ordinal:99},finalProof,privateStore.read);assert.deepEqual(roundtrip,film.bytes);
+   await assert.rejects(()=>readPrivateVideoDelivery({owner,job:randomUUID(),ordinal:99},finalProof,privateStore.read));
+   assert((await client.storage.from("central-video-private").download(filmPath)).error,"anonymous film access");
+   const signedFilm=await privateStore.sign(filmPath,true);
+   const downloadFilm=await fetch(signedFilm,{redirect:"error",cache:"no-store",signal:AbortSignal.timeout(30000)});assert(downloadFilm.ok);assert.equal(downloadFilm.headers.get("content-type")?.split(";")[0],"video/mp4");
+   const downloaded=Buffer.from(await downloadFilm.arrayBuffer());assert.equal(downloaded.length,film.bytes.length);assert.equal(createHash("sha256").update(downloaded).digest("hex"),film.proof.sha256);
+  }finally{
+   const results=await Promise.all([admin.storage.from(bucket).remove([framePath]),admin.storage.from("central-video-private").remove([filmPath])]);assert(results.every(r=>!r.error),"storyboard storage fixture cleanup");
+  }
+  console.log("PASS storyboard private storage: actual derived JPEG, 8-second MP4, signed download integrity, anonymous and wrong-job denial, fixture cleanup; no provider call");
+
 
  }
 
