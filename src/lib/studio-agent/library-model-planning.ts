@@ -54,7 +54,9 @@ export function compileLibraryScene(owner:string,raw:unknown,profiles:readonly L
  const draft=MagiStudioDraft.parse(s.mode==="frames"?{...base,mode:"frames",aspect:"auto",frames:s.frames}:ids.length?{...base,mode:"references",aspect:s.aspect,images,videos,audio}:{...base,mode:"text",aspect:s.aspect});
  // Seedance with video input has a different billed duration and rate; only an estimate is shown.
  const rates=s.model==="seedance-2.5-flash"?(resolution==="480p"?[92500,57500]:[205000,127500]):resolution==="480p"?[140000,85000]:resolution==="720p"?[315000,190000]:[570000,342500];
- const providerMicroUSD=s.model==="magi-2"?s.duration*80000:Math.ceil(vd?(s.duration+vd/1000)*rates[1]:s.duration*rates[0]);
+ // PoYo Seedance billing floors each reference video duration individually.
+ const billedSeconds=s.duration+selected.filter(m=>m.kind==="video").reduce((n,m)=>n+Math.floor(m.durationMs!/1000),0);
+ const providerMicroUSD=s.model==="magi-2"?s.duration*80000:videos.length?billedSeconds*rates[1]:s.duration*rates[0];
  const hash=createHash("sha256").update(JSON.stringify({owner,model:s.model,resolution,profiles,media:selected.map(m=>({id:m.id,sha256:m.sha256,status:m.status,faceAllowed:m.faceAllowed,voiceAllowed:m.voiceAllowed})),draft})).digest("hex");
  return {model:s.model,resolution,draft,hash,providerMicroUSD,providerCredits:providerMicroUSD/5000,referenceCounts:{images:images.length,videos:videos.length,audio:audio.length},providerSource:rule.source,dispatchEnabled:false as const,customerTariffApproved:false as const};
 }
