@@ -79,7 +79,9 @@ assert.match(canvas,/WebsiteDesignSpec\.safeParse\(plan\.editableDesign\)\.succe
 const paidEditor=read('src/app/dashboard/website-draft/WebsiteDraftWorkspace.tsx');
 assert.match(paidEditor,/notifyStudioSaved\(\)/);
 assert.match(paidEditor,/onReload=\{reloadSaved\}/);
-assert.match(paidEditor,/onSaved=\{reloadSaved\}/);
+assert.match(paidEditor,/assistantOnly=\{Boolean\(projectId\)\}/);
+assert.match(paidEditor,/WebsiteConversationAssistant/);
+assert.match(paidEditor,/onReload=\{reloadSaved\}/);
 assert.match(paidEditor,/window\.location\.origin/);
 console.log('PASS Website project memory and paid editor wiring: separate preview, account-scoped restoration, verified editor, same-frame save notification');
 const builderForm=read('src/components/WebsiteBuilderForm.tsx');
