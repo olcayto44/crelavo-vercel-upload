@@ -3,12 +3,12 @@ import {z} from "zod";
 import {bearerTokenFromRequest} from "@/lib/supabase";
 import {rateLimit} from "@/lib/security";
 import {PoyoMagiCanaryDraft} from "@/lib/studio-agent/poyo-magi-canary-plan";
-import {poyoCanaryEnvironment,poyoQuote,poyoCreate,poyoView,poyoTick,poyoDownload} from "@/lib/studio-agent/poyo-magi-canary-service";
+import {poyoCanaryEnvironment,poyoQuote,poyoCreate,poyoView,poyoTick,poyoDownload,poyoRecoverDelivery} from "@/lib/studio-agent/poyo-magi-canary-service";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=120;
 const schema=z.discriminatedUnion("action",[
  z.strictObject({action:z.literal("quote"),draft:PoyoMagiCanaryDraft}),
  z.strictObject({action:z.literal("create"),draft:PoyoMagiCanaryDraft,planHash:z.string().regex(/^[a-f0-9]{64}$/),approvedCredits:z.number().int().positive(),confirmProduction:z.literal(true)}),
- z.strictObject({action:z.literal("tick")}),z.strictObject({action:z.literal("poll")}),
+ z.strictObject({action:z.literal("tick")}),z.strictObject({action:z.literal("poll")}),z.strictObject({action:z.literal("recover")}),
  z.strictObject({action:z.literal("download"),download:z.boolean()})
 ]);
 const out=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex,nofollow"}});
@@ -38,6 +38,7 @@ export async function POST(req:Request){
   const v=parsed.data,{env,user}=a;
   if(v.action==="quote")return out({ok:true,plan:await poyoQuote(env,user,v.draft)});
   if(v.action==="create")return out({ok:true,job:await poyoCreate(env,user,v.draft,v.planHash,v.approvedCredits)});
+  if(v.action==="recover")return out({ok:true,result:await poyoRecoverDelivery(env,user),job:await poyoView(env,user)});
   if(v.action==="download")return out({ok:true,url:await poyoDownload(env,user,v.download)});
   return out({ok:true,result:await poyoTick(env,user,v.action==="poll"),job:await poyoView(env,user)});
  }catch(err){
