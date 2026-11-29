@@ -740,6 +740,38 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     }
     return incoming.length>0;
   }
+  const embeddedImport=useRef(false);
+  useEffect(()=>{
+    if(!signedIn||!authUser||projectOwner!==authUser.id||window.parent===window||new URLSearchParams(location.search).get("embedded")!=="1")return;
+    const owner=authUser.id;
+    let alive=true;const controller=new AbortController();
+    async function acceptStudioSource(event:MessageEvent){
+      if(event.origin!==location.origin||event.source!==window.parent)return;
+      if(event.data?.type==="crelavo-video-editor-request-close"){
+        if(busy||mp4Busy||projectSaving)return;
+        if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;
+        window.parent.postMessage({type:"crelavo-video-editor-close"},location.origin);return;
+      }
+      if(event.data?.type!=="crelavo-video-editor-source"||event.data.userId!==owner||embeddedImport.current||clips.length||busy||projectSaving)return;
+      const url=event.data.url;if(typeof url!=="string"||!url.startsWith("https://"))return;
+      embeddedImport.current=true;
+      try{
+        const response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal});
+        if(!response.ok)throw Error("Source unavailable");
+        const mime=response.headers.get("Content-Type")?.split(";")[0]||"";
+        const length=Number(response.headers.get("Content-Length"));
+        if(!mime.startsWith("video/")||!Number.isFinite(length)||length<=0||length>100_000_000)throw Error("Source type or size unsupported");
+        const blob=await response.blob();
+        if(!alive||blob.size!==length)throw Error("Incomplete source");
+        const base=typeof event.data.name==="string"?event.data.name.replace(/[^a-zA-Z0-9 _-]/g,"").slice(0,90):"Studio video";
+        if(!await addFiles([new File([blob],(base||"Studio video")+(mime==="video/webm"?".webm":".mp4"),{type:mime})],owner))throw Error("Invalid source");
+      }catch{if(alive)setState(t("Automatic video import unavailable. Upload the source file manually.","Otomatik video aktarımı yapılamadı. Kaynak dosyayı elle yükleyin."));}
+      finally{}
+    }
+    window.addEventListener("message",acceptStudioSource);
+    window.parent.postMessage({type:"crelavo-video-editor-ready",userId:owner},location.origin);
+    return()=>{alive=false;controller.abort();window.removeEventListener("message",acceptStudioSource);};
+  },[signedIn,authUser?.id,projectOwner,busy,mp4Busy,projectSaving,clips.length]);
   const [rehearsalImported,setRehearsalImported]=useState(false);
   const rehearsalLock=useRef(false);
   async function importRehearsal(){
