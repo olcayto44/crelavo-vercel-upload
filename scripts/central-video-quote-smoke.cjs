@@ -129,3 +129,17 @@ assert.throws(()=>MagiStudioDraft.parse({...md,seed:2147483648}));
 assert.throws(()=>MagiStudioDraft.parse({...md,duration:3}));
 assert.throws(()=>MagiStudioDraft.parse({...md,prompt:"x".repeat(15001)}));
 console.log("PASS MAGI-2 complete planning contract: modes, frame auto ratio, seed, reference count/duration, ownership and signed media origin (no paid calls)");
+
+const {compileMagiContinuity}=load("src/lib/studio-agent/magi-continuity-profile.ts");
+const cp={id:owner,version:1,name:"Series profile",character:{name:"Mira",appearance:"short brown hair",wardrobe:"blue jacket",referenceImages:[ids[0],ids[1]]},voice:{speaker:"Mira",language:"English",tone:"calm",referenceAudio:[ids[15]]},visual:{style:"cinematic",palette:"warm amber",referenceImages:[ids[1],ids[2]]},brand:{name:"Example",appearance:"blue bottle",referenceImages:[ids[3]]},seed:42};
+const scene={prompt:"Mira walks through a studio",duration:8,previousFrame:ids[4]};
+const c1=compileMagiContinuity(cp,scene,owner),c2=compileMagiContinuity(cp,{...scene,prompt:"Mira opens a door"},owner);
+assert.deepEqual(c1.draft.images,ids.slice(0,5));assert.deepEqual(c1.draft.images,c2.draft.images);assert.deepEqual(c1.draft.audio,c2.draft.audio);assert.equal(c1.draft.seed,42);assert.equal(c1.continuityGuarantee,false);assert.equal(c1.dispatchEnabled,false);assert.notEqual(c1.hash,c2.hash);assert.notEqual(c1.hash,compileMagiContinuity({...cp,version:2},scene,owner).hash);assert.notEqual(c1.hash,compileMagiContinuity(cp,scene,task).hash);
+assert(c1.draft.prompt.includes("Mira"));assert(c1.draft.prompt.includes("warm amber"));assert(c1.draft.prompt.includes("Previous scene ending reference image position: 5"));
+assert.throws(()=>compileMagiContinuity(cp,{...scene,mode:"frames"},owner));assert.throws(()=>compileMagiContinuity(cp,{...scene,generateAudio:false},owner));
+assert.throws(()=>compileMagiContinuity(cp,{...scene,lastFrame:ids[5]},owner));
+const frameOnly=compileMagiContinuity({id:owner,version:1,name:"Scene profile"},{...scene,mode:"frames",lastFrame:ids[5]},owner);
+assert.equal(frameOnly.draft.aspect,"auto");assert.deepEqual(frameOnly.draft.frames,[ids[4],ids[5]]);
+assert.throws(()=>compileMagiContinuity({...cp,character:{...cp.character,referenceImages:ids.slice(0,10)}},{...scene,previousFrame:ids[10]},owner));
+assert.equal(magiStudioPayload({mode:"references",prompt:"motion",videos:[ids[10]]},owner,[asset(ids[10],"video","video/quicktime",3)],origin).input.reference_video_urls.length,1);
+console.log("PASS MAGI-2 continuity planning: reused character/voice/style references, stable seed, immutable version hash, owner binding, frame/reference conflict and MOV support (mock only)");
