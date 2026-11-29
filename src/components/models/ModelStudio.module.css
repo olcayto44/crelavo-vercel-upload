@@ -36,3 +36,5 @@
 .panel button:disabled{cursor:not-allowed;opacity:.55}
 @media(max-width:800px){.workspace{grid-template-columns:1fr;gap:16px}.settings{border-left:0;border-top:1px solid #3d354d;padding:16px 0 0}.preview{max-height:200px}}
 @media(max-width:600px){.settings .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.modes button{flex:1 1 calc(50% - 8px)}.settings .actions button{width:auto;flex:1 1 auto}.settings .actions button:first-child{flex-basis:100%}}
+
+.modelMark,.modelHeroMark{display:grid;place-content:center;gap:12px;text-align:center;background:radial-gradient(ellipse at 30% 20%,#3c2b61 0%,#1a1828 45%,#11131c 100%);color:#eee7ff;font-size:clamp(42px,6vw,76px);font-weight:750;min-height:150px;aspect-ratio:16/9;line-height:1.1}.modelMark span,.modelHeroMark span{font-size:12px;letter-spacing:.14em;color:#d2c6ee}.modelHeroMark{border-radius:16px;border:1px solid var(--cr-line,#393245);font-size:clamp(64px,12vw,140px)}.card{transition:border-color .15s}.card:hover{border-color:#b59aff}.card h3{margin:8px 0;font-size:20px}.card>div:not(.modelMark){padding:18px}.card .modelMark{padding:16px}
