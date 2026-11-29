@@ -761,7 +761,7 @@ async function loadReadyVideoCanvas(){
  }
 }
 async function savedWebsites(){if(status?.isolatedPreview){uiError='İzole Preview: Production projelerine erişim kapalı; yalnızca demo brief ve plan gösterilir.';draw();return;} if(current.id!=='website'){await savedConversations();return;}const seq=epoch;const root=$('#saved-websites');root.hidden=false;root.replaceChildren(node('span','Projeler yükleniyor…'));const data=await request('/api/websites?user_id='+encodeURIComponent(session.userId));if(seq!==epoch)return;root.replaceChildren();if(!data.websites?.length)root.appendChild(node('span','Henüz kayıtlı Website yok.'));for(const item of data.websites||[]){const button=node('button',item.title||'Website projesi');button.dataset.productionId=item.id;button.onclick=()=>openWebsite(item.id).catch(showError);root.appendChild(button);}}
-function tools(){const root=$('#category-tools');root.replaceChildren(node('strong',current.panel.title));current.panel.tools.forEach(name=>{const button=node('button',name);const free=['Responsive preview','Device preview','Platform preview','Review evidence','Review language','Review tasks','Review script'].includes(name);button.disabled=!free;button.dataset.tool=name;button.dataset.requiresProduction=String(!free);button.title=free?'Ücretsiz çalışma alanı görünümü':'Bu araç bu aşamada bağlı değil; üretim veya kredi işlemi yapılmaz.';if(free)button.onclick=()=>showAux(name.includes('preview')?'canvas':name.includes('evidence')?'assets':'brief');root.appendChild(button);});}
+function tools(){const root=$('#category-tools');if(current.id==='video'){root.replaceChildren();return;}root.replaceChildren(node('strong',current.panel.title));current.panel.tools.forEach(name=>{const button=node('button',name);const free=['Responsive preview','Device preview','Platform preview','Review evidence','Review language','Review tasks','Review script'].includes(name);button.disabled=!free;button.dataset.tool=name;button.dataset.requiresProduction=String(!free);button.title=free?'Ücretsiz çalışma alanı görünümü':'Bu araç bu aşamada bağlı değil; üretim veya kredi işlemi yapılmaz.';if(free)button.onclick=()=>showAux(name.includes('preview')?'canvas':name.includes('evidence')?'assets':'brief');root.appendChild(button);});}
 function studioWebsiteBrief(){
  const stored=websiteData?.website?.brief||{};
  const fields=project?.snapshot?.fields||{};
@@ -868,10 +868,24 @@ addEventListener('crelavo-studio-action',event=>{
  const action=event?.detail?.action;
  if(typeof action==='string')studioWebsiteAction(action);
 });
+// One real toolbar for AI Video. Move the existing DOM, never create duplicate tabs.
+function placeVideoToolbar(){
+ const bar=$('.workspace-toolbar'),work=$('.work'),header=$('.studio-header'),locale=$('.studio-locale-control');
+ if(!bar||!work||!header||!locale)return;
+ if(current.id==='video'&&innerWidth>900){if(bar.parentNode!==header)header.insertBefore(bar,locale);}
+ else if(bar.parentNode!==work)work.insertBefore(bar,$('.canvas-row'));
+}
+addEventListener('resize',placeVideoToolbar);
 function setup(){
  window.studioWorkspace?.configure(current,project,websitePreviewData,referenceFile);
  drawVideoSettings();
-  if(!$('#advanced-open-plan')){const b=node('button','≡');b.id='advanced-open-plan';b.type='button';b.title='Brief & Plan';b.setAttribute('aria-label','Brief & Plan');b.onclick=()=>showAux('brief');$('.canvas-rail').appendChild(b);}
+ placeVideoToolbar();
+ if(current.id==='video'){
+  $('.canvas-rail').replaceChildren();
+  if(!$('#advanced-open-plan')){const b=node('button',language==='tr'?'Plan':'Plan');b.id='advanced-open-plan';b.type='button';b.dataset.view='brief';b.title='Brief & Plan';b.setAttribute('aria-label','Brief & Plan');b.onclick=()=>showAux('brief');$('.tabs').insertBefore(b,$('.tabs .space'));}
+ }else if(!$('#advanced-open-plan')){const b=node('button','≡');b.id='advanced-open-plan';b.type='button';b.title='Brief & Plan';b.setAttribute('aria-label','Brief & Plan');b.onclick=()=>showAux('brief');$('.canvas-rail').appendChild(b);}
+ const editControl=$('[data-global="edit"]');
+ if(editControl){editControl.disabled=current.id!=='video'||!session;editControl.title=current.id==='video'?'Open local clip editor':'Editing tool not connected';editControl.onclick=current.id==='video'?openStudioVideoEditor:null;}
  const studioLang=$('#studio-ui-language');if(studioLang){studioLang.value=language;studioLang.onchange=()=>setStudioLanguage(studioLang.value);}
  updateStudioLanguage();
  const lang=$('#b2-language');lang.replaceChildren();['tr','en','de','es','fr','ar'].forEach(code=>{const o=node('option',code.toUpperCase());o.value=code;lang.appendChild(o)});lang.value=language;lang.onchange=()=>setStudioLanguage(lang.value);
