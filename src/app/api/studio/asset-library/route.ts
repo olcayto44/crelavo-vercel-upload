@@ -1,7 +1,7 @@
 import {z} from "zod";
-import {bearerTokenFromRequest} from "@/lib/supabase";
+
 import {rateLimit} from "@/lib/security";
-import {poyoCanaryEnvironment} from "@/lib/studio-agent/poyo-magi-canary-service";
+import {libraryAuth as auth} from "@/lib/studio-agent/library-environment";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 const id=z.string().uuid(),kind=z.enum(["character","voice","environment","object","style","motion","sound"]);
 const str=z.string().trim().max(1500);
@@ -13,13 +13,6 @@ const schema=z.discriminatedUnion("action",[
  z.strictObject({action:z.literal("history"),id})
 ]);
 const out=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private,no-store","X-Robots-Tag":"noindex,nofollow"}});
-async function auth(req:Request){
- const env=poyoCanaryEnvironment(),token=bearerTokenFromRequest(req);
- if(!env||!token)return null;
- const a=await env.e.db.auth.getUser(token),u=a.data.user;
- if(a.error||!u||u.id!==env.owner||u.is_anonymous||!(u.email_confirmed_at||u.confirmed_at))return null;
- return {db:env.e.db,user:u.id};
-}
 export async function GET(req:Request){
  try{
   const a=await auth(req);if(!a)return out({ok:false},403);
