@@ -258,7 +258,7 @@ const {storyboardSubmit,storyboardPoll}=load("src/lib/studio-agent/poyo-storyboa
    return new Response(JSON.stringify({code:200,data:{task_id:"fixture_"+ordinal,status:"pending"}}));
   }
   gets++;return new Response(JSON.stringify({code:200,data:{task_id:"fixture_"+ordinal,status:"finished",credits_amount:scenes[ordinal].duration*16,files:[{file_type:"video",file_url:"https://cdn.doculator.org/fixture.mp4"}]}}));
- },deliver:async(id,url,e)=>({status:"decoded_mp4",sha256:digest,byteLength:100,durationSeconds:e.duration,width:1920,height:1080,path:owner+"/"+job+"/"+id.ordinal+"/"+digest+".mp4",audioVerified:true,providerCredits:invalidProof?1:e.providerCredits})};
+ },storeFrame:async(_owner,_job,p)=>({id:ids[5],sha256:"a".repeat(64),sourceVideoHash:p.sha256,bytes:100,width:1920,height:1080,path:owner+"/"+ids[5]+"/original"}),deliver:async(id,url,e)=>({status:"decoded_mp4",sha256:digest,byteLength:100,durationSeconds:e.duration,width:1920,height:1080,path:owner+"/"+job+"/"+id.ordinal+"/"+digest+".mp4",audioVerified:true,providerCredits:invalidProof?1:e.providerCredits})};
  assert.equal((await storyboardSubmit(owner,job,sceneHash,d)).state,"paused_credits");assert.equal(posts,0);
  creditLow=false;deny=true;assert.equal((await storyboardSubmit(owner,job,sceneHash,d)).state,"not_dispatched");assert.equal(posts,0);
  deny=false;assert.equal((await storyboardSubmit(owner,job,sceneHash,d)).state,"submitted");
