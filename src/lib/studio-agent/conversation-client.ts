@@ -452,6 +452,40 @@ async function downloadWebsiteZip(id){
   const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download='crelavo-website-'+id+'.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
  }catch(error){if(seq===epoch)showError(error);}finally{if(seq===epoch){busy=false;draw();}}
 }
+// Read-only status polling for a confirmed queued Website. Never invokes dispatch.
+let websiteStatusTimer=null,websiteStatusGeneration=0;
+function stopWebsiteStatusWatch(){websiteStatusGeneration++;if(websiteStatusTimer!==null){clearTimeout(websiteStatusTimer);websiteStatusTimer=null}}
+function watchWebsiteStatus(){
+ stopWebsiteStatusWatch();
+ if(!session||!project?.productionId||current.id!=='website'||mode!=='real'||status?.isolatedPreview||!window.__studioB2?.centralWebsiteReady)return;
+ const generation=websiteStatusGeneration,seq=epoch,actor=session.userId,projectId=project.id,productionId=project.productionId;
+ const source=status?.realEnabled?'studio_project':'website_production',deadline=Date.now()+15*60*1000;
+ const valid=()=>generation===websiteStatusGeneration&&seq===epoch&&session?.userId===actor&&project?.id===projectId&&project?.productionId===productionId&&current.id==='website'&&mode==='real'&&!status?.isolatedPreview;
+ const later=()=>{if(valid()&&Date.now()<deadline)websiteStatusTimer=setTimeout(poll,20000);};
+ async function poll(){
+  websiteStatusTimer=null;
+  if(!valid()||Date.now()>=deadline)return;
+  if(busy||document.hidden){later();return;}
+  try{
+   const observed=await request('/api/studio/production/status?projectId='+encodeURIComponent(projectId)+'&projectSource='+source);
+   if(!valid()||observed.productionId!==productionId)return;
+   if(observed.deliveryAvailable===true&&observed.stage==='ready'){
+    const fresh=await websiteAssistantRequest({action:'website_open',productionId});
+    if(!valid()||fresh.productionId!==productionId||fresh.status!=='ready')return;
+    if(!status?.realEnabled)applyWebsiteChat(fresh);else{websiteData=fresh;selectedProduction=productionId;void previewWebsite(productionId);}
+    uiError=language==='tr'?'Web sitesi hazır. Canvas ve ZIP teslimatı kullanılabilir.':'Website ready. Canvas and ZIP delivery are available.';
+    draw();if(activeView==='brief')showAux('brief');void refreshProductionBalance();return;
+   }
+   const pending=['waiting_credits','queued','credits_reserved','generating','settlement_pending','provider_cost_pending'];
+   if(pending.includes(observed.stage)){later();return;}
+   if(['failed_released','reconciliation_required','queue_expired'].includes(observed.stage)){
+    uiError=language==='tr'?'Üretim kontrolü gerekiyor. Durumu kontrol edin; yeniden ücretli istek göndermeyin.':'Check production status; do not submit another paid request.';
+    draw();void refreshProductionBalance();
+   }
+  }catch{if(valid())later();}
+ }
+ later();
+}
 async function checkCentralWebsiteStatus(){
  if(busy||!session||!project||mode!=='real'||current.id!=='website'||status?.isolatedPreview||!project.productionId)return;
  const seq=epoch,projectId=project.id,productionId=project.productionId;
@@ -469,7 +503,7 @@ async function checkCentralWebsiteStatus(){
    if(observed.productionId!==productionId)throw Error('Üretim durumu doğrulanamadı.');
    const stages={approved:'Onaylandı',waiting_credits:'Kredi bekleniyor',queue_expired:'Kuyruk onayı süresi doldu',credits_reserved:'Kredi ayrıldı',queued:'Kuyrukta',generating:'Üretiliyor',settlement_pending:'Kredi işlemi bekliyor',provider_cost_pending:'Maliyet doğrulanıyor',ready:'Teslimata hazır',failed_released:'Başarısız, rezervasyon kaldırıldı',reconciliation_required:'İşlem doğrulama gerektiriyor'};
    uiError='Üretim durumu: '+(stages[observed.stage]||'Doğrulanamadı');
-   if(observed.deliveryAvailable===true)void previewWebsite(productionId);
+   if(observed.deliveryAvailable===true)void previewWebsite(productionId);else if(['waiting_credits','queued','credits_reserved','generating','settlement_pending','provider_cost_pending'].includes(observed.stage))watchWebsiteStatus();
   }else if(fresh.status==='ready')void previewWebsite(productionId);
 
  }catch(error){if(seq===epoch)showError(error);}
@@ -484,7 +518,7 @@ async function cancelQueuedWebsite(){
   const result=await request('/api/studio/production',{categoryId:'website',projectId,planHash:w.planHash,projectSource:status?.realEnabled?'studio_project':'website_production',action:'cancel_queue'});
   if(seq!==epoch||project?.id!==projectId||project.productionId!==productionId)return;
   if(result.state!=='cancelled'||result.productionId!==productionId)throw Error('İptal doğrulanamadı.');
-  uiError='Bekleyen üretim iptal edildi.';
+  stopWebsiteStatusWatch();uiError='Bekleyen üretim iptal edildi.';
  }catch(error){if(seq===epoch)showError(error);}finally{if(seq===epoch){busy=false;draw();if(activeView==='brief')showAux('brief');}}
 }
 let creditRefreshSeq=0;
@@ -523,7 +557,7 @@ async function renderApprovedWebsite(){
    result=await request('/api/websites/generate',{user_id:session.userId,action:'generate',productionId,planHash,confirmProduction:true});
   }
   if(seq!==epoch||project?.id!==projectId||project.productionId!==productionId)return;
-  if(['queued','waiting_credits','claimed'].includes(result.state)&&result.productionId===productionId){uiError=result.state==='waiting_credits'?'Kredi bekleniyor. Yeterli kredi yüklendiğinde onaylanan üretim otomatik başlayabilir.':'Üretim kuyruğa alındı. Durumu kontrol edebilirsiniz.';return;}
+  if(['queued','waiting_credits','claimed'].includes(result.state)&&result.productionId===productionId){uiError=result.state==='waiting_credits'?'Kredi bekleniyor. Yeterli kredi yüklendiğinde onaylanan üretim otomatik başlayabilir.':'Üretim kuyruğa alındı. Durum otomatik kontrol ediliyor.';watchWebsiteStatus();return;}
   if(!['ready','already_ready'].includes(result.state)||result.productionId!==productionId)throw Error('Teslimat henüz doğrulanmadı. Proje durumunu kontrol edin.');
   const fresh=await websiteAssistantRequest({action:'website_open',productionId});
   if(seq!==epoch||project?.id!==projectId||project.productionId!==productionId)return;
