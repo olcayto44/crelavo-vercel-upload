@@ -416,7 +416,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
   const t=(english:string,turkish:string)=>editorLanguage==="tr"?turkish:workspaceTranslate(english);
   function changeEditorLanguage(value:string){setLanguage(value);const url=new URL(window.location.href);url.searchParams.set("uiLang",value);window.history.replaceState(window.history.state,"",url);}
   
-  function navigateEditor(href:string){if(busy||mp4Busy||projectSaving)return;if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;if(window.parent!==window&&new URLSearchParams(location.search).get("embedded")==="1"){window.parent.postMessage({type:"crelavo-video-editor-close",destination:href==="/"?"home":"assistant"},location.origin);return;}window.location.assign(href);}
+  async function navigateEditor(href:string){if(busy||mp4Busy||projectSaving)return;if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;if(window.parent!==window&&new URLSearchParams(location.search).get("embedded")==="1"){if(embeddedDraftKey.current&&clips.length)await saveTimeline(embeddedDraftKey.current);window.parent.postMessage({type:"crelavo-video-editor-close",destination:href==="/"?"home":"assistant"},location.origin);return;}window.location.assign(href);}
 
   const files = useRef<Clip[]>([]);
   const output = useRef<string | null>(null);
@@ -448,7 +448,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     let current=true;
     setAutoSaveStatus("Unsaved recovery changes");
     const timer=window.setTimeout(()=>{
-      const project:SavedVideoProject={id:projectOwner+":recovery",owner:projectOwner,savedAt:Date.now(),clips:clips.map(({url,...data})=>data),ratio,resolution,fps:webmFps,quality:webmQuality,includeAudio,layerFlags,captionCues,titleOverlay:titleOverlay.slice(0,120),backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise};
+      const project:SavedVideoProject={id:embeddedDraftKey.current||projectOwner+":recovery",owner:projectOwner,savedAt:Date.now(),clips:clips.map(({url,...data})=>data),ratio,resolution,fps:webmFps,quality:webmQuality,includeAudio,layerFlags,captionCues,titleOverlay:titleOverlay.slice(0,120),backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise};
       setAutoSaveStatus("Saving recovery copy…");
       void saveProjectLocally(project).then(()=>{if(current)setAutoSaveStatus("Recovery saved at "+new Date(project.savedAt).toLocaleTimeString());}).catch(()=>{if(current)setAutoSaveStatus("Recovery save failed. Check browser storage.");});
     },2500);
@@ -469,14 +469,14 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     exportDialog.current?.close();openAuth("login",{next:window.location.pathname+window.location.search});
   }
   useEffect(()=>{if(!signedIn||!projectOwner||sessionStorage.getItem("crelavo-mp4-handoff")!=="1")return;if(clips.length){sessionStorage.removeItem("crelavo-mp4-handoff");return;}void reopenTimeline(false,true);},[signedIn,projectOwner]);
-  async function saveTimeline(){
+  async function saveTimeline(draftKey?:string){
     if(!projectOwner||!clips.length||busy||projectSaving)return;
     const size=clips.reduce((sum,clip)=>sum+clip.file.size,0)+(backgroundMusic?.size||0)+(voiceover?.size||0)+imageLayers.reduce((n,l)=>n+l.file.size,0);
     if(size>150_000_000){setState("Local project save supports up to 150 MB of source clips. Export or reduce source size.");return;}
     setProjectSaving(true);
     try{
       const project: SavedVideoProject={
-        id:projectOwner,owner:projectOwner,savedAt:Date.now(),
+        id:draftKey||projectOwner,owner:projectOwner,savedAt:Date.now(),
         clips:clips.map(({url,...data})=>data),
         ratio,resolution,fps:webmFps,quality:webmQuality,includeAudio,layerFlags,captionCues,titleOverlay:titleOverlay.slice(0,120),backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise
       };
@@ -485,11 +485,11 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     }catch{setState("Could not save locally. Check available browser storage space.");}
     finally{setProjectSaving(false)}
   }
-  async function reopenTimeline(recovery=false,handoff=false){
+  async function reopenTimeline(recovery=false,handoff=false,draftKey?:string){
     if(!projectOwner||busy||projectSaving)return;
     setProjectSaving(true);
     try{
-      const project=await openProjectLocally(handoff?"preview-local:mp4-handoff":recovery?projectOwner+":recovery":projectOwner);
+      const project=await openProjectLocally(draftKey??(handoff?"preview-local:mp4-handoff":recovery?projectOwner+":recovery":projectOwner));
       if(!project||project.owner!==(handoff?"preview-local":projectOwner)){setState("No locally saved video timeline found for this account.");return;}
       const restored: Clip[]=project.clips.map(clip=>({...clip,url:URL.createObjectURL(clip.file)}));
       changeHistory({past:[],future:[]});
@@ -745,6 +745,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     return incoming.length>0;
   }
   const embeddedImport=useRef(false);
+  const embeddedDraftKey=useRef<string|null>(null);
   useEffect(()=>{
     if(!signedIn||!authUser||projectOwner!==authUser.id||window.parent===window||new URLSearchParams(location.search).get("embedded")!=="1")return;
     const owner=authUser.id;
@@ -754,12 +755,22 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
       if(event.data?.type==="crelavo-video-editor-request-close"){
         if(busy||mp4Busy||projectSaving)return;
         if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;
+        if(embeddedDraftKey.current&&clips.length)await saveTimeline(embeddedDraftKey.current);
         window.parent.postMessage({type:"crelavo-video-editor-close"},location.origin);return;
       }
       if(event.data?.type!=="crelavo-video-editor-source"||event.data.userId!==owner||embeddedImport.current||clips.length||busy||projectSaving)return;
       const url=event.data.url;if(typeof url!=="string"||!url.startsWith("https://"))return;
       embeddedImport.current=true;
       try{
+        const sourceId=event.data.sourceId;
+        if(typeof sourceId==="string"&&/^[a-zA-Z0-9_-]{1,100}$/.test(sourceId)){
+          const key=owner+":studio-video:"+sourceId;
+          embeddedDraftKey.current=key;
+          const saved=await openProjectLocally(key).catch(()=>undefined);
+          if(!alive)return;
+          if(saved?.owner===owner&&saved.clips.length){setAutoSave(true);await reopenTimeline(false,false,key);return;}
+          setAutoSave(true);
+        }
         const response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal});
         if(!response.ok)throw Error("Source unavailable");
         const mime=response.headers.get("Content-Type")?.split(";")[0]||"";
