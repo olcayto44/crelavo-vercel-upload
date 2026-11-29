@@ -22,11 +22,24 @@ export default function PaidWebsiteProjectTools({projectId,endpoint,token,versio
  const [preview,setPreview]=useState<{path:string;content:string}[]>([]),[previewPath,setPreviewPath]=useState("");
  const cmsDirty=JSON.stringify(cms)!==JSON.stringify(initial.cms??{articles:[],catalog:[]});
  useEffect(()=>{onDirty?.(cmsDirty);},[cmsDirty,onDirty]);
+ const [commercialEstimate,setCommercialEstimate]=useState<{version:number;instruction:string;credits:number;available:number}|null>(null);
  const requestLock=useRef(false);
  function beginRequest(){if(requestLock.current)return false;requestLock.current=true;setBusy(true);onBusy?.(true);return true;}
  function endRequest(){requestLock.current=false;setBusy(false);onBusy?.(false);}
  const modules:string[]=Array.isArray(initial.cmsModules)?initial.cmsModules:[];
  const post=async(operation:string,body:unknown)=>{const r=await fetch(endpoint+(endpoint.includes("?")?"&":"?")+"operation="+operation,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body),cache:"no-store"});const data=await r.json();if(!r.ok||!data.ok)throw Error(data.code??"operation_unavailable");return data;};
+ async function estimateCommercial(){
+  if(!initial.revisionTestOnly||disabled||busy||cmsDirty||instruction.trim().length<3)return;
+  const text=instruction.trim();if(!beginRequest())return;
+  setCommercialEstimate(null);
+  try{
+   const d=await post("commercial-revision-estimate",{version,instruction:text});
+   if(d.testOnly!==true||d.providerCalled!==false||d.approvedTariff!==false||d.dispatchEnabled!==false||d.chargeEnabled!==false||d.creditsReserved!==0||d.creditsCharged!==0||d.designVersion!==version||!Number.isSafeInteger(d.minimumCandidateCredits)||d.minimumCandidateCredits<=0||!Number.isSafeInteger(d.creditCheck?.balance)||d.creditCheck.balance<0)throw Error("unverified_estimate");
+   setCommercialEstimate({version,instruction:text,credits:d.minimumCandidateCredits,available:d.creditCheck.balance});
+   setMessage("Deneme tarifesi hesaplandı. Hiçbir üretim veya kredi işlemi yapılmadı.");
+  }catch{setMessage("Deneme tarifesi hesaplanamadı. Kayıtlı tasarımı ve test hesabını kontrol edin.");}
+  finally{endRequest();}
+ }
  async function quickEdit(apply=false){
  if(disabled||busy||cmsDirty||quickInstruction.trim().length<3)return;
  const instruction=quickInstruction.trim(),page=apply?quickResult?.page??pageSlug:pageSlug;
@@ -75,6 +88,7 @@ export default function PaidWebsiteProjectTools({projectId,endpoint,token,versio
  <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center",fontSize:11}}><span>{instruction.length}/1500</span><span>{available?"0 ek kredi":"Gönderim kapalı"}</span></div>
  <button type="button" disabled={!available||disabled||busy||cmsDirty||instruction.trim().length<3} onClick={()=>{void revise();}}>{busy?"İşleniyor…":"AI önerisi oluştur"}</button>
  {disabled&&available&&<small>Önce açık düzenlemeleri kaydedin ve diğer işlemlerin tamamlanmasını bekleyin.</small>}
+ {initial.revisionTestOnly&&<details><summary>Ek AI revizyonu · tarife testi</summary><small>Yalnızca tahmini kredi hesabı. Satın alma ve ek AI üretimi kapalıdır.</small><button type="button" disabled={disabled||busy||cmsDirty||instruction.trim().length<3} onClick={()=>void estimateCommercial()}>Deneme kredi maliyetini hesapla</button>{commercialEstimate?.version===version&&commercialEstimate.instruction===instruction.trim()&&<p role="status" style={{fontSize:12}}>Tahmini alt sınır: {commercialEstimate.credits} kredi · Kullanılabilir test kredisi: {commercialEstimate.available} · {commercialEstimate.available>=commercialEstimate.credits?"Yeterli":"Eksik: "+(commercialEstimate.credits-commercialEstimate.available)} · Kesinti: 0</p>}</details>}
  </div>
  {proposal&&<><p>Öneri · kaynak sürüm {proposal.expectedRevision}</p><button type="button" disabled={disabled||busy||cmsDirty||proposal.expectedRevision!==version} onClick={()=>void previewRevision()}>Önerilen tasarımı önizle</button>{preview.length>0&&(onCanvasPreview?<><small>{activeCanvasPreview?.pages===preview?"AI önerisi Canvas’ta gösteriliyor.":"AI önerisini uygulamadan önce Canvas’ta gösterin."}</small><button type="button" onClick={()=>onCanvasPreview({kind:"ai",version,pages:preview})}>Canvas’ta göster</button></>:<><select aria-label="Öneri sayfası" value={previewPath} onChange={e=>setPreviewPath(e.target.value)}>{preview.map(p=><option key={p.path}>{p.path}</option>)}</select><iframe title="Kaydedilmemiş AI revizyon önerisi" sandbox="" referrerPolicy="no-referrer" srcDoc={preview.find(p=>p.path===previewPath)?.content??""} style={{width:"100%",height:500,border:0}}/></>)}<details><summary>Değişiklik ayrıntıları</summary><p>{Array.isArray(proposal.commands)?proposal.commands.length:0} önerilen düzenleme</p></details><button disabled={disabled||busy||cmsDirty||!preview.length||proposal.expectedRevision!==version||!!onCanvasPreview&&activeCanvasPreview?.pages!==preview} onClick={()=>revise(true)}>Öneriyi uygula ve kaydet</button></>}
  <fieldset disabled={disabled||busy} style={{border:0,padding:0,minWidth:0}}>
