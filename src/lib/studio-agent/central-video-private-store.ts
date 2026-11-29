@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {MAX_VIDEO_BYTES} from "../verified-mp4";
+import {MAX_VIDEO_BYTES} from "../verified-mp4.ts";
 export const CENTRAL_VIDEO_BUCKET="central-video-private";
 const pathPattern=/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9]{1,2}\/[0-9a-f]{64}\.mp4$/;
 function pathCheck(path:string){if(!pathPattern.test(path))throw Error("private_artifact_path_invalid");}
