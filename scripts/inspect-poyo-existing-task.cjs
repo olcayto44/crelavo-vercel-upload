@@ -11,7 +11,7 @@ async function main(){
  if(!res.ok){console.log("POYO READONLY STATUS HTTP",res.status);return;}
  const body=await res.json(),d=body.data??{};
  const files=Array.isArray(d.files)?d.files:[];
- const safe={code:body.code,status:typeof d.status==="string"&&/^[a-z_]{1,40}$/.test(d.status)?d.status:"unknown",taskMatches:d.task_id===q.data.task_id,taskPresent:d.task_id!==undefined,creditsType:typeof d.credits_amount,creditsMatch:Number(d.credits_amount)===64,fileCount:files.length,files:files.slice(0,4).map(f=>{let u;try{u=new URL(f.file_url)}catch{}return {type:typeof f.file_type==="string"&&/^[a-z_]{1,20}$/.test(f.file_type)?f.file_type:"unknown",https:u?.protocol==="https:",originApproved:u?.origin==="https://storage.poyo.ai"}})};
+ const safe={code:body.code,status:typeof d.status==="string"&&/^[a-z_]{1,40}$/.test(d.status)?d.status:"unknown",taskMatches:d.task_id===q.data.task_id,taskPresent:d.task_id!==undefined,creditsType:typeof d.credits_amount,creditsMatch:Number(d.credits_amount)===64,fileCount:files.length,files:files.slice(0,4).map(f=>{let u;try{u=new URL(f.file_url)}catch{}return {type:typeof f.file_type==="string"&&/^[a-z_]{1,20}$/.test(f.file_type)?f.file_type:"unknown",https:u?.protocol==="https:",originApproved:u?.origin==="https://storage.poyo.ai",hostname:u?.protocol==="https:"&&/^[a-z0-9.-]+$/.test(u.hostname)?u.hostname:"invalid"}})};
  console.log("POYO READONLY STATUS",JSON.stringify(safe));
  const f=files.find(x=>x.file_type==="video");
  if(d.status!=="finished"||!f)return;
