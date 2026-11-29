@@ -19,6 +19,9 @@ export function storyboardTestEnvironment(){
  if(!e||process.env.VERCEL_GIT_COMMIT_REF!=="feat/crelavo-premium-v3-20261128"||process.env.STUDIO_POYO_STORYBOARD_TEST_MAX_MICRO_USD!=="640000")return null;
  return e;
 }
+// Explicit operator release required after provider support verifies the 429 incident.
+// Existing task polling and private delivery remain available during the pause.
+function storyboardSubmissionAllowed(){return process.env.STUDIO_POYO_STORYBOARD_SUBMISSION_RESUMED==="true"}
 async function loadProfiles(e:PoyoEnv,owner:string,collectionId:string){
  const db=e.e.db;
  const links=await db.from("studio_library_collection_items").select("item_id,version").eq("collection_id",collectionId).eq("user_id",owner).order("ordinal");
@@ -50,7 +53,7 @@ export async function storyboardTestView(e:PoyoEnv,owner:string){
  const db=e.e.db;
  const [j,link,r,w,film]=await Promise.all([db.from("studio_stage_jobs").select("state,spent_credits,total_credits").eq("id",job).eq("user_id",owner).eq("tariff_version",tariff).maybeSingle(),db.from("central_storyboard_jobs").select("storyboard_id").eq("job_id",job).eq("user_id",owner).maybeSingle(),db.from("central_storyboard_runs").select("ordinal,state,task_id,frame_id").eq("job_id",job).eq("user_id",owner).order("ordinal"),db.from("credit_balances").select("balance,reserved").eq("user_id",owner).single(),db.from("central_storyboard_films").select("job_id").eq("job_id",job).eq("user_id",owner).maybeSingle()]);
  if([j,link,r,w,film].some(x=>x.error)||!w.data||Boolean(j.data)!==Boolean(link.data))throw Error("test_state_unavailable");
- return {job:j.data?{...j.data,storyboardId:link.data!.storyboard_id,runs:(r.data??[]).map(x=>({ordinal:x.ordinal,state:x.state,taskRecorded:!!x.task_id,frameReady:!!x.frame_id})),filmReady:!!film.data}:null,available:Math.max(0,w.data.balance-w.data.reserved),providerCredits:128,providerMicroUSD:640000,testCredits:388};
+ return {job:j.data?{...j.data,storyboardId:link.data!.storyboard_id,runs:(r.data??[]).map(x=>({ordinal:x.ordinal,state:x.state,taskRecorded:!!x.task_id,frameReady:!!x.frame_id})),filmReady:!!film.data}:null,available:Math.max(0,w.data.balance-w.data.reserved),providerCredits:128,providerMicroUSD:640000,testCredits:388,submissionPaused:!storyboardSubmissionAllowed()};
 }
 export async function storyboardTestCreate(e:PoyoEnv,owner:string,id:string,hash:string){
  const p=await loadPlan(e,owner,id);if(p.story.hash!==hash)throw Error("storyboard_changed");
@@ -61,6 +64,7 @@ export async function storyboardTestCreate(e:PoyoEnv,owner:string,id:string,hash
 }
 export async function storyboardTestTick(e:PoyoEnv,owner:string,pollOnly:boolean){
  const view=await storyboardTestView(e,owner);if(!view.job)throw Error("test_missing");
+ if(!pollOnly&&!storyboardSubmissionAllowed())return view;
  const db=e.e.db,p=await loadPlan(e,owner,view.job.storyboardId),ffmpeg=assertPoyoFfmpegAvailable(),store=await centralVideoPrivateStore(db,50000000);
  const d:StoryboardRunnerDeps={key:e.key,origin,enabled:()=>!!storyboardTestEnvironment(),rpc:async(name,args)=>{const r=await db.rpc(name,args);return {data:r.data,error:r.error}},prepare:async(u,j,ordinal,sceneHash)=>{
   const s=p.story.scenes[ordinal];if(u!==owner||j!==job||!s||s.plan.hash!==sceneHash)throw Error("scene_changed");
@@ -75,7 +79,7 @@ export async function storyboardTestTick(e:PoyoEnv,owner:string,pollOnly:boolean
   return {draft:continuation.plan.draft,assets:[{id:frame.id,owner,kind:"image",mime:"image/jpeg",url:url.data.signedUrl}],sceneHash};
  },authorize:async(u,j,n,t,h)=>{const r=await db.rpc("central_storyboard_authorize",{p_user:u,p_job:j,p_ordinal:n,p_token:t,p_scene_hash:h});return !r.error&&r.data===true},deliver:(id,url,expected)=>preparePoyoStoryboardDelivery(id,url,e.origins,ffmpeg,store,expected),storeFrame:(u,j,proof)=>storeStoryboardFrame(db,u,j,proof)};
  if(view.job.state==="running")await storyboardPoll(owner,job,d);
- else if(!pollOnly&&["queued","paused_credits"].includes(view.job.state))await storyboardSubmit(owner,job,p.story.hash,d);
+ else if(!pollOnly&&storyboardSubmissionAllowed()&&["queued","paused_credits"].includes(view.job.state))await storyboardSubmit(owner,job,p.story.hash,{...d,enabled:()=>!!storyboardTestEnvironment()&&storyboardSubmissionAllowed()});
  return storyboardTestView(e,owner);
 }
 export async function storyboardTestFilm(e:PoyoEnv,owner:string,action:"assemble"|"download"){
