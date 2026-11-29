@@ -4,6 +4,7 @@ const {load}=createRequire(import.meta.url)("./studio-agent-test-loader.cjs");
 const {compileLibraryScene}=load("src/lib/studio-agent/library-model-planning.ts");
 const {rehearseLibraryPayload}=load("src/lib/studio-agent/library-payload-rehearsal.ts");
 import {randomUUID,createHash} from "node:crypto";
+import {assembleStoryboardMp4} from "../src/lib/studio-agent/storyboard-mp4-assembly.ts";
 import {extractContinuityFrame} from "../src/lib/studio-agent/video-continuity-frame.ts";
 import {mkdtemp,readFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -68,6 +69,11 @@ async function main(){
   const frame=await extractContinuityFrame(bytes,assertPoyoFfmpegAvailable(),p.durationSeconds);
   assert.equal(frame.width,1920);assert.equal(frame.height,1080);assert(frame.bytes.length>32);
   console.log("PASS existing paid MAGI-2 delivery hash and actual 1080p ending frame extraction; no new production");
+  const scene={ordinal:0,bytes,sha256:p.sha256,durationSeconds:p.durationSeconds};
+  const film=await assembleStoryboardMp4([scene,{...scene,ordinal:1}],assertPoyoFfmpegAvailable(),{width:1920,height:1080},true);
+  assert.equal(film.providerCalled,false);assert.equal(film.proof.sceneCount,2);assert.equal(film.proof.audioVerified,true);assert(Math.abs(film.proof.durationSeconds-8)<0.5);
+  await assert.rejects(()=>assembleStoryboardMp4([scene,{...scene,ordinal:0}],assertPoyoFfmpegAvailable(),{width:1920,height:1080},true));
+  console.log("PASS real local two-clip 1080p MP4 assembly with audio; existing clip reused, no new generation or persisted output");
  }
 
 }
