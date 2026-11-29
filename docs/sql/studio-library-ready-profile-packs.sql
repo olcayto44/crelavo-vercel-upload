@@ -1,0 +1,17 @@
+create function public.studio_library_template_create(p_user uuid,p_template text,p_project uuid,p_test_job uuid) returns uuid language plpgsql security invoker set search_path to '' as $$
+declare pack jsonb; v jsonb; result jsonb; items jsonb:='[]'::jsonb; title text;
+begin
+ case p_template
+ when 'product_ad' then title:='Product advertising';pack:='[{"kind":"object","name":"Product identity","description":"Add the authorized product references and packaging details.","attributes":{"brand":"","sku":"","material":"","color":""}},{"kind":"environment","name":"Product studio","description":"Clean studio with an uncluttered background.","attributes":{"lighting":"Softbox","palette":"Neutral"}},{"kind":"style","name":"Premium commercial","description":"Consistent product focus, realistic texture.","attributes":{"camera":"Slow product reveal","lighting":"Soft directional light"}},{"kind":"motion","name":"Product reveal","description":"Smooth controlled product motion.","attributes":{"movement":"Slow rotation"}}]'::jsonb;
+ when 'short_film' then title:='Cinematic short film';pack:='[{"kind":"character","name":"Main fictional character","description":"Define an original fictional character or attach authorized references later.","attributes":{"appearance":"","wardrobe":""}},{"kind":"voice","name":"Narrator profile","description":"Define voice direction; no cloned voice is included.","attributes":{"tone":"Cinematic","pace":"Measured"}},{"kind":"environment","name":"Recurring location","description":"Define the scene location and continuity.","attributes":{"lighting":"Consistent directional lighting"}},{"kind":"style","name":"Cinematic continuity","description":"Maintain visual continuity between scenes.","attributes":{"palette":"Muted cinematic","camera":"Controlled camera movement"}}]'::jsonb;
+ when 'influencer' then title:='Virtual influencer';pack:='[{"kind":"character","name":"Original virtual presenter","description":"Original fictional presenter profile; no existing face is included.","attributes":{"appearance":"","wardrobe":""}},{"kind":"voice","name":"Presenter voice direction","description":"Define speech style; no voice recording is included.","attributes":{"tone":"Friendly","pace":"Natural"}},{"kind":"environment","name":"Creator studio","description":"Consistent creator backdrop.","attributes":{"lighting":"Soft natural light"}},{"kind":"style","name":"Social video style","description":"Clean vertical creator content.","attributes":{"camera":"Eye-level","palette":"Natural"}},{"kind":"motion","name":"Presenter gestures","description":"Natural and restrained movement.","attributes":{"movement":"Conversational gestures"}}]'::jsonb;
+ else raise exception 'unknown_template';
+ end case;
+ for v in select value from jsonb_array_elements(pack) loop
+ result:=public.studio_library_save(p_user,null,0,v->>'kind',v->>'name',jsonb_build_object('description',v->>'description','tags',jsonb_build_array(p_template),'attributes',v->'attributes'),array[]::uuid[]);
+ items:=items||jsonb_build_array(result);
+ end loop;
+ return public.studio_library_collection_create(p_user,title,'Reusable settings template; no licensed media or identity included.',p_project,p_test_job,items);
+end $$;
+revoke all on function public.studio_library_template_create(uuid,text,uuid,uuid) from public,anon,authenticated;
+grant execute on function public.studio_library_template_create(uuid,text,uuid,uuid) to service_role;
