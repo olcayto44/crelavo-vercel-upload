@@ -7,7 +7,7 @@ import {WebsiteCustomerScreens} from "./WebsiteCustomerScreens";
 import {useAuth} from "@/components/auth/AuthProvider";
 import {supabaseBrowser} from "@/lib/supabase";
 import {WebsiteDesignPilot,normalizeEditableDesign,type EditableDesign} from "../../website-design-test/WebsiteDesignPilot";
-export function OwnerEditor({owner,projectId,initialPanel,client,testOnly=false}:{owner:string;projectId?:string;initialPanel?:string;client?:ReturnType<typeof supabaseBrowser>;testOnly?:boolean}){
+export function OwnerEditor({owner,projectId,initialPanel,client,testOnly=false}:{owner:string;projectId?:string;initialPanel?:string;client?:Pick<ReturnType<typeof supabaseBrowser>,"auth">;testOnly?:boolean}){
  const authClient=client??supabaseBrowser();
  const endpoint=projectId?"/api/studio/website-project?projectId="+encodeURIComponent(projectId):"/api/studio/website-draft";
  const [projectTools,setProjectTools]=useState<any>(null),[view,setView]=useState<"site"|"admin"|"customers"|"delivery">(initialPanel==="delivery"&&projectId?"delivery":"site"),[dirty,setDirty]=useState(false),[activePage,setActivePage]=useState("home"),[mediaBusy,setMediaBusy]=useState(false),[adminDirty,setAdminDirty]=useState(false),[adminBusy,setAdminBusy]=useState(false),[revisionBusy,setRevisionBusy]=useState(false),[mediaDirty,setMediaDirty]=useState(false),[cmsDirty,setCMSDirty]=useState(false),[approved,setApproved]=useState(""),[downloading,setDownloading]=useState(false);
