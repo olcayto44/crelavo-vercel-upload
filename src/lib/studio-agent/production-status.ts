@@ -57,12 +57,22 @@ export async function handleProductionStatus(request:Request,d:Deps){
  const paidValid=paid.success&&paid.data.production_id===r.id&&paid.data.user_id===user&&paid.data.plan_hash===a.planHash&&paid.data.credits===r.estimated_credits&&approved;
  if(paidRaw!==null&&!deliveryAvailable){
   if(!paidValid){stage="reconciliation_required";creditState="unconfirmed";}
+  else if(paid.data.state==="review"||paid.data.state==="ready"){
+   // A worker review or claimed-ready row without a verified delivery is not
+   // an active generation. Preserve any hold; never offer another paid attempt.
+   if(stage!=="failed_released"){stage="reconciliation_required";creditState="unconfirmed";}
+  }
   else if(stage==="approved"){
    if(paid.data.state==="queued")stage="queued";
    else if(paid.data.state==="waiting_credits")stage="waiting_credits";
-   else if(paid.data.state==="expired"||paid.data.state==="cancelled")stage="queue_expired";
+   else if(paid.data.state==="expired")stage="queue_expired";
+   else if(paid.data.state==="cancelled")stage="queue_cancelled";
    else if(paid.data.state==="claimed"&&Number.isFinite(Date.parse(paid.data.updated_at))&&(d.now??Date.now)()-Date.parse(paid.data.updated_at)<=5*60*1000)stage="queued";
    else{stage="reconciliation_required";creditState="unconfirmed";}
+  }
+  else if(["cancelled","expired","queued","waiting_credits"].includes(paid.data.state)&&["credits_reserved","generating","settlement_pending","provider_cost_pending"].includes(stage)){
+   // A pre-dispatch queue state cannot coexist with an active reservation.
+   stage="reconciliation_required";creditState="unconfirmed";
   }
  }
  // The existing execution is synchronous. These are observed milestones, never
