@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {createClient} from "@supabase/supabase-js";
+import StudioStoryboard from "./StudioStoryboard";
 type Item={id:string;kind:string;name:string;latest_version:number};
 type Media={id:string;kind:string;mime:string;bytes:number;state:string;duration_ms:number|null};
 type Permission={media_id:string;status:string;identity_kind:string};
@@ -61,6 +62,7 @@ export default function StudioAssetExpansion({token,databaseUrl,publishableKey,o
  <button type="button" disabled={busy||!collection||!prompt.trim()} onClick={()=>void run(async()=>{const r=await request(path,{action:"plan",id:collection,model,resolution,prompt,duration,aspect,generateAudio:audio,...(seed===""?{}:{seed:Number(seed)})});setPlan(r.plan)})}>Referansları doğrula ve plan oluştur</button></fieldset>
  {plan&&<div style={{padding:12,border:"1px solid var(--cr-line)",borderRadius:8}}><strong>Plan hazır · Gerçek üretim kapalı</strong><p>{plan.referenceCounts.images} görsel · {plan.referenceCounts.videos} video · {plan.referenceCounts.audio} ses · {plan.providerCredits} tahmini PoYo kredisi · ${(plan.providerMicroUSD/1000000).toFixed(2)} tahmini sağlayıcı maliyeti</p><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{plan.draft.prompt}</pre><small>Plan: {plan.hash.slice(0,16)} · Müşteri tarifesi onaylanmadı.</small>
  {data.testJobAvailable&&plan.referenceCounts.images+plan.referenceCounts.videos+plan.referenceCounts.audio>0&&<button type="button" className="cr-action" disabled={busy} onClick={()=>{const expectedHash=plan.hash;void run(async()=>{const r=await request(path,{action:"rehearse",id:collection,expectedHash,model,resolution,prompt,duration,aspect,generateAudio:audio,...(seed===""?{}:{seed:Number(seed)})});if(r.rehearsal?.providerCalled!==false||r.rehearsal?.dispatchEnabled!==false||r.rehearsal?.planHash!==expectedHash)throw Error("Test sonucu doğrulanamadı.");setMessage(r.rehearsal.verifiedReferences+" referans dosyasının içeriği ve API paketi doğrulandı. Sağlayıcıya gönderim yapılmadı.");})}}>Ücretsiz API hazırlık testi (üretim yok)</button>}</div>}
+ <StudioStoryboard token={token} collectionId={collection}/>
  {busy&&<p role="status">İşlem sürüyor…</p>}{message&&<p role="status">{message}</p>}
  </section>
 }
