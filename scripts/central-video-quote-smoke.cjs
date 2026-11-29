@@ -143,3 +143,24 @@ assert.equal(frameOnly.draft.aspect,"auto");assert.deepEqual(frameOnly.draft.fra
 assert.throws(()=>compileMagiContinuity({...cp,character:{...cp.character,referenceImages:ids.slice(0,10)}},{...scene,previousFrame:ids[10]},owner));
 assert.equal(magiStudioPayload({mode:"references",prompt:"motion",videos:[ids[10]]},owner,[asset(ids[10],"video","video/quicktime",3)],origin).input.reference_video_urls.length,1);
 console.log("PASS MAGI-2 continuity planning: reused character/voice/style references, stable seed, immutable version hash, owner binding, frame/reference conflict and MOV support (mock only)");
+
+const {planMagiCastScene}=load("src/lib/studio-agent/magi-cast-planning.ts");
+const personalActor={id:ids[6],name:"Self actor",version:1,identity:"self",appearance:"User-approved likeness",voice:"Natural speaking voice",language:"Turkish",images:[ids[0]],audio:[ids[15]]};
+const fictionalActor={id:ids[7],name:"Fictional actor",version:1,identity:"fictional",appearance:"Original fictional character"};
+const castRecords=[{owner,actor:personalActor},{owner,actor:fictionalActor}];
+const consent={owner,actorId:personalActor.id,version:1,purpose:"video_generation",identity:"self",status:"verified",faceAllowed:true,voiceAllowed:true,assetIds:[ids[0],ids[15]]};
+const castScene={prompt:"Two characters introduce a product",duration:10,roles:[{actor:personalActor.id,role:"Presenter",dialogue:"Welcome",emotion:"Friendly"},{actor:fictionalActor.id,role:"Guest",dialogue:"Thank you"}]};
+const castPlan=planMagiCastScene(owner,castScene,castRecords,[consent]);
+assert.equal(castPlan.dispatchEnabled,false);assert.equal(castPlan.identityGuarantee,false);
+assert.equal(castPlan.draft.mode,"references");assert.deepEqual(castPlan.draft.images,[ids[0]]);assert.deepEqual(castPlan.draft.audio,[ids[15]]);
+assert.equal(castPlan.cast.length,2);assert(castPlan.draft.prompt.includes("Presenter"));assert(castPlan.draft.prompt.includes("Guest"));
+assert.throws(()=>planMagiCastScene(owner,castScene,castRecords,[]));
+assert.throws(()=>planMagiCastScene(owner,castScene,castRecords,[{...consent,status:"revoked"}]));
+assert.throws(()=>planMagiCastScene(owner,castScene,castRecords,[{...consent,version:2}]));
+assert.throws(()=>planMagiCastScene(owner,castScene,castRecords,[{...consent,voiceAllowed:false}]));
+assert.throws(()=>planMagiCastScene(owner,castScene,castRecords,[{...consent,assetIds:[ids[0]]}]));
+assert.throws(()=>planMagiCastScene(task,castScene,castRecords,[consent]));
+assert.throws(()=>planMagiCastScene(owner,{...castScene,generateAudio:false},castRecords,[consent]));
+assert.throws(()=>planMagiCastScene(owner,castScene,[{owner,actor:{...personalActor,identity:"fictional"}},castRecords[1]],[consent]));
+assert.throws(()=>planMagiCastScene(owner,{...castScene,roles:[castScene.roles[0],castScene.roles[0]]},castRecords,[consent]));
+console.log("PASS personal character and cast planning: consent scope, version and asset binding, revocation, owner checks, dialogue and reference mapping (mock only)");
