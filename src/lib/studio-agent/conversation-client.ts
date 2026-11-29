@@ -863,7 +863,13 @@ function openStudioVideoEditor(){
  const owner=session.userId;
  const receive=event=>{
   if(event.origin!==location.origin||event.source!==frame.contentWindow||!frame.isConnected||session?.userId!==owner)return;
-  if(event.data?.type==='crelavo-video-editor-close'){showAux('canvas');return;}
+  if(event.data?.type==='crelavo-video-editor-close'){
+   const destination=event.data.destination;
+   showAux('canvas');
+   if(destination==='home'){parent.postMessage({type:'crelavo-studio-navigation',destination:'home',userId:owner},parent.location.origin);return;}
+   if(destination==='assistant'){shell.dataset.assistantHidden='false';const toggle=$('.studio-assistant-toggle');toggle?.setAttribute('aria-pressed','false');if(toggle)toggle.title='Hide assistant';if(innerWidth<=900)setPanel('assistant');requestAnimationFrame(()=>$('#prompt')?.focus());}
+   return;
+  }
   if(event.data?.type==='crelavo-video-editor-ready'&&event.data.userId===owner&&sourceUrl&&/^https:\/\//i.test(sourceUrl)){
    frame.contentWindow.postMessage({type:'crelavo-video-editor-source',userId:owner,url:sourceUrl,name:sourceName},location.origin);
   }
