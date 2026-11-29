@@ -127,5 +127,13 @@ assert(!singleChat.includes("<details")&&!singleChat.includes("<iframe")&&!singl
 assert(singleChat.includes('append("user",text);setDraft("")'));
 assert(singleChat.includes('show("quick",preview)')&&singleChat.includes('action:"apply",version:p.version,page:p.pageSlug,instruction:text,resultHash:preview.resultHash'));
 assert(singleChat.includes('if(!window.confirm(quote.testOnly'));
-assert(workspaceSource.includes("assistantPanel={projectId&&projectTools?<WebsiteConversationAssistant")&&workspaceSource.includes("cmsOnly projectId={projectId}"));
+assert(workspaceSource.includes("assistantPanel={projectId&&projectTools?<WebsiteConversationAssistant")&&workspaceSource.includes("assistantOnly={Boolean(projectId)}"));
 console.log("PASS single Website chat: ordinary Turkish commands, one composer, exact preview/save hash, separate CMS and explicit provider consent");
+
+assert(mainCanvasSource.includes('assistantOnly?<div className={styles.assistantBody} data-assistant-only="true">'));
+assert(mainCanvasSource.includes('draggable={!assistantOnly&&!readOnly'));
+assert(mainCanvasSource.includes('if(assistantOnly||readOnly||saveBusy||assistantPreview)return'));
+assert(workspaceSource.includes("onSave={projectId?undefined:save}"));
+assert(!workspaceSource.includes("<SavedWebsiteMedia")&&!workspaceSource.includes("<PaidWebsiteProjectTools")&&!workspaceSource.includes("<WebsiteAdminReview"));
+assert(workspaceSource.includes('view==="delivery"')&&workspaceSource.includes("Onaylanan ZIP’i indir"));
+console.log("PASS assistant-only Website customer workspace: no direct editor, media or admin panels; read-only Canvas and separate delivery");
