@@ -46,7 +46,9 @@ export async function preparePoyoStoryboardDelivery(id:VideoIdentity,providerUrl
  const geometry=await verifyMp4Geometry(bytes,ffmpeg,{width:1920,height:1080});
  const audioVerified=await verifyPoyoAudio(bytes,ffmpeg,expected.duration-0.75);
  const path=verifiedVideoPath(id,result.sha256);
- const proof={...result,...geometry,path};
+ // Keep the runtime geometry check and narrow its verified dimensions for the worker receipt contract.
+ if(geometry.width!==1920||geometry.height!==1080)throw Error("storyboard_delivery_geometry");
+ const proof={...result,width:geometry.width,height:geometry.height,path} as const;
  await store.put(path,bytes);
  await readPrivateVideoDelivery(id,proof,store.read);
  return {...proof,audioVerified,providerCredits:expected.providerCredits};
