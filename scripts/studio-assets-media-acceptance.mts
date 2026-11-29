@@ -4,6 +4,7 @@ const {load}=createRequire(import.meta.url)("./studio-agent-test-loader.cjs");
 const {compileLibraryScene}=load("src/lib/studio-agent/library-model-planning.ts");
 const {rehearseLibraryPayload}=load("src/lib/studio-agent/library-payload-rehearsal.ts");
 import {randomUUID,createHash} from "node:crypto";
+import {preparePoyoStoryboardDelivery} from "../src/lib/studio-agent/poyo-magi-delivery.ts";
 import {assembleStoryboardMp4} from "../src/lib/studio-agent/storyboard-mp4-assembly.ts";
 import {extractContinuityFrame} from "../src/lib/studio-agent/video-continuity-frame.ts";
 import {mkdtemp,readFile,rm} from "node:fs/promises";
@@ -74,6 +75,18 @@ async function main(){
   assert.equal(film.providerCalled,false);assert.equal(film.proof.sceneCount,2);assert.equal(film.proof.audioVerified,true);assert(Math.abs(film.proof.durationSeconds-8)<0.5);
   await assert.rejects(()=>assembleStoryboardMp4([scene,{...scene,ordinal:0}],assertPoyoFfmpegAvailable(),{width:1920,height:1080},true));
   console.log("PASS real local two-clip 1080p MP4 assembly with audio; existing clip reused, no new generation or persisted output");
+  const files=new Map<string,Buffer>();
+  const store={put:async(path:string,data:Buffer)=>{files.set(path,Buffer.from(data));},read:async(path:string)=>{const data=files.get(path);if(!data)throw Error("fixture_missing");return data;}};
+  const transport:typeof fetch=async()=>new Response(new Uint8Array(film.bytes),{headers:{"Content-Type":"video/mp4"}});
+  const identity={owner,job,ordinal:1};
+  const expected={duration:8,aspect:"16:9" as const,generateAudio:true as const,providerCredits:128};
+  const verified=await preparePoyoStoryboardDelivery(identity,"https://cdn.doculator.org/fixture.mp4",["https://cdn.doculator.org"],assertPoyoFfmpegAvailable(),store,expected,transport);
+  assert.equal(verified.providerCredits,128);assert.equal(verified.width,1920);assert.equal(verified.audioVerified,true);
+  assert.equal(verified.path,owner+"/"+job+"/1/"+verified.sha256+".mp4");
+  await assert.rejects(()=>preparePoyoStoryboardDelivery(identity,"https://cdn.doculator.org/fixture.mp4",["https://cdn.doculator.org"],assertPoyoFfmpegAvailable(),store,{...expected,providerCredits:64},transport));
+  await assert.rejects(()=>preparePoyoStoryboardDelivery(identity,"https://cdn.doculator.org/fixture.mp4",["https://cdn.doculator.org"],assertPoyoFfmpegAvailable(),store,{...expected,duration:4,providerCredits:64},transport));
+  console.log("PASS storyboard delivery: decoded 8s 1080p audio MP4, 128-credit receipt contract and tamper rejection; fixture transport only");
+
  }
 
 }
