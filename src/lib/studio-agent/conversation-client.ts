@@ -871,7 +871,7 @@ function openStudioVideoEditor(){
    return;
   }
   if(event.data?.type==='crelavo-video-editor-ready'&&event.data.userId===owner&&sourceUrl&&/^https:\/\//i.test(sourceUrl)){
-   frame.contentWindow.postMessage({type:'crelavo-video-editor-source',userId:owner,url:sourceUrl,name:sourceName},parent.location.origin);
+   frame.contentWindow.postMessage({type:'crelavo-video-editor-source',userId:owner,sourceId:selected?.id||null,url:sourceUrl,name:sourceName},parent.location.origin);
   }
  };
  window.addEventListener('message',receive);
