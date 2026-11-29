@@ -4,6 +4,9 @@ import {libraryAuth} from "@/lib/studio-agent/library-environment";
 import {libraryMime,verifyLibraryMedia,type LibraryMime} from "@/lib/studio-agent/library-media-verification";
 import {LibraryScene,compileLibraryScene,type LibraryProfile,type LibraryReference} from "@/lib/studio-agent/library-model-planning";
 import {rateLimit} from "@/lib/security";
+import {rehearseLibraryPayload} from "@/lib/studio-agent/library-payload-rehearsal";
+import {validateProductionSafety} from "@/lib/content-safety";
+import {rejectSuspiciousText} from "@/lib/security";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=120;
 const id=z.string().uuid(),mime=z.enum(["image/jpeg","image/png","image/webp","video/mp4","video/quicktime","audio/mpeg","audio/wav"]),bucket="model-original-quarantine";
 const schema=z.discriminatedUnion("action",[
@@ -14,7 +17,8 @@ const schema=z.discriminatedUnion("action",[
  z.strictObject({action:z.literal("collection_create"),name:z.string().trim().min(1).max(120),description:z.string().max(1500),projectId:id.nullable(),testJob:z.boolean().default(false),items:z.array(z.strictObject({id,version:z.number().int().positive()})).min(1).max(20)}),
  z.strictObject({action:z.literal("collection_remove"),id}),
  z.strictObject({action:z.literal("template_create"),template:z.enum(["product_ad","short_film","influencer"]),projectId:id.nullable(),testJob:z.boolean().default(false)}),
- z.strictObject({action:z.literal("plan"),id,...LibraryScene.shape})
+ z.strictObject({action:z.literal("plan"),id,...LibraryScene.shape}),
+ z.strictObject({action:z.literal("rehearse"),id,expectedHash:z.string().regex(/^[a-f0-9]{64}$/),...LibraryScene.shape})
 ]);
 const out=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private,no-store","X-Robots-Tag":"noindex,nofollow"}});
 export async function GET(req:Request){
@@ -91,8 +95,20 @@ export async function POST(req:Request){
   if(!["image","video","audio"].includes(m.data.kind))throw Error("media_kind");
   refs.push({id:mid,owner:a.user,kind:m.data.kind as LibraryReference["kind"],mime:m.data.mime,bytes:Number(m.data.bytes),sha256:m.data.sha256,durationMs:m.data.duration_ms,status:p.data.status,identityKind:p.data.identity_kind,faceAllowed:p.data.face_allowed,voiceAllowed:p.data.voice_allowed});
  }
- const {action,id:collectionId,...scene}=x;
- try{const plan=compileLibraryScene(a.user,scene,profiles,refs);return out({ok:true,plan:{...plan,collectionId}})}
- catch(e){const code=e instanceof Error?e.message:"";const safe=["permission_review_required","permission_scope","reference_limit","reference_audio_disabled","model_audio_needs_visual","model_resolution_unsupported","model_seed_unsupported","frame_reference_conflict","reference_duration","reference_mime","reference_bytes"].includes(code)?code:"invalid_scene_plan";return out({ok:false,code},409);}
+ const {action,id:collectionId,...sceneInput}=x;
+ const {expectedHash,...scene}={...sceneInput,expectedHash:x.action==="rehearse"?x.expectedHash:undefined};
+ try{
+  const plan=compileLibraryScene(a.user,scene,profiles,refs);
+  if(!validateProductionSafety([plan.draft.prompt]).ok||!rejectSuspiciousText([plan.draft.prompt]).ok)return out({ok:false,code:"invalid_scene_plan"},400);
+  if(action==="plan")return out({ok:true,plan:{...plan,collectionId}});
+  if(a.scope!=="isolated")return out({ok:false,code:"rehearsal_isolated_only"},403);
+  if(expectedHash!==plan.hash)return out({ok:false,code:"plan_changed"},409);
+  const result=await rehearseLibraryPayload(a.user,plan,refs,{origin:"https://bwzxdxqgrgbsvndinmrv.supabase.co",sign:async path=>{const s=await a.db.storage.from(bucket).createSignedUrl(path,300);if(s.error||!s.data?.signedUrl)throw Error("reference_storage_unavailable");return s.data.signedUrl;},fetchMedia:fetch});
+  // Re-check permission after reading bytes. This is rehearsal only; actual dispatch needs its own transactional claim.
+  const p=await a.db.from("studio_library_permissions").select("media_id,status,identity_kind,face_allowed,voice_allowed").eq("user_id",a.user).in("media_id",refs.map(r=>r.id));
+  if(p.error||p.data?.length!==refs.length||refs.some(r=>!p.data?.some(q=>q.media_id===r.id&&q.status==="verified"&&q.identity_kind===r.identityKind&&q.face_allowed===r.faceAllowed&&q.voice_allowed===r.voiceAllowed)))return out({ok:false,code:"permission_review_required"},409);
+  return out({ok:true,rehearsal:result});
+ }
+ catch(e){const code=e instanceof Error?e.message:"";const safe=["permission_review_required","permission_scope","reference_limit","reference_audio_disabled","model_audio_needs_visual","model_resolution_unsupported","model_seed_unsupported","frame_reference_conflict","reference_duration","reference_mime","reference_bytes","reference_required_for_rehearsal","reference_integrity","reference_storage_unavailable","rehearsal_byte_limit"].includes(code)?code:"invalid_scene_plan";return out({ok:false,code},409);}
  }catch{return out({ok:false,code:"library_operation_unconfirmed"},503)}
 }
