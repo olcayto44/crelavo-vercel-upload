@@ -3,8 +3,8 @@ import {mkdtemp,rm,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {promisify} from "node:util";
-import {readBoundedVideo,verifyMp4Bytes,verifyMp4Geometry,MAX_VIDEO_BYTES} from "../verified-mp4";
-import {trustedProviderOutput,verifiedVideoPath,readPrivateVideoDelivery,type VideoIdentity} from "./central-video-delivery";
+import {readBoundedVideo,verifyMp4Bytes,verifyMp4Geometry,MAX_VIDEO_BYTES} from "../verified-mp4.ts";
+import {trustedProviderOutput,verifiedVideoPath,readPrivateVideoDelivery,type VideoIdentity} from "./central-video-delivery.ts";
 const exec=promisify(execFile);
 type Store={put:(path:string,bytes:Buffer)=>Promise<void>;read:(path:string)=>Promise<Buffer>};
 export async function verifyPoyoAudio(bytes:Buffer,ffmpeg:string){
