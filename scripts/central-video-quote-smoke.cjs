@@ -74,3 +74,27 @@ assert.notEqual(magiPlan.planHash,poyoMagiCanaryPlan(magiDraft,task,task,320000,
  await assert.rejects(()=>submitPoyoMagi(magiInput,"fixture",async()=>Response.json({code:400,data:null})));
  console.log("PASS PoYo MAGI-2 exact payload, owner-bound four-second budget, receipt check and no retry (mock only)");
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+const {poyoCanarySubmit,poyoCanaryPoll}=load("src/lib/studio-agent/poyo-magi-canary-runner.ts");
+(async()=>{
+ const calls=[];let posts=0;
+ const digest="b".repeat(64),fixtureTask="poyo-task-001";
+ const d={enabled:()=>true,key:"fixture",rpc:async(name,args)=>{
+  calls.push(name);
+  if(name==="central_poyo_claim")return {data:{claimed:posts===0,state:posts===0?"submitting":"submitted",ordinal:0,token:task,input:magiInput}};
+  if(name==="central_poyo_record_task"){assert.equal(args.p_task,fixtureTask);return {data:{state:"submitted"}};}
+  if(name==="central_poyo_poll_claim")return {data:{claimed:true,state:"polling",ordinal:0,lease:task,taskId:fixtureTask,input:magiInput}};
+  if(name==="central_poyo_poll_finish"){assert.equal(args.p_outcome,"ready");assert.equal(args.p_proof.providerCredits,64);assert.equal(args.p_proof.width,1920);return {data:{state:"ready"}};}
+  throw Error(name);
+ },transport:async(url,opts)=>{
+  if(opts.method==="POST"){posts++;return Response.json({code:200,data:{task_id:fixtureTask,status:"not_started"}});}
+  return Response.json({code:200,data:{task_id:fixtureTask,status:"finished",credits_amount:64,files:[{file_type:"video",file_url:"https://fixture.invalid/video.mp4"}]}});
+ },prepareDelivery:async(id)=>({status:"decoded_mp4",width:1920,height:1080,audioVerified:true,durationSeconds:4,sha256:digest,byteLength:100,path:id.owner+"/"+id.job+"/0/"+digest+".mp4"})};
+ assert.equal((await poyoCanarySubmit(owner,task,"a".repeat(64),d)).state,"submitted");
+ assert.equal((await poyoCanarySubmit(owner,task,"a".repeat(64),d)).dispatched,false);
+ assert.equal(posts,1);
+ assert.equal((await poyoCanaryPoll(owner,task,d)).state,"ready");
+ assert.deepEqual(calls,["central_poyo_claim","central_poyo_record_task","central_poyo_claim","central_poyo_poll_claim","central_poyo_poll_finish"]);
+ assert.equal((await poyoCanarySubmit(owner,task,"a".repeat(64),{...d,enabled:()=>false})).state,"disabled");
+ console.log("PASS isolated PoYo runner mock: persisted opaque task, no repeat POST, receipt and geometry/audio proof");
+})().catch(e=>{console.error(e);process.exitCode=1});
