@@ -20,6 +20,7 @@ const schema=z.discriminatedUnion("action",[
  z.strictObject({action:z.literal("template_create"),template:z.enum(["product_ad","short_film","influencer"]),projectId:id.nullable(),testJob:z.boolean().default(false)}),
  z.strictObject({action:z.literal("plan"),id,...LibraryScene.shape}),
  z.strictObject({action:z.literal("storyboard"),id,storyboard:LibraryStoryboard}),
+ z.strictObject({action:z.literal("storyboard_save"),id,storyboard:LibraryStoryboard,expectedHash:z.string().regex(/^[a-f0-9]{64}$/)}),
  z.strictObject({action:z.literal("rehearse"),id,expectedHash:z.string().regex(/^[a-f0-9]{64}$/),...LibraryScene.shape})
 ]);
 const out=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private,no-store","X-Robots-Tag":"noindex,nofollow"}});
@@ -97,10 +98,16 @@ export async function POST(req:Request){
   if(!["image","video","audio"].includes(m.data.kind))throw Error("media_kind");
   refs.push({id:mid,owner:a.user,kind:m.data.kind as LibraryReference["kind"],mime:m.data.mime,bytes:Number(m.data.bytes),sha256:m.data.sha256,durationMs:m.data.duration_ms,status:p.data.status,identityKind:p.data.identity_kind,faceAllowed:p.data.face_allowed,voiceAllowed:p.data.voice_allowed});
  }
- if(x.action==="storyboard"){
+ if(x.action==="storyboard"||x.action==="storyboard_save"){
   try{
    const plan=compileLibraryStoryboard(a.user,x.id,x.storyboard,profiles,refs);
    if(!validateProductionSafety([plan.title,...plan.scenes.map(s=>s.plan.draft.prompt)]).ok||!rejectSuspiciousText([plan.title,...plan.scenes.map(s=>s.plan.draft.prompt)]).ok)return out({ok:false,code:"invalid_storyboard"},400);
+   if(x.action==="storyboard_save"){
+    if(x.expectedHash!==plan.hash)return out({ok:false,code:"plan_changed"},409);
+    const saved=await a.db.rpc("studio_storyboard_save",{p_user:a.user,p_collection:x.id,p_hash:plan.hash,p_draft:LibraryStoryboard.parse(x.storyboard),p_profiles:plan.profileVersions,p_scenes:plan.scenes.map(s=>({id:s.id,title:s.title,ordinal:s.ordinal,duration:s.duration,hash:s.plan.hash,dependsOn:s.dependsOn}))});
+    if(saved.error||typeof saved.data!=="string")return out({ok:false,code:"storyboard_save_rejected"},409);
+    return out({ok:true,storyboardId:saved.data,storyboard:plan});
+   }
    return out({ok:true,storyboard:plan});
   }catch(e){const code=e instanceof Error?e.message:"";return out({ok:false,code:["storyboard_order","storyboard_frame_capacity","storyboard_budget_exceeded","permission_scope","permission_review_required"].includes(code)?code:"invalid_storyboard"},409);}
  }
