@@ -1,3 +1,4 @@
+import {pollPoyoMagi} from "./poyo-magi-central-video";
 import {z} from "zod";
 import {createClient} from "@supabase/supabase-js";
 import {stageJob,stageView} from "./stage-service";
@@ -72,4 +73,22 @@ export async function poyoDownload(e:PoyoEnv,user:string,download:boolean){
  const store=await centralVideoPrivateStore(e.e.db,50_000_000);
  await readPrivateVideoDelivery({owner:user,job:e.job,ordinal:0},proof,store.read);
  return store.sign(proof.path,download);
+}
+
+ // Recovery is explicitly requested by the authenticated owner. Never submits a job.
+export async function poyoRecoverDelivery(e:PoyoEnv,user:string){
+ check(e,user);
+ const j=await stageJob(e.e,user,e.job);
+ if(!j||j.category!=="video"||j.tariff_version!==tariff)throw Error("wrong_job");
+ if(j.state==="ready")return {state:"ready"};
+ if(j.state!=="reconcile_required"||j.spent_credits!==0)throw Error("recovery_not_available");
+ const r=await e.e.db.from("central_poyo_runs").select("task_id,state,proof").eq("job_id",e.job).eq("user_id",user).eq("ordinal",0).single();
+ if(r.error||r.data?.state!=="review"||!r.data.task_id||r.data.proof!==null)throw Error("recovery_not_available");
+ const result=await pollPoyoMagi(r.data.task_id,e.key,64);
+ if(result.state!=="output")return {state:"review"};
+ const ffmpeg=assertPoyoFfmpegAvailable(),store=await centralVideoPrivateStore(e.e.db,50_000_000);
+ const proof=await preparePoyoMagiDelivery({owner:user,job:e.job,ordinal:0},result.url,e.origins,ffmpeg,store);
+ const done=await e.e.db.rpc("central_poyo_recover_verified",{p_user:user,p_job:e.job,p_task:r.data.task_id,p_proof:{...proof,providerCredits:result.providerCredits}});
+ if(done.error)throw Error("recovery_settlement_unconfirmed");
+ return done.data;
 }
