@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {MagiStudioDraft,magiStudioPayload,type VerifiedMagiAsset} from "./poyo-magi-full-contract";
 
 // PoYo's documented MAGI-2 text-to-video contract, 2026-11-28.
 // Deliberately not wired into the paid runner until its durable job/receipt
@@ -61,4 +62,22 @@ export async function pollPoyoMagi(rawId:string,key:string,expectedCredits:numbe
  // Caller must separately validate approved output origin, decode and privately
  // persist the MP4, verify dimensions/duration/audio, then settle the reservation.
  return {state:"output" as const,url:url.href,providerCredits:data.credits_amount};
+}
+
+// Generalized scene adapter. This is server-only and has no public route.
+// Caller must hold a durable single-use claim, verify all private assets and
+// recheck their permissions immediately before the irreversible POST.
+export async function submitPoyoStoryboardScene(owner:string,raw:unknown,assets:readonly VerifiedMagiAsset[],origin:string,key:string,transport:typeof fetch=fetch){
+ const draft=MagiStudioDraft.parse(raw);
+ if(draft.mode==="frames"||draft.aspect!=="16:9"||!draft.generateAudio)throw Error("storyboard_delivery_shape_not_verified");
+ const ids=draft.mode==="references"?[...draft.images,...draft.videos,...draft.audio]:[];
+ if(assets.length!==ids.length||new Set(ids).size!==ids.length)throw Error("storyboard_reference_set");
+ for(const asset of assets){
+  const u=new URL(asset.url);
+  if(asset.owner!==owner||!ids.includes(asset.id)||u.origin!==origin||u.pathname!=="/storage/v1/object/sign/model-original-quarantine/"+owner+"/"+asset.id+"/original"||!u.searchParams.get("token"))throw Error("storyboard_reference_scope");
+ }
+ const payload=magiStudioPayload(draft,owner,assets,origin);
+ const r=await transport(base+"/submit",{method:"POST",headers:headers(key),body:JSON.stringify(payload),redirect:"error",signal:AbortSignal.timeout(25000)});
+ const data=z.object({task_id:taskId,status:z.string()}).parse(await envelope(r));
+ return {provider:"poyo" as const,model:"magi-2" as const,taskId:data.task_id};
 }
