@@ -190,3 +190,21 @@ assert.throws(()=>compileLibraryScene(owner,{...libScene,mode:"frames",frames:[r
 console.log("PASS library model planning: MAGI-2 and two Seedance variants, exact payload mapping, price estimates, reference roles, frame conflicts and permission scope; no paid calls");
 
 const fractional=compileLibraryScene(owner,{...libScene,model:"seedance-2.5-flash",seed:undefined},[libProfile],[refImage,refVoice,{...refVideo,durationMs:3900}]);assert.equal(fractional.providerMicroUSD,892500);console.log("PASS Seedance fractional reference duration billing");
+
+const {compileLibraryStoryboard}=load("src/lib/studio-agent/library-storyboard.ts");
+const storyboard={title:"Product film",aspect:"16:9",generateAudio:true,seed:42,budgetMicroUSD:4800000,scenes:[{id:ids[8],title:"Arrival",prompt:"Actor enters",duration:20,continuePrevious:false},{id:ids[9],title:"Presentation",prompt:"Actor presents",duration:20,continuePrevious:true},{id:ids[11],title:"Exit",prompt:"Actor leaves",duration:20,continuePrevious:true}]};
+const story=compileLibraryStoryboard(owner,ids[12],storyboard,[libProfile],[refImage,refVoice,refVideo]);
+assert.equal(story.totalSeconds,60);assert.equal(story.providerMicroUSD,4800000);assert.equal(story.providerCredits,960);
+assert.equal(story.dispatchEnabled,false);assert.equal(story.continuityGuaranteed,false);
+assert.deepEqual(story.scenes.map(s=>[s.startSeconds,s.endSeconds]),[[0,20],[20,40],[40,60]]);
+assert.deepEqual(story.scenes.map(s=>s.dependsOn),[null,ids[8],ids[9]]);
+assert(story.scenes.every(s=>s.plan.draft.seed===42&&s.plan.draft.images[0]===refImage.id&&s.plan.draft.audio[0]===refVoice.id));
+assert.throws(()=>compileLibraryStoryboard(owner,ids[12],{...storyboard,budgetMicroUSD:4799999},[libProfile],[refImage,refVoice,refVideo]),/storyboard_budget_exceeded/);
+assert.throws(()=>compileLibraryStoryboard(owner,ids[12],{...storyboard,scenes:[{...storyboard.scenes[0],continuePrevious:true},...storyboard.scenes.slice(1)]},[libProfile],[refImage,refVoice,refVideo]),/storyboard_order/);
+assert.throws(()=>compileLibraryStoryboard(owner,ids[12],{...storyboard,scenes:[storyboard.scenes[0],storyboard.scenes[0]]},[libProfile],[refImage,refVoice,refVideo]),/storyboard_order/);
+assert.throws(()=>compileLibraryStoryboard(owner,ids[12],storyboard,[libProfile],[refImage,{...refVoice,status:"revoked"},refVideo]),/permission_review_required/);
+const tenImages=Array.from({length:10},(_,i)=>({...refImage,id:ids[i]}));
+assert.throws(()=>compileLibraryStoryboard(owner,ids[12],storyboard,[{...libProfile,mediaIds:tenImages.map(x=>x.id)}],tenImages),/storyboard_frame_capacity/);
+assert.notEqual(story.hash,compileLibraryStoryboard(owner,ids[12],storyboard,[{...libProfile,version:3}],[refImage,refVoice,refVideo]).hash);
+assert.notEqual(story.hash,compileLibraryStoryboard(owner,ids[13],storyboard,[libProfile],[refImage,refVoice,refVideo]).hash);
+console.log("PASS storyboard: ordered 60-second scene plan, shared pinned references and seed, predecessor dependency, budget, revoked rights, reference slot and plan hash; no paid dispatch");
