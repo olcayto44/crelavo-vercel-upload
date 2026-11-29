@@ -5,7 +5,7 @@ import {bearerTokenFromRequest} from "@/lib/supabase";
 import {rateLimit,rateLimitResponse,rejectSuspiciousText} from "@/lib/security";
 import {validateProductionSafety} from "@/lib/content-safety";
 import {stageEnvironment,stageEnabled,stageEditEnabled,stageTariff,stageSelectedImageProvider} from "@/lib/studio-agent/stage-environment";
-import {StageDraft,buildImageStagePlan,stageLabels} from "@/lib/studio-agent/stage-plan";
+import {StageCategory,StageDraft,buildImageStagePlan,stageLabels} from "@/lib/studio-agent/stage-plan";
 import {EditInput,prepareEditForm} from "@/lib/studio-agent/stage-image-edit";
 import {stageReferenceJpeg} from "@/lib/studio-agent/stage-execution";
 import {stageJob,stageView,listStageJobs,runNextStage,loadStageEditSource} from "@/lib/studio-agent/stage-service";
@@ -52,7 +52,7 @@ export async function POST(request:Request){
  const p=Input.safeParse(await boundedJson(request));if(!p.success)return out({ok:false,code:"invalid_request"},400);
  const tariff=stageTariff();if(!tariff||!stageEnabled(e,user))return out({ok:false,code:"stage_production_disabled"},503);
  const v=p.data;if(v.action==="resume"){
-  if(!await stageJob(e,user,v.jobId))return out({ok:false,code:"not_found"},404);
+  const job=await stageJob(e,user,v.jobId);if(!job||!StageCategory.safeParse(job.category).success)return out({ok:false,code:"not_found"},404);
   await runNextStage(e,user,v.jobId);return out({ok:true,job:await stageView(e,user,v.jobId)});
  }
  const safe=validateProductionSafety([v.draft.title,v.draft.brief]),suspicious=rejectSuspiciousText([v.draft.title,v.draft.brief]);

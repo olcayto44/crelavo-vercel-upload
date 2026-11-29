@@ -1,0 +1,9 @@
+# Unified release package — owner approved sequence
+## 1. Central system
+Implemented candidate provider evidence and quote, isolated Runway adapter, durable task journal, atomic stage credit reservation/settlement, status, and private verified output contract. Isolated SQL tests passed. Release gates still require test provider credential, permitted output origin, isolated browser configuration, actual provider output/invoice and storage acceptance.
+## 2. AI Video
+Isolated source-to-editor trim/reformat and scene boundary analysis implemented. Synthetic real FFmpeg test is included in build. This is not semantic scene classification or long-film processing. URL product/import, image-to-video, semantic highlights, multiple clips, subtitles, character continuity, film assembly and general timeline import still need working adapters. Never process arbitrary URL or imply rights are established.
+## 3. Other categories
+Read-only authenticated central capability inventory maps all 28 active catalog entries to explicit operations and existing adapter gates. It is not a new dispatcher and does not confer execution authority. Website and staged image routes remain unchanged except the image-only worker fence. Each remaining operation needs actual adapter, cost, persisted approval, owner-bound result and acceptance.
+## 4. Commercial / security / customer acceptance
+Do not change Whop, live wallet, auth, public hosting policy or production aliases in this package until acceptance. Prior database tests synthetic and rolled back. Preview builds run existing Website, stage, billing and security regressions; no real transaction or browser proof claimed. Provider actual cost journal/invoice, safe legacy job reconciliation, real customer end-to-end and load testing are mandatory release blockers.
