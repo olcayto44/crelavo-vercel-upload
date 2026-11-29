@@ -28,7 +28,8 @@ const {renderWebsiteDesignCandidate}=load("src/lib/website-design-candidate.ts")
  const editor=fs.readFileSync("src/app/website-design-test/WebsiteDesignPilot.tsx","utf8");
  assert(editor.includes('aria-label={tr("All website pages","Tüm site sayfaları")}'));
  assert(editor.includes('srcDoc={preview.content}'));
- assert(editor.includes('useState(customerMode)'));
+ assert(editor.includes('useState(customerMode&&!assistantOnly)'));
+ assert(editor.includes('if(assistantOnly||!autoSave||!onSave||readOnly||saveBusy)return;'));
  assert(editor.includes('dropPage(pageDrag.current,i)'));
  assert(editor.includes('data-gallery-size={gallerySize}'));
  assert(editor.includes('Bu sayfanın görselini düzenle'));
