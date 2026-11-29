@@ -84,7 +84,7 @@ const mainCanvasSource=fs.readFileSync("src/app/website-design-test/WebsiteDesig
 assert(mainCanvasSource.includes("const displayedPreviews=assistantPreview?.pages??previews"));
 assert(mainCanvasSource.includes("const selectedPreview=previewFor(page.slug)"));
 assert(mainCanvasSource.includes("srcDoc={selectedPreview?.content"));
-assert(workspaceSource.includes("activeCanvasPreview={assistantPreview?.version===state.version?assistantPreview:null}"));
+assert(workspaceSource.includes("assistantPreview={assistantPreview?.version===state.version?assistantPreview:null}"));
 assert(workspaceSource.includes("const blocked=!state||!!assistantPreview"));
 assert(composerSource.includes("activeCanvasPreview?.pages!==quickResult.pages")&&composerSource.includes("activeCanvasPreview?.pages!==preview"));
 assert(composerSource.includes("page=apply?quickResult?.page??pageSlug:pageSlug"));
@@ -109,3 +109,23 @@ for(const patch of [
  {instruction:"Unapproved changed instruction"}
 ])assert.throws(()=>websiteRevisionDeliveryProof({...proofInput,...patch}));
 console.log("PASS repeat Website revision delivery proof: exact quote/owner/project/version, bounded receipt, rendered result and tamper rejection; no charge or provider call");
+
+const {parseWebsiteAssistantRequest}=load("src/lib/website-assistant-revision.ts");
+for(const instruction of ["renk koyu olsun","rengi koyu yap","koyu renk olsun","Rengi değiştir."]){
+ const base={...built.design,palette:"sand"};
+ const change=parseWebsiteAssistantRequest(instruction,1,"home",base);
+ assert.equal(change.commands[0].op,"palette");assert.equal(change.commands[0].value,"ink");
+}
+assert.equal(parseWebsiteAssistantRequest("rengi değiştir",1,"home",{...built.design,palette:"ink"}).commands[0].value,"sand");
+assert.equal(parseWebsiteAssistantRequest("tasarımı galeri yap",1,"home",built.design).commands[0].value,"gallery");
+assert.equal(parseWebsiteAssistantRequest("başlığı şu olsun: A better studio",1,"home",built.design).commands[0].value,"A better studio");
+assert.throws(()=>parseWebsiteAssistantRequest("publish the site and charge the customer",1,"home",built.design),/unsupported_command/);
+assert.throws(()=>parseWebsiteAssistantRequest("renk mavi olsun",1,"home",built.design),/unsupported_command/);
+const singleChat=fs.readFileSync("src/app/dashboard/website-draft/WebsiteConversationAssistant.tsx","utf8");
+assert.equal((singleChat.match(/<textarea\b/g)||[]).length,1);
+assert(!singleChat.includes("<details")&&!singleChat.includes("<iframe")&&!singleChat.includes("Hızlı düzenleme"));
+assert(singleChat.includes('append("user",text);setDraft("")'));
+assert(singleChat.includes('show("quick",preview)')&&singleChat.includes('action:"apply",version:p.version,page:p.pageSlug,instruction:text,resultHash:preview.resultHash'));
+assert(singleChat.includes('if(!window.confirm(quote.testOnly'));
+assert(workspaceSource.includes("assistantPanel={projectId&&projectTools?<WebsiteConversationAssistant")&&workspaceSource.includes("cmsOnly projectId={projectId}"));
+console.log("PASS single Website chat: ordinary Turkish commands, one composer, exact preview/save hash, separate CMS and explicit provider consent");
