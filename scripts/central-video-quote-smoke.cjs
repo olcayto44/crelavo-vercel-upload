@@ -164,3 +164,27 @@ assert.throws(()=>planMagiCastScene(owner,{...castScene,generateAudio:false},cas
 assert.throws(()=>planMagiCastScene(owner,castScene,[{owner,actor:{...personalActor,identity:"fictional"}},castRecords[1]],[consent]));
 assert.throws(()=>planMagiCastScene(owner,{...castScene,roles:[castScene.roles[0],castScene.roles[0]]},castRecords,[consent]));
 console.log("PASS personal character and cast planning: consent scope, version and asset binding, revocation, owner checks, dialogue and reference mapping (mock only)");
+
+const {compileLibraryScene,buildLibraryProviderPayload}=load("src/lib/studio-agent/library-model-planning.ts");
+const refImage={id:ids[0],owner,kind:"image",mime:"image/png",durationMs:null,bytes:100,sha256:"a".repeat(64),status:"verified",identityKind:"self",faceAllowed:true,voiceAllowed:false};
+const refVoice={...refImage,id:ids[15],kind:"audio",mime:"audio/wav",durationMs:3000,voiceAllowed:true};
+const refVideo={...refImage,id:ids[10],kind:"video",mime:"video/mp4",durationMs:3000,voiceAllowed:true};
+const libProfile={id:ids[6],version:2,kind:"character",name:"Actor",description:"Authorized actor",attributes:{wardrobe:"blue jacket"},mediaIds:[refImage.id,refVoice.id,refVideo.id]};
+const libScene={model:"magi-2",prompt:"Present product",duration:4,aspect:"16:9",generateAudio:true,seed:123};
+const libPlan=compileLibraryScene(owner,libScene,[libProfile],[refImage,refVoice,refVideo]);
+assert.equal(libPlan.providerCredits,64);assert.equal(libPlan.dispatchEnabled,false);assert(libPlan.draft.prompt.includes("@Image1")&&libPlan.draft.prompt.includes("@Audio1")&&libPlan.draft.prompt.includes("@Video1"));
+const mapped=buildLibraryProviderPayload(libPlan,owner,[asset(refImage.id,"image","image/png"),asset(refVoice.id,"audio","audio/wav",3),asset(refVideo.id,"video","video/mp4",3)],origin);
+assert.equal(mapped.model,"magi-2");assert.equal(mapped.input.reference_image_urls.length,1);assert.equal(mapped.input.reference_video_urls.length,1);assert.equal(mapped.input.reference_audio_urls.length,1);
+const flash=compileLibraryScene(owner,{...libScene,model:"seedance-2.5-flash",seed:undefined},[libProfile],[refImage,refVoice,refVideo]);assert.equal(flash.resolution,"720p");assert.equal(flash.providerMicroUSD,892500);assert.equal(flash.dispatchEnabled,false);
+assert.equal(buildLibraryProviderPayload(flash,owner,[asset(refImage.id,"image","image/png"),asset(refVoice.id,"audio","audio/wav",3),asset(refVideo.id,"video","video/mp4",3)],origin).model,"seedance-2.5-flash");
+const standard=compileLibraryScene(owner,{...libScene,model:"seedance-2.5",seed:undefined},[libProfile],[refImage,refVoice,refVideo]);assert.equal(standard.providerMicroUSD,2397500);
+assert.throws(()=>compileLibraryScene(owner,{...libScene,model:"seedance-2.5-flash"},[libProfile],[refImage,refVoice,refVideo]));
+assert.throws(()=>compileLibraryScene(owner,{...libScene,model:"seedance-2.5-flash",seed:undefined,resolution:"1080p"},[libProfile],[refImage,refVoice,refVideo]));
+assert.throws(()=>compileLibraryScene(owner,libScene,[libProfile],[refImage,refVoice,{...refVideo,voiceAllowed:false}]));
+assert.throws(()=>compileLibraryScene(owner,libScene,[libProfile],[refImage,{...refVoice,status:"revoked"},refVideo]));
+assert.throws(()=>compileLibraryScene(task,libScene,[libProfile],[refImage,refVoice,refVideo]));
+assert.throws(()=>compileLibraryScene(owner,{...libScene,model:"seedance-2.5",seed:undefined},[{...libProfile,mediaIds:[refVoice.id]}],[refVoice]));
+assert.notEqual(libPlan.hash,compileLibraryScene(owner,libScene,[{...libProfile,version:3}],[refImage,refVoice,refVideo]).hash);
+const framePlan=compileLibraryScene(owner,{...libScene,mode:"frames",frames:[refImage.id]},[{...libProfile,mediaIds:[refImage.id]}],[refImage]);assert.equal(framePlan.draft.aspect,"auto");
+assert.throws(()=>compileLibraryScene(owner,{...libScene,mode:"frames",frames:[refImage.id]},[libProfile],[refImage,refVoice,refVideo]));
+console.log("PASS library model planning: MAGI-2 and two Seedance variants, exact payload mapping, price estimates, reference roles, frame conflicts and permission scope; no paid calls");
