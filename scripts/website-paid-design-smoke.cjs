@@ -72,3 +72,10 @@ assert.notEqual(websiteRevisionCommercialPlan(context,"Change the headline","222
 assert.notEqual(websiteRevisionCommercialPlan(context,"Change the palette",owner,100000).planHash,candidate.planHash);
 assert.throws(()=>websiteRevisionCommercialPlan(context,"Change the headline",owner,-1),/credit_policy_unavailable/);
 console.log("PASS commercial Website revision candidate: central wallet policy, cost margin floor, owner and design binding, no charge/dispatch");
+
+const composerSource=fs.readFileSync("src/app/dashboard/website-draft/PaidWebsiteProjectTools.tsx","utf8");
+assert.equal(composerSource.split('e.key!=="Enter"||e.shiftKey||e.nativeEvent.isComposing||e.nativeEvent.keyCode===229').length-1,2);
+assert.equal(composerSource.split("if(e.repeat||busy||requestLock.current)return").length-1,2);
+assert(composerSource.includes("function beginRequest(){if(requestLock.current)return false;requestLock.current=true"));
+assert(composerSource.includes('await post("revision-quote"')&&composerSource.includes("if(!window.confirm(quote.testOnly"));
+console.log("PASS Website keyboard wiring: Enter submits preview/quote, Shift+Enter newline, IME and repeat guard, synchronous request lock; static check");
