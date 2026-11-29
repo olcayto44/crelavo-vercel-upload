@@ -843,6 +843,7 @@ function openStudioVideoEditor(){
  if(!session||!['video','clips','video_edit','series','avatar','localization'].includes(current.kind))return;
  const root=$('#aux-panel'),shell=$('.studio');
  if(activeView==='video-editor'&&$('#studio-video-editor-frame'))return;
+ window.studioWorkspace?.setView('canvas');
  activeView='video-editor';
  shell.dataset.videoEditor='true';
  root.replaceChildren();root.hidden=false;
@@ -856,8 +857,9 @@ function openStudioVideoEditor(){
  frame.title='Crelavo local video timeline editor';
  frame.src='/dashboard/studio-video-editor?embedded=1&studioCategory='+encodeURIComponent(current.id)+'&uiLang='+encodeURIComponent(language);
  const source=$('#site-wrapper video.studio-video');
- const sourceUrl=source?.currentSrc||source?.src;
- const sourceName=source?.getAttribute('aria-label')||'Studio video';
+ const selected=window.studioWorkspace?.getSelectedVideo?.();
+ const sourceUrl=selected?.url||source?.currentSrc||source?.src;
+ const sourceName=selected?.name||source?.getAttribute('aria-label')||'Studio video';
  const owner=session.userId;
  const receive=event=>{
   if(event.origin!==location.origin||event.source!==frame.contentWindow||!frame.isConnected||session?.userId!==owner)return;
