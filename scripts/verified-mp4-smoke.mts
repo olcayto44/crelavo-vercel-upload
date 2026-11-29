@@ -24,7 +24,8 @@ try {
  const store={put:async(path:string,data:Buffer)=>{objects.set(path,Buffer.from(data))},read:async(path:string)=>Buffer.from(objects.get(path)??[])};
  const source="https://approved-provider.example/output.mp4",origins=["https://approved-provider.example"];
  const transport:typeof fetch=async(url,options)=>{assert.equal(url,source);assert.equal(options?.redirect,"error");return new Response(new Uint8Array(bytes),{headers:{"content-type":"video/mp4"}})};
- const delivery=await preparePrivateVideoDelivery(id,source,origins,ffmpeg,store,transport);
+ const delivery=await preparePrivateVideoDelivery(id,source,origins,ffmpeg,store,transport,{width:160,height:120,durationSeconds:1});
+ assert.equal(delivery.width,160);assert.equal(delivery.height,120);await assert.rejects(()=>preparePrivateVideoDelivery(id,source,origins,ffmpeg,store,transport,{width:120,height:160,durationSeconds:1}));
  assert.equal(delivery.sha256,proof.sha256);
  assert.deepEqual(await readPrivateVideoDelivery(id,delivery,store.read),bytes);
  await assert.rejects(()=>readPrivateVideoDelivery({...id,owner:"33333333-3333-4333-8333-333333333333"},delivery,store.read));

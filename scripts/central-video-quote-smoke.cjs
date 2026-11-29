@@ -27,3 +27,11 @@ assert.equal((await centralVideoSubmit(owner,task,"a".repeat(64),deps)).state,"s
 assert.equal((await centralVideoSubmit(owner,task,"a".repeat(64),{...deps,enabled:()=>false})).dispatched,false);
 let failedPosts=0;const uncertain=await centralVideoSubmit(owner,task,"a".repeat(64),{...deps,rpc:async(name)=>name==="central_video_claim"?{data:{claimed:true,state:"submitting",ordinal:0,token:task,input:v,credits:600}}:{data:{state:"review"}},transport:async()=>{failedPosts++;throw Error("timeout")}});assert.equal(uncertain.state,"review");assert.equal(failedPosts,1);console.log("PASS Runway adapter exact payload, one paid submission, persisted task, read-only polling, verified delivery hook, ambiguous outcome no retry (mock transport/RPC)");
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+const {videoCanaryPlan}=load("src/lib/studio-agent/central-video-canary-plan.ts");
+const draft={jobId:task,title:"Canary fixture",input:v,autoResume:true};
+const plan=videoCanaryPlan(draft,owner,task,480000,99999);
+assert.equal(plan.estimatedProviderMicroUSD,480000);assert(plan.totalCredits>0);assert.equal(plan.testOnly,true);assert.equal(plan.customerTariffApproved,false);
+assert.throws(()=>videoCanaryPlan(draft,owner,task,479999,99999));assert.throws(()=>videoCanaryPlan(draft,owner,owner,480000,99999));assert.notEqual(plan.planHash,videoCanaryPlan(draft,task,task,480000,99999).planHash);
+assert(!videoCanaryPlan(draft,owner,task,480000,0).creditCheck.ok);
+console.log("PASS isolated one-job canary plan, exact cost bound, owner hash and preflight credits");

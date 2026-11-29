@@ -33,3 +33,15 @@ export async function readBoundedVideo(response: Response) {
   if (length > 0 && length !== total) throw Error("stored_video_length_mismatch");
   return Buffer.concat(chunks);
 }
+
+export async function verifyMp4Geometry(bytes:Buffer,ffmpeg:string,expected:{width:number;height:number}){
+ if(bytes.length<32||bytes.length>MAX_VIDEO_BYTES)throw Error("video_geometry_input");
+ const dir=await mkdtemp(join(tmpdir(),"crelavo-geometry-"));
+ try{
+  const path=join(dir,"geometry.mp4");await writeFile(path,bytes,{mode:0o600});
+  const {stderr}=await exec(ffmpeg,["-hide_banner","-nostdin","-v","info","-xerror","-threads","1","-max_pixels","8294400","-protocol_whitelist","file,pipe","-f","mov","-i",path,"-map","0:V:0","-an","-vf","showinfo","-frames:v","1","-f","null","-"],{timeout:15000,maxBuffer:1024*1024});
+  const frames=Array.from(stderr.matchAll(/\[Parsed_showinfo_[^\]]*\][^\n]*\bn:\s*0\s+[^\n]*\bs:(\d+)x(\d+)\b/g));
+  const frame=frames[0];if(!frame||Number(frame[1])!==expected.width||Number(frame[2])!==expected.height)throw Error("video_geometry_mismatch");
+  return {width:expected.width,height:expected.height};
+ }finally{await rm(dir,{recursive:true,force:true})}
+}
