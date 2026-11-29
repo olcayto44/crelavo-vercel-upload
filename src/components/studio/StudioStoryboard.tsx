@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import StoryboardIsolatedTest from "./StoryboardIsolatedTest";
 type Scene={id:string;title:string;prompt:string;duration:number;continuePrevious:boolean};
 type SavedDraft={id:string;title:string;total_seconds:number;estimated_micro_usd:number;plan_hash:string;created_at:string};
 const savedPath="/api/studio/asset-library/storyboards";
@@ -81,6 +82,7 @@ export default function StudioStoryboard({token,collectionId}:{token:string;coll
  <button type="button" className="cr-action" disabled={!collectionId||busy||!title.trim()||scenes.length<2||scenes.some(s=>!s.prompt.trim()||!s.title.trim())} onClick={()=>void compile()}>Tüm sahnelerin planını doğrula</button></fieldset>
  {plan&&<div style={{display:"grid",gap:6}}><strong>Plan hazır · üretim kapalı</strong><p>{plan.totalSeconds} saniye · {plan.providerCredits} PoYo kredisi · ${(plan.providerMicroUSD/1000000).toFixed(2)} tahmini maliyet</p>{plan.scenes.map(s=><div key={s.id}>{s.ordinal+1}. {s.title} · {s.startSeconds}–{s.endSeconds} sn · {s.continuity==="await_verified_previous_frame"?"Önceki doğrulanmış kare bekleniyor":"Ortak varlık profilleri"}</div>)}<small>Plan özeti: {plan.hash.slice(0,16)}. {savedId?"Buluta kaydedildi; ücretli üretim işi değil.":"Henüz buluta kaydedilmedi."}</small><button type="button" className="cr-action" disabled={busy||!!savedId} onClick={()=>void compile(true)}>{savedId?"Taslak kaydedildi":"Doğrulanmış film taslağını buluta kaydet"}</button>{savedId&&<button type="button" className="cr-action" disabled={busy} onClick={()=>void checkQueue()}>Kuyruk ve kredi hazırlığını kontrol et (test)</button>}</div>}
  {queue&&<div style={{border:"1px solid var(--cr-line)",borderRadius:8,padding:12,display:"grid",gap:6}}><strong>{queue.state==="paused_credits"?"Hazırlık duraklatıldı · kredi yetersiz":queue.state==="permission_review"?"Referans izni inceleme gerekli":"Üretim onayı bekleniyor"}</strong><p>Kullanılabilir kredi: {queue.availableCredits} · İlk sahne tahmini: {queue.nextCandidateCredits} · Film tahmini: {queue.totalCandidateCredits}</p>{queue.shortfall>0&&<p>İlk sahne için eksik kredi: {queue.shortfall}</p>}<small>Aday tarife, kesin müşteri fiyatı değildir. Bu işlem bakiye ayırmaz, kredi kesmez ve üretim başlatmaz.</small><button type="button" disabled={busy} onClick={()=>void checkQueue()}>Durumu yeniden kontrol et</button></div>}
+ <StoryboardIsolatedTest token={token} savedId={savedId} planHash={plan?.hash??null}/>
  {busy&&<p role="status">Plan doğrulanıyor…</p>}{message&&<p role="alert">{message}</p>}
  </section>
 }
