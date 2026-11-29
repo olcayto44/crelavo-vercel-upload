@@ -4,6 +4,7 @@ import {libraryAuth} from "@/lib/studio-agent/library-environment";
 import {libraryMime,verifyLibraryMedia,type LibraryMime} from "@/lib/studio-agent/library-media-verification";
 import {LibraryScene,compileLibraryScene,type LibraryProfile,type LibraryReference} from "@/lib/studio-agent/library-model-planning";
 import {rateLimit} from "@/lib/security";
+import {LibraryStoryboard,compileLibraryStoryboard} from "@/lib/studio-agent/library-storyboard";
 import {rehearseLibraryPayload} from "@/lib/studio-agent/library-payload-rehearsal";
 import {validateProductionSafety} from "@/lib/content-safety";
 import {rejectSuspiciousText} from "@/lib/security";
@@ -18,6 +19,7 @@ const schema=z.discriminatedUnion("action",[
  z.strictObject({action:z.literal("collection_remove"),id}),
  z.strictObject({action:z.literal("template_create"),template:z.enum(["product_ad","short_film","influencer"]),projectId:id.nullable(),testJob:z.boolean().default(false)}),
  z.strictObject({action:z.literal("plan"),id,...LibraryScene.shape}),
+ z.strictObject({action:z.literal("storyboard"),id,storyboard:LibraryStoryboard}),
  z.strictObject({action:z.literal("rehearse"),id,expectedHash:z.string().regex(/^[a-f0-9]{64}$/),...LibraryScene.shape})
 ]);
 const out=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private,no-store","X-Robots-Tag":"noindex,nofollow"}});
@@ -94,6 +96,13 @@ export async function POST(req:Request){
   if(m.error||p.error||m.data?.state!=="verified"||p.data?.status!=="verified")return out({ok:false,code:"permission_review_required"},409);
   if(!["image","video","audio"].includes(m.data.kind))throw Error("media_kind");
   refs.push({id:mid,owner:a.user,kind:m.data.kind as LibraryReference["kind"],mime:m.data.mime,bytes:Number(m.data.bytes),sha256:m.data.sha256,durationMs:m.data.duration_ms,status:p.data.status,identityKind:p.data.identity_kind,faceAllowed:p.data.face_allowed,voiceAllowed:p.data.voice_allowed});
+ }
+ if(x.action==="storyboard"){
+  try{
+   const plan=compileLibraryStoryboard(a.user,x.id,x.storyboard,profiles,refs);
+   if(!validateProductionSafety([plan.title,...plan.scenes.map(s=>s.plan.draft.prompt)]).ok||!rejectSuspiciousText([plan.title,...plan.scenes.map(s=>s.plan.draft.prompt)]).ok)return out({ok:false,code:"invalid_storyboard"},400);
+   return out({ok:true,storyboard:plan});
+  }catch(e){const code=e instanceof Error?e.message:"";return out({ok:false,code:["storyboard_order","storyboard_frame_capacity","storyboard_budget_exceeded","permission_scope","permission_review_required"].includes(code)?code:"invalid_storyboard"},409);}
  }
  const {action,id:collectionId,...sceneInput}=x;
  const {expectedHash,...scene}={...sceneInput,expectedHash:x.action==="rehearse"?x.expectedHash:undefined};
