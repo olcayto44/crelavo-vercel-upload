@@ -79,3 +79,13 @@ assert.equal(composerSource.split("if(e.repeat||busy||requestLock.current)return
 assert(composerSource.includes("function beginRequest(){if(requestLock.current)return false;requestLock.current=true"));
 assert(composerSource.includes('await post("revision-quote"')&&composerSource.includes("if(!window.confirm(quote.testOnly"));
 console.log("PASS Website keyboard wiring: Enter submits preview/quote, Shift+Enter newline, IME and repeat guard, synchronous request lock; static check");
+
+const mainCanvasSource=fs.readFileSync("src/app/website-design-test/WebsiteDesignPilot.tsx","utf8"),workspaceSource=fs.readFileSync("src/app/dashboard/website-draft/WebsiteDraftWorkspace.tsx","utf8");
+assert(mainCanvasSource.includes("const displayedPreviews=assistantPreview?.pages??previews"));
+assert(mainCanvasSource.includes("const selectedPreview=previewFor(page.slug)"));
+assert(mainCanvasSource.includes("srcDoc={selectedPreview?.content"));
+assert(workspaceSource.includes("activeCanvasPreview={assistantPreview?.version===state.version?assistantPreview:null}"));
+assert(workspaceSource.includes("const blocked=!state||!!assistantPreview"));
+assert(composerSource.includes("activeCanvasPreview?.pages!==quickResult.pages")&&composerSource.includes("activeCanvasPreview?.pages!==preview"));
+assert(composerSource.includes("page=apply?quickResult?.page??pageSlug:pageSlug"));
+console.log("PASS Website Canvas proposal wiring: primary preview, same-version state, exact displayed proposal approval and delivery guard; static checks");
