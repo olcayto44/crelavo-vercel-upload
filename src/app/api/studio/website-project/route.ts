@@ -195,7 +195,7 @@ export async function POST(request:Request){try{const a=await owned(request);if(
    // Compare-and-swap protects a newer saved design or a concurrent update.
    const recorded=await a.db.from("production_requests").update({output_json:failed,updated_at:new Date().toISOString()}).eq("id",a.row.id).eq("user_id",a.actor).eq("status","ready").eq("updated_at",at).select("id").maybeSingle();
    if(recorded.error||!recorded.data)return out({ok:false,code:"revision_outcome_unconfirmed"},409);
-   return out({ok:false,code:["revision_no_supported_changes","revision_output_incomplete","revision_commands_invalid"].includes(code)?code:"revision_outcome_unconfirmed"},409);
+   return out({ok:false,code:["revision_no_supported_changes","revision_clarification_needed","revision_already_set","revision_output_incomplete","revision_commands_invalid"].includes(code)?code:"revision_outcome_unconfirmed"},409);
   }
  }
  const rendered=renderPaidWebsiteDesign(await readBoundedWebsiteJson(request,48000),a.limit,a.row.output_json?.plan?.websiteHeroMedia??[],a.row.output_json?.plan?.approvedIndustryScope??undefined),css=rendered.files.find(f=>f.path==="styles.css")!.content;
