@@ -89,3 +89,23 @@ assert(workspaceSource.includes("const blocked=!state||!!assistantPreview"));
 assert(composerSource.includes("activeCanvasPreview?.pages!==quickResult.pages")&&composerSource.includes("activeCanvasPreview?.pages!==preview"));
 assert(composerSource.includes("page=apply?quickResult?.page??pageSlug:pageSlug"));
 console.log("PASS Website Canvas proposal wiring: primary preview, same-version state, exact displayed proposal approval and delivery guard; static checks");
+
+const {websiteRevisionDeliveryProof}=load("src/lib/website-revision-delivery-proof.ts");
+const {validateWebsiteAIRevision}=load("src/lib/studio-agent/website-revision-context.ts");
+const proofProposal=validateWebsiteAIRevision(context,{expectedRevision:1,commands:[{op:"headline",page:"home",value:"A verified fixture change"}]});
+const proofInput={approval:{jobId:"33333333-3333-4333-8333-333333333333",owner,projectId:context.siteId,version:1,planHash:candidate.planHash,credits:candidate.minimumCandidateCredits,maximumMicroUSD:candidate.maximumProviderMicroUSD},context,instruction:"Change the headline",receipt:{model:candidate.model,requestId:"chatcmpl-fixture-verified",estimatedMicroUSD:100},proposal:proofProposal,limit:1,media:[],scope:undefined};
+const proof=websiteRevisionDeliveryProof(proofInput),proofArtifact=Buffer.from(proof.artifactBase64,"base64");
+assert.equal(proof.receipt.sha256,require("node:crypto").createHash("sha256").update(proofArtifact).digest("hex"));
+assert.equal(proof.chargeEnabled,false);assert.equal(proof.dispatchEnabled,false);assert.equal(proof.receipt.invoiceVerified,false);
+assert.equal(JSON.parse(proofArtifact.toString()).projectId,context.siteId);
+for(const patch of [
+ {approval:{...proofInput.approval,version:2}},
+ {approval:{...proofInput.approval,projectId:"44444444-4444-4444-8444-444444444444"}},
+ {approval:{...proofInput.approval,owner:"22222222-2222-4222-8222-222222222222"}},
+ {approval:{...proofInput.approval,credits:1}},
+ {receipt:{...proofInput.receipt,estimatedMicroUSD:proofInput.approval.maximumMicroUSD+1}},
+ {receipt:{...proofInput.receipt,model:"different-model"}},
+ {proposal:{...proofProposal,resultHash:"0".repeat(64)}},
+ {instruction:"Unapproved changed instruction"}
+])assert.throws(()=>websiteRevisionDeliveryProof({...proofInput,...patch}));
+console.log("PASS repeat Website revision delivery proof: exact quote/owner/project/version, bounded receipt, rendered result and tamper rejection; no charge or provider call");
