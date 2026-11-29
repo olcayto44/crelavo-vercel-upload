@@ -24,3 +24,17 @@ assert(buildPreviewHtml({...production,output_json:next}).includes("Updated site
 assert.throws(()=>renderPaidWebsiteDesign({...design,pages:[...design.pages,{...design.pages[0],slug:"about",nav:"About",title:"About Fixture Studio",description:"About the studio."}]},1),/scope_changed/);
 const api=fs.readFileSync("src/app/api/studio/website-project/route.ts","utf8");assert(api.includes("websiteCreditDeliveryProof(row,proof)"));assert(api.includes('.eq("user_id",a.actor).eq("status","ready").eq("updated_at",a.row.updated_at)'));assert(api.includes("restoreVersion"));
 console.log("Paid Website design: canonical preview/ZIP, revision history, package limit, owner and settlement guards");
+
+const {parseWebsiteDemoRequest,applyWebsiteRevision}=load("src/lib/website-assistant-revision.ts");
+const first=applyWebsiteRevision(built.design,1,parseWebsiteDemoRequest("renk: açık\nbaşlık: New studio headline",1,"home"));
+const quick=renderPaidWebsiteDesign(first.design,1);
+const persisted=paidDesignRevision(output,quick.design,1,"2026-11-29T16:00:00Z");
+assert.equal(persisted.plan.editableDesignHash,quick.hash);assert.equal(persisted.charged,500);assert.equal(persisted.websiteDesignVersion,2);
+const second=applyWebsiteRevision(persisted.plan.editableDesign,2,parseWebsiteDemoRequest("tasarım: galeri",2,"home"));
+assert.equal(paidDesignRevision(persisted,second.design,1,"2026-11-29T16:01:00Z").websiteDesignVersion,3);
+assert.throws(()=>applyWebsiteRevision(persisted.plan.editableDesign,2,parseWebsiteDemoRequest("renk: yeşil",1,"home")),/stale_revision/);
+assert.throws(()=>parseWebsiteDemoRequest("make it beautiful",1,"home"),/unsupported_command/);
+const q=api.slice(api.indexOf('if(operation==="quick-edit")'),api.indexOf('if(operation==="revision-preview")'));
+assert(q.includes("p.resultHash!==rendered.hash")&&q.includes("p.version!==Number")&&q.includes("providerCalled:false"));
+assert(!q.includes("proposePaidWebsiteRevision")&&!q.includes("fetch("));
+console.log("PASS free Website quick edit: repeatable versioned changes, stable preview hash, preserved charge and rejection of stale or unsupported commands");
