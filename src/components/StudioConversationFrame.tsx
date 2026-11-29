@@ -39,6 +39,14 @@ export function StudioConversationFrame({document}:{document:string}) {
     window.addEventListener("message",acceptReady);
     return()=>window.removeEventListener("message",acceptReady);
   },[session]);
+  useEffect(()=>{
+    function navigateFromStudio(event:MessageEvent){
+      if(!session||event.origin!==window.location.origin||event.source!==frame.current?.contentWindow||event.data?.type!=="crelavo-studio-navigation"||event.data.userId!==session.userId||event.data.destination!=="home")return;
+      window.location.assign("/");
+    }
+    window.addEventListener("message",navigateFromStudio);
+    return()=>window.removeEventListener("message",navigateFromStudio);
+  },[session]);
   useEffect(deliver,[session]);
   function onFrameLoad(){deliver();}
   return <iframe ref={frame} title="Crelavo Studio V2 conversation" allowFullScreen srcDoc={document} onLoad={onFrameLoad} sandbox="allow-scripts allow-same-origin allow-downloads allow-modals" style={{display:"block",width:"100%",height:"100dvh",border:0}}/>;
