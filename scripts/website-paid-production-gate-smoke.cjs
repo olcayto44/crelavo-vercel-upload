@@ -1,9 +1,9 @@
 // Production Website billing is disabled unless every deployment gate is explicit.
 const assert=require('node:assert/strict');
 const {load}=require('./studio-agent-test-loader.cjs');
-let databaseReads=0;
-const {websitePaidProductionEnabled,websitePaidCanaryAllowed,websiteOwnerAcceptanceEnabled,executePaidWebsiteProduction}=load('src/lib/assistant-work/website-paid-production.ts',{
- '@/lib/supabase':{supabaseAdmin:()=>{databaseReads++;throw Error('database_must_not_be_called_when_disabled');}},
+let databaseReads=0,ownerLookup=0;const ownerRecord={email:'owner@example.test',email_confirmed_at:'2026-11-29T00:00:00Z'};
+const {websitePaidProductionEnabled,websitePaidCanaryAllowed,websiteOwnerAcceptanceEnabled,websitePaidLiveAccountAllowed,executePaidWebsiteProduction}=load('src/lib/assistant-work/website-paid-production.ts',{
+ '@/lib/supabase':{supabaseAdmin:()=>{databaseReads++;return {auth:{admin:{getUserById:async()=>{ownerLookup++;return {data:{user:ownerRecord},error:null};}}}};}},
  '@/lib/crelavo/categoryCatalog':{getCategory:()=>({packs:[]})},
  '../website-engine':{websitePageManifest:()=>{throw Error('page_manifest_must_not_run_when_disabled');}},
  './website-paid-ai':{preparePaidWebsiteAI:()=>{throw Error('provider_must_not_be_called_when_disabled');},generatePaidWebsiteArtifact:()=>{throw Error('provider_must_not_be_called_when_disabled');}},
@@ -55,6 +55,13 @@ for(const env of [
 (async()=>{
  const was={...process.env};
  try{
+  Object.assign(process.env,base,{ADMIN_EMAIL:'owner@example.test',CRELAVO_WEBSITE_OWNER_ACCEPTANCE_ENABLED:'false',CRELAVO_WEBSITE_PUBLIC_PAID_ENABLED:'false',CRELAVO_WEBSITE_ATOMIC_CANARY_USER_IDS:''});
+  delete process.env.STUDIO_AGENT_ISOLATED_PREVIEW;
+  assert.equal(await websitePaidLiveAccountAllowed(user),false,'commercial acceptance must not bypass explicit owner acceptance');assert.equal(ownerLookup,0);
+  process.env.CRELAVO_WEBSITE_OWNER_ACCEPTANCE_ENABLED='true';assert.equal(await websitePaidLiveAccountAllowed(user),true);assert.equal(ownerLookup,1);
+  ownerRecord.email='other@example.test';assert.equal(await websitePaidLiveAccountAllowed(user),false);assert.equal(ownerLookup,2);
+  ownerRecord.email='owner@example.test';ownerRecord.email_confirmed_at='';assert.equal(await websitePaidLiveAccountAllowed(user),false);assert.equal(ownerLookup,3);
+  databaseReads=0;
   delete process.env.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED;
   const reply=await executePaidWebsiteProduction({productionId:'00000000-0000-4000-8000-000000000000',planHash:'a'.repeat(64)},{id:'00000000-0000-4000-8000-000000000001'});
   assert.equal(reply.status,503);
@@ -62,5 +69,5 @@ for(const env of [
   assert.equal(reply.payload.safeToRetryAutomatically,false);
   assert.equal(databaseReads,0);
   console.log('website-paid-production-gate-smoke ok: all gates fail closed; no DB call');
- }finally{process.env.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED=was.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED;}
+ }finally{for(const key of ['VERCEL_ENV','CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED','CRELAVO_WEBSITE_COMMERCIAL_ACCEPTED','SUPABASE_SERVICE_ROLE_KEY','NEXT_PUBLIC_SUPABASE_URL','ADMIN_EMAIL','CRELAVO_WEBSITE_OWNER_ACCEPTANCE_ENABLED','CRELAVO_WEBSITE_PUBLIC_PAID_ENABLED','CRELAVO_WEBSITE_ATOMIC_CANARY_USER_IDS','STUDIO_AGENT_ISOLATED_PREVIEW']){if(was[key]===undefined)delete process.env[key];else process.env[key]=was[key];}}
 })().catch(e=>{console.error(e);process.exitCode=1;});
