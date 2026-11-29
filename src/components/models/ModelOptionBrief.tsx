@@ -1,4 +1,4 @@
 import {InlineAssistant} from "@/components/assistant-work/InlineAssistant";
 import {modelOptions} from "@/lib/model-options";
 import type {ModelLocale} from "@/lib/ai-models";
-export function ModelOptionBrief({name,category,locale}:{name:string;category:string;locale:ModelLocale;expanded?:boolean}){const id=modelOptions.find(m=>m.name===name)?.id;return <InlineAssistant category={category} modelId={id} modelName={name} locale={locale}/>}
+export function ModelOptionBrief({name,category,locale}:{name:string;category:string;locale:ModelLocale;expanded?:boolean}){const id=modelOptions.find(m=>m.name===name)?.id;return <InlineAssistant category={category} modelId={id} modelName={name} locale={locale} exampleBrief={category==="video"?(locale==="tr"?"Kendi ürünüm için sinematik bir kısa reklam videosu planla. Önce ürünü, hedef kitleyi ve formatı sor.":"Plan a cinematic short product ad. First ask about my product, audience and format."):category==="image"?(locale==="tr"?"Markama özel profesyonel ürün görseli planla.":"Plan a professional product visual for my brand."):undefined}/>}
