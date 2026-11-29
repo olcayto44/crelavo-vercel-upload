@@ -46,6 +46,8 @@ export function websitePaidCanaryAllowed(userId: string, env: NodeJS.ProcessEnv 
 export async function websitePaidLiveAccountAllowed(userId:string){
   if(!websitePaidProductionEnabled())return false;
   if(websitePaidCanaryAllowed(userId))return true;
+  // Commercial acceptance alone must not implicitly activate the owner-only exception.
+  if(!websiteOwnerAcceptanceEnabled())return false;
   const owner=String(process.env.ADMIN_EMAIL??"").trim().toLowerCase();
   if(!owner||!websitePaidProductionEnabled()||!z.string().uuid().safeParse(userId).success)return false;
   const {data,error}=await supabaseAdmin().auth.admin.getUserById(userId);
