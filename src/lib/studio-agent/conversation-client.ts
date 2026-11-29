@@ -218,6 +218,12 @@ async function studioElementsOperation(operation,record,key){
 }
 async function showStudioElements(){
  const root=$('#aux-panel');root.hidden=false;root.style.padding='16px';root.style.overflow='auto';root.replaceChildren();
+ if(window.__studioB2?.cloudAssets&&session?.userId){
+  const frame=node('iframe');frame.title='Crelavo Cloud Assets';frame.src='/dashboard/assets'+(project?.id?'?project='+encodeURIComponent(project.id):'');frame.style.cssText='width:100%;height:100%;min-height:480px;border:0;display:block';root.style.padding='0';root.append(frame);return;
+ }
+ if(window.__studioB2?.cloudAssetsPreview){
+  const link=node('a',language==='tr'?'Yeni bulut kütüphanesi · izole test hesabı':'New cloud library · isolated test account');link.href='/studio-poyo-canary';link.target='_blank';link.rel='noopener noreferrer';root.append(link);
+ }
  const heading=node('h2',language==='tr'?'Elements · Referans Kütüphanesi':'Elements · Reference Library');
  const help=node('p',language==='tr'?'Karakter, ürün, mekân ve ses referanslarını bu tarayıcıda kaydedin. AI üretimine dosya gönderilmez.':'Save character, product, location and voice references in this browser. Media is not sent to AI production.');
  root.append(heading,help);
@@ -311,6 +317,9 @@ function showAux(view){activeView=view;window.studioWorkspace?.setView(view);doc
  if(view==='assets'){void showStudioElements();return;}if(!['brief','assets'].includes(view)){window.studioWorkspace?.showView(view);return;}
  const root=$('#aux-panel');root.replaceChildren(node('h2',view==='brief'?'Brief & Plan':'Referanslar'));
  if(view==='brief'){const p=planning();root.appendChild(node('p',planSummary(p)));
+ if(window.__studioB2?.cloudAssets||window.__studioB2?.cloudAssetsPreview){
+  const b=node('button',language==='tr'?'Proje varlıklarını ve tutarlılığı yönet':'Manage project assets and continuity');b.type='button';b.onclick=()=>showAux('assets');root.append(b);
+ }
   if(current.id!=='website'&&!status?.realEnabled&&mode==='real'&&project?.messages?.length){
    const title=node('h3','Kategori planı · sohbet taslağı');root.appendChild(title);
    const latest=[...project.messages].reverse().find(item=>item.role==='assistant');
