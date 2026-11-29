@@ -391,3 +391,5 @@ async function stagedProductionReadOnlyAudit(){
  for(const row of await reviewWebsiteModelAccess(env))console.log("PRODUCTION_WEBSITE_MODEL_CHECK "+row.model+" "+row.status+" generation=unverified");
 }
 void stagedProductionReadOnlyAudit().catch(()=>{console.error("PRODUCTION_READONLY_AUDIT_FAILED");process.exitCode=1});
+
+const compactAssistant=read("src/components/assistant-work/InlineAssistant.tsx");assert(compactAssistant.includes("useState(!home)")&&compactAssistant.includes("hidden={!projectExpanded}")&&compactAssistant.includes('aria-expanded={projectExpanded}')&&compactAssistant.includes("setPrompt(starter)"));assert(read("src/components/assistant-work/InlineAssistant.module.css").includes(".projectSlot[hidden]{display:none!important}"));console.log("PASS compact homepage assistant, optional preserved project panel, explicit video planning starters");

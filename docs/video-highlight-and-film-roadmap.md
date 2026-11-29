@@ -10,6 +10,14 @@ Recorded 2026-11-29 from owner request. Priority: include in the AI Video comple
 - Existing src/lib/pipelines/video-clipping-pipeline.ts is a starting point, not acceptance: current probe lacks explicit scene filter, fallback timestamps are evenly spaced, genre labels are prompt-derived, output subtitles are labels rather than speech, source download is unbounded and unrestricted beyond HTTPS. Secure ingest and replace these approximations before customer release.
 - Acceptance: rights-cleared long source, actual genre-specific selection checked against source timestamps, no arbitrary labels, preview and edit, verified MP4/audio/subtitles, correct credits and failure recovery, owner-only access and real customer browser test.
 
+## URL-based workflows (owner requirement — same priority)
+1. Long video URL → short clips: supported public or user-authorized direct video sources, eligible connected-account imports, or upload fallback when download rights/access are unavailable. Select genres, target segments, number of clips, durations and aspect. Do not circumvent access controls or DRM. No unrestricted URL downloads.
+2. Product/web page URL → new short promotional video: accept an authorized product or business page, securely import supported product metadata, let the user verify facts and rights, choose ad angle, hook, CTA, language, presenter or product visuals, storyboard, quote and approval. Do not treat this as clipping an existing video. Current supported product import is planning-only; verify each source and renderer before promising output.
+3. Article/blog/landing-page URL → short explainer: authorized content summary, user-approved script and visuals, captions and export. Do not invent claims or assume page content access. Present imported content as untrusted data.
+4. Existing user-authorized YouTube/social video → shorts: use permitted provider integrations or upload of a rights-cleared copy; no universal downloader, unsupported private content, or scraping bypass.
+5. Job interface: source link/type, eligibility and rights confirmation, analysis preview with grounded timecodes or editable storyboard, quote, explicit approval, private output, status and revisions.
+6. Prioritize the two independently verifiable workflows (long source clipping and product-link ad creation) in the central video package before expanding platforms.
+
 ## Complementary long-form original film creation (proposal)
 Plan story, recurring character bible, reference images, shot list, voice, scenes and episode continuity; generate separately approved shots, assemble with timeline, mix audio and subtitles. No guarantee that any one API generates a complete feature-length film, no unsupported identity lock or model attribution.
 

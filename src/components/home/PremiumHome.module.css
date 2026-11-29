@@ -30,3 +30,6 @@
 @media(max-width:340px){.showcase{grid-template-columns:1fr}}
 
 .composer{max-width:1120px;width:100%;box-sizing:border-box}@media(max-width:960px){.composer{max-width:760px}}
+
+/* The public hero starts with a single compact conversation card. */
+.composer{max-width:760px;width:100%;box-sizing:border-box;padding:14px}.composer:has([data-project-expanded=true]){max-width:1120px}.composer label{margin-bottom:5px}.composer textarea{min-height:72px}.hero .heroInner{padding-block:60px 42px}.composer:has([data-project-expanded=true]) textarea{min-height:0}@media(max-width:960px){.composer:has([data-project-expanded=true]){max-width:760px}.hero .heroInner{padding-block:62px 28px}}
