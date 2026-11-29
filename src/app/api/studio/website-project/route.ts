@@ -13,6 +13,7 @@ import {rateLimit} from "@/lib/security";
 import {websiteCreditDeliveryProof} from "@/lib/assistant-work/website-paid-delivery";
 import {productionWebsiteDraftScope,readBoundedWebsiteJson,WebsiteDraftSave} from "@/lib/website-production-draft";
 import {WebsiteDesignSpec} from "@/lib/website-design-schema";
+import {parseWebsiteDemoRequest,applyWebsiteRevision} from "@/lib/website-assistant-revision";
 import {paidDesignHistory,paidDesignRevision,renderPaidWebsiteDesign} from "@/lib/website-paid-design";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=60;
 const out=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store","X-Robots-Tag":"noindex,nofollow"}});
@@ -68,6 +69,25 @@ export async function POST(request:Request){try{const a=await owned(request);if(
   const next={...output,websiteCMS:cms,websiteCMSVersion:p.version+1};
   const {data,error}=await a.db.from("production_requests").update({output_json:next,updated_at:new Date().toISOString()}).eq("id",a.row.id).eq("user_id",a.actor).eq("status","ready").eq("updated_at",a.row.updated_at).select("id").maybeSingle();
   return error?out({ok:false,code:"storage_unavailable"},503):!data?out({ok:false,code:"version_conflict"},409):out({ok:true,cms,cmsVersion:p.version+1});
+ }
+ if(operation==="quick-edit"){
+  // Deterministic, free editor commands; not AI inference. Every application is
+  // bound to the same saved version and the exact previewed result hash.
+  const p=z.strictObject({action:z.enum(["preview","apply"]),version:z.number().int().positive(),page:z.string().min(1).max(49),instruction:z.string().trim().min(3).max(1500),resultHash:z.string().regex(/^[a-f0-9]{64}$/).optional()}).parse(await readBoundedWebsiteJson(request,6000));
+  const output=a.row.output_json;
+  if(p.version!==Number(output.websiteDesignVersion??1))return out({ok:false,code:"version_conflict"},409);
+  if(!a.design.pages.some(page=>page.slug===p.page))return out({ok:false,code:"page_not_found"},404);
+  try{
+   const commands=parseWebsiteDemoRequest(p.instruction,p.version,p.page);
+   const next=applyWebsiteRevision(a.design,p.version,commands);
+   const rendered=renderPaidWebsiteDesign(next.design,a.limit,output.plan?.websiteHeroMedia??[],output.plan?.approvedIndustryScope??undefined);
+   if(p.action==="apply"){
+    if(p.resultHash!==rendered.hash)return out({ok:false,code:"preview_changed"},409);
+    return await save(a,p.version,rendered.design);
+   }
+   const css=rendered.files.find(f=>f.path==="styles.css")!.content;
+   return out({ok:true,version:p.version,resultHash:rendered.hash,commandCount:commands.commands.length,pages:rendered.files.filter(f=>f.path.endsWith(".html")).map(f=>({path:f.path,content:f.content.replace('<link rel="stylesheet" href="./styles.css">',()=>"<style>"+css+"</style>")})),additionalCredits:0,providerCalled:false});
+  }catch{return out({ok:false,code:"quick_edit_invalid_or_unsupported"},422);}
  }
  if(operation==="revision-preview"){
   const p=z.strictObject({version:z.number().int().positive()}).parse(await readBoundedWebsiteJson(request,1024));
