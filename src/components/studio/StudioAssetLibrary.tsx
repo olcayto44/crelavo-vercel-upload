@@ -1,0 +1,37 @@
+"use client";
+import {useCallback,useEffect,useRef,useState} from "react";
+const labels={character:"Karakterler",voice:"Sesler",environment:"Ortamlar",object:"Objeler ve ürünler",style:"Görsel stiller",motion:"Hareketler",sound:"Müzik ve efektler"} as const;
+type Kind=keyof typeof labels;
+const fields:Record<Kind,Array<[string,string]>>={character:[["appearance","Görünüm"],["wardrobe","Kıyafet"],["hair","Saç"],["accessories","Aksesuar"]],voice:[["language","Dil"],["accent","Aksan"],["tone","Ton"],["pace","Konuşma hızı"]],environment:[["location","Mekân"],["lighting","Işık"],["palette","Renk paleti"],["time","Günün saati"]],object:[["brand","Marka"],["sku","Ürün kodu"],["material","Malzeme"],["color","Renk"]],style:[["palette","Renk paleti"],["lighting","Işık"],["camera","Kamera / lens"],["texture","Doku"]],motion:[["movement","Hareket"],["camera","Kamera hareketi"],["speed","Hız"]],sound:[["sound_type","Ses türü"],["mood","Duygu"],["license","Kullanım hakkı"]]};
+type Item={id:string;kind:Kind;name:string;latest_version:number;favorite:boolean};
+type Snapshot={description:string;tags:string[];attributes:Record<string,string>};
+type Version={version:number;snapshot:Snapshot;created_at:string};
+export default function StudioAssetLibrary({token}:{token:string}){
+ const [items,setItems]=useState<Item[]>([]),[kind,setKind]=useState<Kind>("character"),[selected,setSelected]=useState<Item|null>(null),[name,setName]=useState(""),[description,setDescription]=useState(""),[tags,setTags]=useState(""),[attributes,setAttributes]=useState<Record<string,string>>({}),[history,setHistory]=useState<Version[]>([]),[query,setQuery]=useState(""),[favorites,setFavorites]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ const alive=useRef(true),lock=useRef(false);
+ const request=useCallback(async(body?:unknown)=>{
+  const r=await fetch("/api/studio/asset-library",{method:body?"POST":"GET",headers:{Authorization:"Bearer "+token,...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(20000)});
+  const d=await r.json();if(!r.ok||!d.ok)throw Error(d.code==="version_conflict"?"Kayıt başka bir oturumda değişti. Yenileyip tekrar açın.":"Kütüphane işlemi doğrulanamadı.");return d;
+ },[token]);
+ const reload=useCallback(async()=>{const d=await request();if(alive.current)setItems(d.items??[])},[request]);
+ useEffect(()=>{alive.current=true;void reload().catch(()=>{if(alive.current)setMessage("Kütüphane yüklenemedi.")});return()=>{alive.current=false}},[reload]);
+ async function run(fn:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(true);setMessage("");try{await fn()}catch(e){if(alive.current)setMessage(e instanceof Error?e.message:"İşlem başarısız.")}finally{lock.current=false;if(alive.current)setBusy(false)}}
+ function reset(next:Kind){setKind(next);setSelected(null);setName("");setDescription("");setTags("");setAttributes({});setHistory([])}
+ const apply=(v:Version)=>{setDescription(v.snapshot.description??"");setTags((v.snapshot.tags??[]).join(", "));setAttributes(v.snapshot.attributes??{})};
+ async function open(item:Item){await run(async()=>{const d=await request({action:"history",id:item.id});if(!alive.current)return;const h:Version[]=d.versions??[];if(h[0]?.version!==item.latest_version)throw Error("Kayıt değişti. Listeyi yenileyin.");setSelected(item);setKind(item.kind);setName(item.name);setHistory(h);apply(h[0]);})}
+ async function save(){await run(async()=>{const r=await request({action:"save",id:selected?.id??null,expectedVersion:selected?.latest_version??0,kind,name,snapshot:{description,tags:tags.split(",").map(x=>x.trim()).filter(Boolean).slice(0,20),attributes}});await reload();if(!alive.current)return;reset(kind);setMessage("Bulut kaydı tamamlandı · V"+r.item.version);})}
+ const visible=items.filter(x=>x.kind===kind&&(!favorites||x.favorite)&&x.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+ return <section style={{display:"grid",gap:14,border:"1px solid var(--cr-line)",borderRadius:12,padding:18}}>
+ <h2>Crelavo Assets — Bulut kütüphanesi</h2><p>İzole test hesabı · Profil ve ayar kayıtları. Dosya yükleme, kişisel yüz/ses izin doğrulaması ve AI üretimi bu ekranda henüz etkin değil.</p>
+ <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>{(Object.keys(labels) as Kind[]).map(k=><button key={k} type="button" className="cr-action" disabled={busy} aria-pressed={kind===k} onClick={()=>reset(k)}>{labels[k]} ({items.filter(x=>x.kind===k).length})</button>)}</div>
+ <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><input placeholder="Kütüphanede ara" value={query} onChange={e=>setQuery(e.target.value)}/><label><input type="checkbox" checked={favorites} onChange={e=>setFavorites(e.target.checked)}/> Favoriler</label><button type="button" className="cr-action" disabled={busy} onClick={()=>void run(reload)}>Yenile</button><button type="button" className="cr-action" disabled={busy} onClick={()=>reset(kind)}>Yeni kayıt</button></div>
+ <div style={{display:"grid",gap:8}}>{visible.length===0&&<p>Henüz kayıt yok.</p>}{visible.map(x=><div key={x.id} style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",border:"1px solid var(--cr-line)",padding:10,borderRadius:8}}><strong>{x.name} · V{x.latest_version}</strong><button type="button" className="cr-action" disabled={busy} onClick={()=>void open(x)}>Aç / sürümler</button><button type="button" className="cr-action" disabled={busy} aria-label={x.favorite?"Favoriden kaldır":"Favoriye ekle"} onClick={()=>void run(async()=>{await request({action:"favorite",id:x.id,favorite:!x.favorite});await reload()})}>{x.favorite?"★":"☆"}</button><button type="button" className="cr-action" disabled={busy} onClick={()=>{if(window.confirm("Bu kaydı arşivle? Dosyalar ve geçmiş silinmez."))void run(async()=>{await request({action:"archive",id:x.id});await reload();if(selected?.id===x.id)reset(kind)})}}>Arşivle</button></div>)}</div>
+ <form onSubmit={e=>{e.preventDefault();void save()}} style={{display:"grid",gap:10,borderTop:"1px solid var(--cr-line)",paddingTop:12}}><h3>{selected?selected.name+" · Yeni sürüm (V"+(selected.latest_version+1)+")":"Yeni "+labels[kind].toLocaleLowerCase()+" kaydı"}</h3><fieldset disabled={busy} style={{display:"grid",gap:10,border:0,padding:0}}>
+ <label>Ad<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label><label>Açıklama<textarea rows={3} maxLength={1500} value={description} onChange={e=>setDescription(e.target.value)}/></label>
+ <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,220px),1fr))",gap:10}}>{fields[kind].map(([k,l])=><label key={k}>{l}<input maxLength={1500} value={attributes[k]??""} onChange={e=>setAttributes(a=>({...a,[k]:e.target.value}))}/></label>)}</div>
+ <label>Etiketler (virgülle ayırın)<input maxLength={800} value={tags} onChange={e=>setTags(e.target.value)}/></label><button className="cr-action cr-action-primary" disabled={busy||!name.trim()}>Buluta kaydet</button>
+ </fieldset></form>
+ {selected&&history.length>0&&<div><h3>Sürüm geçmişi</h3>{history.map(v=><button key={v.version} type="button" className="cr-action" disabled={busy} onClick={()=>{apply(v);setMessage("V"+v.version+" ayarları yeni sürüm taslağına alındı. Geçmiş değişmedi.")}}>V{v.version} ayarlarını yükle</button>)}</div>}
+ {message&&<p role="status">{message}</p>}
+ </section>
+}
