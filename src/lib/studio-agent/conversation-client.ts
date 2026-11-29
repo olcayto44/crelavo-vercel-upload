@@ -850,7 +850,7 @@ function openStudioVideoEditor(){
  root.style.padding='0';root.style.overflow='hidden';
  const bar=node('div');bar.className='studio-editor-return-bar';
  const back=node('button',language==='tr'?'← Üretim alanına dön':'← Back to creation');back.type='button';
- back.onclick=()=>{const editor=$('#studio-video-editor-frame');if(editor)editor.contentWindow.postMessage({type:'crelavo-video-editor-request-close'},location.origin);};
+ back.onclick=()=>{const editor=$('#studio-video-editor-frame');if(editor)editor.contentWindow.postMessage({type:'crelavo-video-editor-request-close'},parent.location.origin);};
  const heading=node('strong',language==='tr'?'Video düzenleme':'Video editing');
  bar.append(back,heading);
  const frame=node('iframe');frame.id='studio-video-editor-frame';
@@ -862,7 +862,7 @@ function openStudioVideoEditor(){
  const sourceName=selected?.name||source?.getAttribute('aria-label')||'Studio video';
  const owner=session.userId;
  const receive=event=>{
-  if(event.origin!==location.origin||event.source!==frame.contentWindow||!frame.isConnected||session?.userId!==owner)return;
+  if(event.origin!==parent.location.origin||event.source!==frame.contentWindow||!frame.isConnected||session?.userId!==owner)return;
   if(event.data?.type==='crelavo-video-editor-close'){
    const destination=event.data.destination;
    showAux('canvas');
@@ -871,7 +871,7 @@ function openStudioVideoEditor(){
    return;
   }
   if(event.data?.type==='crelavo-video-editor-ready'&&event.data.userId===owner&&sourceUrl&&/^https:\/\//i.test(sourceUrl)){
-   frame.contentWindow.postMessage({type:'crelavo-video-editor-source',userId:owner,url:sourceUrl,name:sourceName},location.origin);
+   frame.contentWindow.postMessage({type:'crelavo-video-editor-source',userId:owner,url:sourceUrl,name:sourceName},parent.location.origin);
   }
  };
  window.addEventListener('message',receive);
@@ -881,6 +881,13 @@ function openStudioVideoEditor(){
  frame.setAttribute('loading','eager');
  frame.style.cssText='display:block;border:0;width:100%;height:100%;min-height:0;flex:1;background:#110e1b';
  root.append(bar,frame);
+ const editorUrl=new URL(parent.location.href);
+ editorUrl.searchParams.set('studioMode','edit');
+ parent.history.pushState({...parent.history.state,crelavoVideoEditor:true},'',editorUrl);
+ const onBack=()=>{if(!frame.isConnected)return;if(new URL(parent.location.href).searchParams.get('studioMode')!=='edit')showAux('canvas');};
+ parent.addEventListener('popstate',onBack);
+ const historyWatcher=new MutationObserver(()=>{if(!frame.isConnected){parent.removeEventListener('popstate',onBack);historyWatcher.disconnect();const url=new URL(parent.location.href);if(url.searchParams.get('studioMode')==='edit'){url.searchParams.delete('studioMode');parent.history.replaceState(parent.history.state,'',url);}}});
+ historyWatcher.observe(root,{childList:true});
 }
 addEventListener('crelavo-studio-open-video-editor',openStudioVideoEditor);
 function studioWebsiteAction(action){
