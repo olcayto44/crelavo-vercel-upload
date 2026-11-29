@@ -112,7 +112,7 @@ assert.match(source,/className=\{"studio-video-track-clip"\+\(dragTargetId===cli
 assert.match(source,/draggable=\{!busy&&!projectSaving&&!mp4Busy\} onDragStart=/,'timeline video track must allow direct dragging when idle');
 assert.match(source,/move\(chosen\.id,-1\)/,'selected clip must be movable earlier');
 assert.match(source,/move\(chosen\.id,1\)/,'selected clip must be movable later');
-assert.match(source,/className="studio-merge-button"[^>]*onClick=\{\(\)=>\{stopPreview\(\);exportDialog\.current\?\.showModal\(\)\}\}>Merge videos/,'timeline merge must open existing export dialog');
+assert.match(source,/className="studio-merge-button"[^>]*onClick=\{\(\)=>\{stopPreview\(\);exportDialog\.current\?\.showModal\(\)\}\}>(?:Merge videos|\{t\("Merge videos","Videoları birleştir"\)\})/,'timeline merge must open existing export dialog');
 assert.match(css,/\.studio-video-track-clip\.is-drop-target\{/,'timeline drag target must have visible feedback');
 assert.match(css,/\.studio-timeline-heading \.studio-merge-button\{/,'merge action must have dedicated styling');
 
