@@ -46,6 +46,16 @@ for(const patch of [{VERCEL_ENV:"production"},{VERCEL_GIT_COMMIT_REF:"main"},{ST
 assert.equal(isolatedClients,0);
 assert.equal(websiteEditorTestEnvironment(testEnv).projectId,"a2f62741-e1f7-473f-8c85-7f24290a1d60");assert.equal(isolatedClients,1);
 assert(api.includes("actor!==test.owner||id.data!==test.projectId"));
-assert(api.includes('a.testOnly&&(operation==="revision"||operation==="revision-preview"||operation==="cms")'));
+assert(api.includes('a.testOnly&&(operation==="revision"||operation==="revision-preview"||operation==="revision-quote")&&!revisionProviderKey(a)'));
+assert(api.includes('STUDIO_WEBSITE_EDITOR_TEST_AI_MAX_MICRO_USD==="50000"'));
+assert(api.includes("STUDIO_AGENT_TEST_PROVIDER_KEY")&&api.includes('p.confirmIsolatedProviderSpend!==true')&&api.includes("p.quoteHash!==quote.quoteHash"));
+const {paidRevisionQuote,prepareWebsiteRevisionContext}=load("src/lib/website-paid-revision.ts");
+const context=prepareWebsiteRevisionContext({siteId:"11111111-1111-4111-8111-111111111111",version:1,design:built.design});
+const quote=paidRevisionQuote(context,"Change the headline");
+assert.equal(quote.additionalCredits,0);assert(quote.maximumMicroUSD>0&&quote.maximumMicroUSD<=50000);
+assert.equal(quote.quoteHash,paidRevisionQuote(context,"Change the headline").quoteHash);
+assert.notEqual(quote.quoteHash,paidRevisionQuote(context,"Change the palette").quoteHash);
+assert.notEqual(quote.quoteHash,paidRevisionQuote({...context,version:2},"Change the headline").quoteHash);
+console.log("PASS isolated AI revision quote: exact saved version, request scope, 50000 microUSD ceiling and explicit consent; no provider request");
 assert(api.includes('if(!a.testOnly)return out({ok:false,code:"not_available"},403)'));
-console.log("PASS isolated Website editor: preview branch/owner/project gates, fixed test DB and no paid operations; isolated ZIP only");
+console.log("PASS isolated Website editor: preview branch/owner/project gates, fixed test DB, paid operations disabled by default; isolated ZIP only");
