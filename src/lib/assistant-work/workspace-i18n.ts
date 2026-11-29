@@ -466,6 +466,37 @@ Reference|Referans|Referenz|Referencia|Référence|المرجع
 Code|Kod|Code|Código|Code|الرمز
 Commission|Komisyon|Provision|Comisión|Commission|العمولة
 No partner profile recorded. Apply through the partner program.|İş ortağı profili bulunamadı. İş ortaklığı programından başvurun.|Kein Partnerprofil erfasst. Bewerben Sie sich über das Partnerprogramm.|No hay perfil de socio. Solicítalo mediante el programa de socios.|Aucun profil partenaire. Postulez via le programme partenaire.|لا يوجد ملف شريك مسجل. تقدم عبر برنامج الشركاء.
+Project details|Proje ayrıntıları|Projektdetails|Detalles del proyecto|Détails du projet|تفاصيل المشروع
+Back to my projects|Projelerime dön|Zurück zu meinen Projekten|Volver a mis proyectos|Retour à mes projets|العودة إلى مشاريعي
+Production and delivery details|Üretim ve teslimat ayrıntıları|Produktions- und Lieferdetails|Detalles de producción y entrega|Détails de production et de livraison|تفاصيل الإنتاج والتسليم
+Project information|Proje bilgileri|Projektinformationen|Información del proyecto|Informations du projet|معلومات المشروع
+Package credits|Paket kredisi|Paketcredits|Créditos del paquete|Crédits de la formule|رصيد الباقة
+Open website editor|Website editörünü aç|Website-Editor öffnen|Abrir editor web|Ouvrir l’éditeur web|فتح محرر الموقع
+Production needs attention.|Üretim kontrol gerektiriyor.|Produktion erfordert Prüfung.|La producción requiere atención.|La production nécessite une vérification.|الإنتاج يحتاج إلى مراجعة.
+Loading your project…|Projeniz yükleniyor…|Projekt wird geladen…|Cargando tu proyecto…|Chargement de votre projet…|جارٍ تحميل مشروعك…
+Project could not be loaded.|Proje yüklenemedi.|Projekt konnte nicht geladen werden.|No se pudo cargar el proyecto.|Impossible de charger le projet.|تعذر تحميل المشروع.
+Draft|Taslak|Entwurf|Borrador|Brouillon|مسودة
+Pending|Bekliyor|Ausstehend|Pendiente|En attente|قيد الانتظار
+Queued|Sırada|In Warteschlange|En cola|En file|في قائمة الانتظار
+Failed|Başarısız|Fehlgeschlagen|Fallido|Échec|فشل
+Cancelled|İptal edildi|Abgebrochen|Cancelado|Annulé|ملغى
+Payment pending|Ödeme bekliyor|Zahlung ausstehend|Pago pendiente|Paiement en attente|الدفع معلق
+Provider pending|Sağlayıcı bekleniyor|Anbieter ausstehend|Proveedor pendiente|Fournisseur en attente|في انتظار المزود
+Category|Kategori|Kategorie|Categoría|Catégorie|الفئة
+Previous|Önceki|Zurück|Anterior|Précédent|السابق
+Next|Sonraki|Weiter|Siguiente|Suivant|التالي
+Full name|Ad soyad|Vollständiger Name|Nombre completo|Nom complet|الاسم الكامل
+Who is contacting us?|İletişim kuran kişi|Wer kontaktiert uns?|¿Quién nos contacta?|Qui nous contacte ?|من يتواصل معنا؟
+Select who you are|Kullanıcı türünü seçin|Typ auswählen|Selecciona tu tipo|Sélectionnez votre type|اختر نوعك
+Topic|Konu|Thema|Tema|Sujet|الموضوع
+Select a support topic|Destek konusu seçin|Supportthema auswählen|Selecciona un tema|Sélectionnez un sujet|اختر موضوع الدعم
+Company or project name|Şirket veya proje adı|Firma oder Projektname|Empresa o proyecto|Entreprise ou projet|اسم الشركة أو المشروع
+Security check: type CRELAVO|Güvenlik kontrolü: CRELAVO yazın|Sicherheitsprüfung: CRELAVO eingeben|Verificación: escribe CRELAVO|Vérification : saisissez CRELAVO|التحقق: اكتب CRELAVO
+To confirm you are a real person, type the word CRELAVO exactly as shown.|Doğrulamak için CRELAVO kelimesini gösterildiği gibi yazın.|Geben Sie zur Prüfung CRELAVO genau so ein.|Escribe CRELAVO tal como aparece.|Saisissez CRELAVO tel qu’affiché.|اكتب CRELAVO كما هو معروض.
+Send contact request|Destek talebini gönder|Kontaktanfrage senden|Enviar solicitud|Envoyer la demande|أرسل الطلب
+Contact request could not be sent.|Talep gönderilemedi.|Anfrage konnte nicht gesendet werden.|No se pudo enviar la solicitud.|Impossible d’envoyer la demande.|تعذر إرسال الطلب.
+Contact request sent. Crelavo support will review it.|Talep gönderildi. Crelavo destek ekibi inceleyecek.|Anfrage gesendet. Crelavo prüft sie.|Solicitud enviada. Crelavo la revisará.|Demande envoyée. Crelavo l’examinera.|تم إرسال الطلب وسيراجعه الدعم.
+payment_past_due|Ödeme gecikmiş|Zahlung überfällig|Pago vencido|Paiement en retard|الدفع متأخر
 `;
 export const workspaceLanguages = ["en", "tr", "de", "es", "fr", "ar"] as const;
 const table = new Map<string, Record<string, string>>();

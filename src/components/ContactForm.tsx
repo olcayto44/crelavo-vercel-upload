@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import {useWorkspaceLanguage} from "@/components/assistant-work/useWorkspaceLanguage";
 
 type State = "idle" | "loading" | "success" | "error";
 
@@ -27,6 +28,7 @@ const topics = [
 ];
 
 export function ContactForm() {
+  const {t}=useWorkspaceLanguage();
   const [state, setState] = useState<State>("idle");
   const [message, setMessage] = useState("");
 
@@ -35,7 +37,8 @@ export function ContactForm() {
     setState("loading");
     setMessage("");
 
-    const form = new FormData(event.currentTarget);
+    const element=event.currentTarget;
+    const form = new FormData(element);
     const payload = {
       fullName: String(form.get("full_name") ?? "").trim(),
       email: String(form.get("email") ?? "").trim().toLowerCase(),
@@ -47,6 +50,7 @@ export function ContactForm() {
       website: String(form.get("website") ?? "").trim()
     };
 
+    try{
     const response = await fetch("/api/contact", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -60,35 +64,36 @@ export function ContactForm() {
       return;
     }
 
-    event.currentTarget.reset();
+    element.reset();
     setState("success");
     setMessage(data.message ?? "Contact request sent. Crelavo support will review it.");
+    }catch{setState("error");setMessage("Contact request could not be sent.");}
   }
 
   return (
     <form className="contact-form" onSubmit={onSubmit}>
-      <div className="field"><label>Full name</label><input name="full_name" required placeholder="Your full name" /></div>
-      <div className="field"><label>Email</label><input name="email" type="email" required placeholder="you@example.com" /></div>
+      <div className="field"><label>{t("Full name")}</label><input name="full_name" required placeholder="Your full name" /></div>
+      <div className="field"><label>{t("Email")}</label><input name="email" type="email" required placeholder="you@example.com" /></div>
       <div className="field">
-        <label>Who is contacting us?</label>
+        <label>{t("Who is contacting us?")}</label>
         <select name="requester_type" required defaultValue="">
-          <option value="" disabled>Select who you are</option>
-          {requesterTypes.map((type) => <option value={type} key={type}>{type}</option>)}
+          <option value="" disabled>{t("Select who you are")}</option>
+          {requesterTypes.map((type) => <option value={type} key={type}>{t(type)}</option>)}
         </select>
       </div>
       <div className="field">
-        <label>Topic</label>
+        <label>{t("Topic")}</label>
         <select name="topic" required defaultValue="">
-          <option value="" disabled>Select a support topic</option>
-          {topics.map((topic) => <option value={topic} key={topic}>{topic}</option>)}
+          <option value="" disabled>{t("Select a support topic")}</option>
+          {topics.map((topic) => <option value={topic} key={topic}>{t(topic)}</option>)}
         </select>
       </div>
-      <div className="field"><label>Company or project name</label><input name="company" placeholder="Optional" /></div>
-      <div className="field"><label>Message</label><textarea name="message" required minLength={20} rows={6} placeholder="Tell us what you need help with, including production ID if available." /></div>
-      <div className="field"><label>Security check: type CRELAVO</label><input name="verification" required placeholder="CRELAVO" /><small>To confirm you are a real person, type the word CRELAVO exactly as shown.</small></div>
+      <div className="field"><label>{t("Company or project name")}</label><input name="company" placeholder="Optional" /></div>
+      <div className="field"><label>{t("Message")}</label><textarea name="message" required minLength={20} rows={6} placeholder="Tell us what you need help with, including production ID if available." /></div>
+      <div className="field"><label>{t("Security check: type CRELAVO")}</label><input name="verification" required placeholder="CRELAVO" /><small>{t("To confirm you are a real person, type the word CRELAVO exactly as shown.")}</small></div>
       <input aria-hidden="true" autoComplete="off" className="hidden-honeypot" name="website" tabIndex={-1} />
-      <button className="btn" disabled={state === "loading"} type="submit">{state === "loading" ? "Sending..." : "Send contact request"}</button>
-      {message ? <p className="form-message" style={{ color: state === "error" ? "#fca5a5" : "#86efac" }}>{message}</p> : null}
+      <button className="btn" disabled={state === "loading"} type="submit">{t(state === "loading" ? "Sending..." : "Send contact request")}</button>
+      {message ? <p className="form-message" style={{ color: state === "error" ? "#fca5a5" : "#86efac" }}>{t(message)}</p> : null}
     </form>
   );
 }
