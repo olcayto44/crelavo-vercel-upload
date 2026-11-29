@@ -6,6 +6,7 @@ import { join } from "node:path";
 import ffmpeg from "ffmpeg-static";
 import { verifyMp4Bytes, readBoundedVideo, MAX_VIDEO_BYTES } from "../src/lib/verified-mp4.ts";
 import {preparePrivateVideoDelivery,readPrivateVideoDelivery} from "../src/lib/studio-agent/central-video-delivery.ts";
+import {analyzeVerifiedSceneCuts,trimVerifiedVideo} from "../src/lib/studio-agent/verified-video-edit.ts";
 if (!ffmpeg) throw Error("ffmpeg missing");
 const dir=mkdtempSync(join(tmpdir(),"crelavo-video-fixture-"));
 try {
@@ -33,5 +34,13 @@ try {
  objects.set(delivery.path,Buffer.from("tampered"));
  await assert.rejects(()=>readPrivateVideoDelivery(id,delivery,store.read));
  console.log("PASS: actual decoded MP4 fixture, owner/job-bound delivery path, roundtrip hash, wrong-owner and corrupt-object rejection; in-memory storage only");
+ const sceneFile=join(dir,"cuts.mp4");
+ execFileSync(ffmpeg,["-hide_banner","-loglevel","error","-f","lavfi","-i","color=c=black:s=160x120:r=10:d=2","-f","lavfi","-i","color=c=white:s=160x120:r=10:d=2","-filter_complex","[0:v][1:v]concat=n=2:v=1:a=0[v]","-map","[v]","-c:v","libx264","-pix_fmt","yuv420p","-y",sceneFile]);
+ const sceneBytes=readFileSync(sceneFile),analysis=await analyzeVerifiedSceneCuts(sceneBytes,ffmpeg);
+ assert(analysis.cuts.some(v=>Math.abs(v-2)<0.2));assert.equal(analysis.semanticGenreVerified,false);
+ const edit=await trimVerifiedVideo(sceneBytes,{start:1,end:3,aspect:"9:16"},ffmpeg);
+ assert.equal(edit.proof.width,720);assert.equal(edit.proof.height,1280);assert(Math.abs(edit.proof.durationSeconds-2)<.25);
+ await assert.rejects(()=>trimVerifiedVideo(sceneBytes,{start:1,end:9,aspect:"16:9"},ffmpeg));
+ console.log("PASS real FFmpeg scene boundary at 2s, requested trim and vertical MP4 decode/geometry; synthetic source, no provider");
  console.log("PASS: real MP4 decoding, malformed/truncated files and bounded downloads");
 } finally {rmSync(dir,{recursive:true,force:true});}
