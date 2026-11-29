@@ -19,6 +19,8 @@ export default function StudioProductionPage() {
     websitePaidReady: websitePaidProductionEnabled(),
     centralWebsiteReady: centralWebsiteAdapterEnabled() && websitePaidProductionEnabled(),
     stagedImageWorkspace: true,
+    cloudAssets:process.env.VERCEL_ENV==="production"&&process.env.CRELAVO_ASSET_LIBRARY_ENABLED==="true",
+    cloudAssetsPreview:process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="feat/crelavo-premium-v3-20261128",
     magiPlanning:process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="feat/crelavo-premium-v3-20261128"?{...magi2Capabilities,ratios:magiRatios}:null,
     websitePacks: (getCategory("website")?.packs || []).filter(pack => typeof pack.credits === "number").map(pack => ({ id:pack.id, label:pack.label, credits:pack.credits })),
     websiteModuleFeatures: paidWebsiteModuleFeatures,
