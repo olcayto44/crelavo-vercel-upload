@@ -14,7 +14,7 @@ export default function StoryboardIsolatedTest({token,savedId,planHash}:{token:s
  async function run(action:string){
   if(lock.current)return;lock.current=true;setBusy(true);setMessage("");
   try{
-   const d=await request(action==="create"?{action,id:savedId,hash:planHash,confirm:true,fictionalOnly:true,approvedProviderMicroUSD:640000,approvedTestCredits:388}:action==="tick"?{action,confirm:true}:action==="refresh"?undefined:{action});
+   const d=await request(action==="create"?{action,id:savedId,hash:planHash,confirm:true,fictionalOnly:true,approvedProviderMicroUSD:640000,approvedTestCredits:388}:action==="sample"?{action,confirm:true,approvedProviderMicroUSD:640000,approvedTestCredits:388}:action==="tick"?{action,confirm:true}:action==="refresh"?undefined:{action});
    if(!alive.current)return;if(d.view)setView(d.view);
    if(action==="download"){
     const u=new URL(d.url);if(u.origin!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||u.username||u.password||u.hash||!u.pathname.startsWith("/storage/v1/object/sign/central-video-private/"))throw Error("private_url");
@@ -22,7 +22,7 @@ export default function StoryboardIsolatedTest({token,savedId,planHash}:{token:s
     const rd=r.body?.getReader();if(!rd)throw Error("download");const chunks:Uint8Array<ArrayBuffer>[]=[];let total=0;try{for(;;){const x=await rd.read();if(x.done)break;total+=x.value.byteLength;if(total>50000000)throw Error("download_size");chunks.push(new Uint8Array(x.value))}}finally{await rd.cancel().catch(()=>{})}
     if(total<32||!alive.current)return;if(url.current)URL.revokeObjectURL(url.current);url.current=URL.createObjectURL(new Blob(chunks,{type:"video/mp4"}));setFilm(url.current);
    }
-   if(action==="create")setConfirm(false);
+   if(action==="create"||action==="sample")setConfirm(false);
   }catch(e){const code=e instanceof Error?e.message:"";const labels:Record<string,string>={isolated_test_shape:"Tam olarak iki 4 saniyelik sahne, 16:9, ses açık, ikinci sahnede önceki kare ve 0,64 USD bütçe gerekiyor.",isolated_test_no_personal_media:"İlk kabul testinde yüklenmiş medya veya gerçek kişi referansı kullanılamaz.",insufficient_credits:"Test hesabında 388 kullanılabilir kredi gerekiyor.",storyboard_changed:"Kaydı yeniden doğrulayın.",single_test_already_created:"Tek test hakkı kullanılmış. Durumu yenileyin."};if(alive.current)setMessage(labels[code]??"İşlem doğrulanamadı. Durumu yenileyin; tekrar ücretli gönderim yapmayın.")}
   finally{lock.current=false;if(alive.current)setBusy(false)}
  }
@@ -31,7 +31,7 @@ export default function StoryboardIsolatedTest({token,savedId,planHash}:{token:s
  return <section style={{display:"grid",gap:10,border:"1px solid var(--cr-line)",padding:12,borderRadius:8}}>
  <h3>Gerçek iki sahneli MAGI-2 kabul testi</h3><p>İzole test hesabı · toplam 8 saniye, 1080p, sesli · tahmini 0,64 USD (128 PoYo kredisi), 388 Crelavo test kredisi. Tek proje, her sahne tek gönderim; normal müşterilere açık değil.</p>
  <p>Kullanılabilir test kredisi: {view.available}</p>
- {!j?<><p>İki 4 saniyelik sahne oluştur; 16:9, ses açık, bütçe 0,64 USD, ikinci sahne önceki kareyi beklemeli. Yalnızca kurgu karakter/ürün açıklamaları içeren, yüklenmiş medyası olmayan koleksiyon kullan. Planı doğrula ve kaydet.</p><label><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)} disabled={busy}/> Yalnızca kurgu içerik kullanıyorum ve toplam test maliyetini onaylıyorum.</label><button type="button" disabled={busy||!confirm||!savedId||!planHash||view.available<388} onClick={()=>void run("create")}>Tek kabul testi işini kaydet</button></>:<>
+ {!j?<><p>Hazır test: özgün kurgusal robot Nova, iki diyaloglu sahne, aynı görünüm ve ses yönlendirmesi. Kişisel dosya kullanılmaz.</p><button type="button" disabled={busy||view.available<388} onClick={()=>{if(window.confirm("Tek test projesini 388 test kredisi ve tahmini 0,64 USD üst sınırıyla kaydet? Henüz ücretli üretim başlamaz."))void run("sample")}}>Hazır Nova kabul testini oluştur</button><p>İstersen kendi kurgu sahne taslağını da kullanabilirsin. İki 4 saniyelik sahne oluştur; 16:9, ses açık, bütçe 0,64 USD, ikinci sahne önceki kareyi beklemeli. Yalnızca kurgu karakter/ürün açıklamaları içeren, yüklenmiş medyası olmayan koleksiyon kullan. Planı doğrula ve kaydet.</p><label><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)} disabled={busy}/> Yalnızca kurgu içerik kullanıyorum ve toplam test maliyetini onaylıyorum.</label><button type="button" disabled={busy||!confirm||!savedId||!planHash||view.available<388} onClick={()=>void run("create")}>Tek kabul testi işini kaydet</button></>:<>
  <strong>İş durumu: {j.state} · Kesinleşen {j.spent_credits}/{j.total_credits} kredi</strong>
  {j.runs.map(r=><p key={r.ordinal}>Sahne {r.ordinal+1}: {r.state} · {r.taskRecorded?"İş numarası kayıtlı":"İş numarası yok"} {r.frameReady?"· Son kare hazır":""}</p>)}
  {["queued","paused_credits"].includes(j.state)&&<button type="button" disabled={busy} onClick={()=>{if(window.confirm("Sıradaki tek sahne için tahmini 0,32 USD sağlayıcı maliyetini onaylıyor musunuz?"))void run("tick")}}>Sıradaki onaylı sahneyi başlat</button>}
