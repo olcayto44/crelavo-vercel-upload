@@ -849,12 +849,27 @@ function openStudioVideoEditor(){
  root.style.padding='0';root.style.overflow='hidden';
  const bar=node('div');bar.className='studio-editor-return-bar';
  const back=node('button',language==='tr'?'← Üretim alanına dön':'← Back to creation');back.type='button';
- back.onclick=()=>{showAux('canvas');};
+ back.onclick=()=>{const editor=$('#studio-video-editor-frame');if(editor)editor.contentWindow.postMessage({type:'crelavo-video-editor-request-close'},location.origin);};
  const heading=node('strong',language==='tr'?'Video düzenleme':'Video editing');
  bar.append(back,heading);
  const frame=node('iframe');frame.id='studio-video-editor-frame';
  frame.title='Crelavo local video timeline editor';
- frame.src='/dashboard/studio-video-editor?category='+encodeURIComponent(current.id)+'&uiLang='+encodeURIComponent(language);
+ frame.src='/dashboard/studio-video-editor?embedded=1&studioCategory='+encodeURIComponent(current.id)+'&uiLang='+encodeURIComponent(language);
+ const source=$('#site-wrapper video.studio-video');
+ const sourceUrl=source?.currentSrc||source?.src;
+ const sourceName=source?.getAttribute('aria-label')||'Studio video';
+ const owner=session.userId;
+ const receive=event=>{
+  if(event.origin!==location.origin||event.source!==frame.contentWindow||!frame.isConnected||session?.userId!==owner)return;
+  if(event.data?.type==='crelavo-video-editor-close'){showAux('canvas');return;}
+  if(event.data?.type==='crelavo-video-editor-ready'&&event.data.userId===owner&&sourceUrl&&/^https:\/\//i.test(sourceUrl)){
+   frame.contentWindow.postMessage({type:'crelavo-video-editor-source',userId:owner,url:sourceUrl,name:sourceName},location.origin);
+  }
+ };
+ window.addEventListener('message',receive);
+ const watcher=new MutationObserver(()=>{if(!frame.isConnected){window.removeEventListener('message',receive);watcher.disconnect();}});
+ watcher.observe(root,{childList:true});
+
  frame.setAttribute('loading','eager');
  frame.style.cssText='display:block;border:0;width:100%;height:100%;min-height:0;flex:1;background:#110e1b';
  root.append(bar,frame);
