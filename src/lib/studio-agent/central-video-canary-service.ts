@@ -42,10 +42,11 @@ export async function canaryVideoView(env:VideoCanaryEnv,user:string){
  if(result.error)throw Error("video_journal_unavailable");
  return {...view,enabled:true,testOnly:true,provider:"runway",model:"gen4.5",runs:(result.data??[]).map(r=>({ordinal:r.ordinal,state:r.state,providerTaskRecorded:!!r.task_id,updatedAt:r.updated_at})),deliveryAvailable:job.state==="ready"};
 }
-export async function canaryVideoTick(env:VideoCanaryEnv,user:string,automatic=false){
+export async function canaryVideoTick(env:VideoCanaryEnv,user:string,automatic=false,pollOnly=false){
  if(user!==env.e.canary)throw Error("canary_owner_required");
  const job=await stageJob(env.e,user,env.job);if(!job||job.category!=="video"||job.tariff_version!=="central-runway-v1")return {state:"not_found"};
  if(!["running","queued","paused_credits"].includes(job.state))return {state:job.state};
+ if(pollOnly&&job.state!=="running")return {state:job.state};
  if(automatic&&job.state!=="running"&&!job.auto_resume)return {state:job.state};
  const step=await env.e.db.from("studio_stage_steps").select("input,credits,state,ordinal").eq("job_id",env.job).in("state",["pending","claimed"]).order("ordinal").limit(1).maybeSingle();
  if(step.error||!step.data)return {state:"review"};
