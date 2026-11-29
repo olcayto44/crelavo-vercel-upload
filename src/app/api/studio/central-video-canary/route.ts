@@ -1,10 +1,11 @@
 import {z} from "zod";
 import {bearerTokenFromRequest} from "@/lib/supabase";
 import {rateLimit} from "@/lib/security";
+import {VideoTrim} from "@/lib/studio-agent/verified-video-edit";
 import {VideoCanaryDraft} from "@/lib/studio-agent/central-video-canary-plan";
-import {centralVideoCanaryEnvironment,canaryVideoQuote,canaryVideoCreate,canaryVideoView,canaryVideoTick,canaryVideoDownload} from "@/lib/studio-agent/central-video-canary-service";
+import {centralVideoCanaryEnvironment,canaryVideoQuote,canaryVideoCreate,canaryVideoView,canaryVideoTick,canaryVideoDownload,canaryVideoAnalyze,canaryVideoEdit} from "@/lib/studio-agent/central-video-canary-service";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=120;
-const requestSchema=z.discriminatedUnion("action",[z.strictObject({action:z.literal("quote"),draft:VideoCanaryDraft}),z.strictObject({action:z.literal("create"),draft:VideoCanaryDraft,planHash:z.string().regex(/^[a-f0-9]{64}$/),approvedCredits:z.number().int().positive(),confirmProduction:z.literal(true)}),z.strictObject({action:z.literal("tick")}),z.strictObject({action:z.literal("poll")}),z.strictObject({action:z.literal("download"),download:z.boolean()})]);
+const requestSchema=z.discriminatedUnion("action",[z.strictObject({action:z.literal("quote"),draft:VideoCanaryDraft}),z.strictObject({action:z.literal("create"),draft:VideoCanaryDraft,planHash:z.string().regex(/^[a-f0-9]{64}$/),approvedCredits:z.number().int().positive(),confirmProduction:z.literal(true)}),z.strictObject({action:z.literal("tick")}),z.strictObject({action:z.literal("poll")}),z.strictObject({action:z.literal("analyze")}),z.strictObject({action:z.literal("edit"),trim:VideoTrim}),z.strictObject({action:z.literal("download"),download:z.boolean()})]);
 const out=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex,nofollow"}});
 async function authenticate(req:Request){
  const env=centralVideoCanaryEnvironment();if(!env)return null;
@@ -25,6 +26,8 @@ export async function POST(req:Request){
  const v=p.data;
  if(v.action==="quote")return out({ok:true,plan:await canaryVideoQuote(a.env,a.user,v.draft)});
  if(v.action==="create")return out({ok:true,job:await canaryVideoCreate(a.env,a.user,v.draft,v.planHash,v.approvedCredits)});
+ if(v.action==="analyze")return out({ok:true,analysis:await canaryVideoAnalyze(a.env,a.user)});
+ if(v.action==="edit")return out({ok:true,edit:await canaryVideoEdit(a.env,a.user,v.trim)});
  if(v.action==="download")return out({ok:true,url:await canaryVideoDownload(a.env,a.user,v.download)});
  return out({ok:true,result:await canaryVideoTick(a.env,a.user,false,v.action==="poll"),job:await canaryVideoView(a.env,a.user)});
  }catch{return out({ok:false,code:"canary_outcome_unconfirmed_check_status"},503)}

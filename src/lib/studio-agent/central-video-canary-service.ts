@@ -4,7 +4,8 @@ import {stageJob,stageView} from "./stage-service";
 import {videoCanaryPlan} from "./central-video-canary-plan";
 import {centralVideoSubmit,centralVideoPoll,type VideoRunnerDeps} from "./central-video-runner";
 import {centralVideoPrivateStore} from "./central-video-private-store";
-import {preparePrivateVideoDelivery,readPrivateVideoDelivery} from "./central-video-delivery";
+import {analyzeVerifiedSceneCuts,trimVerifiedVideo} from "./verified-video-edit";
+import {preparePrivateVideoDelivery,readPrivateVideoDelivery,verifiedVideoPath} from "./central-video-delivery";
 import {assertFfmpegAvailable} from "../ffmpeg-runtime";
 import {validateProductionSafety} from "../content-safety";
 import {rejectSuspiciousText} from "../security";
@@ -58,13 +59,28 @@ export async function canaryVideoTick(env:VideoCanaryEnv,user:string,automatic=f
  const deps:VideoRunnerDeps={enabled:()=>!!centralVideoCanaryEnvironment(),key:env.key,rpc:async(name,args)=>{const r=await env.e.db.rpc(name,args);return {data:r.data,error:r.error}},prepareDelivery:(id,url,v)=>preparePrivateVideoDelivery(id,url,env.origins,ffmpeg,store,fetch,{width:v.aspect==="16:9"?1280:720,height:v.aspect==="16:9"?720:1280,durationSeconds:v.duration})};
  return job.state==="running"?centralVideoPoll(user,env.job,deps):centralVideoSubmit(user,env.job,job.plan_hash,deps);
 }
-export async function canaryVideoDownload(env:VideoCanaryEnv,user:string,download:boolean){
+async function canaryVideoSource(env:VideoCanaryEnv,user:string){
  if(user!==env.e.canary)throw Error("canary_owner_required");
  const job=await stageJob(env.e,user,env.job);if(!job||job.category!=="video"||job.tariff_version!=="central-runway-v1"||job.state!=="ready"||job.spent_credits!==job.total_credits)throw Error("video_not_ready");
  const r=await env.e.db.from("central_video_runs").select("proof").eq("job_id",env.job).eq("user_id",user).eq("ordinal",0).eq("state","ready").maybeSingle();
  if(r.error||!r.data?.proof)throw Error("video_not_ready");
- const store=await centralVideoPrivateStore(env.e.db);
- const proof=r.data.proof as {path:string};
- await readPrivateVideoDelivery({owner:user,job:env.job,ordinal:0},proof,store.read);
- return store.sign(proof.path,download);
+ const store=await centralVideoPrivateStore(env.e.db),proof=r.data.proof as {path:string};
+ const bytes=await readPrivateVideoDelivery({owner:user,job:env.job,ordinal:0},proof,store.read);
+ return {store,proof,bytes};
+}
+export async function canaryVideoDownload(env:VideoCanaryEnv,user:string,download:boolean){
+ const source=await canaryVideoSource(env,user);
+ return source.store.sign(source.proof.path,download);
+}
+export async function canaryVideoAnalyze(env:VideoCanaryEnv,user:string){
+ const {bytes}=await canaryVideoSource(env,user);
+ return analyzeVerifiedSceneCuts(bytes,assertFfmpegAvailable());
+}
+export async function canaryVideoEdit(env:VideoCanaryEnv,user:string,raw:unknown){
+ const {store,bytes}=await canaryVideoSource(env,user);
+ const result=await trimVerifiedVideo(bytes,raw,assertFfmpegAvailable());
+ const id={owner:user,job:env.job,ordinal:1},path=verifiedVideoPath(id,result.proof.sha256);
+ await store.put(path,result.bytes);
+ await readPrivateVideoDelivery(id,{...result.proof,path},store.read);
+ return {url:await store.sign(path,false),durationSeconds:result.proof.durationSeconds,width:result.proof.width,height:result.proof.height,sha256:result.proof.sha256,testOnly:true};
 }
