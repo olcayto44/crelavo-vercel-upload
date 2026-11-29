@@ -56,7 +56,7 @@ export async function poyoTick(e:PoyoEnv,user:string,pollOnly:boolean){
  if(p.planHash!==j.plan_hash||p.totalCredits!==j.total_credits||p.totalCredits!==s.data.credits||s.data.ordinal!==0)throw Error("quote_changed");
  let ffmpeg:string;
  try{ffmpeg=assertPoyoFfmpegAvailable();}catch{throw Error("poyo_preflight_ffmpeg_unavailable");}
- const store=await centralVideoPrivateStore(e.e.db).catch(()=>{throw Error("poyo_preflight_private_storage_unavailable");});
+ const store=await centralVideoPrivateStore(e.e.db,50_000_000).catch(()=>{throw Error("poyo_preflight_private_storage_unavailable");});
  const d:PoyoRunnerDeps={key:e.key,enabled:()=>!!poyoCanaryEnvironment(),rpc:async(name,args)=>{const r=await e.e.db.rpc(name,args);return {data:r.data,error:r.error};},prepareDelivery:(id,url)=>preparePoyoMagiDelivery(id,url,e.origins,ffmpeg,store)};
  return j.state==="running"?poyoCanaryPoll(user,e.job,d):poyoCanarySubmit(user,e.job,j.plan_hash,d);
 }
@@ -67,7 +67,7 @@ export async function poyoDownload(e:PoyoEnv,user:string,download:boolean){
  if(r.error||!r.data?.proof)throw Error("video_not_ready");
  const {audioVerified,providerCredits,...proof}=r.data.proof;
  if(audioVerified!==true||providerCredits!==64)throw Error("receipt_invalid");
- const store=await centralVideoPrivateStore(e.e.db);
+ const store=await centralVideoPrivateStore(e.e.db,50_000_000);
  await readPrivateVideoDelivery({owner:user,job:e.job,ordinal:0},proof,store.read);
  return store.sign(proof.path,download);
 }
