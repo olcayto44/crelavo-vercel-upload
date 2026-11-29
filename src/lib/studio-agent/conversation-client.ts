@@ -359,7 +359,7 @@ async function showStudioElements(){
  };
  await render();
 }
-function showAux(view){activeView=view;window.studioWorkspace?.setView(view);document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#aux-panel').hidden=view==='canvas';if(view==='canvas'){requestAnimationFrame(resizePreview);return;}
+function showAux(view){if($('.studio').dataset.videoEditor==='true'){delete $('.studio').dataset.videoEditor;const panel=$('#aux-panel');panel.replaceChildren();panel.style.removeProperty('padding');panel.style.removeProperty('overflow');}activeView=view;window.studioWorkspace?.setView(view);document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#aux-panel').hidden=view==='canvas';if(view==='canvas'){requestAnimationFrame(resizePreview);return;}
  if(view==='assets'){void showStudioElements();return;}if(!['brief','assets'].includes(view)){window.studioWorkspace?.showView(view);return;}
  const root=$('#aux-panel');root.replaceChildren(node('h2',view==='brief'?'Brief & Plan':'Referanslar'));
  if(view==='brief'){const p=planning();root.appendChild(node('p',planSummary(p)));
@@ -841,19 +841,23 @@ function openStudioImageEditor(){
 addEventListener('crelavo-studio-open-image-editor',openStudioImageEditor);
 function openStudioVideoEditor(){
  if(!session||!['video','clips','video_edit','series','avatar','localization'].includes(current.kind))return;
+ const root=$('#aux-panel'),shell=$('.studio');
+ if(activeView==='video-editor'&&$('#studio-video-editor-frame'))return;
  activeView='video-editor';
- const root=$('#aux-panel');
- root.replaceChildren();
- root.hidden=false;
- root.style.padding='0';
- root.style.overflow='hidden';
- const frame=node('iframe');
- frame.id='studio-video-editor-frame';
+ shell.dataset.videoEditor='true';
+ root.replaceChildren();root.hidden=false;
+ root.style.padding='0';root.style.overflow='hidden';
+ const bar=node('div');bar.className='studio-editor-return-bar';
+ const back=node('button',language==='tr'?'← Üretim alanına dön':'← Back to creation');back.type='button';
+ back.onclick=()=>{showAux('canvas');};
+ const heading=node('strong',language==='tr'?'Video düzenleme':'Video editing');
+ bar.append(back,heading);
+ const frame=node('iframe');frame.id='studio-video-editor-frame';
  frame.title='Crelavo local video timeline editor';
- frame.src='/dashboard/studio-video-editor';
+ frame.src='/dashboard/studio-video-editor?category='+encodeURIComponent(current.id)+'&uiLang='+encodeURIComponent(language);
  frame.setAttribute('loading','eager');
- frame.style.cssText='display:block;border:0;width:100%;height:100%;background:#110e1b';
- root.append(frame);
+ frame.style.cssText='display:block;border:0;width:100%;height:100%;min-height:0;flex:1;background:#110e1b';
+ root.append(bar,frame);
 }
 addEventListener('crelavo-studio-open-video-editor',openStudioVideoEditor);
 function studioWebsiteAction(action){
