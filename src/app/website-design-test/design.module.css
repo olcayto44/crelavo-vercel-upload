@@ -30,3 +30,35 @@
 :global([data-website-embed="studio"]) .customerMode .grid{gap:6px}
 @media(min-width:901px){:global([data-website-embed="studio"]) .customerMode:not(.expanded) .grid>aside,:global([data-website-embed="studio"]) .customerMode:not(.expanded) .grid>.workspace{height:max(360px,calc(100dvh - 180px));min-height:0;max-height:none}:global([data-website-embed="studio"]) .customerMode .workspace .scroll{min-height:0}}
 @media(max-width:900px){:global([data-website-embed="studio"]) .customerMode .grid>.workspace{height:clamp(320px,65dvh,700px)}:global([data-website-embed="studio"]) .customerMode .grid>aside{height:auto;max-height:55dvh;min-height:240px}}
+
+/* Website workspace: keep the assistant compact and the preview as large as the actual viewport permits. */
+.customerMode .studioHeader{border-radius:8px;margin-bottom:8px}
+.customerMode .grid{gap:8px}
+.customerMode .grid>aside,.customerMode .grid>.workspace{min-width:0;border-radius:8px}
+.customerMode .sidebarHead{padding:9px 10px 0}
+.customerMode .assistantBody{overflow-x:hidden;scrollbar-width:thin}
+.customerMode .assistantBody :global(.website-assistant-tools) textarea{box-sizing:border-box;resize:vertical;min-height:96px;max-height:240px;line-height:1.45;font-size:13px;padding:8px}
+.customerMode .assistantBody :global(.website-assistant-tools) button{width:100%;font-size:12px;min-height:36px;padding:7px 8px}
+.customerMode .assistantBody :global(.website-assistant-tools) small{color:#bfcae0;font-size:11px;line-height:1.5}
+.customerMode .assistantBody :global(.website-assistant-tools) fieldset{min-width:0}
+.customerMode .previewNote{flex-shrink:0}
+@media(min-width:901px){
+ .customerMode:not(.expanded) .grid>aside,.customerMode:not(.expanded) .grid>.workspace{height:clamp(520px,calc(100dvh - 155px),1050px)}
+ .customerMode:not(.expanded) .workspace .scroll{min-height:0}
+ .root.expanded{position:fixed;inset:0;width:100%;height:100dvh;max-height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;z-index:10000;padding:8px}
+ .root.expanded .studioHeader{flex:0 0 auto;margin-bottom:6px}
+ .root.expanded .grid{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+ .root.expanded .grid>aside,.root.expanded .grid>.workspace{height:100%;min-height:0;max-height:100%;box-sizing:border-box}
+ .root.expanded .workspace .scroll{flex:1 1 0;min-height:0}
+ .root.expanded .pageGallery .pageRail{max-height:150px}
+}
+.root:fullscreen{width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;margin:0;background:#101827}
+@media(max-width:900px){
+ .root.expanded{position:fixed;inset:0;width:100%;height:100dvh;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:6px;z-index:10000}
+ .root.expanded .studioHeader{position:sticky;top:0;z-index:2}
+ .root.expanded .grid>.workspace{height:clamp(350px,68dvh,720px);min-height:0}
+ .root.expanded .grid>aside{height:clamp(280px,45dvh,560px);max-height:none}
+ .root.expanded .workspace .scroll{min-height:0}
+ .customerMode .studioHeader .toolbar{gap:4px}
+ .customerMode .studioHeader .toolbar button{font-size:11px;padding:5px 7px}
+}
