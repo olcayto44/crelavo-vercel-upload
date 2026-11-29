@@ -1,3 +1,4 @@
+import {magi2Capabilities,magiRatios} from "@/lib/studio-agent/poyo-magi-full-contract";
 import { StudioConversationFrame } from "@/components/StudioConversationFrame";
 import { studioCategoryConfiguration } from "../../studio-design-test/category-config";
 import { studioViewTemplate, studioViewController } from "@/lib/studio-agent/studio-view";
@@ -18,6 +19,7 @@ export default function StudioProductionPage() {
     websitePaidReady: websitePaidProductionEnabled(),
     centralWebsiteReady: centralWebsiteAdapterEnabled() && websitePaidProductionEnabled(),
     stagedImageWorkspace: true,
+    magiPlanning:process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="feat/crelavo-premium-v3-20261128"?{...magi2Capabilities,ratios:magiRatios}:null,
     websitePacks: (getCategory("website")?.packs || []).filter(pack => typeof pack.credits === "number").map(pack => ({ id:pack.id, label:pack.label, credits:pack.credits })),
     websiteModuleFeatures: paidWebsiteModuleFeatures,
     mockAllowed: false,
