@@ -1,3 +1,4 @@
+import {randomUUID} from "node:crypto";
 import {z} from "zod";
 import {poyoCanaryEnvironment,type PoyoEnv} from "./poyo-magi-canary-service";
 import {compileLibraryStoryboard,LibraryStoryboard} from "./library-storyboard";
@@ -18,13 +19,9 @@ export function storyboardTestEnvironment(){
  if(!e||process.env.VERCEL_GIT_COMMIT_REF!=="feat/crelavo-premium-v3-20261128"||process.env.STUDIO_POYO_STORYBOARD_TEST_MAX_MICRO_USD!=="640000")return null;
  return e;
 }
-async function loadPlan(e:PoyoEnv,owner:string,id:string){
- if(owner!==e.owner)throw Error("owner_required");z.string().uuid().parse(id);
- const db=e.e.db,f=await db.from("studio_storyboards").select("id,collection_id,draft,plan_hash,profile_versions").eq("id",id).eq("user_id",owner).single();
- if(f.error||!f.data)throw Error("storyboard_missing");
- const raw=LibraryStoryboard.parse(f.data.draft);
- if(raw.scenes.length!==2||raw.scenes.some(s=>s.duration!==4)||!raw.scenes[1].continuePrevious||raw.aspect!=="16:9"||!raw.generateAudio||raw.budgetMicroUSD!==640000)throw Error("isolated_test_shape");
- const links=await db.from("studio_library_collection_items").select("item_id,version").eq("collection_id",f.data.collection_id).eq("user_id",owner).order("ordinal");
+async function loadProfiles(e:PoyoEnv,owner:string,collectionId:string){
+ const db=e.e.db;
+ const links=await db.from("studio_library_collection_items").select("item_id,version").eq("collection_id",collectionId).eq("user_id",owner).order("ordinal");
  if(links.error||!links.data?.length)throw Error("collection_missing");
  const profiles:LibraryProfile[]=[];
  for(const link of links.data){
@@ -33,6 +30,15 @@ async function loadPlan(e:PoyoEnv,owner:string,id:string){
   const x=v.data.snapshot;
   profiles.push({id:i.data.id,version:link.version,kind:i.data.kind,name:i.data.name,description:String(x.description??""),attributes:Object.fromEntries(Object.entries(x.attributes??{}).map(([k,val])=>[k,String(val)])),mediaIds:[]});
  }
+ return profiles;
+}
+async function loadPlan(e:PoyoEnv,owner:string,id:string){
+ if(owner!==e.owner)throw Error("owner_required");z.string().uuid().parse(id);
+ const db=e.e.db,f=await db.from("studio_storyboards").select("id,collection_id,draft,plan_hash,profile_versions").eq("id",id).eq("user_id",owner).single();
+ if(f.error||!f.data)throw Error("storyboard_missing");
+ const raw=LibraryStoryboard.parse(f.data.draft);
+ if(raw.scenes.length!==2||raw.scenes.some(s=>s.duration!==4)||!raw.scenes[1].continuePrevious||raw.aspect!=="16:9"||!raw.generateAudio||raw.budgetMicroUSD!==640000)throw Error("isolated_test_shape");
+ const profiles=await loadProfiles(e,owner,f.data.collection_id);
  const story=compileLibraryStoryboard(owner,f.data.collection_id,raw,profiles,[]);
  if(story.hash!==f.data.plan_hash||story.providerMicroUSD!==640000)throw Error("storyboard_changed");
  const texts=[story.title,...story.scenes.map(s=>s.plan.draft.prompt)];
@@ -76,4 +82,20 @@ export async function storyboardTestFilm(e:PoyoEnv,owner:string,action:"assemble
  if(owner!==e.owner)throw Error("owner_required");
  if(action==="assemble"){await finalizeStoryboardFilm(e.e.db,owner,job);return {view:await storyboardTestView(e,owner)}}
  return {url:await signStoryboardFilm(e.e.db,owner,job,true)};
+}
+
+export async function storyboardSampleCreate(e:PoyoEnv,owner:string){
+ const v=await storyboardTestView(e,owner);
+ if(v.job)throw Error("single_test_already_created");
+ if(v.available<388)throw Error("insufficient_credits");
+ // Synthetic original character only; no uploaded real-person material or audio.
+ const db=e.e.db,c=await db.rpc("studio_library_template_create",{p_user:owner,p_template:"short_film",p_project:null,p_test_job:null});
+ if(c.error||typeof c.data!=="string")throw Error("sample_collection");
+ const profiles=await loadProfiles(e,owner,c.data),raw={title:"Original fictional character continuity test",aspect:"16:9",generateAudio:true,budgetMicroUSD:640000,seed:1432,scenes:[
+ {id:randomUUID(),title:"Character introduction",prompt:"Original fictional adult animated robot character, cobalt-blue round head with two glowing amber eyes, white ceramic body, yellow scarf. Medium shot in a warm minimalist studio, soft light. In a calm friendly low synthetic male voice, the robot says: Hello, I am Nova. Gentle ambient room tone. Do not add text or logos.",duration:4,continuePrevious:false},
+ {id:randomUUID(),title:"Character continuation",prompt:"The same original fictional animated robot Nova, preserve cobalt-blue round head, amber eyes, white ceramic body and yellow scarf, same warm studio and calm friendly low synthetic male voice. The robot waves slowly and says: Welcome to my studio. Gentle ambient room tone. No text or logos.",duration:4,continuePrevious:true}]};
+ const story=compileLibraryStoryboard(owner,c.data,raw,profiles,[]);
+ const saved=await db.rpc("studio_storyboard_save",{p_user:owner,p_collection:c.data,p_hash:story.hash,p_draft:LibraryStoryboard.parse(raw),p_profiles:story.profileVersions,p_scenes:story.scenes.map(s=>({id:s.id,title:s.title,ordinal:s.ordinal,duration:s.duration,hash:s.plan.hash,dependsOn:s.dependsOn}))});
+ if(saved.error||typeof saved.data!=="string")throw Error("sample_save");
+ return storyboardTestCreate(e,owner,saved.data,story.hash);
 }
