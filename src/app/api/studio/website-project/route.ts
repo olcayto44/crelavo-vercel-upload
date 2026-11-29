@@ -42,7 +42,13 @@ function revisionProviderKey(a:Owned){
  if(a.testOnly)return process.env.STUDIO_WEBSITE_EDITOR_TEST_AI_MAX_MICRO_USD==="50000"?process.env.STUDIO_AGENT_TEST_PROVIDER_KEY?.trim()||"": "";
  return process.env.CRELAVO_WEBSITE_INCLUDED_AI_REVISION_ENABLED==="true"?process.env.OPENAI_API_KEY?.trim()||"":"";
 }
-function view(a:Owned){const output=a.row.output_json;return {ok:true,version:Number(output.websiteDesignVersion??1),design:a.design,history:paidDesignHistory(output).map(({version,createdAt})=>({version,createdAt})),pageLimit:a.limit,cms:output.websiteCMS??{articles:[],catalog:[]},cmsVersion:Number(output.websiteCMSVersion??0),adminAvailable:websiteHasAdminPackage(output),cmsModules:websiteHasAdminPackage(output)?websitePaidCMSModules(output.plan?.approvedIndustryScope??undefined):[],revisionAvailable:!!revisionProviderKey(a)&&!output.websiteAIRevision,revisionState:output.websiteAIRevision?.state==="claimed"?"review_required":output.websiteAIRevision?.state==="proposed"?"proposed":output.websiteAIRevision?.state==="applied"?"applied":output.websiteAIRevision?"review_required":!!revisionProviderKey(a)?"available":"unavailable",revisionTestOnly:a.testOnly,revisionProposal:output.websiteAIRevision?.state==="proposed"?output.websiteAIRevision.proposal:null};}
+// A single explicitly confirmed second isolated request is permitted only
+// after a metered, conclusively empty first result; preserve the entire receipt.
+function isolatedRevisionRetry(a:Owned){
+ const v=a.row.output_json?.websiteAIRevision;
+ return a.testOnly&&v?.state==="review_required"&&v.failureCode==="revision_no_supported_changes"&&!v.proposal&&Array.isArray(a.row.output_json.websiteAIRevisionAttempts??[])&&(a.row.output_json.websiteAIRevisionAttempts??[]).length===0&&Number.isSafeInteger(v.maximumMicroUSD)&&v.maximumMicroUSD>0&&v.maximumMicroUSD<50000&&v.receipt?.model==="gpt-6.1-terra"&&/^chatcmpl-[a-zA-Z0-9_-]{1,180}$/.test(v.receipt?.requestId??"")&&Number.isSafeInteger(v.receipt?.estimatedMicroUSD)&&v.receipt.estimatedMicroUSD>0&&v.receipt.estimatedMicroUSD<=v.maximumMicroUSD?v:null;
+}
+function view(a:Owned){const output=a.row.output_json;return {ok:true,version:Number(output.websiteDesignVersion??1),design:a.design,history:paidDesignHistory(output).map(({version,createdAt})=>({version,createdAt})),pageLimit:a.limit,cms:output.websiteCMS??{articles:[],catalog:[]},cmsVersion:Number(output.websiteCMSVersion??0),adminAvailable:websiteHasAdminPackage(output),cmsModules:websiteHasAdminPackage(output)?websitePaidCMSModules(output.plan?.approvedIndustryScope??undefined):[],revisionAvailable:!!revisionProviderKey(a)&&(!output.websiteAIRevision||!!isolatedRevisionRetry(a)),revisionRetryTestOnly:!!isolatedRevisionRetry(a),revisionState:output.websiteAIRevision?.state==="claimed"?"review_required":output.websiteAIRevision?.state==="proposed"?"proposed":output.websiteAIRevision?.state==="applied"?"applied":output.websiteAIRevision?"review_required":!!revisionProviderKey(a)?"available":"unavailable",revisionTestOnly:a.testOnly,revisionProposal:output.websiteAIRevision?.state==="proposed"?output.websiteAIRevision.proposal:null};}
 export async function GET(request:Request){try{const a=await owned(request);if("response" in a)return a.response;
  const q=new URL(request.url).searchParams;
  if(q.get("operation")==="isolated-zip"){
@@ -138,12 +144,12 @@ export async function POST(request:Request){try{const a=await owned(request);if(
  }
  if(operation==="revision-quote"){
   if(!revisionProviderKey(a))return out({ok:false,code:"revision_not_enabled"},503);
-  if(a.row.output_json.websiteAIRevision)return out({ok:false,code:"included_revision_already_requested"},409);
+  const retry=isolatedRevisionRetry(a);if(a.row.output_json.websiteAIRevision&&!retry)return out({ok:false,code:"included_revision_already_requested"},409);
   const p=z.strictObject({version:z.number().int().positive(),instruction:z.string().trim().min(3).max(1500)}).parse(await readBoundedWebsiteJson(request,6000));
   if(p.version!==Number(a.row.output_json.websiteDesignVersion??1))return out({ok:false,code:"version_conflict"},409);
   if(!rejectSuspiciousText([p.instruction]).ok)return out({ok:false,code:"invalid_revision_instruction"},400);
   const quote=paidRevisionQuote(prepareWebsiteRevisionContext({siteId:a.row.id,version:p.version,design:a.design}),p.instruction);
-  if(quote.maximumMicroUSD>50000)return out({ok:false,code:"revision_budget_exceeded"},422);
+  if(quote.maximumMicroUSD+(retry?.maximumMicroUSD??0)>50000)return out({ok:false,code:"revision_budget_exceeded"},422);
   return out({ok:true,...quote,testOnly:a.testOnly,providerCalled:false});
  }
  if(operation==="revision-preview"){
@@ -161,13 +167,13 @@ export async function POST(request:Request){try{const a=await owned(request);if(
   if(p.action==="apply")return await save(a,version,applySavedPaidRevision(context,output.websiteAIRevision),true);
   const providerKey=revisionProviderKey(a);if(!providerKey)return out({ok:false,code:"revision_not_enabled"},503);
   if(a.testOnly&&p.confirmIsolatedProviderSpend!==true)return out({ok:false,code:"isolated_provider_confirmation_required"},403);
-  if(output.websiteAIRevision)return out({ok:false,code:"included_revision_already_requested"},409);
+  const retry=isolatedRevisionRetry(a);if(output.websiteAIRevision&&!retry)return out({ok:false,code:"included_revision_already_requested"},409);
   const safety=rejectSuspiciousText([p.instruction]);if(!safety.ok)return out({ok:false,code:"invalid_revision_instruction"},400);
   const quote=paidRevisionQuote(context,p.instruction);
-  if(quote.maximumMicroUSD>50000||(a.testOnly||p.quoteHash!==undefined)&&p.quoteHash!==quote.quoteHash)return out({ok:false,code:"revision_quote_changed"},409);
+  if(quote.maximumMicroUSD+(retry?.maximumMicroUSD??0)>50000||(a.testOnly||p.quoteHash!==undefined)&&p.quoteHash!==quote.quoteHash)return out({ok:false,code:"revision_quote_changed"},409);
   // One included bounded proposal per settled paid project, no extra customer debit.
   // Claim durably before provider; no retry after a timeout or concurrent update.
-  let claimed={...output,websiteAIRevision:{state:"claimed",baseVersion:version,baseHash:context.baseHash,quoteHash:quote.quoteHash,maximumMicroUSD:quote.maximumMicroUSD,claimStartedAt:new Date().toISOString()}},at=new Date().toISOString();
+  let claimed={...output,...(retry?{websiteAIRevisionAttempts:[retry]}:{}),websiteAIRevision:{state:"claimed",baseVersion:version,baseHash:context.baseHash,quoteHash:quote.quoteHash,maximumMicroUSD:quote.maximumMicroUSD,claimStartedAt:new Date().toISOString()}},at=new Date().toISOString();
   const {data:claim,error:claimError}=await a.db.from("production_requests").update({output_json:claimed,updated_at:at}).eq("id",a.row.id).eq("user_id",a.actor).eq("status","ready").eq("updated_at",a.row.updated_at).select("id").maybeSingle();
   if(claimError||!claim)return out({ok:false,code:"revision_claim_unconfirmed"},409);
   try{
