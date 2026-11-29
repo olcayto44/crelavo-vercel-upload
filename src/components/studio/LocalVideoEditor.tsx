@@ -416,7 +416,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
   const t=(english:string,turkish:string)=>editorLanguage==="tr"?turkish:workspaceTranslate(english);
   function changeEditorLanguage(value:string){setLanguage(value);const url=new URL(window.location.href);url.searchParams.set("uiLang",value);window.history.replaceState(window.history.state,"",url);}
   
-  function navigateEditor(href:string){if(busy||mp4Busy||projectSaving)return;if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;if(window.parent!==window&&new URLSearchParams(location.search).get("embedded")==="1"){window.parent.postMessage({type:"crelavo-video-editor-close"},location.origin);return;}window.location.assign(href);}
+  function navigateEditor(href:string){if(busy||mp4Busy||projectSaving)return;if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;if(window.parent!==window&&new URLSearchParams(location.search).get("embedded")==="1"){window.parent.postMessage({type:"crelavo-video-editor-close",destination:href==="/"?"home":"assistant"},location.origin);return;}window.location.assign(href);}
 
   const files = useRef<Clip[]>([]);
   const output = useRef<string | null>(null);
