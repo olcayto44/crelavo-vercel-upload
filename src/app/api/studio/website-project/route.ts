@@ -16,6 +16,7 @@ import {WebsiteDesignSpec} from "@/lib/website-design-schema";
 import {websiteEditorTestEnvironment} from "@/lib/website-editor-test-environment";
 import {buildDeliveryEntries,buildDeliveryZip} from "@/lib/automatic-delivery-builder";
 import {parseWebsiteDemoRequest,applyWebsiteRevision} from "@/lib/website-assistant-revision";
+import {websiteRevisionCommercialPlan} from "@/lib/website-revision-commercial-plan";
 import {paidDesignHistory,paidDesignRevision,renderPaidWebsiteDesign} from "@/lib/website-paid-design";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=60;
 const out=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store","X-Robots-Tag":"noindex,nofollow"}});
@@ -118,6 +119,22 @@ export async function POST(request:Request){try{const a=await owned(request);if(
    const css=rendered.files.find(f=>f.path==="styles.css")!.content;
    return out({ok:true,version:p.version,resultHash:rendered.hash,commandCount:commands.commands.length,pages:rendered.files.filter(f=>f.path.endsWith(".html")).map(f=>({path:f.path,content:f.content.replace('<link rel="stylesheet" href="./styles.css">',()=>"<style>"+css+"</style>")})),additionalCredits:0,providerCalled:false});
   }catch{return out({ok:false,code:"quick_edit_invalid_or_unsupported"},422);}
+ }
+ if(operation==="commercial-revision-estimate"){
+  // Isolated acceptance only: a candidate estimate is never a checkout offer.
+  // Do not reserve, debit, create a job or call the model from this operation.
+  if(!a.testOnly)return out({ok:false,code:"not_available"},403);
+  const p=z.strictObject({version:z.number().int().positive(),instruction:z.string().trim().min(3).max(1500)}).parse(await readBoundedWebsiteJson(request,6000));
+  if(p.version!==Number(a.row.output_json.websiteDesignVersion??1))return out({ok:false,code:"version_conflict"},409);
+  if(!rejectSuspiciousText([p.instruction]).ok)return out({ok:false,code:"invalid_revision_instruction"},400);
+  const wallet=await a.db.from("credit_balances").select("balance,reserved").eq("user_id",a.actor).maybeSingle();
+  if(wallet.error||!wallet.data)return out({ok:false,code:"credit_policy_unavailable"},503);
+  const {balance,reserved}=wallet.data;
+  if(!Number.isSafeInteger(balance)||!Number.isSafeInteger(reserved)||reserved<0||balance<reserved)return out({ok:false,code:"credit_policy_unavailable"},503);
+  try{
+   const plan=websiteRevisionCommercialPlan(prepareWebsiteRevisionContext({siteId:a.row.id,version:p.version,design:a.design}),p.instruction,a.actor,balance-reserved);
+   return out({ok:true,...plan,testOnly:true,providerCalled:false,creditsReserved:0,creditsCharged:0});
+  }catch{return out({ok:false,code:"revision_tariff_unavailable"},422);}
  }
  if(operation==="revision-quote"){
   if(!revisionProviderKey(a))return out({ok:false,code:"revision_not_enabled"},503);
