@@ -15,7 +15,7 @@ import {productionWebsiteDraftScope,readBoundedWebsiteJson,WebsiteDraftSave} fro
 import {WebsiteDesignSpec} from "@/lib/website-design-schema";
 import {websiteEditorTestEnvironment} from "@/lib/website-editor-test-environment";
 import {buildDeliveryEntries,buildDeliveryZip} from "@/lib/automatic-delivery-builder";
-import {parseWebsiteDemoRequest,applyWebsiteRevision} from "@/lib/website-assistant-revision";
+import {parseWebsiteAssistantRequest,applyWebsiteRevision} from "@/lib/website-assistant-revision";
 import {websiteRevisionCommercialPlan} from "@/lib/website-revision-commercial-plan";
 import {paidDesignHistory,paidDesignRevision,renderPaidWebsiteDesign} from "@/lib/website-paid-design";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=60;
@@ -115,7 +115,7 @@ export async function POST(request:Request){try{const a=await owned(request);if(
   if(p.version!==Number(output.websiteDesignVersion??1))return out({ok:false,code:"version_conflict"},409);
   if(!a.design.pages.some(page=>page.slug===p.page))return out({ok:false,code:"page_not_found"},404);
   try{
-   const commands=parseWebsiteDemoRequest(p.instruction,p.version,p.page);
+   const commands=parseWebsiteAssistantRequest(p.instruction,p.version,p.page,a.design);
    const next=applyWebsiteRevision(a.design,p.version,commands);
    const rendered=renderPaidWebsiteDesign(next.design,a.limit,output.plan?.websiteHeroMedia??[],output.plan?.approvedIndustryScope??undefined);
    if(p.action==="apply"){
@@ -124,7 +124,7 @@ export async function POST(request:Request){try{const a=await owned(request);if(
    }
    const css=rendered.files.find(f=>f.path==="styles.css")!.content;
    return out({ok:true,version:p.version,resultHash:rendered.hash,commandCount:commands.commands.length,pages:rendered.files.filter(f=>f.path.endsWith(".html")).map(f=>({path:f.path,content:f.content.replace('<link rel="stylesheet" href="./styles.css">',()=>"<style>"+css+"</style>")})),additionalCredits:0,providerCalled:false});
-  }catch{return out({ok:false,code:"quick_edit_invalid_or_unsupported"},422);}
+  }catch(e){const code=e instanceof Error?e.message:"";return out({ok:false,code:code==="unsupported_command"?"quick_edit_unsupported":code==="no_changes"?"quick_edit_no_changes":"quick_edit_invalid_or_unsupported"},422);}
  }
  if(operation==="commercial-revision-estimate"){
   // Isolated acceptance only: a candidate estimate is never a checkout offer.
