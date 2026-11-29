@@ -1,0 +1,11 @@
+# Central production release — 2026-11-29
+One package, shared credit and delivery safeguards. Do not mark a stage live until its own acceptance passes.
+
+- Evidence catalogue: public list price, exact endpoint/model, resolution, duration, input type, source URL and retrieval date; account entitlement, actual invoice and quality separate. Compare like-for-like across direct MiniMax / Runway / Fal / Kie / PoYo / Replicate before enabling selection. MAGI-2 commercial access pending.
+- Central quote: owner-bound normalized input, versioned tariff, validated provider parameters, cost upper bound, actual credit price and margin, expiry, persisted explicit approval. Current package quote is reference only; no verified per-model customer tariff.
+- Durable stages: reserve next step atomically against balance minus reserved, owner-bound job, unique idempotency key, fixed provider, durable provider task id, worker lease and reconciliation. Resume funded next stage only after previous one settles; no rerender on timeout or status refresh.
+- Verified video output: bounded download from approved provider origin, actual MP4 decode/hash/duration/aspect, private owner-scoped object, persisted proof before credit settlement; download/edit access only for owner. Existing public provider-assets bucket is not acceptable for new customer videos. Existing website and image stages have separate verified-artifact code; preserve them.
+- Legacy status: remove unauthorised task polling, paid provider switching, repeated audio calls, unsafe FAL URL trust. Hold unverified output for review rather than falsely declaring completion. Must connect private delivery worker before enabling public video dispatch; legacy queued tasks require reconciliation, not replay.
+- Long film/URL workflows: docs/video-highlight-and-film-roadmap.md.
+- Acceptance: isolated synthetic test for insufficient credits, atomic reserve/duplicate claim, settlement, pause/resume, receipt mismatch and real MP4 decode; real provider canary and actual usage/invoice, owner-scoped preview/edit/download; customer browser acceptance; then production promotion with both domains verified.
+Current state: provider evidence and planning route, security boundary, no new paid production enabled. Do not treat a mock or listed model as real production acceptance.

@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {z} from "zod";
 import {getCategory} from "@/lib/crelavo/categoryCatalog";
+import {compareVideoProviderEvidence,suggestVideoRoute} from "./video-provider-evidence";
 import {productionCreditCheck} from "./production-credit-policy";
 // Configuration alone is not provider availability. Prices are not inferred.
 // This quote-only catalogue is the first central media boundary; dispatch remains disabled.
@@ -20,5 +21,6 @@ export function centralVideoQuote(raw:unknown,owner:string,available:number,env:
  if(!pack||typeof pack.credits!=="number"||!Number.isSafeInteger(pack.credits)||pack.credits<=0)throw Error("video_tariff_unavailable");
  const configured=route.keys.some(k=>!!env[k]?.trim());
  const hash=createHash("sha256").update(JSON.stringify({version:"video-plan-v1",owner,input,route:route.id,credits:pack.credits})).digest("hex");
- return {modelId:route.id,model:route.model,provider:route.provider,planHash:hash,packId:pack.id,packageCredits:pack.credits,creditCheck:productionCreditCheck(pack.credits,available),providerConfigured:configured,providerCostMicroUSD:null,executionReady:false as const,dispatchEnabled:false as const,reason:"provider_price_capability_and_atomic_delivery_not_verified",fallbackAllowed:false as const};
+ const priceComparison=compareVideoProviderEvidence(input,env);const recommendation=suggestVideoRoute(input,env);
+ return {priceComparison,recommendation,tariffState:"package_reference_not_final_provider_quote" as const,modelId:route.id,model:route.model,provider:route.provider,planHash:hash,packId:pack.id,packageCredits:pack.credits,creditCheck:productionCreditCheck(pack.credits,available),providerConfigured:configured,providerCostMicroUSD:null,executionReady:false as const,dispatchEnabled:false as const,reason:"provider_price_capability_and_atomic_delivery_not_verified",fallbackAllowed:false as const};
 }
