@@ -27,6 +27,7 @@ const nextConfig = {
   env: { CRELAVO_WEBSITE_ART_READY: websiteArtReady ? "1" : "0", CRELAVO_CATEGORY_ART_IDS: availableCategoryArt.join(",") },
   serverExternalPackages: ["ffmpeg-static", "geoip-lite"],
   outputFileTracingIncludes: {
+    "/api/studio/poyo-magi-canary": ["./node_modules/ffmpeg-static/**/*", "./node_modules/.pnpm/ffmpeg-static*/node_modules/ffmpeg-static/**/*"],
     "/api/**/*": ["./node_modules/ffmpeg-static/**/*", "./node_modules/geoip-lite/data/**/*"]
   },
   experimental: {
