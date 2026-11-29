@@ -231,7 +231,7 @@ async function seek(video: HTMLVideoElement, at: number) {
     video.currentTime = at;
   });
 }
-export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabled=false,cloudSyncEnabled=false,rehearsalJobId}:{allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean;rehearsalJobId?:string}={}) {
+export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabled=false,cloudSyncEnabled=false,rehearsalJobId,isolatedSource}:{allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean;rehearsalJobId?:string;isolatedSource?:File}={}) {
   const [studioReturnCategory,setStudioReturnCategory]=useState("video");
   useEffect(()=>{
     const candidate=new URLSearchParams(window.location.search).get("studioCategory");
@@ -425,6 +425,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
   const draggingClipId=useRef<string|null>(null);
   const [dragTargetId,setDragTargetId]=useState<string|null>(null);
   useEffect(()=>{
+    if(isolatedSource){setProjectOwner("");setSignedIn(false);return;}
     let live=true;
     void supabaseBrowser().auth.getUser().then(({data,error})=>{
       if(!live)return;
@@ -432,7 +433,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
       else if(allowAnonymousLocalSave){setProjectOwner("preview-local");setSignedIn(false)}
     }).catch(()=>{if(live&&allowAnonymousLocalSave){setProjectOwner("preview-local");setSignedIn(false)}});
     return()=>{live=false};
-  },[allowAnonymousLocalSave,authUser?.id]);
+  },[allowAnonymousLocalSave,authUser?.id,isolatedSource]);
   useEffect(() => {
     files.current=clips;
     const live=new Set([...clips,...history.past.flat(),...history.future.flat()].map(c=>c.url));
@@ -455,7 +456,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     return()=>{current=false;window.clearTimeout(timer);};
   },[autoSave,projectOwner,busy,projectSaving,clips,ratio,resolution,webmFps,webmQuality,includeAudio,layerFlags,captionCues,titleOverlay,backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise]);
   async function signInForMp4(){
-    if(!mp4Enabled)return;
+    if(isolatedSource||!mp4Enabled)return;
     if(busy||projectSaving||mp4Busy)return;
     // Keep the current editor mounted during the account modal. Save a separate guest recovery copy before any redirect.
     if(clips.length){
@@ -740,6 +741,21 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     }
     return incoming.length>0;
   }
+  // Already fetched by the authenticated isolated workspace. Never persist or
+  // request production-account credentials for this in-memory editing session.
+  useEffect(()=>{
+    if(!isolatedSource)return;
+    let active=true;const url=URL.createObjectURL(isolatedSource);
+    void metadata(isolatedSource,url).then(length=>{
+      if(!active)return;
+      if(isolatedSource.type!=="video/mp4"||isolatedSource.size>50_000_000||!Number.isFinite(length)||length<=0||length>600)throw Error("Invalid private MP4");
+      const id=crypto.randomUUID();
+      setClips([{id,file:isolatedSource,name:isolatedSource.name,url,duration:length,start:0,end:length}]);
+      setActive(id);setRatio("16:9");setResolution(1080);
+      setState("Verified private MAGI-2 MP4 imported. Local editing only; no new AI generation.");
+    }).catch(()=>{if(active)setState("Could not import private MP4.");URL.revokeObjectURL(url);});
+    return()=>{active=false;URL.revokeObjectURL(url);};
+  },[isolatedSource]);
   const [rehearsalImported,setRehearsalImported]=useState(false);
   const rehearsalLock=useRef(false);
   async function importRehearsal(){
