@@ -26,7 +26,7 @@ function headers(key:string){
  return {Authorization:"Bearer "+key,"Content-Type":"application/json"};
 }
 async function envelope(response:Response){
- if(!response.ok)throw Error("poyo_http_unconfirmed");
+ if(!response.ok)throw Error("poyo_http_"+response.status);
  const reader=response.body?.getReader();
  if(!reader)throw Error("poyo_empty_response");
  const chunks:Uint8Array[]=[];let size=0;
@@ -76,8 +76,16 @@ export async function submitPoyoStoryboardScene(owner:string,raw:unknown,assets:
   const u=new URL(asset.url);
   if(asset.owner!==owner||!ids.includes(asset.id)||u.origin!==origin||u.pathname!=="/storage/v1/object/sign/model-original-quarantine/"+owner+"/"+asset.id+"/original"||!u.searchParams.get("token"))throw Error("storyboard_reference_scope");
  }
- const payload=magiStudioPayload(draft,owner,assets,origin);
- const r=await transport(base+"/submit",{method:"POST",headers:headers(key),body:JSON.stringify(payload),redirect:"error",signal:AbortSignal.timeout(25000)});
- const data=z.object({task_id:taskId,status:z.string()}).parse(await envelope(r));
+ // Match the successfully verified text-only payload contract; seed remains optional.
+ const payload=draft.mode==="text"?{model:"magi-2",input:{prompt:draft.prompt,duration:draft.duration,aspect_ratio:draft.aspect,generate_audio:draft.generateAudio,...(draft.seed===undefined?{}:{seed:draft.seed})}}:magiStudioPayload(draft,owner,assets,origin);
+ let r:Response;
+ try{r=await transport(base+"/submit",{method:"POST",headers:headers(key),body:JSON.stringify(payload),redirect:"error",signal:AbortSignal.timeout(25000)});}catch{throw Error("poyo_submit_transport_unconfirmed")}
+ // A successful envelope with a valid task_id is sufficient to poll; do not lose an
+ // accepted task solely because the optional status field is absent.
+ let body:unknown;
+ try{body=await envelope(r)}catch(e){if(e instanceof Error&&/^poyo_http_[1-5][0-9]{2}$/.test(e.message))throw e;throw Error("poyo_submit_envelope_unconfirmed")}
+ const parsed=z.object({task_id:taskId,status:z.string().optional()}).safeParse(body);
+ if(!parsed.success)throw Error("poyo_submit_task_id_unconfirmed");
+ const data=parsed.data;
  return {provider:"poyo" as const,model:"magi-2" as const,taskId:data.task_id};
 }
