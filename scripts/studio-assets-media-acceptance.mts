@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+const {load}=createRequire(import.meta.url)("./studio-agent-test-loader.cjs");
+const {compileLibraryScene}=load("src/lib/studio-agent/library-model-planning.ts");
+const {rehearseLibraryPayload}=load("src/lib/studio-agent/library-payload-rehearsal.ts");
 import {randomUUID} from "node:crypto";
 import {mkdtemp,readFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -22,15 +26,28 @@ async function main(){
   execFileSync(ff,["-hide_banner","-loglevel","error","-f","lavfi","-i","sine=frequency=440:duration=3","-c:a","pcm_s16le",audioPath],{timeout:15000});
   execFileSync(ff,["-hide_banner","-loglevel","error","-f","lavfi","-i","color=c=blue:s=160x120:r=25:d=3","-c:v","libx264","-pix_fmt","yuv420p",videoPath],{timeout:15000});
   const fixtures:[LibraryMime,Buffer][]=[["image/png",image],["audio/wav",await readFile(audioPath)],["video/mp4",await readFile(videoPath)]];
+  const fixtureOwner=randomUUID(),refs:any[]=[];
   for(const [mime,bytes] of fixtures){
-   const path="preflight-assets/"+randomUUID()+"/original";paths.push(path);
+   const assetId=randomUUID(),path=fixtureOwner+"/"+assetId+"/original";paths.push(path);
    const signed=await admin.storage.from(bucket).createSignedUploadUrl(path,{upsert:false});assert(!signed.error&&signed.data?.token);
    const upload=await client.storage.from(bucket).uploadToSignedUrl(path,signed.data.token,bytes,{contentType:mime});assert(!upload.error,"signed upload failed");
    const download=await admin.storage.from(bucket).download(path);assert(!download.error&&download.data);
    const actual=Buffer.from(await download.data.arrayBuffer());assert.deepEqual(actual,bytes);
    const proof=await verifyLibraryMedia(actual,mime);assert(/^[0-9a-f]{64}$/.test(proof.sha256));assert(mime==="image/png"?proof.duration_ms===null:proof.duration_ms!==null&&Math.abs(proof.duration_ms-3000)<100);
+   refs.push({id:assetId,owner:fixtureOwner,kind:mime==="image/png"?"image":mime==="audio/wav"?"audio":"video",mime,bytes:bytes.length,sha256:proof.sha256,durationMs:proof.duration_ms,status:"verified",identityKind:"original_or_licensed",faceAllowed:false,voiceAllowed:false});
    const denied=await client.storage.from(bucket).download(path);assert(denied.error,"private fixture unexpectedly readable without authorization");
   }
+  const profiles=[{id:randomUUID(),version:1,kind:"object",name:"Synthetic fixture",description:"Geometric blue product",attributes:{},mediaIds:refs.map(r=>r.id)}];
+  const deps={origin:url,sign:async(path:string)=>{const r=await admin.storage.from(bucket).createSignedUrl(path,300);if(r.error||!r.data?.signedUrl)throw Error("sign_failed");return r.data.signedUrl;},fetchMedia:fetch};
+  for(const model of ["magi-2","seedance-2.5-flash","seedance-2.5"]){
+   const plan=compileLibraryScene(fixtureOwner,{model,prompt:"Synthetic fixture scene",duration:4,aspect:"16:9",generateAudio:true},profiles,refs);
+   const result=await rehearseLibraryPayload(fixtureOwner,plan,refs,deps);
+   assert.equal(result.verifiedReferences,3);assert.equal(result.providerCalled,false);assert.equal(result.model,model);assert(!JSON.stringify(result).includes("token="));
+   assert(result.inputFields.includes("reference_image_urls")&&result.inputFields.includes("reference_audio_urls")&&result.inputFields.includes("reference_video_urls"));
+   await assert.rejects(()=>rehearseLibraryPayload(fixtureOwner,plan,refs.map((r,i)=>i===0?{...r,sha256:"0".repeat(64)}:r),deps));
+   await assert.rejects(()=>rehearseLibraryPayload(fixtureOwner,plan,refs.map((r,i)=>i===0?{...r,status:"revoked"}:r),deps));
+  }
+  console.log("PASS real private reference payload rehearsal for 3 models; storage hash, revoked permission and signed URL redaction; no provider call");
   await assert.rejects(()=>verifyLibraryMedia(Buffer.alloc(100),"image/png"));
   await assert.rejects(()=>verifyLibraryMedia(Buffer.alloc(100),"audio/wav"));
   await assert.rejects(()=>verifyLibraryMedia(Buffer.alloc(100),"video/mp4"));
