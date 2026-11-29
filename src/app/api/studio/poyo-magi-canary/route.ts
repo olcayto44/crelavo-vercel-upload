@@ -1,3 +1,4 @@
+import {assertPoyoFfmpegAvailable} from "@/lib/studio-agent/poyo-ffmpeg-runtime";
 import {z} from "zod";
 import {bearerTokenFromRequest} from "@/lib/supabase";
 import {rateLimit} from "@/lib/security";
@@ -17,7 +18,14 @@ async function auth(req:Request){
  if(r.error||!u||u.id!==env.owner||u.is_anonymous||!(u.email_confirmed_at||u.confirmed_at))return null;
  return {env,user:u.id};
 }
-export async function GET(req:Request){try{const a=await auth(req);if(!a)return out({ok:false,code:"isolated_poyo_disabled"},403);return out({ok:true,jobId:a.env.job,maximumMicroUSD:a.env.maximumMicroUSD,job:await poyoView(a.env,a.user)});}catch{return out({ok:false,code:"poyo_unavailable"},503);}}
+export async function GET(req:Request){
+ // A preview-only, read-only probe: no DB access, provider request, or job mutation.
+ if(new URL(req.url).searchParams.get("preflight")==="ffmpeg"){
+  if(process.env.VERCEL_ENV!=="preview")return out({ok:false},404);
+  try{assertPoyoFfmpegAvailable();return out({ok:true,ffmpegExecutable:true});}
+  catch{return out({ok:false,ffmpegExecutable:false},503);}
+ }
+ try{const a=await auth(req);if(!a)return out({ok:false,code:"isolated_poyo_disabled"},403);return out({ok:true,jobId:a.env.job,maximumMicroUSD:a.env.maximumMicroUSD,job:await poyoView(a.env,a.user)});}catch{return out({ok:false,code:"poyo_unavailable"},503);}}
 export async function POST(req:Request){
  if(req.headers.get("origin")!==new URL(req.url).origin)return out({ok:false,code:"origin"},403);
  try{
