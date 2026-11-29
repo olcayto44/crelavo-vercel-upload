@@ -7,6 +7,7 @@ export function safeReturnTo(returnTo?: string | null): string | null {
   if (!returnTo || !returnTo.startsWith("/") || returnTo.startsWith("//") || /[\\\u0000-\u0020\u007f]/.test(returnTo)) return null;
   try { const target = new URL(returnTo, "https://www.crelavo.com"); if (target.origin !== "https://www.crelavo.com") return null; } catch { return null; }
   const path = returnTo.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  if (path === "/" && returnTo === "/?assistant=1") return returnTo;
   if (BLOCKED.has(path)) return null;
   return returnTo;
 }

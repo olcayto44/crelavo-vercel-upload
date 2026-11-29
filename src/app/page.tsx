@@ -30,7 +30,7 @@ const tools=[
 const faq=[
  ["What is Crelavo?","Crelavo is an AI creative production workspace. Explore video, image, website and other project categories, prepare a brief and review the available production scope."],
  ["Do I need to pay to explore?","You can browse categories and examples without signing in. Account access and paid production follow the current plan and credit rules shown in the Studio and pricing page."],
- ["Will writing an idea spend credits?","No. The home brief is a local draft. It opens the selected Studio, where you review the plan before separately confirming any supported paid production."],
+ ["Will writing an idea spend credits?","Chat is available for verified accounts within the daily allowance. It does not debit production credits. You can separately review an editable brief and open Studio before approving a supported paid production."],
  ["Can I see examples before starting?","Yes. Browse the published showcase. Each example has its own page with the original video or preview. Examples do not guarantee that every production option is currently available."]
 ];
 export default async function HomePage(){
