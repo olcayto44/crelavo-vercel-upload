@@ -4,7 +4,7 @@ import type {WebsitePaidCMSInput} from "@/lib/website-paid-cms";
 type Article=WebsitePaidCMSInput["articles"][number];type Product=WebsitePaidCMSInput["catalog"][number];
 const newArticle=():Article=>({slug:"",title:"",description:"",body:"",state:"draft"});
 const newProduct=():Product=>({sku:"",name:"",description:"",price_minor:0,currency:"TRY",stock:0,visible:false});
-export default function PaidWebsiteProjectTools({projectId,endpoint,token,version,initial,disabled,onReload,onBusy,onDirty}:{projectId?:string;endpoint:string;token:string;version:number;initial:any;disabled:boolean;onReload:()=>void;onBusy?:(busy:boolean)=>void;onDirty?:(dirty:boolean)=>void}){
+export default function PaidWebsiteProjectTools({projectId,endpoint,token,version,initial,disabled,onReload,onBusy,onDirty,pageSlug="home"}:{projectId?:string;pageSlug?:string;endpoint:string;token:string;version:number;initial:any;disabled:boolean;onReload:()=>void;onBusy?:(busy:boolean)=>void;onDirty?:(dirty:boolean)=>void}){
  const [cms,setCms]=useState<WebsitePaidCMSInput>(initial.cms??{articles:[],catalog:[]}),[cmsVersion,setCmsVersion]=useState<number>(initial.cmsVersion??0),[instruction,setInstruction]=useState(""),[proposal,setProposal]=useState<any>(initial.revisionProposal??null),[available,setAvailable]=useState(Boolean(initial.revisionAvailable)),[revisionState,setRevisionState]=useState<string>(initial.revisionState??(initial.revisionAvailable?"available":initial.revisionProposal?"proposed":"unavailable")),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  useEffect(()=>{
   if(!projectId||window.parent===window)return;
@@ -17,11 +17,25 @@ export default function PaidWebsiteProjectTools({projectId,endpoint,token,versio
   window.parent.postMessage({type:"crelavo-studio-paid-website-ready",productionId:projectId},window.location.origin);
   return()=>window.removeEventListener("message",receive);
  },[projectId,available]);
+ const [quickInstruction,setQuickInstruction]=useState(""),[quickResult,setQuickResult]=useState<{version:number;page:string;instruction:string;resultHash:string;pages:{path:string;content:string}[]}|null>(null),[quickPath,setQuickPath]=useState("");
  const [preview,setPreview]=useState<{path:string;content:string}[]>([]),[previewPath,setPreviewPath]=useState("");
  const cmsDirty=JSON.stringify(cms)!==JSON.stringify(initial.cms??{articles:[],catalog:[]});
  useEffect(()=>{onDirty?.(cmsDirty);},[cmsDirty,onDirty]);
  const modules:string[]=Array.isArray(initial.cmsModules)?initial.cmsModules:[];
  const post=async(operation:string,body:unknown)=>{const r=await fetch(endpoint+(endpoint.includes("?")?"&":"?")+"operation="+operation,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body),cache:"no-store"});const data=await r.json();if(!r.ok||!data.ok)throw Error(data.code??"operation_unavailable");return data;};
+ async function quickEdit(apply=false){
+ if(disabled||busy||cmsDirty||quickInstruction.trim().length<3)return;
+ const instruction=quickInstruction.trim(),page=pageSlug;
+ if(apply&&(!quickResult||quickResult.version!==version||quickResult.page!==page||quickResult.instruction!==instruction))return;
+ setBusy(true);onBusy?.(true);
+ try{
+  const d=await post("quick-edit",{action:apply?"apply":"preview",version,page,instruction,...(apply?{resultHash:quickResult!.resultHash}:{})});
+  if(apply){setQuickResult(null);onReload();return;}
+  if(d.providerCalled!==false||d.additionalCredits!==0||d.version!==version||typeof d.resultHash!=="string"||!Array.isArray(d.pages)||!d.pages.length)throw Error("quick_edit_unverified");
+  setQuickResult({version,page,instruction,resultHash:d.resultHash,pages:d.pages});setQuickPath(d.pages.find((p:any)=>p.path===(page==="home"?"index.html":page+".html"))?.path??d.pages[0].path);setMessage("Ücretsiz düzenleme önizlemesi hazır; henüz kaydedilmedi.");
+ }catch(e){setQuickResult(null);setMessage(e instanceof Error&&e.message==="version_conflict"?"Kayıtlı tasarım değişti. Güncel sürümü açın.":"Düzenleme uygulanamadı. Örnek komutları ve geçerli sayfayı kontrol edin.")}
+ finally{setBusy(false);onBusy?.(false)}
+ }
  async function previewRevision(){if(disabled||busy||cmsDirty)return;setBusy(true);onBusy?.(true);try{const d=await post("revision-preview",{version});if(!Array.isArray(d.pages)||!d.pages.length)throw Error();setPreview(d.pages);setPreviewPath(d.pages[0].path);setMessage("Önerilen değişiklikler — henüz kaydedilmedi.");}catch{setMessage("Öneri önizlenemedi. Kayıtlı sürümü kontrol edin.");}finally{setBusy(false);onBusy?.(false);}}
  async function saveCMS(){if(disabled||busy||!cmsDirty)return;setBusy(true);onBusy?.(true);try{const d=await post("cms",{version:cmsVersion,cms});setCms(d.cms);setCmsVersion(d.cmsVersion);onDirty?.(false);setMessage("CMS kaydedildi. Bağımsız ZIP son kayıtlı içerikleri içerir.");onReload();}catch(e){setMessage(e instanceof Error?e.message:"CMS kaydedilemedi");}finally{setBusy(false);onBusy?.(false);}}
  async function revise(apply=false){if(disabled||busy||cmsDirty)return;
@@ -31,6 +45,14 @@ export default function PaidWebsiteProjectTools({projectId,endpoint,token,versio
  const updateProduct=(i:number,patch:Partial<Product>)=>setCms(v=>({...v,catalog:v.catalog.map((p,j)=>j===i?{...p,...patch}:p)}));
  return <section className="website-assistant-tools" style={{display:"grid",gap:10,padding:10,minWidth:0}}><div style={{display:"grid",gap:3}}><strong style={{fontSize:15}}>Website AI asistanı</strong><small>Kayıtlı siteniz için kontrollü düzenleme önerileri</small></div>
  {message&&<p role="status" style={{fontSize:12,margin:0}}>{message}</p>}
+ <details open={!available&&revisionState!=="proposed"} style={{border:"1px solid #46516a",borderRadius:8,padding:9}}>
+ <summary style={{cursor:"pointer",fontWeight:600}}>Hızlı düzenleme · ücretsiz</summary>
+ <small>AI kullanmadan, seçili sayfada sınırsız komut düzenlemesi. Önizleme ve onay gerekir. Sayfa: {pageSlug}</small>
+ <div style={{display:"flex",flexWrap:"wrap",gap:4,marginTop:8}}>{["renk: koyu","renk: açık","renk: yeşil","tasarım: galeri","tasarım: editoryal","tasarım: hizmet"].map(v=><button type="button" key={v} disabled={busy||disabled||cmsDirty} style={{width:"auto"}} onClick={()=>{setQuickInstruction(v);setQuickResult(null)}}>{v}</button>)}</div>
+ <label>Komutlar<textarea rows={3} maxLength={1500} placeholder={"renk: koyu\nbaşlık: Yeni başlık\naçıklama: Yeni açıklama"} value={quickInstruction} disabled={busy} onChange={e=>{setQuickInstruction(e.target.value);setQuickResult(null)}}/></label>
+ <button type="button" disabled={disabled||busy||cmsDirty||quickInstruction.trim().length<3} onClick={()=>void quickEdit()}>Ücretsiz önizle</button>
+ {quickResult&&quickResult.version===version&&quickResult.page===pageSlug&&quickResult.instruction===quickInstruction.trim()&&<><label>Önizlenen sayfa<select value={quickPath} onChange={e=>setQuickPath(e.target.value)}>{quickResult.pages.map(p=><option key={p.path}>{p.path}</option>)}</select></label><iframe title="Ücretsiz düzenleme önizlemesi" sandbox="" referrerPolicy="no-referrer" srcDoc={quickResult.pages.find(p=>p.path===quickPath)?.content??""} style={{width:"100%",height:320,border:0}}/><button type="button" disabled={disabled||busy||cmsDirty} onClick={()=>{if(window.confirm("Önizlenen ücretsiz düzenlemeyi kaydet?"))void quickEdit(true)}}>Önizlemeyi uygula ve kaydet</button></>}
+ </details>
  <div style={{border:"1px solid #46516a",borderRadius:8,padding:9,display:"grid",gap:8}}>
  <strong style={{fontSize:12}}>{available?"AI revizyon hakkı hazır":revisionState==="review_required"?"AI işlemi inceleme bekliyor":revisionState==="proposed"?"Öneri hazır":revisionState==="applied"?"Dahil revizyon kullanıldı":"AI revizyonu şu anda kullanılamıyor"}</strong>
  {!available&&revisionState==="review_required"&&<small>Önceki AI isteğinin sonucu doğrulanamadı. Çift ücret oluşmaması için yeniden gönderim kapalı. Mevcut tasarımınızı Düzenle sekmesinden değiştirebilirsiniz.</small>}
