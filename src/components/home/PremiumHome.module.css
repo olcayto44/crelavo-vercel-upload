@@ -28,3 +28,5 @@
 @media(max-width:1080px){.showcase{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.showcase{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.filmText{padding:10px;min-height:114px}.filmText h3{font-size:14px}}
 @media(max-width:340px){.showcase{grid-template-columns:1fr}}
+
+.composer{max-width:1120px;width:100%;box-sizing:border-box}@media(max-width:960px){.composer{max-width:760px}}

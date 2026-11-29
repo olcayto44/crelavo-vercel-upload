@@ -13,7 +13,7 @@ export async function POST(req:Request){
  if(auth.error||!auth.data.user?.id||!(auth.data.user.email_confirmed_at||auth.data.user.confirmed_at)||auth.data.user.is_anonymous)return reply({ok:false,code:"sign_in"},401);
  const reader=req.body?.getReader();if(!reader)return reply({ok:false,code:"invalid"},400);
  const chunks:Uint8Array[]=[];let size=0;
- try{for(;;){const r=await reader.read();if(r.done)break;size+=r.value.length;if(size>20000){await reader.cancel();return reply({ok:false,code:"input_limit"},413)}chunks.push(r.value)}}finally{reader.releaseLock()}
+ try{for(;;){const r=await reader.read();if(r.done)break;size+=r.value.length;if(size>30000){await reader.cancel();return reply({ok:false,code:"input_limit"},413)}chunks.push(r.value)}}finally{reader.releaseLock()}
  let parsed;try{parsed=InlineChatSchema.parse(JSON.parse(Buffer.concat(chunks).toString("utf8")));prepareInlineChat(parsed)}catch{return reply({ok:false,code:"input_limit"},400)}
  const key=process.env.OPENAI_API_KEY?.trim();if(!key)return reply({ok:false,code:"unavailable"},503);
  // Durable claim before any paid provider call. No retries or alternate providers.
@@ -21,6 +21,6 @@ export async function POST(req:Request){
  if(claim.error)return reply({ok:false,code:"unavailable"},503);
  if(claim.data!=="claimed")return reply({ok:false,code:claim.data==="daily_user_limit"||claim.data==="daily_system_limit"?"daily_limit":"duplicate"},429);
  const answer=await callInlineChat(parsed,key);
- return reply({ok:true,reply:answer.reply,spend:false,productionStarted:false});
+ return reply({ok:true,reply:answer.reply,proposal:answer.proposal,spend:false,productionStarted:false});
  }catch{return reply({ok:false,code:"unavailable",spend:false,productionStarted:false},503)}
 }
