@@ -8,6 +8,7 @@ export function compileLibraryStoryboard(owner:string,collectionId:string,raw:un
  z.string().uuid().parse(owner);z.string().uuid().parse(collectionId);
  const s=LibraryStoryboard.parse(raw);
  if(new Set(s.scenes.map(x=>x.id)).size!==s.scenes.length||s.scenes[0].continuePrevious)throw Error("storyboard_order");
+ if(s.scenes.reduce((n,x)=>n+Buffer.byteLength(x.prompt,"utf8")+Buffer.byteLength(x.title,"utf8"),0)>40000)throw Error("storyboard_text_limit");
  let offset=0,cost=0;
  const scenes=s.scenes.map((x,i)=>{
   const plan=compileLibraryScene(owner,{model:"magi-2",resolution:"1080p",prompt:x.prompt,duration:x.duration,aspect:s.aspect,generateAudio:s.generateAudio,...(s.seed===undefined?{}:{seed:s.seed})},profiles,media);
