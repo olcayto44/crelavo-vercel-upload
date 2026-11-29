@@ -8,7 +8,7 @@ const catalog=[
  {id:"hailuo-2.3",provider:"fal",model:"fal-ai/minimax/hailuo-2.3/pro/text-to-video",family:"hailuo-2.3",resolution:"1080p",mode:"text_to_video",durations:[],aspects:[],unit:"clip",microUSD:490000,keys:["FAL_KEY","FAL_API_KEY"],source:"https://fal.ai/models/fal-ai/minimax/hailuo-2.3/pro/text-to-video"},
  {id:"wan-2.2",provider:"fal",model:"fal-ai/wan/v2.2-a14b/text-to-video/turbo",family:"wan-2.2",resolution:"720p",mode:"text_to_video",durations:[],aspects:[],unit:"clip",microUSD:100000,keys:["FAL_KEY","FAL_API_KEY"],source:"https://fal.ai/models/fal-ai/wan/v2.2-a14b/text-to-video/turbo"},
  {id:"hailuo-2.3",provider:"minimax",model:"MiniMax-Hailuo-2.3",family:"hailuo-2.3",resolution:"unverified",mode:"text_to_video",durations:[],aspects:[],unit:"unknown",microUSD:null,keys:["MINIMAX_API_KEY"],source:"https://platform.minimax.io/subscribe/token-plan?tab=api-enterprise"},
- {id:"magi-2",provider:"unselected",model:"magi-2",family:"magi-2",resolution:"unverified",mode:"text_to_video",durations:[],aspects:[],unit:"unknown",microUSD:null,keys:[],source:null}
+ {id:"magi-2",provider:"poyo",model:"magi-2",family:"magi-2",resolution:"1080p",mode:"text_to_video",durations:Array.from({length:27},(_,i)=>i+4),aspects:["16:9","9:16","1:1","4:3","3:4","21:9"],unit:"second",microUSD:80000,keys:["POYO_API_KEY"],source:"https://poyo.ai/models/magi-2"}
 ] as const;
 export function compareVideoProviderEvidence(input:{modelId:string;duration:number;aspect:string},env:Record<string,string|undefined>){
  return catalog.filter(x=>x.id===input.modelId).map(x=>{
