@@ -79,11 +79,11 @@ function remember(data){project=data.project;serverPlanning=data.planning&&proje
 function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPlanning.categoryId===current.id&&serverPlanning.briefRevision===project.snapshot.revision)return {revision:serverPlanning.briefRevision,missing:serverPlanning.missingFields.map(fieldId=>({fieldId})),state:serverPlanning.state,advanced:serverPlanning.advanced};const fields=project?.snapshot.fields||{},missing=(window.__studioB2?.requirements?.[current.id]||[]).filter(f=>f.required&&!Object.prototype.hasOwnProperty.call(fields,f.id));return {revision:project?.snapshot.revision||0,missing,state:missing.length?"collecting":"draft_ready"};} 
 // Video planning controls on the original Studio canvas, independent of billing and provider dispatch.
 // Draft state is owner/category-bound for this session; reference names are notes, never media uploads.
-let videoSettingsOwner='',videoSettingsDraft=null,videoSettingsSerial=0,videoReferenceKind=null;
+let videoSettingsOwner='',videoSettingsDraft=null,videoReferenceKind=null;
 const videoRatios=['16:9','9:16','1:1','4:3','3:4','21:9'];
 function videoSettings(){
  const owner=session?.userId||'';
- if(owner!==videoSettingsOwner){videoSettingsOwner=owner;videoSettingsDraft=null;videoReferenceKind=null;videoSettingsSerial++;}
+ if(owner!==videoSettingsOwner){videoSettingsOwner=owner;videoSettingsDraft=null;videoReferenceKind=null;}
  if(!videoSettingsDraft)videoSettingsDraft={model:'magi-2',aspect:'16:9',resolution:'1080p',duration:5,audio:true,refs:{}};
  return videoSettingsDraft;
 }
@@ -708,8 +708,9 @@ async function sendMessage(defaults=[]){
   if(mode==='real'&&!status?.realEnabled&&current.id!=='website'){
    if(!project||project.categoryId!==current.id)restoreLocalCategoryChat();
    const history=(project?.messages||[]).slice(-12);
+   if(current.id==='video'){history.push({role:'user',content:videoSettingsText(videoSettings())});if(history.length>12)history.shift();}
    const response=await request('/api/assistant-work',{category:current.id,type:current.label,
-     prompt:current.id==='video'?(message+'\n\n'+videoSettingsText(videoSettings())).slice(0,6000):message,messages:history,render:false});
+     prompt:message,messages:history,render:false});
    if(seq!==epoch)return;
    if(typeof response.reply!=='string'||!response.reply.trim()||response.spend!==false)
      throw Error('Planlama sohbeti yanıtı doğrulanamadı; üretim yapılmadı.');
