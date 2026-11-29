@@ -188,3 +188,5 @@ assert.notEqual(libPlan.hash,compileLibraryScene(owner,libScene,[{...libProfile,
 const framePlan=compileLibraryScene(owner,{...libScene,mode:"frames",frames:[refImage.id]},[{...libProfile,mediaIds:[refImage.id]}],[refImage]);assert.equal(framePlan.draft.aspect,"auto");
 assert.throws(()=>compileLibraryScene(owner,{...libScene,mode:"frames",frames:[refImage.id]},[libProfile],[refImage,refVoice,refVideo]));
 console.log("PASS library model planning: MAGI-2 and two Seedance variants, exact payload mapping, price estimates, reference roles, frame conflicts and permission scope; no paid calls");
+
+const fractional=compileLibraryScene(owner,{...libScene,model:"seedance-2.5-flash",seed:undefined},[libProfile],[refImage,refVoice,{...refVideo,durationMs:3900}]);assert.equal(fractional.providerMicroUSD,892500);console.log("PASS Seedance fractional reference duration billing");
