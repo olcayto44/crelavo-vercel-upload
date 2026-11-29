@@ -30,7 +30,7 @@ export function magiStudioPayload(raw:unknown,owner:string,assets:readonly Verif
    if(durations.some(n=>typeof n!=="number"||!Number.isFinite(n)||n<2||n>30)||durations.reduce<number>((s,n)=>s+(n??0),0)>30)throw Error("magi_reference_duration");
   }
   return rows.map(a=>{
-   if(kind==="image"&&!["image/jpeg","image/png","image/webp"].includes(a.mime)||kind==="audio"&&!["audio/mpeg","audio/wav"].includes(a.mime)||kind==="video"&&a.mime!=="video/mp4")throw Error("magi_media_format");
+   if(kind==="image"&&!["image/jpeg","image/png","image/webp"].includes(a.mime)||kind==="audio"&&!["audio/mpeg","audio/wav"].includes(a.mime)||kind==="video"&&!["video/mp4","video/quicktime"].includes(a.mime))throw Error("magi_media_format");
    const u=new URL(a.url);if(u.origin!==origin.origin||u.username||u.password||u.hash||!u.pathname.startsWith("/storage/v1/object/sign/"))throw Error("magi_media_url");
    return u.href;
   });
