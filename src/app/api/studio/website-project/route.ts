@@ -13,16 +13,20 @@ import {rateLimit} from "@/lib/security";
 import {websiteCreditDeliveryProof} from "@/lib/assistant-work/website-paid-delivery";
 import {productionWebsiteDraftScope,readBoundedWebsiteJson,WebsiteDraftSave} from "@/lib/website-production-draft";
 import {WebsiteDesignSpec} from "@/lib/website-design-schema";
+import {websiteEditorTestEnvironment} from "@/lib/website-editor-test-environment";
+import {buildDeliveryEntries,buildDeliveryZip} from "@/lib/automatic-delivery-builder";
 import {parseWebsiteDemoRequest,applyWebsiteRevision} from "@/lib/website-assistant-revision";
 import {paidDesignHistory,paidDesignRevision,renderPaidWebsiteDesign} from "@/lib/website-paid-design";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=60;
 const out=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store","X-Robots-Tag":"noindex,nofollow"}});
 async function owned(request:Request){
- if(!productionWebsiteDraftScope())return {response:out({ok:false,code:"not_available"},503)} as const;
+ const production=productionWebsiteDraftScope(),test=production?null:websiteEditorTestEnvironment();
+ if(!production&&!test)return {response:out({ok:false,code:"not_available"},503)} as const;
  const token=bearerTokenFromRequest(request);if(!token)return {response:out({ok:false,code:"sign_in"},401)} as const;
  const id=z.string().uuid().safeParse(new URL(request.url).searchParams.get("projectId"));if(!id.success)return {response:out({ok:false,code:"invalid_project"},400)} as const;
- const db=supabaseAdmin(),{data:auth,error:authError}=await db.auth.getUser(token);if(authError||!auth.user||!(auth.user.email_confirmed_at||auth.user.confirmed_at))return {response:out({ok:false,code:"sign_in"},401)} as const;
- const actor=auth.user.id;if(!rateLimit({key:"website-paid-design:"+actor,limit:90,windowMs:60000}).allowed)return {response:out({ok:false,code:"rate_limit"},429)} as const;
+ const db=test?test.db:supabaseAdmin(),{data:auth,error:authError}=await db.auth.getUser(token);if(authError||!auth.user||!(auth.user.email_confirmed_at||auth.user.confirmed_at))return {response:out({ok:false,code:"sign_in"},401)} as const;
+ const actor=auth.user.id;if(test&&(actor!==test.owner||id.data!==test.projectId))return {response:out({ok:false,code:"project_not_found"},404)} as const;
+ if(!rateLimit({key:"website-paid-design:"+actor,limit:90,windowMs:60000}).allowed)return {response:out({ok:false,code:"rate_limit"},429)} as const;
  const {data:row,error}=await db.from("production_requests").select("id,user_id,production_type,status,reserved_credits,output_json,updated_at").eq("id",id.data).eq("user_id",actor).eq("production_type","website").maybeSingle();
  if(error)return {response:out({ok:false,code:"storage_unavailable"},503)} as const;if(!row)return {response:out({ok:false,code:"project_not_found"},404)} as const;
  const {data:proof,error:proofError}=await db.from("website_credit_reservations").select("state,credits").eq("production_id",id.data).eq("user_id",actor).maybeSingle();
@@ -30,11 +34,21 @@ async function owned(request:Request){
  const design=WebsiteDesignSpec.safeParse(row.output_json?.plan?.editableDesign);
  if(!design.success)return {response:out({ok:false,code:"visual_editor_unavailable"},409)} as const;
  const limit=row.output_json?.websiteAssistant?.packId==="landing_page"?1:5;
- return {db,row,actor,design:design.data,limit} as const;
+ return {db,row,actor,design:design.data,limit,testOnly:!!test} as const;
 }
 type Owned=Exclude<Awaited<ReturnType<typeof owned>>,{response:Response}>;
-function view(a:Owned){const output=a.row.output_json;return {ok:true,version:Number(output.websiteDesignVersion??1),design:a.design,history:paidDesignHistory(output).map(({version,createdAt})=>({version,createdAt})),pageLimit:a.limit,cms:output.websiteCMS??{articles:[],catalog:[]},cmsVersion:Number(output.websiteCMSVersion??0),adminAvailable:websiteHasAdminPackage(output),cmsModules:websiteHasAdminPackage(output)?websitePaidCMSModules(output.plan?.approvedIndustryScope??undefined):[],revisionAvailable:process.env.CRELAVO_WEBSITE_INCLUDED_AI_REVISION_ENABLED==="true"&&!!process.env.OPENAI_API_KEY?.trim()&&!output.websiteAIRevision,revisionState:output.websiteAIRevision?.state==="claimed"?"review_required":output.websiteAIRevision?.state==="proposed"?"proposed":output.websiteAIRevision?.state==="applied"?"applied":output.websiteAIRevision?"review_required":process.env.CRELAVO_WEBSITE_INCLUDED_AI_REVISION_ENABLED==="true"&&!!process.env.OPENAI_API_KEY?.trim()?"available":"unavailable",revisionProposal:output.websiteAIRevision?.state==="proposed"?output.websiteAIRevision.proposal:null};}
-export async function GET(request:Request){try{const a=await owned(request);if("response" in a)return a.response;return out(view(a));}catch{return out({ok:false,code:"project_unavailable"},503);}}
+function view(a:Owned){const output=a.row.output_json;return {ok:true,version:Number(output.websiteDesignVersion??1),design:a.design,history:paidDesignHistory(output).map(({version,createdAt})=>({version,createdAt})),pageLimit:a.limit,cms:output.websiteCMS??{articles:[],catalog:[]},cmsVersion:Number(output.websiteCMSVersion??0),adminAvailable:websiteHasAdminPackage(output),cmsModules:websiteHasAdminPackage(output)?websitePaidCMSModules(output.plan?.approvedIndustryScope??undefined):[],revisionAvailable:!a.testOnly&&process.env.CRELAVO_WEBSITE_INCLUDED_AI_REVISION_ENABLED==="true"&&!!process.env.OPENAI_API_KEY?.trim()&&!output.websiteAIRevision,revisionState:output.websiteAIRevision?.state==="claimed"?"review_required":output.websiteAIRevision?.state==="proposed"?"proposed":output.websiteAIRevision?.state==="applied"?"applied":output.websiteAIRevision?"review_required":!a.testOnly&&process.env.CRELAVO_WEBSITE_INCLUDED_AI_REVISION_ENABLED==="true"&&!!process.env.OPENAI_API_KEY?.trim()?"available":"unavailable",revisionProposal:output.websiteAIRevision?.state==="proposed"?output.websiteAIRevision.proposal:null};}
+export async function GET(request:Request){try{const a=await owned(request);if("response" in a)return a.response;
+ const q=new URL(request.url).searchParams;
+ if(q.get("operation")==="isolated-zip"){
+  if(!a.testOnly)return out({ok:false,code:"not_available"},403);
+  if(q.get("version")!==String(a.row.output_json.websiteDesignVersion??1)||q.get("cmsVersion")!==String(a.row.output_json.websiteCMSVersion??0))return out({ok:false,code:"version_conflict"},409);
+  const entries=buildDeliveryEntries({...a.row,title:"Isolated Website acceptance"});
+  const zip=buildDeliveryZip(entries);
+  if(!zip.length||zip.length>25000000)return out({ok:false,code:"delivery_size_limit"},409);
+  return new Response(new Uint8Array(zip),{headers:{"Content-Type":"application/zip","Content-Disposition":'attachment; filename="website-test-source.zip"',"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+ }
+ return out(view(a));}catch{return out({ok:false,code:"project_unavailable"},503);}}
 async function save(a:Owned,version:number,design:unknown,revisionApplied=false){
  if(version!==Number(a.row.output_json.websiteDesignVersion??1))return out({ok:false,code:"version_conflict"},409);
  const parsed=WebsiteDesignSpec.parse(design);const now=new Date().toISOString(),next=paidDesignRevision(a.row.output_json,parsed,a.limit,now);
@@ -50,9 +64,11 @@ export async function POST(request:Request){try{const a=await owned(request);if(
  if(new URL(request.url).searchParams.get("operation")==="admin-preview"){if(!websiteHasAdminPackage(a.row.output_json))return out({ok:false,code:"cms_package_required"},403);return out({ok:true,pages:buildWebsiteAdminPreview(a.design)});}
  if(new URL(request.url).searchParams.has("format"))return out({ok:false,code:"use_saved_delivery"},403);
  const operation=new URL(request.url).searchParams.get("operation");
+ if(a.testOnly&&(operation==="revision"||operation==="revision-preview"||operation==="cms"))return out({ok:false,code:"isolated_paid_operations_disabled"},403);
  if(operation==="media"){
  const output=a.row.output_json,version=Number(output.websiteDesignVersion??1),raw=await readBoundedWebsiteJson(request,190000) as any;
  if(raw?.action==="list")return out({ok:true,version,media:WebsiteHeroMediaList.parse(output.plan.websiteHeroMedia??[])});
+ if(a.testOnly)return out({ok:false,code:"isolated_paid_operations_disabled"},403);
  if(raw?.version!==version)return out({ok:false,code:"version_conflict"},409);
  const now=new Date().toISOString(),next=await changeSavedWebsiteMedia(output,raw,a.limit,now);
  if(Buffer.byteLength(JSON.stringify(next))>7000000)return out({ok:false,code:"project_size_limit"},413);
