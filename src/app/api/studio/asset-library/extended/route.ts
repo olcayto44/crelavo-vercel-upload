@@ -13,6 +13,7 @@ const schema=z.discriminatedUnion("action",[
  z.strictObject({action:z.literal("revoke"),id}),
  z.strictObject({action:z.literal("collection_create"),name:z.string().trim().min(1).max(120),description:z.string().max(1500),projectId:id.nullable(),testJob:z.boolean().default(false),items:z.array(z.strictObject({id,version:z.number().int().positive()})).min(1).max(20)}),
  z.strictObject({action:z.literal("collection_remove"),id}),
+ z.strictObject({action:z.literal("template_create"),template:z.enum(["product_ad","short_film","influencer"]),projectId:id.nullable(),testJob:z.boolean().default(false)}),
  z.strictObject({action:z.literal("plan"),id,model:z.literal("magi-2"),prompt:z.string().trim().min(1).max(15000),duration:z.number().int().min(4).max(30),aspect:z.enum(magiRatios),generateAudio:z.boolean(),seed:z.number().int().min(0).max(2147483647).optional()})
 ]);
 const out=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private,no-store","X-Robots-Tag":"noindex,nofollow"}});
@@ -68,6 +69,7 @@ export async function POST(req:Request){
  if(x.action==="attach"){const r=await a.db.rpc("studio_library_media_attach",{p_user:a.user,p_item:x.id,p_expected:x.version,p_media:x.media});if(r.error)return out({ok:false,code:"attachment_rejected"},409);return out({ok:true,version:r.data});}
  if(x.action==="revoke"){const r=await a.db.from("studio_library_permissions").update({status:"revoked",reviewed_at:new Date().toISOString(),reviewer:"owner",review_note:"Owner withdrew permission"}).eq("media_id",x.id).eq("user_id",a.user).in("status",["pending","verified"]).select("media_id").maybeSingle();if(r.error||!r.data)return out({ok:false},404);return out({ok:true});}
  if(x.action==="collection_create"){const r=await a.db.rpc("studio_library_collection_create",{p_user:a.user,p_name:x.name,p_description:x.description,p_project:x.projectId,p_test_job:x.testJob?a.job:null,p_items:x.items});if(r.error)return out({ok:false,code:"collection_rejected"},409);return out({ok:true,id:r.data});}
+ if(x.action==="template_create"){const r=await a.db.rpc("studio_library_template_create",{p_user:a.user,p_template:x.template,p_project:x.projectId,p_test_job:x.testJob?a.job:null});if(r.error)return out({ok:false,code:"collection_rejected"},409);return out({ok:true,id:r.data});}
  if(x.action==="collection_remove"){const r=await a.db.from("studio_library_collections").delete().eq("id",x.id).eq("user_id",a.user).select("id").maybeSingle();if(r.error||!r.data)return out({ok:false},404);return out({ok:true});}
  const c=await a.db.from("studio_library_collections").select("id").eq("id",x.id).eq("user_id",a.user).maybeSingle();
  if(c.error||!c.data)return out({ok:false},404);
