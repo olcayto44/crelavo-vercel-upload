@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Header } from "@/components/Header";
 import { InnerMobileNav } from "@/components/InnerMobileNav";
 import { ContactForm } from "@/components/ContactForm";
+import {getCreativePackage} from "@/lib/ecommerce-creative-packages";
 import { getConfiguredSiteContentConfig } from "@/lib/site-content-loader";
 
 export const metadata = {
@@ -31,7 +32,8 @@ const contactCards = [
   }
 ];
 
-export default async function ContactPage() {
+export default async function ContactPage({searchParams}:{searchParams:Promise<{creativePackage?:string|string[]}>}) {
+  const selected=getCreativePackage((await searchParams).creativePackage);
   const siteContent = await getConfiguredSiteContentConfig();
 
   return (
@@ -55,7 +57,8 @@ export default async function ContactPage() {
           <p style={{ color: "var(--muted)" }}>
             Fill out the form below for support, launch, account, or AI + human QA delivery questions. The security check helps block automated spam submissions.
           </p>
-          <ContactForm />
+          {selected?<p><strong>Creative package: {selected.name} — {selected.images} images + {selected.videos} videos.</strong> Indicative budget only; no payment is collected.</p>:null}
+          <ContactForm creativePackage={selected?.id} />
         </section>
 
         <section className="grid" style={{ marginTop: 24 }}>
