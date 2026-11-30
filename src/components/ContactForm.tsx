@@ -27,7 +27,7 @@ const topics = [
   "General information request"
 ];
 
-export function ContactForm() {
+export function ContactForm({creativePackage}:{creativePackage?:"starter"|"growth"|"premium"}={}) {
   const {t}=useWorkspaceLanguage();
   const [state, setState] = useState<State>("idle");
   const [message, setMessage] = useState("");
@@ -40,6 +40,7 @@ export function ContactForm() {
     const element=event.currentTarget;
     const form = new FormData(element);
     const payload = {
+      creativePackage,
       fullName: String(form.get("full_name") ?? "").trim(),
       email: String(form.get("email") ?? "").trim().toLowerCase(),
       requesterType: String(form.get("requester_type") ?? "").trim(),
@@ -76,20 +77,20 @@ export function ContactForm() {
       <div className="field"><label>{t("Email")}</label><input name="email" type="email" required placeholder="you@example.com" /></div>
       <div className="field">
         <label>{t("Who is contacting us?")}</label>
-        <select name="requester_type" required defaultValue="">
+        <select name="requester_type" required defaultValue={creativePackage?"Company / enterprise":""}>
           <option value="" disabled>{t("Select who you are")}</option>
           {requesterTypes.map((type) => <option value={type} key={type}>{t(type)}</option>)}
         </select>
       </div>
       <div className="field">
         <label>{t("Topic")}</label>
-        <select name="topic" required defaultValue="">
+        <select name="topic" required defaultValue={creativePackage?"Enterprise / company offer request":""}>
           <option value="" disabled>{t("Select a support topic")}</option>
           {topics.map((topic) => <option value={topic} key={topic}>{t(topic)}</option>)}
         </select>
       </div>
       <div className="field"><label>{t("Company or project name")}</label><input name="company" placeholder="Optional" /></div>
-      <div className="field"><label>{t("Message")}</label><textarea name="message" required minLength={20} rows={6} placeholder="Tell us what you need help with, including production ID if available." /></div>
+      <div className="field"><label>{t("Message")}</label><textarea name="message" required minLength={20} rows={6} placeholder={creativePackage?"Product URL, target audience, platforms, video duration and creative goals.":"Tell us what you need help with, including production ID if available."} /></div>
       <div className="field"><label>{t("Security check: type CRELAVO")}</label><input name="verification" required placeholder="CRELAVO" /><small>{t("To confirm you are a real person, type the word CRELAVO exactly as shown.")}</small></div>
       <input aria-hidden="true" autoComplete="off" className="hidden-honeypot" name="website" tabIndex={-1} />
       <button className="btn" disabled={state === "loading"} type="submit">{t(state === "loading" ? "Sending..." : "Send contact request")}</button>
