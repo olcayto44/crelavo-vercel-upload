@@ -1,4 +1,5 @@
 export const adminMenu = [
+  {label:"Business satış yönetimi",href:"/admin/business",group:"Commerce"},
   {label:"AI Model Manager",href:"/admin/ai-models",group:"Production"},
   {
     "label": "Genel bakış",
