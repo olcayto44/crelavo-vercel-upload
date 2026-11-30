@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {getCategory} from "@/lib/crelavo/categoryCatalog";
+import {categoryCreditQuote} from "./production-credit-policy";
 import {z} from "zod";
 // A provider name in a catalogue never establishes runtime readiness.
 export function selectProductionRoute(categoryId:string,operation:string){
@@ -16,8 +16,8 @@ export function productionRouteInventory(categoryId:string){
 const quoteInput=z.strictObject({userId:z.string().uuid(),projectId:z.string().uuid(),productionId:z.string().uuid(),planHash:z.string().regex(/^[a-f0-9]{64}$/),packId:z.enum(["landing_page","business_website","website_basic_admin"]),storedCredits:z.number().int().positive(),estimatedCredits:z.number().int().positive()});
 export function websiteProductionQuote(raw:unknown){
  const v=quoteInput.parse(raw);
- const pack=getCategory("website")?.packs.find(p=>p.id===v.packId);
- if(!pack||!Number.isSafeInteger(pack.credits)||pack.credits!==v.storedCredits||pack.credits!==v.estimatedCredits)throw Error("website_tariff_changed");
+ const pack=categoryCreditQuote("website",v.packId,v.storedCredits);
+ if(!pack||pack.credits!==v.storedCredits||pack.credits!==v.estimatedCredits)throw Error("website_tariff_changed");
  const route=selectProductionRoute("website","generate_website")!;
  const quote={version:"website-quote-v1",userId:v.userId,projectId:v.projectId,productionId:v.productionId,planHash:v.planHash,packId:v.packId,credits:v.storedCredits,creditAccount:"production",routeId:route.id};
  return {quoteHash:createHash("sha256").update(JSON.stringify(quote)).digest("hex"),credits:quote.credits,packId:quote.packId,planHash:quote.planHash,creditAccount:quote.creditAccount,route,providerCostMicroUSD:null,platformOperatingCostMicroUSD:null,executionReady:false as const};
