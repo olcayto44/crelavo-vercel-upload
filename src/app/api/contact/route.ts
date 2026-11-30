@@ -1,5 +1,6 @@
 import { clientIpFromRequest, rateLimit, rateLimitResponse, rejectSuspiciousText } from "@/lib/security";
 import { supabaseAdmin } from "@/lib/supabase";
+import {normalizeBusinessRequest,businessRequestSummary} from "@/lib/business-request";
 import {getCreativeBilling} from "@/lib/ecommerce-creative-packages";
 import {readBusinessConfig,businessBudget} from "@/lib/business-sales-config";
 
@@ -33,6 +34,9 @@ export async function POST(request: Request) {
   const raw = await request.json().catch(() => null);
   if(!raw || typeof raw!=="object" || Array.isArray(raw))return Response.json({error:"Invalid request."},{status:400});
   const body=raw;
+  const businessRequest=body.businessRequest===undefined?null:normalizeBusinessRequest(body.businessRequest);
+  if(body.businessRequest!==undefined&&!businessRequest)return Response.json({error:"Invalid business requirements."},{status:400});
+  const businessScope=businessRequest?businessRequestSummary(businessRequest):"";
   const config=body.creativePackage===undefined?null:await readBusinessConfig().catch(()=>null);
   if(body.creativePackage!==undefined&&!config)return Response.json({error:"Creative pricing is temporarily unavailable. Please retry."},{status:503});
   const selectedPackage=config?.config.packages.find(p=>p.id===body.creativePackage);
@@ -44,7 +48,7 @@ export async function POST(request: Request) {
   const fullName = cleanText(body.fullName, 120);
   const email = cleanText(body.email, 180).toLowerCase();
   const requesterType = cleanText(body.requesterType ?? body.requester_type, 120);
-  const topic = selectedPackage?`E-commerce creative quote: ${selectedPackage.name}`:cleanText(body.topic, 120);
+  const topic = selectedPackage?`E-commerce creative quote: ${selectedPackage.name}`:businessRequest?"Business creative quote: Custom":cleanText(body.topic, 120);
   const message = cleanText(body.message, 4000);
   const company = cleanText(body.company, 160);
   const verification = cleanText(body.verification, 40).toUpperCase();
@@ -72,7 +76,7 @@ export async function POST(request: Request) {
         ip_address: ip,
         user_agent: cleanText(request.headers.get("user-agent"), 500),
         page_url: "/contact",
-        metadata: { fullName, company, message, requesterType, topic, capturedAt: new Date().toISOString(), adminInboxType: "contact_request", ...(selectedPackage?{creativePackageId:selectedPackage.id,creativePackageImages:selectedPackage.images,creativePackageVideos:selectedPackage.videos,creativeBilling:billing,indicativeBudgetUSD:budget!.totalUSD,indicativeMonthlyUSD:budget!.monthlyUSD,creativeMinSeconds:selectedPackage.minSeconds,creativeMaxSeconds:selectedPackage.maxSeconds}: {}) }
+        metadata: { fullName, company, message, requesterType, topic, capturedAt: new Date().toISOString(), adminInboxType: "contact_request", ...(businessRequest?{businessRequest}:{}), ...(selectedPackage?{creativePackageId:selectedPackage.id,creativePackageImages:selectedPackage.images,creativePackageVideos:selectedPackage.videos,creativeBilling:billing,indicativeBudgetUSD:budget!.totalUSD,indicativeMonthlyUSD:budget!.monthlyUSD,creativeMinSeconds:selectedPackage.minSeconds,creativeMaxSeconds:selectedPackage.maxSeconds}: {}) }
       });
     }
   } catch {
@@ -93,7 +97,7 @@ export async function POST(request: Request) {
     { label: "Email", value: email },
     { label: "Company/project", value: company || "-" },
     { label: "Topic", value: topic },
-    ...(quoteSummary?[{label:"Proposed creative package",value:quoteSummary}]:[])
+    ...(quoteSummary?[{label:"Proposed creative package",value:quoteSummary}]:[]),...(businessScope?[{label:"Requested extras and channels",value:businessScope}]:[])
   ];
 
   const response = await fetch("https://api.resend.com/emails", {
@@ -114,6 +118,7 @@ export async function POST(request: Request) {
         `Company/project: ${company || "-"}`,
         `Topic: ${topic}`,
         ...(quoteSummary?[quoteSummary]:[]),
+        ...(businessScope?[businessScope]:[]),
         "",
         message
       ].join("\n"),
