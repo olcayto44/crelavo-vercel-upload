@@ -1,7 +1,6 @@
 import {createHash} from "node:crypto";
 import {z} from "zod";
-import {getCategory} from "@/lib/crelavo/categoryCatalog";
-import {productionCreditCheck} from "./production-credit-policy";
+import {categoryCreditQuote} from "./production-credit-policy";
 // Configuration alone is not provider availability. Prices are not inferred.
 // This quote-only catalogue is the first central media boundary; dispatch remains disabled.
 export const videoModels=[
@@ -16,9 +15,9 @@ export function centralVideoQuote(raw:unknown,owner:string,available:number,env:
  const input=request.parse(raw);
  if(!z.string().uuid().safeParse(owner).success)throw Error("invalid_owner");
  const route=videoModels.find(m=>m.id===input.modelId)!;
- const pack=getCategory("video")?.packs.find(p=>p.id===input.packId);
- if(!pack||typeof pack.credits!=="number"||!Number.isSafeInteger(pack.credits)||pack.credits<=0)throw Error("video_tariff_unavailable");
+ const pack=categoryCreditQuote("video",input.packId,available);
+ if(!pack)throw Error("video_tariff_unavailable");
  const configured=route.keys.some(k=>!!env[k]?.trim());
  const hash=createHash("sha256").update(JSON.stringify({version:"video-plan-v1",owner,input,route:route.id,credits:pack.credits})).digest("hex");
- return {modelId:route.id,model:route.model,provider:route.provider,planHash:hash,packId:pack.id,packageCredits:pack.credits,creditCheck:productionCreditCheck(pack.credits,available),providerConfigured:configured,providerCostMicroUSD:route.id==="magi-2"?input.duration*80000:null,providerCostBasis:route.id==="magi-2"?"poyo_support_confirmed_1080p_per_second":"unverified",executionReady:false as const,dispatchEnabled:false as const,reason:"provider_price_capability_and_atomic_delivery_not_verified",fallbackAllowed:false as const};
+ return {modelId:route.id,model:route.model,provider:route.provider,planHash:hash,packId:pack.packId,packageCredits:pack.credits,creditCheck:pack.creditCheck,providerConfigured:configured,providerCostMicroUSD:route.id==="magi-2"?input.duration*80000:null,providerCostBasis:route.id==="magi-2"?"poyo_support_confirmed_1080p_per_second":"unverified",executionReady:false as const,dispatchEnabled:false as const,reason:"provider_price_capability_and_atomic_delivery_not_verified",fallbackAllowed:false as const};
 }
