@@ -558,7 +558,7 @@
 .studio-tool-page .studio-compact-video-editor .studio-preview-time{font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .studio-tool-page .studio-compact-video-editor .studio-preview-fullscreen{margin-left:auto}
 .studio-tool-page .studio-compact-video-editor .studio-video-preview-frame:fullscreen{width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important}
-@media(min-width:901px){.studio-tool-page .studio-compact-video-editor .studio-workspace-grid{grid-template-columns:minmax(250px,25%) minmax(0,1fr) minmax(280px,24%)!important;grid-template-rows:minmax(0,1fr) minmax(185px,34%)!important}}
+@media(min-width:901px){.studio-tool-page .studio-compact-video-editor .studio-workspace-grid{grid-template-columns:minmax(250px,25%) minmax(0,1fr) minmax(280px,24%)!important;grid-template-rows: minmax(0,1fr) minmax(185px,34%)}}
 @media(max-width:900px){.studio-tool-page .studio-compact-video-editor .studio-left-workspace{height:260px!important;max-height:260px!important}}
 
 /* Shared premium color tokens; preserve existing editing canvas and timeline behavior. */
