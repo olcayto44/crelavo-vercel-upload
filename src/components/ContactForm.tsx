@@ -27,7 +27,7 @@ const topics = [
   "General information request"
 ];
 
-export function ContactForm({creativePackage}:{creativePackage?:"starter"|"growth"|"premium"}={}) {
+export function ContactForm({creativePackage,creativeBilling}:{creativePackage?:"starter"|"growth"|"premium";creativeBilling?:"monthly"|"annual"}={}) {
   const {t}=useWorkspaceLanguage();
   const [state, setState] = useState<State>("idle");
   const [message, setMessage] = useState("");
@@ -41,6 +41,7 @@ export function ContactForm({creativePackage}:{creativePackage?:"starter"|"growt
     const form = new FormData(element);
     const payload = {
       creativePackage,
+      creativeBilling:creativePackage?creativeBilling??"monthly":undefined,
       fullName: String(form.get("full_name") ?? "").trim(),
       email: String(form.get("email") ?? "").trim().toLowerCase(),
       requesterType: String(form.get("requester_type") ?? "").trim(),
