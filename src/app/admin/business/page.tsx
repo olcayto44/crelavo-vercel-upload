@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {BusinessBrandPreview} from "@/components/BusinessBrandPreview";
 import {BusinessMediaEditor} from "@/components/BusinessMediaEditor";
 import {cookies} from "next/headers";
 import {revalidatePath} from "next/cache";
@@ -37,5 +38,5 @@ export default async function Page({searchParams}:{searchParams:Promise<{status?
  <section className="card"><h2>Hero ve SEO</h2><div className="field"><label>Hero başlığı<input name="headline" defaultValue={data.config.headline} required maxLength={150}/></label></div><div className="field"><label>Açıklama<textarea name="description" defaultValue={data.config.description} required maxLength={600}/></label></div><div className="field"><label>SEO başlığı<input name="seoTitle" defaultValue={data.config.seoTitle} required maxLength={120}/></label></div><div className="field"><label>SEO açıklaması<textarea name="seoDescription" defaultValue={data.config.seoDescription} required maxLength={300}/></label></div><div className="field"><label>Hero videosu<select name="heroId" defaultValue={data.config.heroId}><option value="">Varsayılan: Crelavo Coastal Bag Escape</option>{videos.filter(v=>v.videoUrl).map(v=><option key={v.id} value={v.id}>{v.title} — {v.orientation??"format belirtilmemiş"}</option>)}</select></label></div></section>
  <BusinessMediaEditor videos={videos.filter(v=>v.videoUrl).map(v=>({id:v.id,title:v.title,imageUrl:v.imageUrl,orientation:v.orientation}))} initialIds={data.config.galleryIds} initialPhotos={data.config.photos}/>
  <section className="card"><h2>Teklif paketleri</h2><p>Önerilen fiyat ve teslim adetleri. Ödeme ve kredi işlemi başlatılmaz.</p><div className="field"><label>Yıllık indirim (%)<input type="number" name="annualDiscount" min={0} max={50} required defaultValue={data.config.annualDiscount}/></label></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:16}}>{data.config.packages.map(p=><fieldset key={p.id}><legend>{p.name}</legend>{fields.map(([key,label])=><div className="field" key={key}><label>{label}<input type="number" name={p.id+"-"+key} defaultValue={p[key]} min={key==="price"||key==="brands"||key==="minSeconds"||key==="maxSeconds"?1:0} step={key==="price"?"0.01":"1"} required/></label></div>)}</fieldset>)}</div></section>
- <button className="btn" type="submit">Business ayarlarını kaydet</button></form>}</AdminShell>
+ <button className="btn" type="submit">Business ayarlarını kaydet</button></form>}<BusinessBrandPreview/></AdminShell>
 }
