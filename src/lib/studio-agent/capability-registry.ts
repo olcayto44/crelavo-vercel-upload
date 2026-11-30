@@ -3,6 +3,7 @@ import { getCategoryContract } from "./requirements";
 import {productionRouteInventory} from "./production-routing";
 import {studioAssistantWorkflow} from "./shared-assistant-workflow";
 import { getCategorySpecialist } from "./category-specialists";
+import {videoModels} from "./central-video-policy";
 
 // Read-only foundation. Catalog descriptions are not evidence of executable tools.
 // Do not use this projection as permission to call a provider or spend credits.
@@ -28,6 +29,10 @@ export function getProductionCapability(categoryId: string) {
   automaticProviderTransfer:false as const,
  };
 
+ const routeInventory=productionRouteInventory(category.id);
+ const modelOptions=category.id==="video"
+  ? videoModels.map(m=>({id:m.id,label:m.label,provider:m.provider,model:m.model,mode:"quote_only" as const,executionReady:false as const}))
+  : routeInventory.routes.map(m=>({id:m.id,label:m.model,provider:m.provider,model:m.model,mode:"adapter_coded" as const,executionReady:false as const}));
  const operations: OperationCapability[] = [
   ...category.features.map(feature => ({id:"catalog:"+feature.id, label:feature.label, evidence:"catalog_only" as const, executionReady:false as const, customerAvailableInSeparateEditor:false})),
   ...specialist.futureTools.map((id,index) => ({id, label:specialist.phases[index], evidence:"planned" as const, executionReady:false as const, customerAvailableInSeparateEditor:false})),
@@ -37,7 +42,7 @@ export function getProductionCapability(categoryId: string) {
  return structuredClone({
   id: category.id, label: category.label, group: category.group, billing:category.billing,
   features: category.features, fields:contract.fields, defaults:contract.defaults, packs:contract.packs, proposedOutputs:specialist.outputs, qualityChecks:specialist.quality, planRequired:contract.planRequired, approval:contract.approval,
-  stagedProduction:{schema:"studio-stage-v1",supportsCheckpointResume:true,implementation:["image","brand_kit","visual_clone","virtual_model_studio"].includes(category.id)?"image_adapter_coded":"adapter_pending",executionReady:false},creditPolicy:{account:"production",requiresAvailableCredits:category.billing==="credits",insufficientCreditStatus:402,topUpUrl:"/dashboard/payment",mustReserveBeforeProvider:true,stagedPolicy:"reserve_each_step_then_settle_verified_output",pauseOnInsufficient:true,resumeFromCheckpoint:true},libraryPolicy,productionRoutes:productionRouteInventory(category.id),assistantWorkflow:studioAssistantWorkflow(category.id),requiresReferencePermission:contract.requiresReferencePermission, specialistAdapterStatus:specialist.adapterStatus,
+  stagedProduction:{schema:"studio-stage-v1",supportsCheckpointResume:true,implementation:["image","brand_kit","visual_clone","virtual_model_studio"].includes(category.id)?"image_adapter_coded":"adapter_pending",executionReady:false},creditPolicy:{account:"production",requiresAvailableCredits:category.billing==="credits",insufficientCreditStatus:402,topUpUrl:"/dashboard/payment",mustReserveBeforeProvider:true,stagedPolicy:"reserve_each_step_then_settle_verified_output",pauseOnInsufficient:true,resumeFromCheckpoint:true},libraryPolicy,modelOptions,productionRoutes:routeInventory,assistantWorkflow:studioAssistantWorkflow(category.id),requiresReferencePermission:contract.requiresReferencePermission, specialistAdapterStatus:specialist.adapterStatus,
   executionReady:false as const, execution:contract.execution, operations,
   releaseGates:["verified_provider_capability","authenticated_owner_scope","server_approved_plan","server_tariff_and_credit_reservation","validated_real_output","idempotency_and_reconciliation","end_to_end_acceptance"],
  });
