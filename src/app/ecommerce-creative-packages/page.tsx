@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Header } from "@/components/Header";
 import { InnerMobileNav } from "@/components/InnerMobileNav";
 import { getConfiguredSiteContentConfig } from "@/lib/site-content-loader";
+import { getConfiguredShowcaseVideos } from "@/lib/showcase-video-config";
 import { creativePackages as packs,creativeBudget } from "@/lib/ecommerce-creative-packages";
 
 export const metadata={
@@ -35,7 +36,8 @@ const faq=[
 ];
 export default async function Page({searchParams}:{searchParams:Promise<{billing?:string|string[]}>}){
  const billing=(await searchParams).billing==="annual"?"annual":"monthly";
- const site=await getConfiguredSiteContentConfig();
+ const [site,videos]=await Promise.all([getConfiguredSiteContentConfig(),getConfiguredShowcaseVideos()]);
+ const examples=videos.filter(v=>v.publishStatus==="published"&&/perfume|skincare|earbuds|leopard|product-link|relationship-cards|duffle/i.test(v.id)&&v.videoUrl).slice(0,6);
  return <><Header navLinks={site.navLinks}/><InnerMobileNav/><main className="container section cr-public-page">
  <section className="blog-hero-panel" style={{textAlign:"center",padding:"clamp(28px,6vw,72px) 20px"}}>
  <span className="badge">Crelavo AI Marketing Studio</span><h1>One brand. Endless creative possibilities.</h1><p style={{maxWidth:720,margin:"16px auto"}}>Plan product images, video ads and coordinated social media campaigns for your business. Share your brand or product link and request a tailored creative proposal.</p>
@@ -43,6 +45,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{billing
  </section>
  <section style={{marginTop:36}}><h2>Creative solutions for your business</h2><div className="grid">{audiences.map(([title,body])=><article className="card" key={title}><h3>{title}</h3><p>{body}</p></article>)}</div></section>
  <section style={{marginTop:36}}><h2>More than individual images and videos</h2><p>Discuss these options in your brief. Availability and included scope are confirmed individually.</p><div className="grid">{features.map(([title,body])=><article className="card" key={title}><h3>{title}</h3><p>{body}</p></article>)}</div></section>
+ {examples.length>0&&<section style={{marginTop:36}} aria-labelledby="creative-examples"><h2 id="creative-examples">Explore product advertising examples</h2><p>Existing Crelavo showcase concepts, not a guarantee of identical results or customer campaign performance.</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,260px),1fr))",gap:18}}>{examples.map(v=><article className="card" key={v.id} style={{minWidth:0}}><video controls playsInline preload="none" poster={v.imageUrl} aria-label={v.title} style={{width:"100%",aspectRatio:"16/9",objectFit:"contain",background:"#080b12",borderRadius:12}}><source src={v.videoUrl} type="video/mp4"/></video><h3>{v.title}</h3><p>{v.description}</p><Link href={"/showcase/videos/"+v.id}>View example details</Link></article>)}</div></section>}
  <section id="creative-pricing" style={{marginTop:48}}><h2>Monthly creative packages</h2><p>Indicative USD pricing. Monthly content quantities apply to both billing options.</p>
  <nav className="button-nav" aria-label="Billing period"><Link className={billing==="monthly"?"btn":"btn secondary"} aria-current={billing==="monthly"?"page":undefined} href="?billing=monthly#creative-pricing">Monthly</Link><Link className={billing==="annual"?"btn":"btn secondary"} aria-current={billing==="annual"?"page":undefined} href="?billing=annual#creative-pricing">Annual · Save 20%</Link></nav>
  <div className="grid" style={{marginTop:20}}>{packs.map(p=>{const budget=creativeBudget(p.price,billing);return <article className="card" key={p.id} style={{display:"flex",flexDirection:"column",gap:12}}><h3>{p.name}</h3><p style={{fontSize:"2rem",fontWeight:800,margin:0}}>${budget.monthlyUSD.toFixed(2)} <small style={{fontSize:14}}>/ month</small></p><p>{billing==="annual"?`USD ${budget.totalUSD.toFixed(2)} proposed annual payment`:"Proposed monthly payment"}</p><ul><li>{p.images} product images per month</li><li>{p.videos} videos per month</li><li>{p.minSeconds}–{p.maxSeconds} seconds per video</li><li>Up to {p.videos*p.maxSeconds} video seconds per month</li><li>Target 1080p · 9:16, 16:9 or 1:1</li><li>{p.brands} brand workspace{p.brands===1?"":"s"}</li><li>{p.ambassadors} proposed virtual ambassadors</li><li>{p.revisions} proposed revision round{p.revisions===1?"":"s"}</li></ul><Link style={{marginTop:"auto"}} className="btn" href={"/contact?creativePackage="+p.id+"&billing="+billing}>Request {p.name} quote</Link></article>})}</div>
