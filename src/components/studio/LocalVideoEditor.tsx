@@ -708,7 +708,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
   function addCue(){
     if(busy||projectSaving||locked("captions")||duration<.1||captionCues.length>=500)return;
     const start=Math.min(playhead,Math.max(0,duration-.1));
-    setCaptionCues(old=>[...old,{start,end:Math.min(duration,start+2),text:"New subtitle"}]);setSelectedCue(captionCues.length);cleanupOutput();
+    setCaptionCues(old=>[...old,{start,end:Math.min(duration,start+2),text:t("New subtitle","Yeni altyazı")}]);setSelectedCue(captionCues.length);cleanupOutput();
   }
   function cleanupOutput() {
     setExportResult("");setExportError("");
@@ -1146,11 +1146,11 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
           <span>{ratio==="9:16"?"9:16 Shorts / Reels":ratio==="1:1"?"1:1 Square":"16:9 Landscape"}</span>
           <button type="button" disabled={busy} aria-pressed={framing==="contain"}
             className={framing==="contain"?"is-active":""}
-            onClick={()=>{setFraming("contain");cleanupOutput();}}>Show full video</button>
+            onClick={()=>{setFraming("contain");cleanupOutput();}}>{t("Show full video","Videonun tamamını göster")}</button>
           <button type="button" disabled={busy} aria-pressed={framing==="cover"}
             className={framing==="cover"?"is-active":""}
             onClick={()=>{setFraming("cover");cleanupOutput();}}>Fill screen · crop edges</button>
-          <button type="button" disabled={busy} aria-pressed={framing==="blur"} className={framing==="blur"?"is-active":""} onClick={()=>{setFraming("blur");cleanupOutput();}}>Blur background</button>
+          <button type="button" disabled={busy} aria-pressed={framing==="blur"} className={framing==="blur"?"is-active":""} onClick={()=>{setFraming("blur");cleanupOutput();}}>{t("Blur background","Bulanık arka plan")}</button>
         </div>
 
       </div>
@@ -1183,7 +1183,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
 
       </section>
       <aside className="studio-inspector">
-        <div className="studio-inspector-tabs" role="group" aria-label="Inspector panels">{([["clip","Video"],["audio","Audio"],["effects","Effects"],["images","Images"],["text","Text"],["layers","Layers"],["export","Export"]] as const).map(([id,label])=><button type="button" key={id} aria-pressed={inspectorTab===id} onClick={()=>{if(id==="export"){stopPreview();exportDialog.current?.showModal()}else setInspectorTab(id)}}>{label}</button>)}</div>
+        <div className="studio-inspector-tabs" role="group" aria-label="Inspector panels">{([["clip","Video"],["audio","Audio"],["effects","Effects"],["images","Images"],["text","Text"],["layers","Layers"],["export","Export"]] as const).map(([id,label])=><button type="button" key={id} aria-pressed={inspectorTab===id} onClick={()=>{if(id==="export"){stopPreview();exportDialog.current?.showModal()}else setInspectorTab(id)}}>{t(label,({Video:"Video",Audio:"Ses",Effects:"Efektler",Images:"Görseller",Text:"Metin",Layers:"Katmanlar",Export:"Dışa aktar"} as const)[label])}</button>)}</div>
         <div hidden={inspectorTab!=="clip"} className="studio-inspector-content">
         <h2 style={{ fontSize: 14, marginTop: 0 }}>{t("Selected clip","Seçili klip")}</h2>
         {chosen ? <>
@@ -1192,8 +1192,8 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
           <label style={{ display: "block", fontSize: 11, marginTop: 10 }}>End (seconds)<input aria-label="Trim end" type="number" min={chosen.start + .1} max={chosen.duration} step=".1" disabled={busy} value={Number(chosen.end.toFixed(1))} onChange={e => { const end = Number(e.target.value); if (Number.isFinite(end) && end <= chosen.duration && end > chosen.start + .05) update(chosen.id, { end }); }} style={{ width: "100%" }} /></label>
           </div></details><div style={{display:"grid",gap:6}}><details className="studio-property-group" open><summary>{t("Transform","Dönüştürme")}</summary><div className="studio-property-body">
             <label>Rotation<select disabled={busy} value={chosen.rotation||0} onChange={e=>update(chosen.id,{rotation:Number(e.target.value)})}><option value={0}>0°</option><option value={90}>90°</option><option value={180}>180°</option><option value={270}>270°</option></select></label>
-            <button type="button" disabled={busy} aria-pressed={!!chosen.flipX} onClick={()=>update(chosen.id,{flipX:!chosen.flipX})}>Flip horizontal</button>
-            <button type="button" disabled={busy} aria-pressed={!!chosen.flipY} onClick={()=>update(chosen.id,{flipY:!chosen.flipY})}>Flip vertical</button>
+            <button type="button" disabled={busy} aria-pressed={!!chosen.flipX} onClick={()=>update(chosen.id,{flipX:!chosen.flipX})}>{t("Flip horizontal","Yatay çevir")}</button>
+            <button type="button" disabled={busy} aria-pressed={!!chosen.flipY} onClick={()=>update(chosen.id,{flipY:!chosen.flipY})}>{t("Flip vertical","Dikey çevir")}</button>
             <label>Zoom · {(chosen.zoom||1).toFixed(2)}×<input type="range" min={1} max={3} step={.05} disabled={busy} value={chosen.zoom||1} onChange={e=>update(chosen.id,{zoom:Number(e.target.value)})}/></label>
             </div></details><details className="studio-property-group"><summary>{t("Crop & position","Kırpma ve konum")}</summary><div className="studio-property-body">
             {(["cropLeft","cropRight","cropTop","cropBottom"] as const).map(edge=><label key={edge}>{edge.replace("crop","Crop ")} · {Math.round((chosen[edge]||0)*100)}%<input aria-label={edge} type="range" min={0} max={.4} step={.01} disabled={busy} value={chosen[edge]||0} onChange={e=>update(chosen.id,{[edge]:Number(e.target.value)})}/></label>)}
@@ -1214,14 +1214,14 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
             <button type="button" disabled={busy||clips.length>=30} onClick={()=>duplicate(chosen.id)}>Duplicate clip</button>
             <button type="button" disabled={busy} onClick={()=>{update(chosen.id,{start:0,end:chosen.duration});if(preview.current)preview.current.currentTime=0;}}>Reset trim</button>
           </div></details></div>
-          <button type="button" disabled={busy||clips.length>=30} onClick={() => split(chosen.id)} style={{ width: "100%", marginTop: 10 }}>✂ Split at playhead</button>
+          <button type="button" disabled={busy||clips.length>=30} onClick={() => split(chosen.id)} style={{ width: "100%", marginTop: 10 }}>{t("✂ Split at playhead","✂ Oynatma konumunda böl")}</button>
         </> : <small>{t("Choose a clip from the timeline.","Zaman çizelgesinden klip seçin.")}</small>}
         </div>
     <section className="studio-export-settings" aria-label="Video export settings">
       <div hidden={inspectorTab!=="effects"}><h2>{t("Transitions","Geçişler")}</h2><div className="studio-export-basics">
         <label className="studio-setting-toggle">
           <input disabled={busy} type="checkbox" checked={fadeBetweenClips} onChange={e=>{setFadeBetweenClips(e.target.checked);cleanupOutput()}} />
-          <span>Fade between clips</span>
+          <span>{t("Fade between clips","Klipler arasında geçiş")}</span>
         </label>{fadeBetweenClips&&<div style={{display:"grid",gap:6}}><label>Transition style<select disabled={busy} value={transitionStyle} onChange={e=>{setTransitionStyle(e.target.value as TransitionStyle);cleanupOutput()}}><option value="black">Fade through black</option><option value="white">Fade through white</option><option value="wipe-left">Black wipe left</option><option value="wipe-right">Black wipe right</option><option value="zoom">Zoom through black</option><option value="slide">Slide through black</option><option value="dissolve">Dissolve through black</option><option value="crossfade">True crossfade (MP4 worker only)</option></select></label><label>Transition duration {transitionDuration.toFixed(1)}s<input type="range" min={.1} max={2} step={.1} disabled={busy} value={transitionDuration} onChange={e=>{setTransitionDuration(Number(e.target.value));cleanupOutput()}}/></label><small>{transitionStyle==="crossfade"?"MP4 only. Browser preview does not show overlapping clips. Estimated MP4 duration: "+sec(duration-clips.slice(1).reduce((n,c,i)=>n+Math.min(transitionDuration,(c.end-c.start)/(c.speed||1)/3,(clips[i].end-clips[i].start)/(clips[i].speed||1)/3),0)):"Local/WebM; these transitions pass through a solid color."}</small></div>}
       </div>
       </div>
