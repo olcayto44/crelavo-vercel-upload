@@ -1,5 +1,6 @@
 import { clientIpFromRequest, rateLimit, rateLimitResponse, rejectSuspiciousText } from "@/lib/security";
 import { supabaseAdmin } from "@/lib/supabase";
+import {getCreativePackage} from "@/lib/ecommerce-creative-packages";
 
 function cleanText(value: unknown, maxLength: number) {
   return String(value ?? "").trim().slice(0, maxLength);
@@ -29,10 +30,12 @@ export async function POST(request: Request) {
   if (!limit.allowed) return rateLimitResponse(limit.resetAt);
 
   const body = await request.json().catch(() => ({}));
+  const selectedPackage=getCreativePackage(body.creativePackage);
+  if(body.creativePackage!==undefined&&!selectedPackage)return Response.json({error:"Invalid creative package."},{status:400});
   const fullName = cleanText(body.fullName, 120);
   const email = cleanText(body.email, 180).toLowerCase();
   const requesterType = cleanText(body.requesterType ?? body.requester_type, 120);
-  const topic = cleanText(body.topic, 120);
+  const topic = selectedPackage?`E-commerce creative quote: ${selectedPackage.name}`:cleanText(body.topic, 120);
   const message = cleanText(body.message, 4000);
   const company = cleanText(body.company, 160);
   const verification = cleanText(body.verification, 40).toUpperCase();
@@ -60,7 +63,7 @@ export async function POST(request: Request) {
         ip_address: ip,
         user_agent: cleanText(request.headers.get("user-agent"), 500),
         page_url: "/contact",
-        metadata: { fullName, company, message, requesterType, topic, capturedAt: new Date().toISOString(), adminInboxType: "contact_request" }
+        metadata: { fullName, company, message, requesterType, topic, capturedAt: new Date().toISOString(), adminInboxType: "contact_request", ...(selectedPackage?{creativePackageId:selectedPackage.id,creativePackageImages:selectedPackage.images,creativePackageVideos:selectedPackage.videos,indicativeBudgetUSD:selectedPackage.price}: {}) }
       });
     }
   } catch {
