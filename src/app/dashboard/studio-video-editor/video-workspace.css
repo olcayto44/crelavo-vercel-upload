@@ -373,3 +373,20 @@
 .studio-tool-page .studio-compact-video-editor .studio-video-track-clip{border-radius:5px}
 .studio-tool-page .studio-compact-video-editor .studio-track-actions{padding:4px 0 0;border-top:1px solid var(--border)}
 .studio-tool-page .studio-compact-video-editor .studio-preview-pane{background:var(--surface)}
+
+/* Single compact command strip; tracks get the remaining vertical space. */
+.studio-tool-page .studio-compact-video-editor .studio-timeline-commandbar{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;flex:none;padding:3px 0 6px;border-bottom:1px solid var(--border)}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-commandbar .studio-timeline-heading{display:flex;align-items:center;gap:5px;min-height:24px;padding:0;margin:0;font-size:12px;white-space:nowrap}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-commandbar .studio-timeline-heading small{font-size:10px}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-commandbar :is(.studio-timeline-toolbar,.studio-track-toolbar,.studio-track-actions){display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin:0;padding:0;border:0;min-height:0;flex:none}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-commandbar button{font-size:10px;min-height:24px;padding:3px 6px;white-space:nowrap}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-commandbar .studio-merge-button{margin:0;font-size:10px}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-commandbar label{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-commandbar input[type=range]{width:48px}
+.studio-tool-page .studio-compact-video-editor .studio-track-scroll{max-height:none!important}
+.studio-tool-page .studio-compact-video-editor .studio-track-grid{row-gap:5px}
+@media(min-width:821px){
+.studio-tool-page .studio-compact-video-editor{height:auto!important;max-height:none!important;min-height:max(860px,100dvh)!important;overflow:visible!important}
+.studio-tool-page .studio-compact-video-editor>.studio-workspace-grid{height:auto!important;min-height:780px!important;flex:1 0 auto;grid-template-rows:minmax(380px,1fr) minmax(340px,var(--timeline-height,340px))!important;overflow:visible!important}
+.studio-tool-page .studio-compact-video-editor .studio-workspace-timeline{min-height:340px!important}
+}
