@@ -1,6 +1,7 @@
 import { clientIpFromRequest, rateLimit, rateLimitResponse, rejectSuspiciousText } from "@/lib/security";
 import { supabaseAdmin } from "@/lib/supabase";
-import {getCreativePackage,getCreativeBilling,creativeBudget} from "@/lib/ecommerce-creative-packages";
+import {getCreativeBilling} from "@/lib/ecommerce-creative-packages";
+import {readBusinessConfig,businessBudget} from "@/lib/business-sales-config";
 
 function cleanText(value: unknown, maxLength: number) {
   return String(value ?? "").trim().slice(0, maxLength);
@@ -32,11 +33,13 @@ export async function POST(request: Request) {
   const raw = await request.json().catch(() => null);
   if(!raw || typeof raw!=="object" || Array.isArray(raw))return Response.json({error:"Invalid request."},{status:400});
   const body=raw;
-  const selectedPackage=getCreativePackage(body.creativePackage);
+  const config=body.creativePackage===undefined?null:await readBusinessConfig().catch(()=>null);
+  if(body.creativePackage!==undefined&&!config)return Response.json({error:"Creative pricing is temporarily unavailable. Please retry."},{status:503});
+  const selectedPackage=config?.config.packages.find(p=>p.id===body.creativePackage);
   if(body.creativePackage!==undefined&&!selectedPackage)return Response.json({error:"Invalid creative package."},{status:400});
   const billing=getCreativeBilling(body.creativeBilling??"monthly");
   if((body.creativeBilling!==undefined&&!selectedPackage)||!billing)return Response.json({error:"Invalid creative billing period."},{status:400});
-  const budget=selectedPackage?creativeBudget(selectedPackage.price,billing):null;
+  const budget=selectedPackage?businessBudget(selectedPackage.price,billing,config!.config.annualDiscount):null;
   const quoteSummary=selectedPackage&&budget?`${selectedPackage.name} | ${billing} | USD ${budget.totalUSD.toFixed(2)} proposed payment | ${selectedPackage.images} images and ${selectedPackage.videos} videos/month | ${selectedPackage.minSeconds}–${selectedPackage.maxSeconds}s per video`:"";
   const fullName = cleanText(body.fullName, 120);
   const email = cleanText(body.email, 180).toLowerCase();
