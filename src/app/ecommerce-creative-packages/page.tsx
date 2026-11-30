@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {businessLanguageLinks,businessLocales,businessPath} from "@/lib/business-locales";
 import { BusinessVideoGallery } from "@/components/BusinessVideoGallery";
 import { featuredVideoMirror } from "@/lib/featured-video-mirror.generated";
 import { Header } from "@/components/Header";
@@ -10,7 +11,7 @@ import { publicBusinessConfig,businessBudget } from "@/lib/business-sales-config
 export async function generateMetadata(){const config=await publicBusinessConfig();return {
  title:config.seoTitle,
  description:config.seoDescription,
- alternates:{canonical:"/ecommerce-creative-packages"},
+ alternates:{canonical:"/ecommerce-creative-packages",languages:businessLanguageLinks},
  openGraph:{title:"Crelavo AI Marketing Studio",description:"Compare creative packages for your brand, products and social channels.",type:"website",url:"/ecommerce-creative-packages"},
  robots:{index:false,follow:true}
 };}
@@ -51,6 +52,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{billing
  const hero=config.heroId?videos.find(v=>v.id===config.heroId&&v.videoUrl&&v.publishStatus==="published"):videos.find(v=>v.id==="crelavo-coastal-bag-escape"&&v.publishStatus==="published"&&v.videoUrl);
  const heroMirror=hero?featuredVideoMirror[hero.id]:undefined;
  return <><Header navLinks={site.navLinks}/><InnerMobileNav/><main className="cr-public-page" style={{width:"min(1480px,100%)",margin:"0 auto",padding:"clamp(20px,4vw,60px) clamp(16px,4vw,64px)"}}>
+ <nav className="button-nav" aria-label="Business languages" style={{justifyContent:"center"}}>{businessLocales.map(l=><Link className="btn secondary" key={l} href={businessPath(l)} hrefLang={l==="zh"?"zh-Hans":l} aria-current={l==="en"?"page":undefined}>{l.toUpperCase()}</Link>)}</nav>
  <section style={{textAlign:"center",padding:"clamp(28px,5vw,64px) 0"}}>
  <span className="badge">Crelavo AI Marketing Studio</span><h1 style={{fontSize:"clamp(32px,5vw,68px)",lineHeight:1.08}}>{config.headline}</h1><p style={{maxWidth:720,margin:"16px auto"}}>{config.description}</p>
  {hero&&<div style={{maxWidth:hero.orientation==="portrait"?420:1080,margin:"24px auto",background:"#080b12",borderRadius:20,overflow:"hidden",display:"flex",justifyContent:"center"}}><video controls playsInline preload="metadata" poster={hero.imageUrl} src={heroMirror?.source===hero.videoUrl?heroMirror.local:hero.videoUrl} aria-label={hero.title} style={{display:"block",width:hero.orientation==="portrait"?"auto":"100%",maxWidth:"100%",maxHeight:"min(78vh,740px)",aspectRatio:hero.orientation==="portrait"?"9/16":"16/9",objectFit:"contain"}}/></div>}
