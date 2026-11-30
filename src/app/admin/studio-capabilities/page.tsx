@@ -20,6 +20,9 @@ export default async function StudioCapabilitiesPage(){
    <p>Kimlik: {category.id} · Faturalama: {category.billing} · Adaptör: {category.specialistAdapterStatus}</p>
    <h3>Brief alanları</h3><ul>{category.fields.map(field=><li key={field.id}>{field.label} ({field.required?"Zorunlu":"İsteğe bağlı"}; {field.kind}){field.serverOnly?" — yalnız sunucu":""}{field.options.length?" — "+field.options.join(", "):""}{field.mediaKinds?.length?" — "+field.mediaKinds.join(", "):""}</li>)}</ul>
    <h3>Katalog paketleri (tarife doğrulaması değildir)</h3><ul>{category.packs.map(pack=><li key={pack.id}>{pack.id}: {pack.priceLabel??(pack.credits===undefined?"Doğrulanmadı":pack.credits+" kredi")}</li>)}</ul>
+   <h3>Model ve sağlayıcı seçenekleri</h3>{category.modelOptions.length?<ul>{category.modelOptions.map(model=><li key={model.id}>{model.label} — {model.provider} · {model.mode==="quote_only"?"Maliyet teklifi":"Adaptör kodlandı"} · Üretim doğrulaması bekliyor</li>)}</ul>:<p>Merkezi model bağlantısı henüz tanımlanmadı.</p>}
+   <h3>Referans kütüphanesi</h3>{category.libraryPolicy.fields.length?<ul>{category.libraryPolicy.fields.map(field=><li key={field.id}>{field.id} — {field.mediaKinds.join(", ")} · {field.required?"Zorunlu":"İsteğe bağlı"}</li>)}</ul>:<p>Tanımlı referans alanı yok.</p>}
+   <p>Dosya sahipliği doğrulaması zorunlu. {category.libraryPolicy.requiresPermission?"Kullanım izni doğrulaması zorunlu. ":""}Otomatik sağlayıcı aktarımı kapalı.</p>
    <h3>Yetenek durumu</h3><ul>{category.operations.map(op=><li key={op.id}>{op.label??op.id} — {evidenceLabels[op.evidence]}</li>)}</ul>
    <h3>Planlanan teslimatlar</h3><ul>{category.proposedOutputs.map(output=><li key={output}>{output}</li>)}</ul>
    <h3>Kalite kontrolleri</h3><ul>{category.qualityChecks.map(check=><li key={check}>{check}</li>)}</ul>
