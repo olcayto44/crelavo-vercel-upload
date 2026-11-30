@@ -390,3 +390,22 @@
 .studio-tool-page .studio-compact-video-editor>.studio-workspace-grid{height:auto!important;min-height:780px!important;flex:1 0 auto;grid-template-rows:minmax(380px,1fr) minmax(340px,var(--timeline-height,340px))!important;overflow:visible!important}
 .studio-tool-page .studio-compact-video-editor .studio-workspace-timeline{min-height:340px!important}
 }
+
+/* Keep editor commands available while the expanded desktop workspace scrolls. */
+@media(min-width:821px){
+.studio-tool-page .studio-compact-video-editor .studio-workspace-header{position:sticky;top:0;z-index:30;background:var(--surface);padding:8px 4px!important;box-shadow:0 3px 10px #0002}
+.studio-tool-page .studio-compact-video-editor>.studio-workspace-grid{min-height:850px!important;grid-template-rows:minmax(400px,1fr) minmax(340px,var(--timeline-height,400px))!important}
+}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-commandbar{gap:6px 10px;padding:5px 0 8px}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-commandbar button{font-size:11px;min-height:29px;padding:4px 8px}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-commandbar :is(.studio-timeline-toolbar,.studio-track-toolbar,.studio-track-actions){gap:5px}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-resizer{height:12px;flex:none}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-resizer:after{top:4px;width:54px;left:calc(50% - 27px)}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-resizer:focus-visible{outline:2px solid #a78bfa;outline-offset:-2px}
+.studio-tool-page .studio-compact-video-editor .studio-inspector{padding:10px;scrollbar-gutter:stable}
+.studio-tool-page .studio-compact-video-editor .studio-inspector-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px 0 10px}
+.studio-tool-page .studio-compact-video-editor .studio-inspector-tabs button{min-width:0;min-height:32px;font-size:11px;white-space:normal}
+.studio-tool-page .studio-compact-video-editor .studio-inspector-content{gap:10px}
+.studio-tool-page .studio-compact-video-editor .studio-inspector .studio-setting-card{padding:10px;margin-bottom:7px}
+.studio-tool-page .studio-compact-video-editor .studio-track-grid{--track-label:105px;row-gap:5px}
+.studio-tool-page .studio-compact-video-editor .studio-timeline-film .studio-timeline-thumb{height:46px}
