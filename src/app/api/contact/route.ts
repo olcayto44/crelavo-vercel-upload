@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   const fullName = cleanText(body.fullName, 120);
   const email = cleanText(body.email, 180).toLowerCase();
   const requesterType = cleanText(body.requesterType ?? body.requester_type, 120);
-  const topic = selectedPackage?`E-commerce creative quote: ${selectedPackage.name}`:businessRequest?"Business creative quote: Custom":cleanText(body.topic, 120);
+  const topic = selectedPackage?`E-commerce creative quote: ${selectedPackage.name}`:businessRequest?"E-commerce creative quote: Custom":cleanText(body.topic, 120);
   const message = cleanText(body.message, 4000);
   const company = cleanText(body.company, 160);
   const verification = cleanText(body.verification, 40).toUpperCase();
