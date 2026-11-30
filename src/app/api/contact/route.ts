@@ -1,6 +1,6 @@
 import { clientIpFromRequest, rateLimit, rateLimitResponse, rejectSuspiciousText } from "@/lib/security";
 import { supabaseAdmin } from "@/lib/supabase";
-import {getCreativePackage} from "@/lib/ecommerce-creative-packages";
+import {getCreativePackage,getCreativeBilling,creativeBudget} from "@/lib/ecommerce-creative-packages";
 
 function cleanText(value: unknown, maxLength: number) {
   return String(value ?? "").trim().slice(0, maxLength);
@@ -29,9 +29,15 @@ export async function POST(request: Request) {
   const limit = rateLimit({ key: `contact:${ip}`, limit: 5, windowMs: 10 * 60 * 1000 });
   if (!limit.allowed) return rateLimitResponse(limit.resetAt);
 
-  const body = await request.json().catch(() => ({}));
+  const raw = await request.json().catch(() => null);
+  if(!raw || typeof raw!=="object" || Array.isArray(raw))return Response.json({error:"Invalid request."},{status:400});
+  const body=raw;
   const selectedPackage=getCreativePackage(body.creativePackage);
   if(body.creativePackage!==undefined&&!selectedPackage)return Response.json({error:"Invalid creative package."},{status:400});
+  const billing=getCreativeBilling(body.creativeBilling??"monthly");
+  if((body.creativeBilling!==undefined&&!selectedPackage)||!billing)return Response.json({error:"Invalid creative billing period."},{status:400});
+  const budget=selectedPackage?creativeBudget(selectedPackage.price,billing):null;
+  const quoteSummary=selectedPackage&&budget?`${selectedPackage.name} | ${billing} | USD ${budget.totalUSD.toFixed(2)} proposed payment | ${selectedPackage.images} images and ${selectedPackage.videos} videos/month | ${selectedPackage.minSeconds}–${selectedPackage.maxSeconds}s per video`:"";
   const fullName = cleanText(body.fullName, 120);
   const email = cleanText(body.email, 180).toLowerCase();
   const requesterType = cleanText(body.requesterType ?? body.requester_type, 120);
@@ -63,7 +69,7 @@ export async function POST(request: Request) {
         ip_address: ip,
         user_agent: cleanText(request.headers.get("user-agent"), 500),
         page_url: "/contact",
-        metadata: { fullName, company, message, requesterType, topic, capturedAt: new Date().toISOString(), adminInboxType: "contact_request", ...(selectedPackage?{creativePackageId:selectedPackage.id,creativePackageImages:selectedPackage.images,creativePackageVideos:selectedPackage.videos,indicativeBudgetUSD:selectedPackage.price}: {}) }
+        metadata: { fullName, company, message, requesterType, topic, capturedAt: new Date().toISOString(), adminInboxType: "contact_request", ...(selectedPackage?{creativePackageId:selectedPackage.id,creativePackageImages:selectedPackage.images,creativePackageVideos:selectedPackage.videos,creativeBilling:billing,indicativeBudgetUSD:budget!.totalUSD,indicativeMonthlyUSD:budget!.monthlyUSD,creativeMinSeconds:selectedPackage.minSeconds,creativeMaxSeconds:selectedPackage.maxSeconds}: {}) }
       });
     }
   } catch {
@@ -83,7 +89,8 @@ export async function POST(request: Request) {
     { label: "Name", value: fullName },
     { label: "Email", value: email },
     { label: "Company/project", value: company || "-" },
-    { label: "Topic", value: topic }
+    { label: "Topic", value: topic },
+    ...(quoteSummary?[{label:"Proposed creative package",value:quoteSummary}]:[])
   ];
 
   const response = await fetch("https://api.resend.com/emails", {
@@ -103,6 +110,7 @@ export async function POST(request: Request) {
         `Email: ${email}`,
         `Company/project: ${company || "-"}`,
         `Topic: ${topic}`,
+        ...(quoteSummary?[quoteSummary]:[]),
         "",
         message
       ].join("\n"),
@@ -116,8 +124,7 @@ export async function POST(request: Request) {
   });
 
   if (!response.ok) {
-    const details = await response.text().catch(() => "");
-    return Response.json({ error: `Email provider rejected the request. ${details}`.trim() }, { status: 502 });
+    return Response.json({ error: "Email delivery could not be confirmed. Please contact support." }, { status: 502 });
   }
 
   await fetch("https://api.resend.com/emails", {
@@ -137,6 +144,7 @@ export async function POST(request: Request) {
         "",
         `Topic: ${topic}`,
         `Requester type: ${requesterType}`,
+        ...(quoteSummary?[quoteSummary]:[]),
         "",
         "Crelavo Support"
       ].join("\n"),
