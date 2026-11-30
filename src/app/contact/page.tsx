@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Header } from "@/components/Header";
 import { InnerMobileNav } from "@/components/InnerMobileNav";
 import { ContactForm } from "@/components/ContactForm";
-import {getCreativePackage} from "@/lib/ecommerce-creative-packages";
+import {getCreativePackage,getCreativeBilling,creativeBudget} from "@/lib/ecommerce-creative-packages";
 import { getConfiguredSiteContentConfig } from "@/lib/site-content-loader";
 
 export const metadata = {
@@ -32,8 +32,11 @@ const contactCards = [
   }
 ];
 
-export default async function ContactPage({searchParams}:{searchParams:Promise<{creativePackage?:string|string[]}>}) {
-  const selected=getCreativePackage((await searchParams).creativePackage);
+export default async function ContactPage({searchParams}:{searchParams:Promise<{creativePackage?:string|string[];billing?:string|string[]}>}) {
+  const params=await searchParams;
+  const selected=getCreativePackage(params.creativePackage);
+  const billing=getCreativeBilling(params.billing)??"monthly";
+  const budget=selected?creativeBudget(selected.price,billing):null;
   const siteContent = await getConfiguredSiteContentConfig();
 
   return (
@@ -57,8 +60,8 @@ export default async function ContactPage({searchParams}:{searchParams:Promise<{
           <p style={{ color: "var(--muted)" }}>
             Fill out the form below for support, launch, account, or AI + human QA delivery questions. The security check helps block automated spam submissions.
           </p>
-          {selected?<p><strong>Creative package: {selected.name} — {selected.images} images + {selected.videos} videos.</strong> Indicative budget only; no payment is collected.</p>:null}
-          <ContactForm creativePackage={selected?.id} />
+          {selected?<p><strong>Creative package: {selected.name} — {selected.images} images + {selected.videos} videos per month.</strong> Proposed {billing} payment: USD {budget?.totalUSD.toFixed(2)}. Video duration: {selected.minSeconds}–{selected.maxSeconds} seconds. Indicative budget only; no payment is collected.</p>:null}
+          <ContactForm creativePackage={selected?.id} creativeBilling={selected?billing:undefined} />
         </section>
 
         <section className="grid" style={{ marginTop: 24 }}>
