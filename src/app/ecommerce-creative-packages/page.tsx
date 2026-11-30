@@ -2,19 +2,56 @@ import Link from "next/link";
 import { Header } from "@/components/Header";
 import { InnerMobileNav } from "@/components/InnerMobileNav";
 import { getConfiguredSiteContentConfig } from "@/lib/site-content-loader";
+import { creativePackages as packs,creativeBudget } from "@/lib/ecommerce-creative-packages";
 
 export const metadata={
- title:"E-commerce Product Photography & Video Ad Packages | Crelavo",
- description:"Request a tailored quote for product images, short video ads and creative content packages for your e-commerce brand.",
+ title:"AI Marketing Studio | Product Images & Video Ads for Brands | Crelavo",
+ description:"Explore monthly and annual creative packages for e-commerce, marketplace sellers, social media, websites and agencies. Compare product images, video lengths and brand content options.",
  alternates:{canonical:"/ecommerce-creative-packages"},
+ openGraph:{title:"Crelavo AI Marketing Studio",description:"Compare creative packages for your brand, products and social channels.",type:"website",url:"/ecommerce-creative-packages"},
  robots:{index:false,follow:true}
 };
-import { creativePackages as packs } from "@/lib/ecommerce-creative-packages";
-export default async function Page(){
+const audiences=[
+ ["E-commerce & marketplaces","Product photography, listing content and promotional videos for Trendyol, Amazon, Shopify and WooCommerce sellers."],
+ ["Websites & brands","Hero banners, brand storytelling, product landing page visuals and search-oriented copy."],
+ ["Social media creators","Vertical short videos, content calendars, captions and consistent digital brand characters."],
+ ["Agencies & enterprise","Multi-brand briefs, coordinated campaign assets, team review and custom production proposals."]
+];
+const features=[
+ ["Brand identity","Plan consistent colors, logos, tone of voice and product reference use."],
+ ["Product-to-campaign","Request coordinated advertising concepts from your product or website URL."],
+ ["Virtual brand ambassador","Discuss a recurring digital character and voice with appropriate usage permissions."],
+ ["Creative planning","Request seasonal campaigns, content calendars, advertising copy and localized variants."],
+ ["Quality review","Confirm product accuracy, brand consistency, formats and revision scope before delivery."],
+ ["Performance-led concepts","Discuss new creative variations based on authorized campaign data; no guaranteed performance."]
+];
+const faq=[
+ ["Is this an automatic subscription?","No. These are indicative monthly or annual proposals. No payment or automatic renewal is activated by submitting an inquiry."],
+ ["What does the annual price include?","The proposed annual price is 20% below twelve monthly payments. Creative quantities remain monthly, not a single annual allocation."],
+ ["What video formats can I request?","Target 1080p in 9:16, 16:9 or 1:1. Confirm the chosen format, length, audio, subtitles and delivery specification in your proposal."],
+ ["Are publishing and store integrations included?","Direct publishing, platform connections and automated brand analysis require separate availability confirmation. A quote does not activate these integrations."],
+ ["Can I use the content commercially?","Commercial usage terms, source material permissions and any model-specific restrictions are confirmed in writing before production."],
+ ["What about revisions and unused monthly capacity?","The proposed revision rounds appear in the comparison below. Delivery dates, revision scope, rollover, cancellation, taxes and refunds must be agreed before any payment."]
+];
+export default async function Page({searchParams}:{searchParams:Promise<{billing?:string|string[]}>}){
+ const billing=(await searchParams).billing==="annual"?"annual":"monthly";
  const site=await getConfiguredSiteContentConfig();
  return <><Header navLinks={site.navLinks}/><InnerMobileNav/><main className="container section cr-public-page">
- <section className="blog-hero-panel"><span className="badge">E-commerce creative services</span><h1>Product images and video ads for your brand</h1><p>Plan a coordinated set of product visuals and short advertising videos for your store, campaigns and social channels. Request a tailored proposal before ordering.</p></section>
- <section className="grid" style={{marginTop:24}}>{packs.map(p=><article className="card" key={p.name}><h2>{p.name}</h2><p><strong>{p.images} product images + {p.videos} short videos</strong></p><p>Indicative budget: ${p.price} USD</p><p>Final scope, pricing, formats, delivery date and revision terms require written confirmation.</p><Link className="btn" href={"/contact?creativePackage="+p.id}>Request a quote</Link></article>)}</section>
- <section className="card" style={{marginTop:24}}><h2>What to include in your request</h2><ul><li>Your brand and product URL</li><li>Product reference photos you have permission to use</li><li>Target audience, platform and preferred language</li><li>Desired package, creative style and video length</li></ul><p>No payment is collected on this page. Production availability and delivery are confirmed individually before an order is accepted.</p><Link href="/contact" className="btn secondary">Contact Crelavo</Link></section>
+ <section className="blog-hero-panel" style={{textAlign:"center",padding:"clamp(28px,6vw,72px) 20px"}}>
+ <span className="badge">Crelavo AI Marketing Studio</span><h1>One brand. Endless creative possibilities.</h1><p style={{maxWidth:720,margin:"16px auto"}}>Plan product images, video ads and coordinated social media campaigns for your business. Share your brand or product link and request a tailored creative proposal.</p>
+ <div className="button-nav" style={{justifyContent:"center",marginTop:24}}><Link className="btn" href="/contact">Request a brand consultation</Link><a className="btn secondary" href="#creative-pricing">Compare packages</a></div><p>No payment required to request a quote.</p>
+ </section>
+ <section style={{marginTop:36}}><h2>Creative solutions for your business</h2><div className="grid">{audiences.map(([title,body])=><article className="card" key={title}><h3>{title}</h3><p>{body}</p></article>)}</div></section>
+ <section style={{marginTop:36}}><h2>More than individual images and videos</h2><p>Discuss these options in your brief. Availability and included scope are confirmed individually.</p><div className="grid">{features.map(([title,body])=><article className="card" key={title}><h3>{title}</h3><p>{body}</p></article>)}</div></section>
+ <section id="creative-pricing" style={{marginTop:48}}><h2>Monthly creative packages</h2><p>Indicative USD pricing. Monthly content quantities apply to both billing options.</p>
+ <nav className="button-nav" aria-label="Billing period"><Link className={billing==="monthly"?"btn":"btn secondary"} aria-current={billing==="monthly"?"page":undefined} href="?billing=monthly#creative-pricing">Monthly</Link><Link className={billing==="annual"?"btn":"btn secondary"} aria-current={billing==="annual"?"page":undefined} href="?billing=annual#creative-pricing">Annual · Save 20%</Link></nav>
+ <div className="grid" style={{marginTop:20}}>{packs.map(p=>{const budget=creativeBudget(p.price,billing);return <article className="card" key={p.id} style={{display:"flex",flexDirection:"column",gap:12}}><h3>{p.name}</h3><p style={{fontSize:"2rem",fontWeight:800,margin:0}}>${budget.monthlyUSD.toFixed(2)} <small style={{fontSize:14}}>/ month</small></p><p>{billing==="annual"?`USD ${budget.totalUSD.toFixed(2)} proposed annual payment`:"Proposed monthly payment"}</p><ul><li>{p.images} product images per month</li><li>{p.videos} videos per month</li><li>{p.minSeconds}–{p.maxSeconds} seconds per video</li><li>Up to {p.videos*p.maxSeconds} video seconds per month</li><li>Target 1080p · 9:16, 16:9 or 1:1</li><li>{p.brands} brand workspace{p.brands===1?"":"s"}</li><li>{p.ambassadors} proposed virtual ambassadors</li><li>{p.revisions} proposed revision round{p.revisions===1?"":"s"}</li></ul><Link style={{marginTop:"auto"}} className="btn" href={"/contact?creativePackage="+p.id+"&billing="+billing}>Request {p.name} quote</Link></article>})}</div>
+ <p>Final availability, taxes, pricing, deliverables and terms require written confirmation. No checkout or subscription is activated here.</p>
+ </section>
+ <section className="card" style={{marginTop:32}}><h2>Compare package limits</h2><div style={{overflowX:"auto"}}><table style={{width:"100%",minWidth:480,textAlign:"left",borderCollapse:"collapse"}}><thead><tr><th scope="col">Monthly allowance</th>{packs.map(p=><th scope="col" key={p.id}>{p.name}</th>)}</tr></thead><tbody>{[["Images",...packs.map(p=>p.images)],["Videos",...packs.map(p=>p.videos)],["Seconds per video",...packs.map(p=>p.minSeconds+"–"+p.maxSeconds)],["Maximum video seconds",...packs.map(p=>p.videos*p.maxSeconds)],["Brands",...packs.map(p=>p.brands)],["Virtual ambassadors",...packs.map(p=>p.ambassadors)],["Revision rounds",...packs.map(p=>p.revisions)]].map(row=><tr key={String(row[0])}>{row.map((v,i)=>i===0?<th scope="row" key={i} style={{padding:12}}>{v}</th>:<td key={i} style={{padding:12}}>{v}</td>)}</tr>)}</tbody></table></div></section>
+ <section className="card" style={{marginTop:32}}><h2>Agency & enterprise</h2><p>Request a custom proposal for higher volumes, multiple brands, approval workflows, white-label delivery or API requirements. Integration and support commitments are agreed separately.</p><Link className="btn" href="/contact">Request custom offer</Link></section>
+ <section style={{marginTop:32}}><h2>How your creative project works</h2><div className="grid">{[["01 · Share your brief","Provide product links, brand references, audience, channels and preferred languages."],["02 · Approve the proposal","Review deliverables, costs, formats, usage rights, deadlines and revision terms."],["03 · Production and delivery","After approval and agreed payment, production and quality review follow the confirmed scope."]].map(([title,body])=><article className="card" key={title}><h3>{title}</h3><p>{body}</p></article>)}</div></section>
+ <section style={{marginTop:32}}><h2>Frequently asked questions</h2>{faq.map(([q,a])=><details className="card" key={q} style={{marginBottom:10}}><summary style={{fontWeight:700,cursor:"pointer"}}>{q}</summary><p>{a}</p></details>)}</section>
+ <section className="card" style={{marginTop:32}}><h2>Tell us about your brand</h2><p>Send your product or website address, preferred package, campaign objective and reference materials you have permission to use.</p><Link className="btn" href="/contact">Start a proposal</Link> <Link className="btn secondary" href="/privacy-policy">Privacy policy</Link></section>
  </main></>;
 }
