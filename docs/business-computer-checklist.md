@@ -60,3 +60,11 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - [ ] Ücretsiz brief analiz pilotu: yalnızca test Supabase, preview ve onaylı model ile CRELAVO_FREE_BRAND_ANALYSIS_TEST_ENABLED=1. Bir doğrulanmış hesap/gün, 10 toplam/gün, 20 pilot boyunca; başarısız çağrı da kotayı tüketir. Gerçek maliyet ve çıktı kabulü olmadan bayrağı açma.
 - [ ] Pilot formunda açık veri aktarımı onayı, beş yanıt dili, doğru kaynak açıklaması ve ödeme/kredi düşülmediğini kontrol et. Kamuya açık ücretsiz web taraması veya otomatik üretim henüz yok.
 - [ ] Admin Business ayar kaydı sonrası beş dilin de yenilendiğini, yayınlanmamış video seçilemediğini ve fiyat değişikliğinin Whop planıyla tutarlılığını kontrol et.
+
+## 1 Aralık son teknik kabul kaydı
+- 8d96e39 preview READY: EN/TR/DE/FR/ZH satış sayfalarının tümü HTTP 200; HTML lang, title, canonical, noindex, galeri ve paket karşılaştırması mevcut.
+- Oturumsuz GET: /api/business/allowances, /video-history, /brands, /campaigns, /free-brand-analysis HTTP 401.
+- crelavo-test: 10 Business tablosunda RLS aktif; anon/authenticated doğrudan okuma ve authenticated insert yetkisi yok. 12 Business RPC'si yalnızca service_role ile çalıştırılabilir.
+- HTTP robots başlığı ile HTML noindex arasındaki tutarsızlık a338069 kaydıyla düzeltildi; yeni preview üzerinde beş dilde tekrar kontrol edilecek.
+- [ ] Gerçek tarayıcıda 360/390/768/1280/1440 px: menü, video oynatma, filtre, tablo taşması, mobil nav, teklif formu, klavye ve oturumlu müşteri/admin ekranları. HTTP kontrolü görsel kabul değildir.
+- [ ] Preview ortamının gerçek test Supabase ve güvenli test kimlikleri ile çalıştığı doğrulanmadan pilot bayrakları açılmamalı. Canlı ödeme/üretim/indeksleme kapalı tutulmalı.
