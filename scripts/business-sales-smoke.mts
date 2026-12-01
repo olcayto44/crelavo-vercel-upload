@@ -28,3 +28,13 @@ const webhook=readFileSync("src/app/api/webhooks/whop/route.ts","utf8");
 assert.ok(webhook.indexOf("if(businessRelated)")<webhook.indexOf('if (event === "payment.succeeded")'));
 assert.match(webhook,/entitlementsGranted:false/);
 console.log("Creative webhook isolation and annual allowance window smoke passed.");
+
+import {assessCreativeQuota} from "../src/lib/business-creative-quota.ts";
+const limits={images:20,videos:10,seconds:150},used={images:6,videos:3,seconds:40},reserved={images:2,videos:1,seconds:15};
+assert.deepEqual(assessCreativeQuota(limits,used,reserved,{images:1,videos:2,seconds:30}),{allowed:true,remaining:{images:11,videos:4,seconds:65}});
+assert.equal(assessCreativeQuota(limits,used,reserved,{images:13,videos:0,seconds:0}).allowed,false);
+assert.equal(assessCreativeQuota(limits,used,reserved,{images:0,videos:0,seconds:1}).allowed,false);
+assert.equal(assessCreativeQuota(limits,used,reserved,{images:0,videos:7,seconds:1}).allowed,false);
+assert.equal(assessCreativeQuota(limits,used,reserved,{images:-1,videos:0,seconds:0}).allowed,false);
+assert.equal(assessCreativeQuota(limits,{images:21,videos:0,seconds:0},reserved,{images:1,videos:0,seconds:0}).allowed,false);
+console.log("Creative quota arithmetic smoke passed. No real reservation made.");
