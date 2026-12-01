@@ -23,9 +23,9 @@ export async function GET(request:Request){
  if(period.error)return noStoreJson({error:"Creative usage data unavailable."},{status:503});
  const p=period.data;
  if(p&&(Date.parse(p.starts_at)!==Date.parse(w.start)||Date.parse(p.ends_at)!==Date.parse(w.end)))return noStoreJson({error:"Creative usage period requires review."},{status:409});
- const quotas=["images","videos","seconds"].map(name=>{
- const limit=t[name+"_limit"],used=p?p[name+"_used"]:0,reserved=p?p[name+"_reserved"]:0;
- if(![limit,used,reserved].every(n=>Number.isSafeInteger(n)&&n>=0)||used+reserved>limit||(p&&p[name+"_limit"]!==limit))return null;
+ const quotas=(["images","videos","seconds"] as const).map(name=>{
+ const limit=t[`${name}_limit`],used=p?p[`${name}_used`]:0,reserved=p?p[`${name}_reserved`]:0;
+ if(![limit,used,reserved].every(n=>Number.isSafeInteger(n)&&n>=0)||used+reserved>limit||(p&&p[`${name}_limit`]!==limit))return null;
  return {name,limit,used,reserved,available:limit-used-reserved};
  });
  if(quotas.some(q=>!q))return noStoreJson({error:"Creative balance requires review."},{status:409});
