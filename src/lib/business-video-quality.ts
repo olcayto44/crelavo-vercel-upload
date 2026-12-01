@@ -22,6 +22,6 @@ export async function verifyBusinessVideoQuality(bytes:Buffer,ffmpeg:string,inpu
  const audio=await exec(ffmpeg,[...base,"-v","error","-map","0:a:0","-vn","-progress","pipe:1","-nostats","-f","null","-"],{timeout:30000,maxBuffer:1024*1024}).catch(()=>{throw Error("creative_video_audio_unverified")});
  const audioSeconds=Number(Array.from(audio.stdout.matchAll(/^out_time_us=(\d+)$/gm)).at(-1)?.[1])/1000000;
  if(!/^progress=end$/m.test(audio.stdout)||!Number.isFinite(audioSeconds)||Math.abs(audioSeconds-input.duration)>0.5)throw Error("creative_video_audio_duration_mismatch");
- return {...proof,width:expected[0],height:expected[1],audioSeconds,aspect:input.aspect,technicalQualityVerified:true as const};
+ return {...proof,width:expected[0],height:expected[1],videoSeconds,audioSeconds,aspect:input.aspect,technicalQualityVerified:true as const};
  }finally{await rm(dir,{recursive:true,force:true})}
 }
