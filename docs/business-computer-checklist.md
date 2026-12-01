@@ -95,3 +95,8 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - [ ] Test Storage'da ayrı business-creative-images-private bucket oluştur: private, image/png only, 12582912 bayt. Restrictive storage kuralı hazır; video bucket değiştirilmemeli. Gerçek yükleme/okuma/hash ve dosya doğrulama testi yapılmadı.
 - [ ] Sekiz oran için PNG decode/hash testlerinin derlemesi, gerçek MiniMax maliyet/receipt mutabakatı, ürün referansı ve görsel marka doğruluğu. Plan hash tam onaylı brief ile yeniden hesaplanmalı; ücretli worker bağlantısı henüz yok.
 - [ ] Ortak medya geçmişi, farklı hesap izolasyonu ve gerçek dosya indirme yetkisi kabulü. İndirme henüz kapalı.
+
+## Ürün referansı ve SKU kataloğu
+- Test DB: business_product_references uygulandı; izin eksikliği, SKU tekrar/çakışma, hesap ayrımı, hash değişimi, izin iptali ve eski sürüm reddi testleri başarılı. Fixture ürün kaydı kalmadı.
+- [ ] Studio object kütüphanesinde gerçek ürün görseli yükle, dosyayı ve original_or_licensed hak kaydını doğrula (yüz/ses izni olmayan ürün-only). Business marka + SKU kataloğuna bağla; image-quote seçimi ve izin/sürüm değişince reddedilmesi kontrol edilmeli.
+- [ ] Katalog pilotu hesap başına 100 aktif ürün; bu geçici teknik sınırdır. Ürün arşivleme/sürüm değiştirme arayüzü henüz yok. Referans fotoğrafı gerçek sağlayıcıya aktarılmıyor; güvenli dosya readback, ürün odaklı model kabulü ve görsel marka doğruluğu gerekli.
