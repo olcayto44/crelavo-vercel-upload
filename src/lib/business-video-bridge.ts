@@ -20,11 +20,11 @@ export async function businessVideoQuote(owner:string,raw:unknown){
  const [period,budget,jobs]=await Promise.all([
  db.from("business_creative_periods").select("videos_used,videos_reserved,seconds_used,seconds_reserved,videos_limit,seconds_limit").eq("term_id",t.id).eq("user_id",owner).eq("period_index",w.index).maybeSingle(),
  db.from("business_creative_video_budgets").select("cap_micro_usd,evidence_ref").eq("term_id",t.id).eq("user_id",owner).eq("period_index",w.index).maybeSingle(),
- db.from("business_creative_video_jobs").select("actual_micro_usd,estimate_micro_usd").eq("term_id",t.id).eq("user_id",owner).eq("period_index",w.index).limit(1001)
+ db.from("business_creative_video_jobs").select("actual_micro_usd,estimate_micro_usd",{count:"exact"}).eq("term_id",t.id).eq("user_id",owner).eq("period_index",w.index).limit(1001)
  ]);
  if(period.error||budget.error||jobs.error)throw Error("creative_storage_unavailable");
  if(!budget.data)throw Error("creative_video_budget_unapproved");
- if((jobs.data?.length??0)>1000)throw Error("creative_cost_review_required");
+ if(jobs.count===null||jobs.count!==(jobs.data?.length??0)||jobs.count>1000)throw Error("creative_cost_review_required");
  const row=period.data;
  if(row&&(row.videos_limit!==t.videos_limit||row.seconds_limit!==t.seconds_limit))throw Error("creative_balance_review_required");
  const videos=t.videos_limit-(row?.videos_used??0)-(row?.videos_reserved??0),seconds=t.seconds_limit-(row?.seconds_used??0)-(row?.seconds_reserved??0);
