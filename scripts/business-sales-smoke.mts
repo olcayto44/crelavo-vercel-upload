@@ -38,3 +38,11 @@ assert.equal(assessCreativeQuota(limits,used,reserved,{images:0,videos:7,seconds
 assert.equal(assessCreativeQuota(limits,used,reserved,{images:-1,videos:0,seconds:0}).allowed,false);
 assert.equal(assessCreativeQuota(limits,{images:21,videos:0,seconds:0},reserved,{images:1,videos:0,seconds:0}).allowed,false);
 console.log("Creative quota arithmetic smoke passed. No real reservation made.");
+
+import {verifyCreativePayment} from "../src/lib/business-whop-payment-proof.ts";
+const evidence={id:"pay_fixture_123",plan:{id:"plan_bJ3pFDg6K49hY"},product:{id:"prod_BrcoF5zNkFCrC"},membership:{id:"mem_fixture_123"},company:{id:"biz_NzUNLBa0iKX4KW"},user:{email:"fixture@example.test"},status:"paid",substatus:"succeeded",billing_reason:"subscription_create",currency:"usd",subtotal:99,total:118.8,promo_code:null,refunds:[],disputes:[],refunded_amount:0,dispute_alerted_at:null};
+const binding={paymentId:"pay_fixture_123",membershipId:"mem_fixture_123",email:"fixture@example.test"};
+assert.equal(verifyCreativePayment(evidence,binding).ok,true);
+for(const change of [{subtotal:98},{total:90},{currency:"eur"},{status:"pending"},{promo_code:{}},{refunds:[{}]},{disputes:[{}]},{company:{id:"biz_other"}},{product:{id:"prod_other"}},{plan:{id:"plan_DTxjYMeiRPBWz"}},{user:{email:"other@example.test"}},{billing_reason:"one_time"}])assert.equal(verifyCreativePayment({...evidence,...change},binding).ok,false);
+assert.equal(verifyCreativePayment({...evidence,plan:{id:"plan_26ATQkVSUlenu"},subtotal:950.4,total:950.4},binding).ok,true);
+console.log("Creative payment proof fixture checks passed. No provider call or paid entitlement activation.");
