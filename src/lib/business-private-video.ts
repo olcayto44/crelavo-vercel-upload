@@ -31,5 +31,7 @@ export async function persistBusinessVideoArtifact(input:{owner:string;jobId:str
  if(stored.error||!stored.data||stored.data.size!==proof.byteLength||stored.data.size>BUSINESS_PRIVATE_MAX_BYTES||stored.data.type.split(";")[0].trim()!=="video/mp4")throw Error("business_private_readback_unverified");
  const actual=Buffer.from(await stored.data.arrayBuffer());
  if(createHash("sha256").update(actual).digest("hex")!==proof.sha256)throw Error("business_private_hash_mismatch");
- return {...proof,bucket:BUSINESS_PRIVATE_BUCKET,providerTaskId:input.providerTaskId,privateStorageVerified:true as const,deliveryVerified:false as const,settlementVerified:false as const};
+ const manifest=await db.rpc("business_record_video_artifact",{p_user:input.owner,p_job:input.jobId,p_task:input.providerTaskId,p_sha:proof.sha256,p_bytes:proof.byteLength,p_width:proof.width,p_height:proof.height,p_video:proof.videoSeconds,p_audio:proof.audioSeconds});
+ if(manifest.error||manifest.data!==proof.object)throw Error("business_private_manifest_unverified");
+ return {...proof,artifactRecorded:true as const,bucket:BUSINESS_PRIVATE_BUCKET,providerTaskId:input.providerTaskId,privateStorageVerified:true as const,deliveryVerified:false as const,settlementVerified:false as const};
 }
