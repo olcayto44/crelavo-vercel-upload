@@ -89,3 +89,9 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - Test DB: business_video_artifact_manifest uygulandı. Dosya kanıtı yokken teslimat reddi ve hak rollback, kullanıcı/task eşleşmesi, görüntü oranı/ses süresi, değiştirilmiş hash reddi ve fixture mutabakatı geçti. Test kayıtları geri alındı.
 - [ ] FFmpeg kalite smoke testinin son Vercel derlemesinde geçtiğini doğrula. Kod tüm video karelerinde hedef 1080p boyutları ve kare piksel, video ve ses süreleri kontrol ediyor; görsel estetik, marka doğruluğu veya ses içeriği onayı değildir.
 - [ ] Test bucket henüz oluşturulmadı. Gerçek sağlayıcı MP4'ü, private upload/readback, hash, kayıt ve bağımsız gerçek fatura mutabakatı uçtan uca doğrulanmalı. Manifest tek başına indirme izni değildir. Müşteri download kapalı.
+
+## Görsel kalite ve teslimat kabulü
+- Test DB: business_image_artifact_manifest migration uygulandı; tek claim, belirsiz sonuçta tekrar engeli, dosya kanıtı olmadan mutabakat reddi, hak rollback, müşteri/sağlayıcı kimliği ve boyut kontrolü, değişmez manifest testleri geçti. Fixture kayıtları geri alındı.
+- [ ] Test Storage'da ayrı business-creative-images-private bucket oluştur: private, image/png only, 12582912 bayt. Restrictive storage kuralı hazır; video bucket değiştirilmemeli. Gerçek yükleme/okuma/hash ve dosya doğrulama testi yapılmadı.
+- [ ] Sekiz oran için PNG decode/hash testlerinin derlemesi, gerçek MiniMax maliyet/receipt mutabakatı, ürün referansı ve görsel marka doğruluğu. Plan hash tam onaylı brief ile yeniden hesaplanmalı; ücretli worker bağlantısı henüz yok.
+- [ ] Ortak medya geçmişi, farklı hesap izolasyonu ve gerçek dosya indirme yetkisi kabulü. İndirme henüz kapalı.
