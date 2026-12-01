@@ -1,4 +1,4 @@
-export const businessChannels=["Instagram","TikTok","YouTube","Facebook","Google Ads","Trendyol","Amazon","Shopify","WooCommerce","Website"] as const;
+export const businessChannels=["Instagram","TikTok","YouTube","Facebook","Pinterest","Google Ads","Trendyol","Amazon","Shopify","WooCommerce","Website"] as const;
 export type BusinessRequest={extraImages:number;extraVideos:number;extraSeconds:number;channels:string[];brandCharacter:boolean};
 export function normalizeBusinessRequest(value:unknown):BusinessRequest|null{
  if(!value||typeof value!=="object"||Array.isArray(value))return null;
