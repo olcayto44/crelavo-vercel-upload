@@ -42,3 +42,9 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - [ ] Starter/Growth/Premium marka sınırları (1/3/5) ve kalıcı karakter sınırları (0/1/3), hesap izolasyonu, kütüphane sürüm eşleşmesi, arşivleme/sürüm güncelleme ihtiyaçları kontrol edilmeli.
 - [ ] Karakter bağlantısı yüz/ses kullanım izni değildir. Üretim öncesi mevcut medya kütüphanesi izin kaydını, güncel sürümü ve dosya doğrulamasını ayrıca kontrol et.
 - [ ] Website pilot tarifelerini Business tarifesi olarak kullanma. Business görsel modeli için güncel ticari fiyat kanıtı, maliyet bütçesi, hak rezervasyonu, gerçek ürün görseli ve özel teslimat doğrulaması gerekli.
+
+## Kampanya ve kanal bağlantıları kabulü
+- [ ] Test Business panelinde marka bazında kampanya oluştur, düzenle, içerik onayla ve arşivle. Düzenleme eski onayı geçersiz kılmalı; diğer müşteri hesabı erişememeli.
+- [ ] Connections ekranında Instagram, TikTok, YouTube, Meta, Pinterest, Shopify ve WooCommerce için gerçek OAuth/hesap izinlerini ve uygulama onaylarını kontrol et. Test veritabanında connected account tabloları bulunmadı; mevcut bağlantı altyapısının test şemasını ve güvenli token yönetimini ayrıca doğrula.
+- [ ] Google Ads, Trendyol, Amazon ve Website hedefleri şimdilik manuel teslimat; doğrudan API entegrasyonu veya yayın varmış gibi gösterilmemeli.
+- [ ] İçerik onayı yayın izni değildir. Gerçek medya dosyası, hesap sahipliği, hedef ürün ve ayrı son yayın onayı doğrulanmadan platforma içerik gönderme veya reklam harcaması başlatma.
