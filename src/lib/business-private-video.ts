@@ -2,7 +2,7 @@ import "server-only";
 import {createHash} from "node:crypto";
 import {supabaseAdmin} from "@/lib/supabase";
 import {assertFfmpegAvailable} from "@/lib/ffmpeg-runtime";
-import {verifyBusinessVideoArtifact} from "@/lib/business-video-artifact";
+import {verifyBusinessVideoQuality} from "@/lib/business-video-quality";
 
 export const BUSINESS_PRIVATE_BUCKET="business-creative-private";
 export const BUSINESS_PRIVATE_MAX_BYTES=50*1024*1024;
@@ -15,14 +15,15 @@ export async function persistBusinessVideoArtifact(input:{owner:string;jobId:str
  if(process.env.VERCEL_ENV==="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!==TEST_URL||process.env.CRELAVO_BUSINESS_PRIVATE_STORAGE_TEST_ENABLED!=="1")throw Error("business_private_storage_disabled");
  if(!uuid.test(input.owner)||!uuid.test(input.jobId)||!(/^[A-Za-z0-9_-]{1,200}$/).test(input.providerTaskId)||!Buffer.isBuffer(input.bytes)||input.bytes.length>BUSINESS_PRIVATE_MAX_BYTES)throw Error("business_artifact_identity_invalid");
  const db=supabaseAdmin();
- const j=await db.from("business_creative_video_jobs").select("id,duration,state").eq("id",input.jobId).eq("user_id",input.owner).maybeSingle();
+ const j=await db.from("business_creative_video_jobs").select("id,duration,aspect,state").eq("id",input.jobId).eq("user_id",input.owner).maybeSingle();
  if(j.error||!j.data||j.data.state!=="reconciliation_required")throw Error("business_artifact_job_unverified");
  const a=await db.from("business_creative_video_attempts").select("provider_task_id,state").eq("job_id",input.jobId).maybeSingle();
  if(a.error||!a.data||a.data.state!=="terminal_review"||a.data.provider_task_id!==input.providerTaskId)throw Error("business_artifact_task_unverified");
  const bucket=await db.storage.getBucket(BUSINESS_PRIVATE_BUCKET);
  const b=bucket.data;
  if(bucket.error||!b||b.public!==false||Number(b.file_size_limit)!==BUSINESS_PRIVATE_MAX_BYTES||!Array.isArray(b.allowed_mime_types)||b.allowed_mime_types.length!==1||b.allowed_mime_types[0]!=="video/mp4")throw Error("business_private_bucket_unverified");
- const proof=await verifyBusinessVideoArtifact(input.bytes,assertFfmpegAvailable(),{owner:input.owner,jobId:input.jobId,duration:j.data.duration});
+ const aspect=j.data.aspect;if(aspect!=="16:9"&&aspect!=="9:16"&&aspect!=="1:1")throw Error("business_artifact_format_unverified");
+ const proof=await verifyBusinessVideoQuality(input.bytes,assertFfmpegAvailable(),{owner:input.owner,jobId:input.jobId,duration:j.data.duration,aspect});
  const store=db.storage.from(BUSINESS_PRIVATE_BUCKET);
  // Never overwrite. Even on an ambiguous upload response, verify only the exact object.
  await store.upload(proof.object,new Uint8Array(input.bytes),{contentType:"video/mp4",upsert:false,cacheControl:"0"});
