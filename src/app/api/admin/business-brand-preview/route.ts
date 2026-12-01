@@ -8,12 +8,13 @@ export async function POST(request:Request){
  const raw=await request.text();if(raw.length>12000)return noStoreJson({error:"Brief is too long."},{status:413});
  let body;try{body=JSON.parse(raw)}catch{return noStoreJson({error:"Invalid request."},{status:400})}
  if(!body||typeof body!=="object")return noStoreJson({error:"Invalid request."},{status:400});
+ if(body.confirmProviderCost!==true)return noStoreJson({error:"Provider cost confirmation required."},{status:400});
  const research=body.research===true;
  const brief=typeof body.brief==="string"?body.brief.trim():"";
- const url=typeof body.url==="string"?body.url.trim():"";
+ let url=typeof body.url==="string"?body.url.trim():"";
  const language=["en","tr","de","fr","zh"].includes(body.language)?body.language:"en";
  if((!research&&brief.length<30)||brief.length>4000||url.length>500||(research&&!url))return noStoreJson({error:"Provide a brief of 30–4000 characters."},{status:400});
- if(url){try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)throw Error()}catch{return noStoreJson({error:"Invalid website URL."},{status:400})}}
+ if(url){try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password||parsed.port||!parsed.hostname.includes(".")||/^\d+(?:\.\d+){3}$/.test(parsed.hostname)||/\.(local|internal|localhost|test|invalid|example)$/i.test(parsed.hostname))throw Error();parsed.search="";parsed.hash="";url=parsed.href}catch{return noStoreJson({error:"Invalid website URL."},{status:400})}}
  const key=process.env.OPENAI_API_KEY;if(!key)return noStoreJson({error:"AI provider is not configured."},{status:503});
  try{
  if(research){
