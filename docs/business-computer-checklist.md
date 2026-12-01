@@ -25,3 +25,8 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - [ ] Hak panelinin yalnızca test ortamında açılması, yetkisiz oturum ve farklı müşteri kontrolü. Üretim aktivasyonu kapalı kalacak.
 - [ ] Üyeliğin geçerli ücretli dönem başlangıç/bitiş verileri, iptal/iade durumu ve ödeme eşleşmesi doğrulanmadan hak tanımlama yapılmamalı.
 - [ ] Whop planlarının fiyat ve kapsamı ile yönetim panelindeki fiyat/kapsam aynı olmalı; değişiklikler yeni plan sürümü olarak ele alınmalı.
+
+## Maliyet ve kârlılık kabulü
+- [ ] Business yönetimi > Paket maliyeti ve kârlılık: gerçek Whop ödeme komisyonunu, affiliate durumunu, aylık sabit gideri ve sağlayıcı başına gerçek görsel/revizyon/karakter/marka maliyetini doğrula.
+- [ ] Yıllık indirim ve tüm aylık hakların kullanılması durumunda üç paketin maliyet sınırını kontrol et; doğrulanmamış maliyet sıfır sayılmamalı.
+- [ ] Merkezi üretim motorunda Business hak rezervasyonu ve gerçek sağlayıcı maliyet kayıtları atomik olarak bağlanmadan ücretli üretimi açma.
