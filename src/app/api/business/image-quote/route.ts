@@ -1,14 +1,15 @@
 import {z} from "zod";
+import {createHash} from "node:crypto";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {noStoreJson,rateLimit,rateLimitResponse} from "@/lib/security";
 import {businessAllowanceWindow} from "@/lib/business-whop-event";
 import {businessImagePlan} from "@/lib/business-image-plan";
 export const dynamic="force-dynamic";
 const enabled=()=>process.env.VERCEL_ENV!=="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://bwzxdxqgrgbsvndinmrv.supabase.co"&&process.env.CRELAVO_BUSINESS_ENTITLEMENTS_READ_ENABLED==="1"&&process.env.CRELAVO_BUSINESS_BRAND_TEST_ENABLED==="1";
-const schema=z.strictObject({brandId:z.string().uuid(),purpose:z.enum(["product_packshot","lifestyle","social_ad","marketplace_listing"]),request:z.strictObject({prompt:z.string().trim().min(10).max(1500),aspect:z.enum(["1:1","16:9","4:3","3:2","2:3","3:4","9:16","21:9"])})});
+const schema=z.strictObject({productId:z.string().uuid().optional(),brandId:z.string().uuid(),purpose:z.enum(["product_packshot","lifestyle","social_ad","marketplace_listing"]),request:z.strictObject({prompt:z.string().trim().min(10).max(1500),aspect:z.enum(["1:1","16:9","4:3","3:2","2:3","3:4","9:16","21:9"])})});
 async function owner(request:Request){const token=bearerTokenFromRequest(request);if(!token)return null;const auth=await supabaseAdmin().auth.getUser(token);return !auth.error&&auth.data.user?.email_confirmed_at?auth.data.user.id:null}
 export async function GET(request:Request){
- try{const user=await owner(request);if(!user)return noStoreJson({error:"Verified session required."},{status:401});if(!enabled())return noStoreJson({enabled:false,brands:[],dispatchEnabled:false});const brands=await supabaseAdmin().from("business_brand_workspaces").select("id,name").eq("user_id",user).is("archived_at",null).limit(20);if(brands.error)throw Error("brand_unavailable");return noStoreJson({enabled:true,brands:brands.data??[],dispatchEnabled:false})}catch{return noStoreJson({error:"Image planning unavailable."},{status:503})}
+ try{const user=await owner(request);if(!user)return noStoreJson({error:"Verified session required."},{status:401});if(!enabled())return noStoreJson({enabled:false,brands:[],products:[],dispatchEnabled:false});const db=supabaseAdmin();const [brands,products]=await Promise.all([db.from("business_brand_workspaces").select("id,name").eq("user_id",user).is("archived_at",null).limit(20),db.from("business_brand_products").select("id,workspace_id,name,sku").eq("user_id",user).is("archived_at",null).limit(100)]);if(brands.error||products.error)throw Error("brand_unavailable");return noStoreJson({enabled:true,brands:brands.data??[],products:products.data??[],dispatchEnabled:false})}catch{return noStoreJson({error:"Image planning unavailable."},{status:503})}
 }
 export async function POST(request:Request){
  try{
@@ -27,13 +28,23 @@ export async function POST(request:Request){
  const remaining=term.images_limit-(period.data?.images_used??0)-(period.data?.images_reserved??0);
  let tariff:unknown=null;
  if(budget.data){const t=await db.from("business_creative_image_tariffs").select("version,max_micro_usd,evidence_ref,enabled").eq("version",budget.data.tariff_version).maybeSingle();if(t.error)throw Error("tariff_unavailable");if(t.data)tariff={version:t.data.version,maxMicroUSD:t.data.max_micro_usd,evidenceRef:t.data.evidence_ref,enabled:t.data.enabled}}
- const q=businessImagePlan(input.data,user,remaining,tariff);
+ const {productId,...brief}=input.data;
+ const q=businessImagePlan(brief,user,remaining,tariff);
+ let planHash=q.planHash,referenceVerified=false;
+ if(productId){
+ const ref=await db.rpc("business_resolve_product",{p_user:user,p_workspace:brief.brandId,p_product:productId});
+ if(ref.error||!Array.isArray(ref.data)||ref.data.length!==1)return noStoreJson({error:"Selected product reference requires renewed review."},{status:409});
+ const asset=ref.data[0];
+ if(typeof asset.media_id!=="string"||!(/^[a-f0-9]{64}$/).test(asset.sha256)||!Number.isInteger(asset.version))throw Error("product_reference_unverified");
+ planHash=createHash("sha256").update(JSON.stringify({version:"business-image-product-v1",plan:q.planHash,productId,mediaId:asset.media_id,sha256:asset.sha256,versionNumber:asset.version})).digest("hex");
+ referenceVerified=true;
+ }
  const spent=(jobs.data??[]).reduce((sum,j)=>sum+Number(j.actual_micro_usd??j.estimate_micro_usd),0);
  const cap=Number(budget.data?.cap_micro_usd??0);
  if(![spent,cap].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error("image_cost_unavailable");
  const combined=await db.rpc("business_check_media_budget",{p_user:user,p_term:term.id,p_period:w.index,p_add:q.maximumProviderMicroUSD??0});
  if(combined.error&&!['creative_media_budget_unapproved','creative_media_cost_limit'].includes(combined.error.message))throw Error("image_cost_unavailable");
- const blockers=[...(combined.error?[combined.error.message]:[]),...q.blockers,...(!budget.data?["image_budget_unapproved"]:q.maximumProviderMicroUSD!==null&&spent+q.maximumProviderMicroUSD>cap?["image_cost_limit"]:[]),...(!process.env.MINIMAX_API_KEY?["provider_not_configured"]:[])];
- return noStoreJson({planHash:q.planHash,provider:q.provider,model:q.model,purpose:q.purpose,aspect:q.aspect,remainingImages:remaining,eligibleForReview:blockers.length===0,blockers,dispatchEnabled:false,reserved:false,deliveryEnabled:false});
+ const blockers=[...(referenceVerified?["product_reference_dispatch_not_enabled"]:[]),...(combined.error?[combined.error.message]:[]),...q.blockers,...(!budget.data?["image_budget_unapproved"]:q.maximumProviderMicroUSD!==null&&spent+q.maximumProviderMicroUSD>cap?["image_cost_limit"]:[]),...(!process.env.MINIMAX_API_KEY?["provider_not_configured"]:[])];
+ return noStoreJson({planHash,referenceVerified,referenceGenerationEnabled:false,provider:q.provider,model:q.model,purpose:q.purpose,aspect:q.aspect,remainingImages:remaining,eligibleForReview:blockers.length===0,blockers,dispatchEnabled:false,reserved:false,deliveryEnabled:false});
  }catch{return noStoreJson({error:"Image planning could not be verified."},{status:503})}
 }
