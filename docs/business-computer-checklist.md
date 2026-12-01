@@ -100,3 +100,8 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - Test DB: business_product_references uygulandı; izin eksikliği, SKU tekrar/çakışma, hesap ayrımı, hash değişimi, izin iptali ve eski sürüm reddi testleri başarılı. Fixture ürün kaydı kalmadı.
 - [ ] Studio object kütüphanesinde gerçek ürün görseli yükle, dosyayı ve original_or_licensed hak kaydını doğrula (yüz/ses izni olmayan ürün-only). Business marka + SKU kataloğuna bağla; image-quote seçimi ve izin/sürüm değişince reddedilmesi kontrol edilmeli.
 - [ ] Katalog pilotu hesap başına 100 aktif ürün; bu geçici teknik sınırdır. Ürün arşivleme/sürüm değiştirme arayüzü henüz yok. Referans fotoğrafı gerçek sağlayıcıya aktarılmıyor; güvenli dosya readback, ürün odaklı model kabulü ve görsel marka doğruluğu gerekli.
+
+## Referans dosyası ve video teklif bağlantısı
+- 8946759 READY. Test model-original-quarantine bucket private ve 50.000.000 bayt limitli; mevcut referans deposu değişmedi.
+- [ ] Gerçek Studio ürün fotoğrafını test worker ile oku; sahiplik, MIME, byte sayısı, SHA-256, tam decode ve izin/sürümün okuma sonrası tekrar doğrulanması. Business referans preflight sınırı 10 MB, 4.194.304 piksel, minimum 64x64, tek kare PNG/JPEG/WebP. Bu teknik pilot sınırıdır, sağlayıcı garantisi değildir.
+- [ ] Görsel ve video planında ürün seçimi, değişen referans/ürün/tür nedeniyle plan hash değişimi, farklı hesap ve iptal edilmiş izin reddi. Plan sadece DB kimliğini doğrular; gerçek dosya readback ayrı worker adımıdır. Referans kullanılarak gerçek üretim kapalı. MiniMax character subject_reference ürün garantisi olarak kullanılmamalı; PoYo referans aktarımı için doğrulanmış yetkili teslimat kanalı ve ticari kabul gerekli.
