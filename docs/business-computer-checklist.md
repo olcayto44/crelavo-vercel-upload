@@ -84,3 +84,8 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - Test DB: business_combined_media_budget migration uygulandı. Ortak bütçe yokken reddetme, başarısız rezervasyon rollback, karma görsel/video harcaması, video claim öncesi yeniden maliyet kontrolü ve gerçekleşen maliyet aşımı testleri geçti. Fixture bütçe ve işler sıfırlandı.
 - [ ] Her doğrulanmış abonelik dönemi için ödeme komisyonu, affiliate, sabit gider ve diğer hizmet maliyetleri düşüldükten sonra onaylı ortak medya bütçesi tanımlanmalı; ayrı image/video bütçeleri de geçerli olmalı. Gerçek maliyet limitleri otomatik belirlenmedi.
 - [ ] Görsel/video teklif endpointlerinde ortak bütçe eksikliği/aşımı gösterilmeli. Teklif rezervasyon değildir; veritabanı rezervasyonda ve video claim aşamasında tekrar kontrol eder. Paralel gerçek istek, görsel dispatch, özel çıktı ve mutabakat kabulü yapılmadı.
+
+## Teknik video kalite kontrolü ve teslimat kanıtı
+- Test DB: business_video_artifact_manifest uygulandı. Dosya kanıtı yokken teslimat reddi ve hak rollback, kullanıcı/task eşleşmesi, görüntü oranı/ses süresi, değiştirilmiş hash reddi ve fixture mutabakatı geçti. Test kayıtları geri alındı.
+- [ ] FFmpeg kalite smoke testinin son Vercel derlemesinde geçtiğini doğrula. Kod tüm video karelerinde hedef 1080p boyutları ve kare piksel, video ve ses süreleri kontrol ediyor; görsel estetik, marka doğruluğu veya ses içeriği onayı değildir.
+- [ ] Test bucket henüz oluşturulmadı. Gerçek sağlayıcı MP4'ü, private upload/readback, hash, kayıt ve bağımsız gerçek fatura mutabakatı uçtan uca doğrulanmalı. Manifest tek başına indirme izni değildir. Müşteri download kapalı.
