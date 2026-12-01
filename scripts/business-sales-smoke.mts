@@ -62,3 +62,16 @@ assert.equal(creativeCostEnvelope({...costInput,imageCostMicroUSD:100000,revisio
 assert.throws(()=>creativeCostEnvelope({...costInput,affiliateBps:9000}));
 assert.throws(()=>creativeCostEnvelope({...costInput,imageCostMicroUSD:-1}));
 console.log("Business cost evidence: annual monthly revenue, affiliate, missing rates, margin and over-budget checks passed.");
+
+const localized=readFileSync("src/components/LocalizedBusiness.tsx","utf8"),english=readFileSync("src/app/ecommerce-creative-packages/page.tsx","utf8"),gallery=readFileSync("src/components/BusinessVideoGallery.tsx","utf8"),selection=readFileSync("src/lib/business-gallery.ts","utf8");
+assert.match(localized,/BusinessVideoGallery examples=\{examples\} locale=\{locale\}/);
+assert.match(english,/selectBusinessExamples\(videos,config\)/);
+assert.match(selection,/publishStatus==="published"/);
+assert.match(localized,/annualUnavailable\[locale\]/);
+assert.match(english,/annual payment plan not yet available/);
+assert.match(localized,/id="package-comparison"/);
+assert.match(localized,/robots:\{index:false,follow:true\}/);
+assert.match(english,/robots:\{index:false,follow:true\}/);
+assert.match(gallery,/business=1&creativeExample=/);
+assert.deepEqual(normalizeBusinessRequest({...valid,channels:["Pinterest"]})?.channels,["Pinterest"]);
+console.log("PASS: shared published portfolio, locale comparison, unavailable annual plan disclosure and inquiry-only release guard (source checks).");
