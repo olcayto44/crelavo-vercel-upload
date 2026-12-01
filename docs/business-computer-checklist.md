@@ -30,3 +30,9 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - [ ] Business yönetimi > Paket maliyeti ve kârlılık: gerçek Whop ödeme komisyonunu, affiliate durumunu, aylık sabit gideri ve sağlayıcı başına gerçek görsel/revizyon/karakter/marka maliyetini doğrula.
 - [ ] Yıllık indirim ve tüm aylık hakların kullanılması durumunda üç paketin maliyet sınırını kontrol et; doğrulanmamış maliyet sıfır sayılmamalı.
 - [ ] Merkezi üretim motorunda Business hak rezervasyonu ve gerçek sağlayıcı maliyet kayıtları atomik olarak bağlanmadan ücretli üretimi açma.
+
+## Video üretimi ve özel teslimat kabulü (1 Aralık)
+- [ ] PoYo MAGI-2 hesabının güncel ticari kullanım, kota ve ücret koşullarını doğrula; tek yetkili test ve mutabakat yapılmadan üretim açılmayacak.
+- [ ] Test ortamında özel final video bucket'ını Storage API/Dashboard üzerinden oluştur ve public=false, MP4 dosya türü/limit, sahiplik ve service-role erişimini doğrula. Eski canlı depolamaya dokunma.
+- [ ] İş kimliği, rezervasyon, sağlayıcı task ID, gerçek fatura maliyeti ve dosya hash eşleşmesi kontrolü; FFmpeg çalışma ortamı, 1080p/format/ses ve süre kabulü.
+- [ ] Müşteri Business panelinde video geçmişini, oturum izolasyonunu ve belirsiz sağlayıcı durumunda yeniden gönderimin engellenmesini test et. Sağlayıcı 'finished' cevabı tek başına teslimat sayılmaz.
