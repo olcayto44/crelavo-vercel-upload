@@ -1,3 +1,4 @@
+import {classifyBusinessEvent} from "@/lib/business-whop-event";
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
 import {findWhopLegacyPurchase} from "@/lib/whop-legacy-purchase";
 import {whopPaymentHasReversal,whopCreditFulfillment,whopOriginalPaymentId,whopSubscriptionExpiryAllowed} from "@/lib/whop-payment-state";
@@ -728,6 +729,34 @@ export async function POST(request: Request) {
     const event = eventType(payload);
     const payment = paymentFromPayload(payload);
     const webhookId = request.headers.get("webhook-id") ?? paymentId(payment) ?? event;
+
+    // Creative service subscriptions must never modify the standard credit wallet.
+    // Signed events are retained for reconciliation; no automatic entitlement is granted.
+    const businessData=eventData(payload);
+    const business=classifyBusinessEvent(businessData);
+    const originalBusinessPayment=whopOriginalPaymentId(businessData);
+    const businessMembership=firstString(membershipId(payment),event.startsWith("membership.")?businessData.id:"");
+    let businessRelated=business.isBusiness;
+    if(!businessRelated&&(originalBusinessPayment||businessMembership)&&["refund.created","dispute.created","payment.failed","membership.deactivated","membership.activated"].includes(event)){
+      const db=supabaseAdmin();
+      const matches=originalBusinessPayment?await db.from("payment_provider_events").select("event_id").eq("provider","whop").eq("payload->>creativeService","true").eq("payload->>paymentId",originalBusinessPayment).limit(1):null;
+      if(matches?.error)throw Error("Business payment reconciliation unavailable");
+      businessRelated=Boolean(matches?.data?.length);
+      if(!businessRelated&&businessMembership){
+        const related=await db.from("payment_provider_events").select("event_id").eq("provider","whop").eq("payload->>creativeService","true").eq("payload->>membershipId",businessMembership).limit(1);
+        if(related.error)throw Error("Business membership reconciliation unavailable");
+        businessRelated=Boolean(related.data?.length);
+      }
+    }
+    if(businessRelated){
+      const entry=await supabaseAdmin().from("payment_provider_events").upsert({
+        provider:"whop",event_id:webhookId,event_type:event,user_id:null,
+        payload:{creativeService:true,event,paymentId:originalBusinessPayment||"",membershipId:businessMembership,planIds:business.planIds,productIds:business.productIds,reviewStatus:"pending_review",entitlementsGranted:false}
+      },{onConflict:"provider,event_id",ignoreDuplicates:true});
+      if(entry.error)return Response.json({error:"Creative payment review could not be recorded."},{status:503});
+      if(event==="refund.created"||event==="dispute.created")await recordWhopReversalNotice(webhookId,event,originalBusinessPayment);
+      return Response.json({received:true,creativeService:true,reviewStatus:"pending_review",entitlementsGranted:false});
+    }
 
     if (event === "payment.succeeded") {
       const originalPaymentId=whopOriginalPaymentId(payment);
