@@ -68,3 +68,9 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - HTTP robots başlığı ile HTML noindex arasındaki tutarsızlık a338069 kaydıyla düzeltildi; yeni preview üzerinde beş dilde tekrar kontrol edilecek.
 - [ ] Gerçek tarayıcıda 360/390/768/1280/1440 px: menü, video oynatma, filtre, tablo taşması, mobil nav, teklif formu, klavye ve oturumlu müşteri/admin ekranları. HTTP kontrolü görsel kabul değildir.
 - [ ] Preview ortamının gerçek test Supabase ve güvenli test kimlikleri ile çalıştığı doğrulanmadan pilot bayrakları açılmamalı. Canlı ödeme/üretim/indeksleme kapalı tutulmalı.
+
+## Özel video deposu ve son SEO kontrolü
+- 83b61e1 READY: beş dilde HTTP 200, HTML robots ve HTTP X-Robots-Tag noindex, follow; galeri mevcut. Önceki çelişki giderildi.
+- crelavo-test üzerinde business_private_server_only kuralı uygulandı ve pg_policies üzerinden doğrulandı. Anon/authenticated Business bucket nesnelerine doğrudan erişemez; diğer depolar etkilenmez.
+- [ ] Yalnızca test projesinde Storage API/Dashboard üzerinden business-creative-private bucket oluştur: private, video/mp4, 50 MiB (52428800 bayt). Var olan bucket'ı değiştirmeden kontrol eden scripts/business-private-storage-preflight.mjs hazır. Güvenli yerel ortamda BUSINESS_TEST_SUPABASE_URL ve BUSINESS_TEST_SUPABASE_SERVICE_ROLE_KEY ayarlanır; anahtar paylaşılmaz. Oluşturmak için node scripts/business-private-storage-preflight.mjs --create-test-bucket, kontrol için bayraksız çalıştır.
+- [ ] Test worker, CRELAVO_BUSINESS_PRIVATE_STORAGE_TEST_ENABLED=1 yalnızca test Supabase ile; gerçek provider task ID ve terminal_review işine bağlı MP4 decode, süre, yükleme ve SHA-256 tekrar okuma kabulü. Çözünürlük/ses ve ödeme mutabakatı ayrıca doğrulanmadan teslimat veya download açılmaz.
