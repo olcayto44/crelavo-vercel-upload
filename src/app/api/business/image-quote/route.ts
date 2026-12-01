@@ -31,7 +31,9 @@ export async function POST(request:Request){
  const spent=(jobs.data??[]).reduce((sum,j)=>sum+Number(j.actual_micro_usd??j.estimate_micro_usd),0);
  const cap=Number(budget.data?.cap_micro_usd??0);
  if(![spent,cap].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error("image_cost_unavailable");
- const blockers=[...q.blockers,...(!budget.data?["image_budget_unapproved"]:q.maximumProviderMicroUSD!==null&&spent+q.maximumProviderMicroUSD>cap?["image_cost_limit"]:[]),...(!process.env.MINIMAX_API_KEY?["provider_not_configured"]:[])];
+ const combined=await db.rpc("business_check_media_budget",{p_user:user,p_term:term.id,p_period:w.index,p_add:q.maximumProviderMicroUSD??0});
+ if(combined.error&&!['creative_media_budget_unapproved','creative_media_cost_limit'].includes(combined.error.message))throw Error("image_cost_unavailable");
+ const blockers=[...(combined.error?[combined.error.message]:[]),...q.blockers,...(!budget.data?["image_budget_unapproved"]:q.maximumProviderMicroUSD!==null&&spent+q.maximumProviderMicroUSD>cap?["image_cost_limit"]:[]),...(!process.env.MINIMAX_API_KEY?["provider_not_configured"]:[])];
  return noStoreJson({planHash:q.planHash,provider:q.provider,model:q.model,purpose:q.purpose,aspect:q.aspect,remainingImages:remaining,eligibleForReview:blockers.length===0,blockers,dispatchEnabled:false,reserved:false,deliveryEnabled:false});
  }catch{return noStoreJson({error:"Image planning could not be verified."},{status:503})}
 }
