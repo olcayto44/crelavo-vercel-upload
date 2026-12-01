@@ -36,3 +36,9 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - [ ] Test ortamında özel final video bucket'ını Storage API/Dashboard üzerinden oluştur ve public=false, MP4 dosya türü/limit, sahiplik ve service-role erişimini doğrula. Eski canlı depolamaya dokunma.
 - [ ] İş kimliği, rezervasyon, sağlayıcı task ID, gerçek fatura maliyeti ve dosya hash eşleşmesi kontrolü; FFmpeg çalışma ortamı, 1080p/format/ses ve süre kabulü.
 - [ ] Müşteri Business panelinde video geçmişini, oturum izolasyonunu ve belirsiz sağlayıcı durumunda yeniden gönderimin engellenmesini test et. Sağlayıcı 'finished' cevabı tek başına teslimat sayılmaz.
+
+## Marka ve görsel üretim kabulü
+- [ ] Yalnızca crelavo-test veritabanına bağlı preview üzerinde Brand workspace pilotunu aç; CRELAVO_BUSINESS_BRAND_TEST_ENABLED=1 ve CRELAVO_BUSINESS_ENTITLEMENTS_READ_ENABLED=1. Canlı ortam kapalı kalacak.
+- [ ] Starter/Growth/Premium marka sınırları (1/3/5) ve kalıcı karakter sınırları (0/1/3), hesap izolasyonu, kütüphane sürüm eşleşmesi, arşivleme/sürüm güncelleme ihtiyaçları kontrol edilmeli.
+- [ ] Karakter bağlantısı yüz/ses kullanım izni değildir. Üretim öncesi mevcut medya kütüphanesi izin kaydını, güncel sürümü ve dosya doğrulamasını ayrıca kontrol et.
+- [ ] Website pilot tarifelerini Business tarifesi olarak kullanma. Business görsel modeli için güncel ticari fiyat kanıtı, maliyet bütçesi, hak rezervasyonu, gerçek ürün görseli ve özel teslimat doğrulaması gerekli.
