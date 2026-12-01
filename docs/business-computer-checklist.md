@@ -1,0 +1,21 @@
+# Crelavo Business — bilgisayara geçince yapılacaklar (1 Aralık 2026)
+
+Bu liste kullanıcı tarafından bilgisayara dönüldüğünde uygulanmak üzere ayrılmıştır. Tamamlanmamış işlemler; canlı satışa geçiş onayı değildir.
+
+## Whop — kullanıcı işlemleri
+- [ ] Dashboard > Products > Crelavo Creative Starter > Affiliates: global %30 komisyonu kapat.
+- [ ] Aynı işlemi Creative Growth ve Creative Premium için yap. Eski ürünlerin affiliate ayarlarını değiştirme.
+- [ ] Whop destek ekibine şirket `biz_NzUNLBa0iKX4KW` için yinelenen abonelik işlem limitinin en az 5.000 USD'ye yükseltilmesi talebini ilet. Gerekçe: Premium Annual 3.350,40 USD / 365 gün, ürün `prod_YYfWWkuq4Yb2W`.
+- [ ] Limit onayından sonra Premium Annual planını aynı fiyatta, USD, recurring, 365 gün, ek başlangıç ücreti 0, deneme ve taksit kapalı, vergi exclusive, görünürlük hidden olarak oluştur; gerçek plan ID ve checkout URL'yi ilet.
+- [ ] Developer bölümünde mevcut şirket API anahtarının plan/ödeme/üyelik okuma izinlerini ve webhook aboneliklerini kontrol et. Anahtarı sohbet mesajında paylaşma. İmzalı webhook için payment.succeeded, payment.failed, membership.activated, membership.deactivated, refund.created, dispute.created olaylarının doğrulanması gerekiyor.
+- [ ] Business yönetim panelindeki Whop plan kontrolü ile mevcut planları doğrula. Hata varsa ekranı paylaş; ödeme yapma.
+- [ ] Ürün ve planları gizli tut; gerçek ödeme ve canlı satış için ayrıca kabul testi ve onay gerekir.
+
+## Bilgisayar başında ortak kabul testleri
+- [ ] Admin Business: video sıralama, hero, fotoğraf yükleme/URL ve önce-sonra örnekleri, kaydetme.
+- [ ] Marka analizi: yöneticiye özel AI ve kaynaklı web araştırması, maliyet kontrolü.
+- [ ] Beş dil, mobil/masaüstü, menü ve teklif akışı.
+- [ ] Sandbox ödeme, tekrar webhook, aylık/yıllık haklar, yenileme, iptal/iade, kullanıcı izolasyonu.
+- [ ] Gerçek üretim ve teslimat, maliyet/kârlılık, satış açma ve canlı yayın onayı.
+
+Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algılayan bir hatırlatıcı değildir. 
