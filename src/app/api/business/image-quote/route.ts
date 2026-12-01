@@ -1,5 +1,6 @@
 import {z} from "zod";
-import {createHash} from "node:crypto";
+import {bindProductPlan} from "@/lib/business-product-reference";
+import {resolveBusinessProduct} from "@/lib/business-product-reference-server";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {noStoreJson,rateLimit,rateLimitResponse} from "@/lib/security";
 import {businessAllowanceWindow} from "@/lib/business-whop-event";
@@ -32,11 +33,9 @@ export async function POST(request:Request){
  const q=businessImagePlan(brief,user,remaining,tariff);
  let planHash=q.planHash,referenceVerified=false;
  if(productId){
- const ref=await db.rpc("business_resolve_product",{p_user:user,p_workspace:brief.brandId,p_product:productId});
- if(ref.error||!Array.isArray(ref.data)||ref.data.length!==1)return noStoreJson({error:"Selected product reference requires renewed review."},{status:409});
- const asset=ref.data[0];
- if(typeof asset.media_id!=="string"||!(/^[a-f0-9]{64}$/).test(asset.sha256)||!Number.isInteger(asset.version))throw Error("product_reference_unverified");
- planHash=createHash("sha256").update(JSON.stringify({version:"business-image-product-v1",plan:q.planHash,productId,mediaId:asset.media_id,sha256:asset.sha256,versionNumber:asset.version})).digest("hex");
+ const asset=await resolveBusinessProduct(user,brief.brandId,productId).catch(()=>null);
+ if(!asset)return noStoreJson({error:"Selected product reference requires renewed review."},{status:409});
+ planHash=bindProductPlan(q.planHash,"image",productId,asset);
  referenceVerified=true;
  }
  const spent=(jobs.data??[]).reduce((sum,j)=>sum+Number(j.actual_micro_usd??j.estimate_micro_usd),0);
