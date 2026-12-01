@@ -14,10 +14,11 @@ export async function verifyBusinessVideoQuality(bytes:Buffer,ffmpeg:string,inpu
  try{
  const file=join(dir,"artifact.mp4");await writeFile(file,bytes,{mode:0o600});
  const base=["-hide_banner","-nostdin","-xerror","-err_detect","explode","-threads","1","-max_pixels","8294400","-protocol_whitelist","file,pipe","-f","mov","-i",file];
- const video=await exec(ffmpeg,[...base,"-v","info","-map","0:V:0","-an","-vf","showinfo","-frames:v","1","-f","null","-"],{timeout:20000,maxBuffer:1024*1024});
- const frame=video.stderr.split("\n").find(line=>line.includes("Parsed_showinfo")&&/\bn:\s*0\b/.test(line)&&/\bs:\d+x\d+\b/.test(line));
- const size=frame?.match(/\bs:(\d+)x(\d+)\b/),sar=frame?.match(/\bsar:(\d+)\/(\d+)\b/);
- if(!size||Number(size[1])!==expected[0]||Number(size[2])!==expected[1]||!sar||Number(sar[1])!==Number(sar[2])||Number(sar[1])===0)throw Error("creative_video_resolution_or_aspect_mismatch");
+ const video=await exec(ffmpeg,[...base,"-v","info","-map","0:V:0","-an","-vf","showinfo","-progress","pipe:1","-nostats","-f","null","-"],{timeout:45000,maxBuffer:8*1024*1024});
+ const frames=video.stderr.split("\n").filter(line=>line.includes("Parsed_showinfo")&&/\bn:\s*\d+\b/.test(line)&&/\bs:\d+x\d+\b/.test(line));
+ if(!frames.length||frames.some(frame=>{const size=frame.match(/\bs:(\d+)x(\d+)\b/),sar=frame.match(/\bsar:(\d+)\/(\d+)\b/);return !size||Number(size[1])!==expected[0]||Number(size[2])!==expected[1]||!sar||Number(sar[1])!==Number(sar[2])||Number(sar[1])===0}))throw Error("creative_video_resolution_or_aspect_mismatch");
+ const videoSeconds=Number(Array.from(video.stdout.matchAll(/^out_time_us=(\d+)$/gm)).at(-1)?.[1])/1000000;
+ if(!/^progress=end$/m.test(video.stdout)||!Number.isFinite(videoSeconds)||Math.abs(videoSeconds-input.duration)>0.5)throw Error("creative_video_duration_mismatch");
  const audio=await exec(ffmpeg,[...base,"-v","error","-map","0:a:0","-vn","-progress","pipe:1","-nostats","-f","null","-"],{timeout:30000,maxBuffer:1024*1024}).catch(()=>{throw Error("creative_video_audio_unverified")});
  const audioSeconds=Number(Array.from(audio.stdout.matchAll(/^out_time_us=(\d+)$/gm)).at(-1)?.[1])/1000000;
  if(!/^progress=end$/m.test(audio.stdout)||!Number.isFinite(audioSeconds)||Math.abs(audioSeconds-input.duration)>0.5)throw Error("creative_video_audio_duration_mismatch");
