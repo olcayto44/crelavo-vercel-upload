@@ -9,3 +9,10 @@ export const businessWhopPlans={
 } as const;
 export type BusinessWhopKey=keyof typeof businessWhopPlans;
 export function businessWhopPlan(key:string){return Object.prototype.hasOwnProperty.call(businessWhopPlans,key)?businessWhopPlans[key as BusinessWhopKey]:undefined}
+
+export const BUSINESS_WHOP_COMPANY_ID="biz_NzUNLBa0iKX4KW";
+export function businessWhopPlanById(id:unknown){
+ if(typeof id!=="string"||!id)return undefined;
+ return (Object.keys(businessWhopPlans) as BusinessWhopKey[]).find(k=>businessWhopPlans[k].planId===id);
+}
+export function isBusinessWhopProduct(id:unknown){return typeof id==="string"&&Object.values(businessWhopPlans).some(p=>p.productId===id)}
