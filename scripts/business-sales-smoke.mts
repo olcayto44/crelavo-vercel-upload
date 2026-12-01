@@ -12,3 +12,19 @@ for(const locale of businessLocales){const path="src/app"+businessPath(locale)+"
 assert.equal(businessLanguageLinks["x-default"],businessPath("en"));
 const contact=readFileSync("src/app/api/contact/route.ts","utf8");assert.ok(contact.includes("normalizeBusinessRequest(body.businessRequest)"));assert.ok(contact.includes("{businessRequest}"));
 console.log("Business scope validation and five locale routes passed. No payment, email or AI calls were made.");
+
+import {classifyBusinessEvent,businessAllowanceWindow} from "../src/lib/business-whop-event.ts";
+assert.equal(classifyBusinessEvent({plan:{id:"plan_bJ3pFDg6K49hY"}}).isBusiness,true);
+assert.equal(classifyBusinessEvent({payment:{membership:{product:{id:"prod_YYfWWkuq4Yb2W"}}}}).isBusiness,true);
+assert.equal(classifyBusinessEvent({plan:{id:"plan_DTxjYMeiRPBWz"}}).isBusiness,false);
+assert.equal(classifyBusinessEvent({plan_id:""}).isBusiness,false);
+const start="2026-01-01T00:00:00.000Z",end="2027-01-01T00:00:00.000Z";
+assert.equal(businessAllowanceWindow(start,end,"2026-01-01T00:00:00Z","annual")?.index,0);
+assert.equal(businessAllowanceWindow(start,end,"2026-01-31T00:00:00Z","annual")?.index,1);
+assert.equal(businessAllowanceWindow(start,end,"2026-12-31T00:00:00Z","annual")?.index,11);
+assert.equal(businessAllowanceWindow(start,end,end,"annual"),null);
+assert.equal(businessAllowanceWindow(start,end,start,"monthly"),null);
+const webhook=readFileSync("src/app/api/webhooks/whop/route.ts","utf8");
+assert.ok(webhook.indexOf("if(businessRelated)")<webhook.indexOf('if (event === "payment.succeeded")'));
+assert.match(webhook,/entitlementsGranted:false/);
+console.log("Creative webhook isolation and annual allowance window smoke passed.");
