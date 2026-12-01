@@ -79,3 +79,8 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - Test veritabanında ayrı image tarifeleri, dönem bütçeleri ve iş kayıtları eklendi. Onaysız tarife, maliyet limiti, tekrar talep, belirsiz sonuç, başarısız işin hakkını iade ederken gerçek maliyetini kaydetme, başarılı mutabakat ve müşteri ayrımı testleri geçti. Fixture kayıtları geri alındı.
 - [ ] Business görsel sağlayıcısı için gerçek tarife ve kanıt kaydı, dönem maliyet sınırı ve video bütçesiyle birlikte toplam paket maliyet sınırı onaylanmalı; Website tarifesi kullanılmamalı.
 - [ ] Marka seçimi, görsel amacı, oran, metin brief ve gerçek kalan haklar ile image-quote endpointi test edilecek. Ürün referans yükleme, ürün doğruluğu, tek sefer dispatch, doğrulanmış görsel teslimatı ve gerçek maliyet mutabakatı henüz bağlanmadı.
+
+## Ortak görsel/video bütçesi kabulü
+- Test DB: business_combined_media_budget migration uygulandı. Ortak bütçe yokken reddetme, başarısız rezervasyon rollback, karma görsel/video harcaması, video claim öncesi yeniden maliyet kontrolü ve gerçekleşen maliyet aşımı testleri geçti. Fixture bütçe ve işler sıfırlandı.
+- [ ] Her doğrulanmış abonelik dönemi için ödeme komisyonu, affiliate, sabit gider ve diğer hizmet maliyetleri düşüldükten sonra onaylı ortak medya bütçesi tanımlanmalı; ayrı image/video bütçeleri de geçerli olmalı. Gerçek maliyet limitleri otomatik belirlenmedi.
+- [ ] Görsel/video teklif endpointlerinde ortak bütçe eksikliği/aşımı gösterilmeli. Teklif rezervasyon değildir; veritabanı rezervasyonda ve video claim aşamasında tekrar kontrol eder. Paralel gerçek istek, görsel dispatch, özel çıktı ve mutabakat kabulü yapılmadı.
