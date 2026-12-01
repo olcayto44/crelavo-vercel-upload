@@ -19,3 +19,9 @@ Bu liste kullanıcı tarafından bilgisayara dönüldüğünde uygulanmak üzere
 - [ ] Gerçek üretim ve teslimat, maliyet/kârlılık, satış açma ve canlı yayın onayı.
 
 Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algılayan bir hatırlatıcı değildir. 
+
+## Yeni teknik kabul kontrolü
+- [ ] Yönetim paneli > Creative ödeme kanıtı doğrulama: gerçek sandbox payment ID, membership ID ve doğrulanmış test müşteri UUID eşleşmesini kontrol et; yanlış müşteri veya fiyatı reddetmesi gerekir.
+- [ ] Hak panelinin yalnızca test ortamında açılması, yetkisiz oturum ve farklı müşteri kontrolü. Üretim aktivasyonu kapalı kalacak.
+- [ ] Üyeliğin geçerli ücretli dönem başlangıç/bitiş verileri, iptal/iade durumu ve ödeme eşleşmesi doğrulanmadan hak tanımlama yapılmamalı.
+- [ ] Whop planlarının fiyat ve kapsamı ile yönetim panelindeki fiyat/kapsam aynı olmalı; değişiklikler yeni plan sürümü olarak ele alınmalı.
