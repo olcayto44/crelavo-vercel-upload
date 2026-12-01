@@ -48,3 +48,9 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - [ ] Connections ekranında Instagram, TikTok, YouTube, Meta, Pinterest, Shopify ve WooCommerce için gerçek OAuth/hesap izinlerini ve uygulama onaylarını kontrol et. Test veritabanında connected account tabloları bulunmadı; mevcut bağlantı altyapısının test şemasını ve güvenli token yönetimini ayrıca doğrula.
 - [ ] Google Ads, Trendyol, Amazon ve Website hedefleri şimdilik manuel teslimat; doğrudan API entegrasyonu veya yayın varmış gibi gösterilmemeli.
 - [ ] İçerik onayı yayın izni değildir. Gerçek medya dosyası, hesap sahipliği, hedef ürün ve ayrı son yayın onayı doğrulanmadan platforma içerik gönderme veya reklam harcaması başlatma.
+
+## Beş dil satış sayfası ve portföy kabulü
+- [ ] EN/TR/DE/FR/ZH Business sayfalarında aynı yayınlanmış video portföyünü, filtreleri, mobil oynatıcıyı ve teklif bağlantılarını kontrol et. Video başlıkları/açıklamaları kaynak diliyle kalır; özgün çeviri ve ayrı altyazı onayı gerekiyor.
+- [ ] Beş dilde paket karşılaştırması, Premium yıllık planın kullanılamadığı uyarısı, vergi ve teklif koşulları, Pinterest dahil kanal seçimi ve ek üretim formunu kontrol et.
+- [ ] Gerçek ürün fotoğrafları ve önce/sonra örneklerini yönetim panelinden onayla. Video kapakları fotoğraf teslimatı gibi sunulmamalı.
+- [ ] Canonical/hreflang, mobil ve masaüstü tarayıcı, dil kalitesi ve teklif teslimatı doğrulanana kadar Business sayfaları noindex kalacak; sitemap ve indekslemeye ancak kabulden sonra ekle.
