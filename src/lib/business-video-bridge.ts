@@ -32,7 +32,9 @@ export async function businessVideoQuote(owner:string,raw:unknown){
  if(![videos,seconds,spent,cap].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error("creative_balance_review_required");
  const quote=centralVideoQuote({modelId:"magi-2",packId:"controlled_1080p_video_test",...input},owner,0);
  if(quote.providerCostMicroUSD!==input.duration*80000)throw Error("creative_tariff_changed");
- const blockers=[...(videos<1||seconds<input.duration?["insufficient_allowance"]:[]),...(spent+quote.providerCostMicroUSD>cap?["cost_limit"]:[]),...(!quote.providerConfigured?["provider_not_configured"]:[])];
+ const combined=await db.rpc("business_check_media_budget",{p_user:owner,p_term:t.id,p_period:w.index,p_add:quote.providerCostMicroUSD});
+ if(combined.error&&!['creative_media_budget_unapproved','creative_media_cost_limit'].includes(combined.error.message))throw Error("creative_cost_review_required");
+ const blockers=[...(combined.error?[combined.error.message]:[]),...(videos<1||seconds<input.duration?["insufficient_allowance"]:[]),...(spent+quote.providerCostMicroUSD>cap?["cost_limit"]:[]),...(!quote.providerConfigured?["provider_not_configured"]:[])];
  const hash=createHash("sha256").update(JSON.stringify({version:"business-video-v1",term:t.id,index:w.index,central:quote.planHash,cap,evidence:budget.data.evidence_ref,cost:quote.providerCostMicroUSD})).digest("hex");
  return {termId:t.id,quoteHash:hash,modelId:quote.modelId,provider:quote.provider,duration:input.duration,aspect:input.aspect,period:w,providerCostMicroUSD:quote.providerCostMicroUSD,remainingVideos:videos,remainingSeconds:seconds,blockers,quoteEligible:blockers.length===0,dispatchEnabled:false as const};
 }
