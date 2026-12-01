@@ -54,3 +54,9 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - [ ] Beş dilde paket karşılaştırması, Premium yıllık planın kullanılamadığı uyarısı, vergi ve teklif koşulları, Pinterest dahil kanal seçimi ve ek üretim formunu kontrol et.
 - [ ] Gerçek ürün fotoğrafları ve önce/sonra örneklerini yönetim panelinden onayla. Video kapakları fotoğraf teslimatı gibi sunulmamalı.
 - [ ] Canonical/hreflang, mobil ve masaüstü tarayıcı, dil kalitesi ve teklif teslimatı doğrulanana kadar Business sayfaları noindex kalacak; sitemap ve indekslemeye ancak kabulden sonra ekle.
+
+## Marka analiz pilotu ve admin son kontrolleri
+- [ ] Yönetim paneli > AI analiz: maliyet onayının sunucuda zorunlu olduğunu, URL sorgusu ve hash bilgisinin dış sağlayıcıya aktarılmadığını doğrula. Web araştırması sadece yöneticiye açık kalır.
+- [ ] Ücretsiz brief analiz pilotu: yalnızca test Supabase, preview ve onaylı model ile CRELAVO_FREE_BRAND_ANALYSIS_TEST_ENABLED=1. Bir doğrulanmış hesap/gün, 10 toplam/gün, 20 pilot boyunca; başarısız çağrı da kotayı tüketir. Gerçek maliyet ve çıktı kabulü olmadan bayrağı açma.
+- [ ] Pilot formunda açık veri aktarımı onayı, beş yanıt dili, doğru kaynak açıklaması ve ödeme/kredi düşülmediğini kontrol et. Kamuya açık ücretsiz web taraması veya otomatik üretim henüz yok.
+- [ ] Admin Business ayar kaydı sonrası beş dilin de yenilendiğini, yayınlanmamış video seçilemediğini ve fiyat değişikliğinin Whop planıyla tutarlılığını kontrol et.
