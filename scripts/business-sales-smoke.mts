@@ -75,3 +75,18 @@ assert.match(english,/robots:\{index:false,follow:true\}/);
 assert.match(gallery,/business=1&creativeExample=/);
 assert.deepEqual(normalizeBusinessRequest({...valid,channels:["Pinterest"]})?.channels,["Pinterest"]);
 console.log("PASS: shared published portfolio, locale comparison, unavailable annual plan disclosure and inquiry-only release guard (source checks).");
+
+assert.equal(classifyBusinessEvent({variant:{id:evidence.plan.id}}).isBusiness,true);
+assert.equal(classifyBusinessEvent({payment:{membership:{variant_id:evidence.plan.id}}}).isBusiness,true);
+assert.equal(classifyBusinessEvent({variant_id:"plan_DTxjYMeiRPBWz"}).isBusiness,false);
+const {plan,...rest}=evidence;
+assert.equal(verifyCreativePayment({...rest,variant:plan},binding).ok,true);
+assert.equal(verifyCreativePayment({...rest,variant_id:plan.id},binding).ok,true);
+assert.equal(verifyCreativePayment({...evidence,variant:plan},binding).ok,true);
+assert.equal(verifyCreativePayment({...evidence,variant:{id:"plan_DTxjYMeiRPBWz"}},binding).ok,false);
+assert.equal(verifyCreativePayment({...evidence,variant_id:"plan_DTxjYMeiRPBWz"},binding).ok,false);
+assert.equal(verifyCreativePayment({...rest,variant:{id:plan.id},refunds:[{}]},binding).ok,false);
+assert.match(english,/<BusinessPhotoPortfolio photos=\{config.photos\}/);
+assert.match(localized,/<BusinessPhotoPortfolio photos=\{config.photos\} locale=\{locale\}/);
+assert.match(readFileSync("src/app/api/admin/business-payment-proof/route.ts","utf8"),/"Api-Version-Date":"2026-11-25"/);
+console.log("PASS: Business plan/variant isolation, conflicting aliases and reversal rejection, shared photo portfolio (source and fixture checks).");
