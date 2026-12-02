@@ -18,7 +18,7 @@ export async function submitSubtitleChunkOnce(raw:unknown,sourceUrl:string,key:s
  try{
   const response=await send(base+"/speech-to-text/scribe-v2",{method:"POST",redirect:"error",signal:AbortSignal.timeout(30000),headers:{Authorization:"Key "+key,"Content-Type":"application/json"},body:JSON.stringify(p.input)});
   if(!response.ok)return {state:"submission_unknown" as const,taskId:null,mayResubmit:false as const};
-  const parsed=z.object({request_id:uuid}).safeParse(await response.json());
+  const parsed=z.object({request_id:uuid}).safeParse(await boundedJson(response));
   if(!parsed.success)return {state:"submission_unknown" as const,taskId:null,mayResubmit:false as const};
   return {state:"submitted" as const,taskId:parsed.data.request_id,mayResubmit:false as const};
  }catch{return {state:"submission_unknown" as const,taskId:null,mayResubmit:false as const};}
