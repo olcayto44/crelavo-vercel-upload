@@ -30,6 +30,18 @@ async function user() {
  if(error||!data.user)throw new Error("Sign in to use cloud timeline sync.");
  return data.user.id;
 }
+export type CloudProjectScope={owner:string;projectId:string;category:"video_tools"|"video_clipping"};
+const projectUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function exactProject(uid:string,scope:CloudProjectScope,create:boolean,title="Video project"){
+ if(scope.owner!==uid||!projectUuid.test(scope.projectId)||!["video_tools","video_clipping"].includes(scope.category))throw Error("Invalid cloud project scope.");
+ const find=()=>db().from("studio_projects").select("id").eq("id",scope.projectId).eq("user_id",uid).eq("category",scope.category).maybeSingle();
+ const {data,error}=await find();if(error)throw error;if(data?.id)return String(data.id);
+ if(!create)throw Error("No cloud copy exists for this project.");
+ const {data:created,error:createError}=await db().from("studio_projects").insert({id:scope.projectId,user_id:uid,category:scope.category,title:title.slice(0,100)}).select("id").single();
+ if(!createError&&created?.id)return String(created.id);
+ if(createError?.code==="23505"){const {data:existing,error:readError}=await find();if(!readError&&existing?.id)return String(existing.id);}
+ throw Error("Could not create the exact cloud project.");
+}
 async function lookupProject(uid:string) {
  const {data,error}=await db().from("studio_projects").select("id")
  .eq("user_id",uid).eq("category","video_editor").order("created_at",{ascending:true}).limit(1);
@@ -41,7 +53,7 @@ async function lookupProject(uid:string) {
  if(createError||!created)throw createError||new Error("Could not create cloud video project.");
  return String(created.id);
 }
-export async function saveCloudTimeline(clips:CloudTimelineClip[], settings:CloudTimelineSettings):Promise<{version:number;projectId:string;timelineVersionId:string}>{
+export async function saveCloudTimeline(clips:CloudTimelineClip[], settings:CloudTimelineSettings,scope?:CloudProjectScope):Promise<{version:number;projectId:string;timelineVersionId:string}>{
  if(!clips.length)throw new Error("Add video clips before saving.");
  if(clips.length>30)throw new Error("Cloud timeline supports up to 30 clips.");
  const layers=settings.imageLayers||[];
@@ -54,7 +66,7 @@ export async function saveCloudTimeline(clips:CloudTimelineClip[], settings:Clou
  if(assets.some(a=>a.kind==="image"?!/^image\/(png|jpeg|webp)$/i.test(a.file.type):a.kind==="video"?!/^video\/(mp4|webm|quicktime|x-m4v)$/i.test(a.file.type):!/^audio\/(mpeg|mp4|wav|ogg|webm|x-wav)$/i.test(a.file.type)))
   throw new Error("Unsupported video or soundtrack type for cloud sync.");
  const uid=await user();
- const pid=await lookupProject(uid);
+ const pid=scope?await exactProject(uid,scope,true,clips[0]?.name):await lookupProject(uid);
  const {data:previous,error:latestError}=await db().from("studio_timeline_versions")
   .select("version_number").eq("user_id",uid).eq("project_id",pid)
   .order("version_number",{ascending:false}).limit(1);
@@ -106,12 +118,16 @@ export async function saveCloudTimeline(clips:CloudTimelineClip[], settings:Clou
   throw asError(error);
  }
 }
-export async function loadCloudTimeline():Promise<LoadedCloudTimeline>{
+export async function loadCloudTimeline(scope?:CloudProjectScope):Promise<LoadedCloudTimeline>{
  const uid=await user();
+ let pid:string|undefined;
+ if(scope){pid=await exactProject(uid,scope,false);}
+ else{
  const {data:projects,error:projectError}=await db().from("studio_projects")
   .select("id").eq("user_id",uid).eq("category","video_editor").order("created_at",{ascending:true}).limit(1);
  if(projectError)throw projectError;
- const pid=projects?.[0]?.id;
+ pid=projects?.[0]?.id;
+ }
  if(!pid)throw new Error("No cloud video timeline exists for this account.");
  const {data:versions,error:versionError}=await db().from("studio_timeline_versions")
   .select("version_number,timeline").eq("user_id",uid).eq("project_id",pid)
