@@ -19,10 +19,10 @@ export default async function StudioVideoReportPage(){
  if(r.error)throw Error("report_unavailable");
  const rows=r.data??[],ids=rows.map(x=>x.id);
  const [a,b,c,d]=ids.length?await Promise.all([
- db.from("studio_video_test_attempts").select("reservation_id,user_id,state,reported_credits,updated_at").in("reservation_id",ids),
+ db.from("studio_video_test_attempts").select("reservation_id,user_id,state,task_id,reported_credits,updated_at").in("reservation_id",ids),
  db.from("studio_video_reference_bindings").select("reservation_id,user_id,stage_started_at,stage_finished_at,staged_until,cleanup_started_at,cleaned_at").in("reservation_id",ids),
- db.from("studio_video_test_artifacts").select("reservation_id,user_id,width,height,byte_length").in("reservation_id",ids),
- db.from("studio_video_test_cost_proofs").select("reservation_id,actual_micro_usd").in("reservation_id",ids)
+ db.from("studio_video_test_artifacts").select("reservation_id,user_id,task_id,width,height,byte_length").in("reservation_id",ids),
+ db.from("studio_video_test_cost_proofs").select("reservation_id,task_id,actual_micro_usd").in("reservation_id",ids)
  ]):[{data:[],error:null},{data:[],error:null},{data:[],error:null},{data:[],error:null}];
  if(a.error||b.error||c.error||d.error)throw Error("report_unavailable");
  const report=studioVideoReport(rows,a.data??[],b.data??[],c.data??[],d.data??[]);
