@@ -90,3 +90,15 @@ assert.match(english,/<BusinessPhotoPortfolio photos=\{config.photos\}/);
 assert.match(localized,/<BusinessPhotoPortfolio photos=\{config.photos\} locale=\{locale\}/);
 assert.match(readFileSync("src/app/api/admin/business-payment-proof/route.ts","utf8"),/"Api-Version-Date":"2026-11-25"/);
 console.log("PASS: Business plan/variant isolation, conflicting aliases and reversal rejection, shared photo portfolio (source and fixture checks).");
+
+import {verifyBusinessMembership} from "../src/lib/business-whop-membership-proof.ts";
+const paidEvidence={...evidence,user:{...evidence.user,id:"user_fixture"},paid_at:"2026-01-01T00:01:00Z"};
+const paidProof=verifyCreativePayment(paidEvidence,binding);
+assert.ok(paidProof.ok);
+const membership={id:binding.membershipId,plan:evidence.plan,product:evidence.product,company:evidence.company,user:paidEvidence.user,status:"active",cancel_at_period_end:false,canceled_at:null,payment_collection_paused:false,promo_code:null,renewal_period_start:"2026-01-01T00:00:00Z",renewal_period_end:"2026-01-31T00:00:00Z"};
+const now="2026-01-10T00:00:00Z";
+assert.equal(verifyBusinessMembership(membership,paidEvidence,paidProof,binding.email,now).ok,true);
+for(const change of [{status:"trialing"},{status:"past_due"},{cancel_at_period_end:true},{payment_collection_paused:true},{user:{id:"wrong",email:binding.email}},{product:{id:"wrong"}},{variant:{id:"wrong"}},{renewal_period_end:"2026-01-30T00:00:00Z"},{renewal_period_start:null}])assert.equal(verifyBusinessMembership({...membership,...change},paidEvidence,paidProof,binding.email,now).ok,false);
+assert.equal(verifyBusinessMembership(membership,{...paidEvidence,paid_at:"2025-12-01T00:00:00Z"},paidProof,binding.email,now).ok,false);
+assert.equal(verifyBusinessMembership(membership,paidEvidence,paidProof,binding.email,"2026-01-31T00:00:00Z").ok,false);
+console.log("PASS: Whop membership proof fixture checks, paid period, cancellation, identity and stale payment rejection. No activation.");
