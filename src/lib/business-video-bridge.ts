@@ -1,5 +1,5 @@
 import "server-only";
-import {createHash} from "node:crypto";
+import {businessVideoPlanIdentity} from "@/lib/business-queue-identity";
 import {z} from "zod";
 import {centralVideoQuote} from "@/lib/studio-agent/central-video-policy";
 import {businessAllowanceWindow} from "@/lib/business-whop-event";
@@ -35,6 +35,6 @@ export async function businessVideoQuote(owner:string,raw:unknown){
  const combined=await db.rpc("business_check_media_budget",{p_user:owner,p_term:t.id,p_period:w.index,p_add:quote.providerCostMicroUSD});
  if(combined.error&&!['creative_media_budget_unapproved','creative_media_cost_limit'].includes(combined.error.message))throw Error("creative_cost_review_required");
  const blockers=[...(combined.error?[combined.error.message]:[]),...(videos<1||seconds<input.duration?["insufficient_allowance"]:[]),...(spent+quote.providerCostMicroUSD>cap?["cost_limit"]:[]),...(!quote.providerConfigured?["provider_not_configured"]:[])];
- const hash=createHash("sha256").update(JSON.stringify({version:"business-video-v1",term:t.id,index:w.index,central:quote.planHash,cap,evidence:budget.data.evidence_ref,cost:quote.providerCostMicroUSD})).digest("hex");
+ const hash=businessVideoPlanIdentity(t.id,w.index,quote.planHash,cap,budget.data.evidence_ref,quote.providerCostMicroUSD);
  return {termId:t.id,quoteHash:hash,modelId:quote.modelId,provider:quote.provider,duration:input.duration,aspect:input.aspect,period:w,providerCostMicroUSD:quote.providerCostMicroUSD,remainingVideos:videos,remainingSeconds:seconds,blockers,quoteEligible:blockers.length===0,dispatchEnabled:false as const};
 }
