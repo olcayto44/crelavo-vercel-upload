@@ -212,3 +212,10 @@ assert.match(source,/await mp4Request\("\?preflight=1"\)[\s\S]*?const saved=awai
 const renderPreflightSource=fs.readFileSync("src/app/api/studio/render-jobs/route.ts","utf8");
 assert.match(renderPreflightSource,/const user = await verifiedUser\(request\);[\s\S]*?url\.searchParams\.get\("preflight"\) === "1"/,"Preflight requires verified user");
 assert.match(renderPreflightSource,/url\.searchParams\.get\("preflight"\) === "1"[\s\S]*?await workerReady\(\)[\s\S]*?ready: true/,"Preflight verifies worker readiness");
+
+assert.match(cloudTimelineSource,/\.eq\("user_id",uid\)\.eq\("category",category\)\.eq\("studio_timeline_versions.user_id",uid\)/,"Cloud listing is scoped to account, category and saved timelines");
+assert.match(cloudTimelineSource,/downloadedBytes>MAX_TOTAL/,"Cloud restore bounds cumulative source bytes");
+assert.match(source,/setCloudProjects\(await listCloudProjects\(scope.owner,scope.category\)\)/,"Cloud project list uses active category");
+assert.match(source,/await reopenTimelineCloud\(\{\.\.\.scope,projectId:id\}\)/,"Selected cloud project opened explicitly");
+assert.match(source,/if\(selectedScope\)selectedLocalProject.current=localVideoDraftKey\(projectOwner,selectedScope.category,selectedScope.projectId,true,null\)/,"Restored cloud project retains exact local identity");
+assert.match(source,/\{cloudSyncEnabled&&<>[\s\S]*?My cloud projects/,"Cloud project picker remains feature gated");
