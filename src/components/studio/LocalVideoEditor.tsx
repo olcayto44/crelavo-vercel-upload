@@ -122,7 +122,7 @@ function parseSrt(source: string): CaptionCue[] {
   const cues: CaptionCue[] = [];
   const time = (value: string) => {
     const match = value.trim().match(/^(\d{2}):(\d{2}):(\d{2})[,.](\d{3})$/);
-    if (!match) return NaN;
+    if (!match || Number(match[2]) >= 60 || Number(match[3]) >= 60) return NaN;
     return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) + Number(match[4]) / 1000;
   };
   for (const block of source.replace(/\r/g, "").trim().split(/\n\s*\n/)) {
@@ -134,7 +134,7 @@ function parseSrt(source: string): CaptionCue[] {
     const text = lines.slice(lineIndex + 1).join(" ").replace(/<[^>]*>/g, "").trim().slice(0, 240);
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end > 7200 || !text) continue;
     cues.push({ start, end, text });
-    if (cues.length >= 500) break;
+    if (cues.length > 500) throw Error("Subtitle file exceeds the 500-cue timeline limit.");
   }
   return cues.sort((a,b) => a.start - b.start);
 }
@@ -1483,9 +1483,13 @@ function LocalVideoEditorWorkspace({videoEditTestEnabled=false,allowAnonymousLoc
               if(!file||locked("captions"))return;
               if(file.size>250_000){setState("Subtitle file exceeds 250 KB.");return;}
               void file.text().then(source=>{
-                const cues=parseSrt(source);setSelectedCue(null);setCaptionCues(cues);setSubtitleName(cues.length?file.name:"");cleanupOutput();
-                setState(cues.length?cues.length+" subtitle cues loaded for burn-in export.":"No valid SRT subtitle cues found.");
-              }).catch(()=>setState("Could not read subtitles."));
+                const cues=parseSrt(source);
+                if(!cues.length){setState(t("No valid SRT cues. Existing subtitles kept.","Geçerli SRT altyazısı bulunamadı. Mevcut altyazılar korundu."));return;}
+                if(duration<=0||cues.some(c=>c.end>duration+.05)){setState(t("Subtitle timing exceeds the current timeline. Existing subtitles kept.","Altyazı zamanları mevcut videoyu aşıyor. Mevcut altyazılar korundu."));return;}
+                if(captionCues.length&&!window.confirm(t("Replace existing subtitles?","Mevcut altyazılar değiştirilsin mi?")))return;
+                setSelectedCue(null);setCaptionCues(cues);setSubtitleName(file.name);cleanupOutput();
+                setState(cues.length+" "+t("subtitle cues loaded for burn-in export.","altyazı zaman çizelgesine eklendi."));
+              }).catch(()=>setState(t("Could not import subtitles or file exceeds 500 cues. Existing subtitles kept.","Altyazı alınamadı veya 500 satır sınırı aşıldı. Mevcut altyazılar korundu.")));
             }} />
           <button type="button" className="studio-setting-file-button" disabled={busy} onClick={()=>{if(!locked("captions"))subtitlePicker.current?.click()}}>
             {captionCues.length?"Replace subtitles":"Choose SRT file"}
