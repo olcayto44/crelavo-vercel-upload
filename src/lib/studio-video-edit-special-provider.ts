@@ -1,0 +1,48 @@
+// Candidate model contracts only. No network, dispatch, or credit mutation.
+export const SPECIAL_EDIT_MODELS={background:"bria/video/background-removal",object:"fal-ai/void-video-inpainting",subtitles:"fal-ai/elevenlabs/speech-to-text/scribe-v2"} as const;
+export function specialEditPayload(operation:keyof typeof SPECIAL_EDIT_MODELS,sourceUrl:string,mask?:string,replacement?:string){
+ const u=new URL(sourceUrl);
+ if(u.origin!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||u.username||u.password||u.hash||!u.pathname.startsWith("/storage/v1/object/sign/studio-video-edit-transfer/")||!u.searchParams.get("token"))throw Error("Private scoped transfer required");
+ if(operation==="background")return {model:SPECIAL_EDIT_MODELS.background,input:{video_url:sourceUrl,background_color:"Transparent",output_container_and_codec:"webm_vp9",preserve_audio:true}};
+ if(operation==="object"){
+  if(!mask?.trim()||!replacement?.trim()||mask.length>500||replacement.length>500)throw Error("Removal target and background required");
+  return {model:SPECIAL_EDIT_MODELS.object,input:{video_url:sourceUrl,mask_prompt:mask.trim(),prompt:replacement.trim(),enable_pass2_refinement:false,enable_safety_checker:true}};
+ }
+ if(operation==="subtitles")return {model:SPECIAL_EDIT_MODELS.subtitles,input:{audio_url:sourceUrl,tag_audio_events:false,diarize:false}};
+ throw Error("Unsupported operation");
+}
+export function scribeWordsToCaptions(raw:unknown,duration:number,offset=0){
+ if(!Number.isFinite(duration)||duration<=0||duration>600||!Number.isFinite(offset)||offset<0||!raw||typeof raw!=="object")throw Error("Invalid transcription scope");
+ const data=raw as {words?:unknown;text?:unknown};
+ if(!Array.isArray(data.words)||data.words.length>20000||typeof data.text!=="string")throw Error("Invalid timed transcript");
+ const cues:{start:number;end:number;text:string}[]=[];
+ let current:{start:number;end:number;text:string}|null=null,last=0,space=false;
+ const flush=()=>{if(current)cues.push({...current,start:current.start+offset,end:current.end+offset});current=null;};
+ for(const item of data.words){
+  if(!item||typeof item!=="object")throw Error("Invalid transcript word");
+  const w=item as Record<string,unknown>;
+  if(w.type==="spacing"){space=true;continue;}
+  if(w.type==="audio_event")continue;
+  if(w.type!=="word"||typeof w.text!=="string"||!w.text.trim()||w.text.length>200||typeof w.start!=="number"||typeof w.end!=="number"||!Number.isFinite(w.start)||!Number.isFinite(w.end)||w.start<0||w.end<=w.start||w.end>duration+.05||w.start<last-.05)throw Error("Invalid word timestamps");
+  const start=Math.max(last,w.start),end=Math.min(duration,w.end),word=w.text.trim();
+  if(end<=start)throw Error("Invalid clipped word");
+  if(current&&(end-current.start>5||start-current.end>.7||current.text.length+word.length+1>84))flush();
+  if(current){current.text+=(space?" ":"")+word;current.end=end;}else current={start,end,text:word};
+  last=end;space=false;
+  if(/[.!?。！？]$/.test(word))flush();
+ }
+ flush();
+ if(cues.length>500||(!cues.length&&data.text.trim()))throw Error("Caption review required");
+ return cues;
+}
+// Public provider estimates, not approved tariffs. Monetary units are micro USD.
+export function candidateVideoEditCost(operation:"enhance"|"upscale"|"background"|"object"|"subtitles",seconds:number,target:"1080p"|"2k"|"4k"="1080p"){
+ if(!Number.isFinite(seconds)||seconds<=0||seconds>(operation==="subtitles"?7200:30)||operation==="background"&&seconds>=30)throw Error("Initial duration limit");
+ const rates={ "1080p":7200,"2k":14400,"4k":28800 };
+ let amount:number;
+ if(operation==="object")amount=100000; // one pass plus automatically generated mask, not provider receipt
+ else if(operation==="subtitles")amount=Math.ceil(Math.ceil(seconds)*8000/60);
+ else if(operation==="background")amount=Math.ceil(seconds)*140000;
+ else {if(!Object.hasOwn(rates,target))throw Error("Invalid target");amount=Math.ceil(seconds)*rates[target];}
+ return {estimatedMicroUSD:amount,active:false,accountRateVerified:false,credits:null};
+}
