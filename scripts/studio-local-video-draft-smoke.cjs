@@ -1,0 +1,10 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs"),fs=require("node:fs");
+const {localVideoDraftKey:k}=load("src/lib/studio-local-video-draft.ts");
+const a="11111111-1111-4111-8111-111111111111",b="22222222-2222-4222-8222-222222222222",p="33333333-3333-4333-8333-333333333333",q="44444444-4444-4444-8444-444444444444";
+assert.notEqual(k(a,"video_tools",p,true,null),k(a,"video_tools",q,true,null));assert.notEqual(k(a,"video_tools",p,true,null),k(a,"video_clipping",p,true,null));assert.notEqual(k(a,"video_tools",p,true,null),k(b,"video_tools",p,true,null));assert.notEqual(k(a,"video_tools",p,true,null),k(a,"video_tools",p,true,null,true));assert.throws(()=>k(a,"video_tools",null,true,null));assert.throws(()=>k(b,"video",null,true,a+":studio-video:private-"+p));
+assert.equal(k(a,"video",null,true,a+":studio-video:private-"+p),a+":studio-video:private-"+p);
+assert.equal(k(a,"video",null,false,null,true),a+":recovery");
+const editor=fs.readFileSync("src/components/studio/LocalVideoEditor.tsx","utf8"),parent=fs.readFileSync("src/lib/studio-agent/conversation-client.ts","utf8");
+for(const x of ["key={props.isolateAccount?(user?.id","localKey(true)","draftKey||localKey()","localKey(recovery)"])assert(editor.includes(x),x);
+assert(parent.includes("studioDraftId="));assert(parent.includes("localCategoryKey()+':draft-id'"));
+console.log("PASS: local draft key separation, recovery separation, scoped editor wiring; browser acceptance pending.");
