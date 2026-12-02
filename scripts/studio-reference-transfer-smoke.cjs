@@ -1,0 +1,15 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs");
+const {studioReferenceTransferPlan,studioReferenceObjectPath,buildStudioReferenceTransferPayload,studioReferenceTransferBucket,studioReferenceTransferOrigin}=load("src/lib/studio-agent/studio-video-reference-transfer.ts");
+const owner="11111111-1111-4111-8111-111111111111",reservationId="22222222-2222-4222-8222-222222222222";
+const references=["character","object","environment","voice"].map((role,i)=>({itemId:"33333333-3333-4333-8333-33333333333"+i,version:1,role,mediaId:"44444444-4444-4444-8444-44444444444"+i,sha256:String(i+1).repeat(64),kind:role==="voice"?"audio":"image",mime:role==="voice"?"audio/wav":"image/png",bytes:1024,durationMs:role==="voice"?4000:null}));
+const raw={owner,reservationId,quoteHash:"a".repeat(64),prompt:"Synthetic test of four reference roles",duration:5,aspect:"16:9",references};
+const p=studioReferenceTransferPlan(raw);
+const urls=references.map(r=>studioReferenceTransferOrigin+"/storage/v1/object/sign/"+studioReferenceTransferBucket+"/"+studioReferenceObjectPath(p,r)+"?token=fixture");
+const req=buildStudioReferenceTransferPayload(p,urls);
+assert.deepEqual(req.body.input.reference_image_urls,urls.slice(0,3));assert.deepEqual(req.body.input.reference_audio_urls,urls.slice(3));assert.equal(req.dispatchEnabled,false);assert.equal(p.estimatedMicroUSD,400000);
+assert.notEqual(studioReferenceTransferPlan({...raw,references:references.map((r,i)=>i===0?{...r,version:2}:r)}).planHash,p.planHash);
+assert.notEqual(studioReferenceTransferPlan({...raw,quoteHash:"b".repeat(64)}).planHash,p.planHash);
+assert.throws(()=>studioReferenceTransferPlan({...raw,references:[references[0],references[0]]}));
+assert.throws(()=>studioReferenceTransferPlan({...raw,references:[{...references[0],role:"voice"}]}));
+for(const bad of [urls[0].replace(studioReferenceTransferOrigin,"https://example.test"),urls[0].replace(studioReferenceTransferBucket,"model-original-quarantine"),urls[0].replace(owner,reservationId),urls[0]+"&download=1",urls[0]+"&token=duplicate",urls[0].split("?")[0],urls[1]])assert.throws(()=>buildStudioReferenceTransferPayload(p,[bad,...urls.slice(1)]));
+console.log("PASS: four reference roles, immutable plan and exact signed-copy URL fences; no storage/network or provider call.");
