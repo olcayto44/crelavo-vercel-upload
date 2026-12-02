@@ -11,7 +11,8 @@ export default async function StudioCapabilitiesPage(){
  const session=(await cookies()).get(ADMIN_SESSION_COOKIE)?.value??"";
  if(!verifyAdminSessionToken(session))return <AdminLoginPanel/>;
  const inventory=categoryConnectionInventory();
- const categories=inventory.map(item=>listProductionCapabilities().find(c=>c.id===item.id)!);
+ const all=listProductionCapabilities();
+ const categories=inventory.map(item=>all.find(c=>c.id===item.id)!);
  const models=categoryVideoSettingsInventory();
  const evidenceLabels={catalog_only:"Katalog / doğrulanmadı",existing_api_unbound:"Mevcut API / merkezi bağlantı yok",local_editor_implemented:"Yerel editör kodu mevcut",provider_adapter_coded:"Sağlayıcı adaptörü kodlandı / canlı test bekliyor",planned:"Planlanan"};
  return <AdminShell title="Studio Production Engine" description="28 kategorinin kaynak sözleşmeleri, yerel araçları ve merkezi üretim engelleri.">
