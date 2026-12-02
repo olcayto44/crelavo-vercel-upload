@@ -97,7 +97,7 @@ function drawVideoSettings(){
  const existing=$('#studio-video-production-settings');
  if(current.id!=='video'){existing?.remove();videoReferenceKind=null;return;}
  const d=videoSettings(),tr=language==='tr';
- const scope=videoSettingsOwner+'|'+language+'|'+String(busy)+'|'+JSON.stringify(d);
+ const scope=videoSettingsOwner+'|'+language+'|'+String(busy)+'|'+String(epoch)+'|'+String(project?.id||'')+'|'+JSON.stringify(d);
  if(existing?.dataset.scope===scope)return;
  existing?.remove();
  const section=node('section');section.id='studio-video-production-settings';section.dataset.scope=scope;
@@ -170,6 +170,68 @@ function drawVideoSettings(){
   finally{quotePending=false;if(section.isConnected)refreshQuoteButton()}
  };
  if(!['16:9','9:16','1:1'].includes(d.aspect)||!d.audio||Object.keys(d.refs).length)quoteStatus.textContent=tr?'Bu ayarların merkezi maliyet teklifi henüz bağlı değil. Metin tabanlı, ses açık ve desteklenen üç formattan biri gerekli.':'These settings are not connected to the central quote yet. Text-only, audio on and one of the three supported ratios are required.';
+ if(window.__studioB2?.videoReferencePilot){
+  const refPanel=node('details');refPanel.style.cssText='border-top:1px solid #453151;padding-top:5px;font-size:11px';
+  refPanel.append(node('summary',tr?'Doğrulanmış kütüphane referanslarıyla üretim':'Production with verified library references'));
+  refPanel.append(node('small',tr?'MAGI-2 · Yalnız izinleri doğrulanmış dosyalar. Bu test onayı kredi ayırır; üretim başlatmaz.':'MAGI-2 · Only permission-verified assets. Test approval reserves credits; it does not generate.'));
+  const refLoad=node('button',tr?'Kütüphaneyi getir':'Load library'),refList=node('div'),refQuote=node('button',tr?'Referanslı teklif':'Quote with references'),refStatus=node('div'),refApproval=node('div');
+  refLoad.type=refQuote.type='button';refStatus.setAttribute('role','status');
+  let selected=[],refBusy=false,referenceRevision=0;
+  const owner=session?.userId,seq=epoch,projectId=project?.id||null;
+  const active=()=>section.isConnected&&current.id==='video'&&session?.userId===owner&&epoch===seq&&(project?.id||null)===projectId;
+  function resetReferenceApproval(){referenceRevision++;refApproval.replaceChildren();refStatus.textContent=''}
+  function readyReference(){return active()&&!refBusy&&!holdBusy&&!quotePending&&!busy&&d.model==='magi-2'&&d.audio===true&&['16:9','9:16','1:1'].includes(d.aspect)&&!Object.keys(d.refs).length&&selected.length>0&&selected.length<=20&&!!d.quotePrompt.trim()}
+  function syncReference(){refQuote.disabled=!readyReference();refLoad.disabled=!active()||refBusy}
+  quoteInput.addEventListener('input',()=>{resetReferenceApproval();syncReference()});
+  refLoad.onclick=async()=>{
+   if(!active()||refBusy)return;
+   refBusy=true;resetReferenceApproval();selected=[];refList.replaceChildren();syncReference();
+   try{
+    const data=await request('/api/studio/video-reference-reservation');if(!active())return;
+    if(data.dispatchEnabled!==false||!Array.isArray(data.entries))throw Error('Reference list unverified');
+    const labels={character:tr?'Karakter':'Character',object:tr?'Obje':'Object',environment:tr?'Mekân':'Environment',voice:tr?'Ses':'Voice'};
+    for(const a of data.entries){
+     if(!labels[a.role]||typeof a.name!=='string'||!Number.isInteger(a.version)||a.version<1||!(/^[0-9a-f-]{36}$/i).test(a.itemId)||!(/^[0-9a-f-]{36}$/i).test(a.mediaId))continue;
+     const label=node('label');label.style.cssText='display:flex;gap:6px;align-items:center;padding:3px 0';
+     const check=node('input');check.type='checkbox';
+     const selection={itemId:a.itemId,version:a.version,mediaId:a.mediaId};
+     check.onchange=()=>{if(!active()||refBusy){check.checked=selected.some(x=>x.mediaId===a.mediaId);return}if(check.checked&&selected.length>=20){check.checked=false;return}selected=selected.filter(x=>x.mediaId!==a.mediaId);if(check.checked)selected.push(selection);resetReferenceApproval();syncReference()};
+     label.append(check,node('span',labels[a.role]+' · '+a.name+' · v'+a.version));refList.append(label)
+    }
+    if(!refList.childElementCount)refStatus.textContent=tr?'İzinleri doğrulanmış dosya bulunamadı.':'No permission-verified files found.';
+   }catch(error){if(active())refStatus.textContent=String(error?.message||error)}
+   finally{refBusy=false;syncReference()}
+  };
+  refQuote.onclick=async()=>{
+   if(!readyReference())return;
+   resetReferenceApproval();const rev=referenceRevision,identity=JSON.stringify(d),id=crypto.randomUUID(),selections=selected.map(x=>({...x}));
+   const prompt=d.quotePrompt.trim()+(d.style==='auto'?'':'; Creative style: '+d.style)+(d.camera==='auto'?'':'; Camera: '+d.camera);
+   const quote={modelId:'magi-2',packId:d.packId,prompt,duration:d.duration,aspect:d.aspect};
+   const valid=()=>active()&&referenceRevision===rev&&JSON.stringify(d)===identity;
+   refBusy=true;syncReference();
+   try{
+    const q=await request('/api/studio/video-reference-reservation',{action:'quote',id,quote,selections});
+    if(!valid())return;
+    if(q.id!==id||q.modelId!=='magi-2'||q.packId!==quote.packId||q.dispatchEnabled!==false||q.executionReady!==false||q.referenceTransferReady!==false||q.referenceCount!==selections.length||!(/^[a-f0-9]{64}$/).test(q.referencePlanHash)||!Number.isSafeInteger(q.packageCredits)||q.packageCredits<=0||q.providerCostMicroUSD!==quote.duration*80000)throw Error('Reference quote unverified');
+    refStatus.textContent=q.referenceCount+' '+(tr?'referans':'references')+' · '+q.packageCredits+' credits · USD '+(q.providerCostMicroUSD/1000000).toFixed(4)+(q.creditCheck?.ok===true?(tr?' · Kredi yeterli':' · Sufficient credits'):(tr?' · Kredi yetersiz veya doğrulanamadı':' · Insufficient or unverified credits'));
+    if(q.creditCheck?.ok!==true)return;
+    const consent=node('input');consent.type='checkbox';const label=node('label');label.style.cssText='display:flex;gap:5px;align-items:flex-start';
+    label.append(consent,node('span',tr?'Seçilen dosyaların bu üretim için PoYo’ya geçici aktarılmasını ve belirtilen test kredisinin ayrılmasını onaylıyorum.':'I approve temporary transfer of the selected files to PoYo for this production and reservation of the quoted test credits.'));
+    const reserve=node('button',tr?'Referanslı test kredisini ayır':'Reserve reference test credits');reserve.type='button';reserve.disabled=true;
+    consent.onchange=()=>{reserve.disabled=!consent.checked||!valid()};
+    reserve.onclick=async()=>{
+     if(!consent.checked||!valid()||refBusy||holdBusy||quotePending)return;
+     refBusy=true;reserve.disabled=true;consent.disabled=true;syncReference();
+     try{const h=await request('/api/studio/video-reference-reservation',{action:'reserve',id,quote,selections,referencePlanHash:q.referencePlanHash,confirmHold:true,confirmReferenceTransfer:true});
+      if(valid())refStatus.textContent=h.state==='reserved'&&h.referenceBound===true&&h.id===id&&h.dispatchEnabled===false?(tr?'Referanslar ve test kredisi ayrıldı. Üretim kapalı.':'References and test credits reserved. Generation disabled.'):(tr?'Rezervasyon sonucu inceleme gerekli.':'Reservation needs review.');
+     }catch(error){if(valid())refStatus.textContent=(tr?'Sonuç doğrulanamadı; yeni talep açmadan geçmişi kontrol edin. ':'Outcome unconfirmed; inspect history before a new request. ')+String(error?.message||error)}
+     finally{refBusy=false;if(active()){refApproval.replaceChildren();syncReference();void refreshHolds()}}
+    };refApproval.append(label,reserve);
+   }catch(error){if(valid())refStatus.textContent=String(error?.message||error)}
+   finally{refBusy=false;syncReference()}
+  };
+  refPanel.append(refLoad,refList,refQuote,refStatus,refApproval);quotePanel.append(refPanel);syncReference();
+ }
  const holdList=node('div');const holdRefresh=node('button',tr?'Test rezervasyonlarını getir':'Load test reservations');holdRefresh.type='button';
  async function refreshHolds(){
   if(!session||holdBusy||!section.isConnected)return;
