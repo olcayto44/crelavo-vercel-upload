@@ -3,7 +3,7 @@ import {useEffect,useState} from "react";
 import {useAuth} from "@/components/auth/AuthProvider";
 import {authHeaders,requireVerifiedBrowserUser} from "@/lib/auth-guards";
 type Job={id:string;kind:"video"|"image";model:string;duration?:number;aspect?:string;createdAt:string;state:string};
-const labels:Record<string,string>={reserved:"Reserved · awaiting production",review_required:"Provider reconciliation required",failed:"Failed · settlement recorded",delivery_verification_required:"Delivery verification required"};
+const labels:Record<string,string>={cancelled:"Cancelled · allowance released",reserved:"Reserved · awaiting production",review_required:"Provider reconciliation required",failed:"Failed · settlement recorded",delivery_verification_required:"Delivery verification required"};
 export function BusinessVideoHistory(){const {user}=useAuth();return <History key={user?.id??"signed-out"} owner={user?.id??""}/>;}
 function History({owner}:{owner:string}){
  const [mode,setMode]=useState("loading"),[jobs,setJobs]=useState<Job[]>([]),[attempt,setAttempt]=useState(0);
