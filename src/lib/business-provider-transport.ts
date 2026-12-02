@@ -1,5 +1,5 @@
 import {prepareBusinessVideoAttempt,observeBusinessVideoSubmission,observeBusinessVideoStatus} from "./business-video-attempt-contract";
-import {poyoStatusUrl} from "./model-poyo-task-contract";
+import {poyoStatusUrl,readPoyoVideoCandidate} from "./model-poyo-task-contract";
 import {generateSingleMinimaxImage} from "./studio-agent/image-provider";
 import {referenceProductionPlan,prepareReferenceImageEdit,verifyReferenceEditResult,prepareReferenceVideo} from "./business-reference-production";
 import {createHash} from "node:crypto";
@@ -28,12 +28,15 @@ export async function submitTextVideoOnce(owner:string,raw:unknown,key:string,cl
  const a=prepareBusinessVideoAttempt(owner,raw);
  return sendPoyo(a.payload,a.requestHash,key,claim,transport);
 }
-export async function pollOriginalVideo(taskId:string,key:string,transport:Transport){
+export async function pollOriginalVideoResult(taskId:string,key:string,transport:Transport){
  if(!key.trim())throw Error("provider_not_configured");
  const url=poyoStatusUrl(taskId);
  try{const r=await transport(url,{method:"GET",headers:{Authorization:"Bearer "+key},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(20000)});
- return observeBusinessVideoStatus(r.ok?await boundedJson(r):null,taskId);
- }catch{return observeBusinessVideoStatus(null,taskId)}
+ const raw=r.ok?await boundedJson(r):null;
+ const observation=observeBusinessVideoStatus(raw,taskId);
+ const candidate=observation.providerState==="finished"?readPoyoVideoCandidate(raw,taskId):null;
+ return {observation,candidate};
+ }catch{return {observation:observeBusinessVideoStatus(null,taskId),candidate:null}}
 }
 export async function submitReferenceVideoOnce(raw:unknown,urls:string[],origin:string,key:string,claim:Claim,transport:Transport){
  const plan=referenceProductionPlan(raw),payload=prepareReferenceVideo(plan,urls,origin);
@@ -57,3 +60,5 @@ export async function submitReferenceImageOnce(raw:unknown,files:Buffer[],key:st
  return {state:"artifact_review" as const,providerRequestId:id,...proof,mayResubmit:false as const,deliveryVerified:false as const};
  }catch{return {state:"reconciliation_required" as const,mayResubmit:false as const,deliveryVerified:false as const}}
 }
+
+export async function pollOriginalVideo(taskId:string,key:string,transport:Transport){return (await pollOriginalVideoResult(taskId,key,transport)).observation;}
