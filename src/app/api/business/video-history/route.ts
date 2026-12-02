@@ -1,5 +1,6 @@
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {noStoreJson} from "@/lib/security";
+import {downloadJobApproved} from "@/lib/business-private-download";
 export const dynamic="force-dynamic";
 export async function GET(request:Request){
  try{
@@ -17,6 +18,6 @@ export async function GET(request:Request){
  ]);
  if(cancelledVideos.error||cancelledImages.error)return noStoreJson({error:"Creative history unavailable."},{status:503});
  const cv=new Set((cancelledVideos.data??[]).map(j=>j.video_job_id)),ci=new Set((cancelledImages.data??[]).map(j=>j.image_job_id));
- return noStoreJson({status:"ready",jobs:[...(jobs.data??[]).map(j=>({id:j.id,kind:"video",model:j.model_id,duration:j.duration,aspect:j.aspect,createdAt:j.created_at,state:cv.has(j.id)?"cancelled":j.state==="delivered"?"delivery_verification_required":j.state==="failed"?"failed":j.state==="reconciliation_required"?"review_required":"reserved",downloadEnabled:false})),...(images.data??[]).map(j=>({id:j.id,kind:"image",model:"image-01",createdAt:j.created_at,state:ci.has(j.id)?"cancelled":j.state==="settled"?"delivery_verification_required":j.state==="failed"?"failed":j.state==="reconciliation_required"?"review_required":"reserved",downloadEnabled:false}))].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,50),productionEnabled:false});
+ return noStoreJson({status:"ready",jobs:[...(jobs.data??[]).map(j=>({id:j.id,kind:"video",model:j.model_id,duration:j.duration,aspect:j.aspect,createdAt:j.created_at,state:cv.has(j.id)?"cancelled":j.state==="delivered"?"delivery_verification_required":j.state==="failed"?"failed":j.state==="reconciliation_required"?"review_required":"reserved",downloadEnabled:j.state==="delivered"&&!cv.has(j.id)&&downloadJobApproved(owner,{kind:"video",jobId:j.id})})),...(images.data??[]).map(j=>({id:j.id,kind:"image",model:"image-01",createdAt:j.created_at,state:ci.has(j.id)?"cancelled":j.state==="settled"?"delivery_verification_required":j.state==="failed"?"failed":j.state==="reconciliation_required"?"review_required":"reserved",downloadEnabled:j.state==="settled"&&!ci.has(j.id)&&downloadJobApproved(owner,{kind:"image",jobId:j.id})}))].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,50),productionEnabled:false});
  }catch{return noStoreJson({error:"Creative history unavailable."},{status:503})}
 }
