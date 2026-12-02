@@ -13,7 +13,9 @@ export async function POST(req:Request){
  const db=supabaseAdmin(),auth=await db.auth.getUser(token),owner=auth.data.user?.id;
  if(auth.error||!owner||!auth.data.user?.email_confirmed_at||owner!==process.env.CRELAVO_STUDIO_VIDEO_QUOTE_CANARY_ID)return noStoreJson({ok:false,code:"verified_test_account_required"},{status:403});
  const limit=rateLimit({key:"studio-video-download:"+owner,limit:3,windowMs:60000});if(!limit.allowed)return rateLimitResponse(limit.resetAt);
- const id=z.string().uuid().parse(new URL(req.url).searchParams.get("id"));
+ const params=new URL(req.url).searchParams;
+ const id=z.string().uuid().parse(params.get("id"));
+ const mode=z.enum(["download","preview"]).parse(params.get("mode")??"download");
  if(id!==process.env.STUDIO_VIDEO_TEST_DOWNLOAD_APPROVED_ID)return noStoreJson({ok:false,code:"download_not_approved"},{status:403});
  async function candidate(){
   const [r,a,c,k]=await Promise.all([
@@ -32,9 +34,9 @@ export async function POST(req:Request){
  const store=db.storage.from(bucket),blob=await store.download(a.object_path);
  if(blob.error||!blob.data||blob.data.size!==a.byte_length||blob.data.type.split(";")[0].trim()!=="video/mp4"||createHash("sha256").update(Buffer.from(await blob.data.arrayBuffer())).digest("hex")!==a.sha256)throw Error("readback_unverified");
  if(JSON.stringify(await candidate())!==JSON.stringify(a))throw Error("delivery_changed");
- const signed=await store.createSignedUrl(a.object_path,60,{download:true});
+ const signed=await store.createSignedUrl(a.object_path,60,{download:mode==="download"});
  if(signed.error||!signed.data?.signedUrl)throw Error("url_unverified");
  const u=new URL(signed.data.signedUrl);if(u.origin!==origin||u.pathname!=="/storage/v1/object/sign/"+bucket+"/"+a.object_path||!u.searchParams.get("token"))throw Error("url_unverified");
- return noStoreJson({ok:true,id,url:u.href,expiresIn:60});
+ return noStoreJson({ok:true,id,url:u.href,expiresIn:60,mode});
  }catch{return noStoreJson({ok:false,code:"delivery_unverified"},{status:409})}
 }
