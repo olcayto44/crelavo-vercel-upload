@@ -10,6 +10,10 @@ const enabled=()=>process.env.VERCEL_ENV!=="production"&&process.env.BUSINESS_TE
  const {prepareBusinessQueueForWorker}=load("src/lib/business-queue-preflight.ts",mocks);
  const {submitTextVideoOnce,submitTextImageOnce}=load("src/lib/business-provider-transport.ts",mocks);
  const p=await prepareBusinessQueueForWorker(owner,queueId);
+ if(process.env.CRELAVO_BUSINESS_PRIVATE_STORAGE_TEST_ENABLED!=="1")throw Error("storage_not_enabled");
+ const spec=p.kind==="video"?{bucket:"business-creative-private",mime:"video/mp4",size:50*1024*1024}:{bucket:"business-creative-images-private",mime:"image/png",size:12*1024*1024};
+ const check=await db.storage.getBucket(spec.bucket),b=check.data;
+ if(check.error||!b||b.public!==false||Number(b.file_size_limit)!==spec.size||!Array.isArray(b.allowed_mime_types)||b.allowed_mime_types.length!==1||b.allowed_mime_types[0]!==spec.mime)throw Error("storage_not_verified");
  if(p.estimateMicroUSD>2400000)throw Error("worker_cap");
  const claim=async hash=>{
   if(!enabled())return false;
@@ -28,7 +32,7 @@ const enabled=()=>process.env.VERCEL_ENV!=="production"&&process.env.BUSINESS_TE
   const saved=await db.rpc("business_observe_image_attempt",{p_user:owner,p_job:p.jobId,p_state:state,p_receipt:good?result.receipt.providerRequestId:result.providerRequestId??null});
   if(saved.error||saved.data!==state)throw Error("worker_observation_unconfirmed");
   // Receipt is retained. No paid settlement, verified delivery or automatic retry.
-  // Private image persistence remains a separate trusted worker step.
+  if(good){const {persistBusinessImageArtifact}=load("src/lib/business-private-image.ts",mocks);const proof=await persistBusinessImageArtifact({owner,jobId:p.jobId,providerRequestId:result.receipt.providerRequestId,providerSha256:result.receipt.sha256,bytes:result.bytes});if(!proof.artifactRecorded||!proof.privateStorageVerified)throw Error("worker_artifact_unconfirmed");}
   console.log("business-media-worker:",state);
  }
 })().catch(()=>{console.error("business-media-worker: execution unconfirmed; do not resubmit");process.exitCode=1});
