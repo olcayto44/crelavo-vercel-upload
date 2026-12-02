@@ -13,3 +13,19 @@ assert.throws(()=>studioReferenceTransferPlan({...raw,references:[references[0],
 assert.throws(()=>studioReferenceTransferPlan({...raw,references:[{...references[0],role:"voice"}]}));
 for(const bad of [urls[0].replace(studioReferenceTransferOrigin,"https://example.test"),urls[0].replace(studioReferenceTransferBucket,"model-original-quarantine"),urls[0].replace(owner,reservationId),urls[0]+"&download=1",urls[0]+"&token=duplicate",urls[0].split("?")[0],urls[1]])assert.throws(()=>buildStudioReferenceTransferPayload(p,[bad,...urls.slice(1)]));
 console.log("PASS: four reference roles, immutable plan and exact signed-copy URL fences; no storage/network or provider call.");
+
+const {createHash}=require("node:crypto"),sharp=require("sharp");
+const {submitStudioReferenceOnce,pollOriginalVideoResult}=load("src/lib/business-provider-transport.ts",{sharp:Object.assign(sharp,{default:sharp})});
+(async()=>{
+ const hash=createHash("sha256").update(JSON.stringify({version:"studio-video-reference-request-v1",planHash:p.planHash})).digest("hex");
+ let calls=0,claimed=false;
+ const claim=async h=>{assert.equal(h,hash);if(claimed)return false;claimed=true;return true};
+ const send=async(url,o)=>{calls++;assert.equal(url,"https://api.poyo.ai/api/generate/submit");assert.deepEqual(JSON.parse(o.body),req.body);return Response.json({code:200,data:{task_id:"fixture_reference_task",status:"not_started",created_time:"2026-12-02T00:00:00Z"}})};
+ await assert.rejects(()=>submitStudioReferenceOnce(raw,urls,"b".repeat(64),"fixture",claim,send),/reference_request_unverified/);assert.equal(calls,0);
+ const result=await submitStudioReferenceOnce(raw,urls,hash,"fixture",claim,send);assert.equal(result.taskId,"fixture_reference_task");
+ await assert.rejects(()=>submitStudioReferenceOnce(raw,urls,hash,"fixture",claim,send),/not_claimed/);assert.equal(calls,1);
+ const unknown=await submitStudioReferenceOnce(raw,urls,hash,"fixture",async()=>true,async()=>{throw Error("timeout")});assert.equal(unknown.observation,"submission_unknown");assert.equal(unknown.mayResubmit,false);
+ const status=await pollOriginalVideoResult(result.taskId,"fixture",async(url,o)=>{assert.equal(o.method,"GET");assert(url.endsWith("/fixture_reference_task"));return Response.json({code:200,data:{task_id:result.taskId,status:"finished",credits_amount:80,files:[{file_type:"video",file_url:"https://example.test/result.mp4"}]}})});
+ assert.equal(status.observation.observation,"terminal_review");assert.equal(status.candidate.taskId,result.taskId);
+ console.log("PASS: exact reference request hash, single mocked submit, ambiguous response and original task polling.");
+})().catch(e=>{console.error(e);process.exitCode=1});
