@@ -52,13 +52,14 @@ export default function LocalImageEditor(){
   if(!file||!ready||sourcePending.current||layerLock.current||layers.length>=8||layerImages.current.size>=30)return;
   if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size<1||file.size>maxSourceBytes){setStatus("Choose a PNG, JPEG or WebP image under 25 MB.");return;}
   const epoch=sourceEpoch.current;layerLock.current=true;setLoading(true);
+  const historyAtStart=layerHistory.current.length,layerSnapshot=layers;
   let img:ImageBitmap|null=null;
   try{
    img=await createImageBitmap(file);
-   if(!alive.current||epoch!==sourceEpoch.current||sourcePending.current)return;
+   if(!alive.current||epoch!==sourceEpoch.current||sourcePending.current||layerHistory.current.length!==historyAtStart)return;
    if(img.width*img.height>16000000)throw Error("large layer");
    const id=crypto.randomUUID();layerImages.current.set(id,img);img=null;
-   updateLayers([...layers,{id,name:file.name.slice(0,80),x:50,y:50,size:40,opacity:100,visible:true}]);setStatus("Image layer added.");
+   updateLayers([...layerSnapshot,{id,name:file.name.slice(0,80),x:50,y:50,size:40,opacity:100,visible:true}]);setStatus("Image layer added.");
   }catch{if(alive.current&&epoch===sourceEpoch.current)setStatus("Layer could not be loaded.");}
   finally{img?.close();layerLock.current=false;if(alive.current&&!sourcePending.current)setLoading(false);}
  }
@@ -149,7 +150,7 @@ export default function LocalImageEditor(){
    <div className={"image-editor-dropzone"+(dragOver?" dragging":"")} onDragOver={e=>{e.preventDefault();setDragOver(true)}} onDragLeave={e=>{e.preventDefault();setDragOver(false)}} onDrop={e=>{e.preventDefault();setDragOver(false);void loadFile(e.dataTransfer.files?.[0]||null)}} style={{background:"#0a0711",border:"1px solid #4b365d",borderRadius:11,padding:8,minHeight:195,display:"grid",placeItems:"center",minWidth:0}}>
     {ready?<canvas ref={canvas} style={{maxWidth:"100%",maxHeight:"55vh",objectFit:"contain"}} aria-label="Image preview"/>:<div className="image-editor-empty"><p>Choose an image to edit</p><button type="button" onClick={()=>picker.current?.click()}>+ Select image</button><small>PNG, JPEG, WebP, GIF or AVIF · up to 25 MB</small></div>}
    </div>
-   <aside aria-busy={loading} style={{border:"1px solid #443354",borderRadius:11,padding:12,background:"#20182a",display:"grid",gap:11}}>
+   <aside aria-busy={loading} inert={loading} style={{border:"1px solid #443354",borderRadius:11,padding:12,background:"#20182a",display:"grid",gap:11}}>
     <strong style={{fontSize:13}}>Image controls</strong>
     {!ready&&<div className="image-editor-controls-prompt" role="status"><p>Upload a picture to activate crop, rotate, sliders and export.</p><button type="button" onClick={()=>picker.current?.click()}>+ Add image to enable controls</button></div>}
     {ready&&<p className="image-editor-active-note" role="status">Editing {filename}. Every adjustment updates the preview.</p>}
