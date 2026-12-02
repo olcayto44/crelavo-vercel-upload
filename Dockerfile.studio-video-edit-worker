@@ -7,6 +7,8 @@ COPY src/lib/studio-video-edit-fal-transport.ts src/lib/studio-video-edit-fal-bi
 COPY scripts/studio-video-edit-source-proof.mjs scripts/studio-video-edit-source-proof-test.mjs scripts/studio-video-edit-media-worker.mjs scripts/studio-video-edit-run-once.mjs ./scripts/
 COPY scripts/studio-video-edit-special-media.mjs scripts/studio-video-edit-special-media-test.mjs scripts/studio-subtitle-preparation-worker.mjs ./scripts/
 COPY src/lib/studio-video-edit-special-provider.ts src/lib/studio-video-edit-special-transport.ts src/lib/studio-video-edit-subtitle-transport.ts src/lib/studio-video-edit-subtitle-assembly.ts ./src/lib/
+COPY src/lib/studio-video-edit-fal-preflight.ts ./src/lib/
+COPY scripts/studio-video-edit-fal-preflight.mjs ./scripts/
 RUN node scripts/studio-video-edit-source-proof-test.mjs
 RUN node scripts/studio-video-edit-special-media-test.mjs
 USER node
