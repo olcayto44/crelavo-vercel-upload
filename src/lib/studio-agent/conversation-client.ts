@@ -844,7 +844,8 @@ function restoreLocalCategoryChat(){
  let saved=[];try{const parsed=JSON.parse(sessionStorage.getItem(localCategoryKey())||'[]');if(Array.isArray(parsed))saved=parsed;}catch(_error){}
  const messages=saved.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string')
   .slice(-24).map(item=>({role:item.role,content:item.content.slice(0,6000)}));
- project={id:crypto.randomUUID(),userId:session.userId,categoryId:current.id,title:current.label,
+ let draftId=crypto.randomUUID();try{const k=localCategoryKey()+':draft-id',old=sessionStorage.getItem(k);if(old&&(/^[0-9a-f-]{36}$/i).test(old))draftId=old;else sessionStorage.setItem(k,draftId)}catch(_error){}
+ project={id:draftId,userId:session.userId,categoryId:current.id,title:current.label,
   productionId:null,snapshot:{categoryId:current.id,revision:messages.length,fields:{}},messages};
  serverPlanning=null;walletCache=null;draw();
 }
@@ -1021,7 +1022,10 @@ function openStudioVideoEditor(options){
  bar.append(back,heading);
  const frame=node('iframe');frame.id='studio-video-editor-frame';
  frame.title='Crelavo local video timeline editor';
- frame.src='/dashboard/studio-video-editor?embedded=1&studioCategory='+encodeURIComponent(current.id)+'&uiLang='+encodeURIComponent(language);
+ const manualCategory=['video_tools','video_clipping'].includes(current.id);
+ const draftProject=manualCategory&&project?.userId===session.userId&&project?.categoryId===current.id&&(/^[0-9a-f-]{36}$/i).test(project.id)?project.id:null;
+ if(manualCategory&&!draftProject){heading.textContent=language==='tr'?'Önce bir proje açın.':'Open a project first.';showAux('canvas');return;}
+ frame.src='/dashboard/studio-video-editor?embedded=1&studioCategory='+encodeURIComponent(current.id)+'&uiLang='+encodeURIComponent(language)+(draftProject?'&studioDraftId='+encodeURIComponent(draftProject):'');
  const source=$('#site-wrapper video.studio-video');
  const selected=window.studioWorkspace?.getSelectedVideo?.();
  const localTool=['video_tools','video_clipping'].includes(current.id);
@@ -1128,7 +1132,7 @@ function setup(){
   }
  }else $('#website-builder-rail')?.remove();
  const modes=$('#b2-mode');modes.replaceChildren();['mock','real'].forEach(value=>{const o=node('option',value==='mock'?'Mock demo':'Real AI');o.value=value;o.disabled=value==='mock'?!status?.mockAllowed:false;modes.appendChild(o)});modes.value=mode;modes.onchange=()=>{mode=modes.value;epoch++;project=null;mockState='';walletCache=null;pending=null;busy=false;uiError='';resetProjectNav();clearCanvas();setup();if(status?.realEnabled||mode==='mock'&&status?.mockAllowed)restore();else if(current.id!=='website')restoreLocalCategoryChat();else void restoreWebsiteMemory()};
- $('#b2-new-project').onclick=()=>{epoch++;if(current.id==='video'){videoSettingsDraft=null;videoReferenceKind=null;activeVideoSelection=null;}project=null;websiteData=null;selectedProduction=null;mockState='';pending=null;uiError='';clearCanvas();draw();if(!status?.realEnabled){if(current.id==='website'){forgetWebsiteIdentity();websiteSelectedPackId='';$('#prompt').focus();return;}try{sessionStorage.removeItem(localCategoryKey());}catch(_error){}restoreLocalCategoryChat();$('#prompt').focus();return;}createProject().catch(showError)};
+ $('#b2-new-project').onclick=()=>{epoch++;if(current.id==='video'){videoSettingsDraft=null;videoReferenceKind=null;activeVideoSelection=null;}project=null;websiteData=null;selectedProduction=null;mockState='';pending=null;uiError='';clearCanvas();draw();if(!status?.realEnabled){if(current.id==='website'){forgetWebsiteIdentity();websiteSelectedPackId='';$('#prompt').focus();return;}try{sessionStorage.removeItem(localCategoryKey());sessionStorage.removeItem(localCategoryKey()+':draft-id');}catch(_error){}restoreLocalCategoryChat();$('#prompt').focus();return;}createProject().catch(showError)};
  $('#b2-defaults').onclick=()=>{const list=Object.keys(window.__studioB2?.defaults?.[current.id]||{});if(!list.length)return;$('#prompt').value=language==='tr'?'Önerilen varsayılanları kullan.':'Use the proposed defaults.';sendMessage(list)};
  $('#b2-projects').onfocus=()=>savedConversations().catch(showError);$('#b2-projects').onchange=async()=>{const value=$('#b2-projects').value;if(!value)return;epoch++;clearCanvas();const seq=epoch;try{const data=await api({action:'load',projectId:value});if(seq!==epoch)return;remember(data);if(current.id==='website'&&project.productionId){selectedProduction=project.productionId;await previewWebsite(selectedProduction)}}catch(error){if(seq===epoch)showError(error)}};
  $('#send').onclick=()=>sendMessage();$('#prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendMessage()}};
