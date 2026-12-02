@@ -67,3 +67,28 @@ export async function extractCaptionAudioChunks(file,consume,options={}){
   return {duration,chunkCount:Math.ceil(duration/maxChunk)};
  }finally{await rm(dir,{recursive:true,force:true});}
 }
+
+// Review evidence only. A human must assess whether the requested object actually disappeared.
+export async function extractObjectReviewPairs(sourceBytes,resultBytes,consume,options={}){
+ const {verifyVideoEditSource}=await import("./studio-video-edit-source-proof.mjs");
+ const {ffmpeg,ffprobe}=tools(options);
+ const source=await verifyVideoEditSource(sourceBytes,{ffmpeg,ffprobe,includeMediaDetails:true});
+ const result=await verifyVideoEditSource(resultBytes,{ffmpeg,ffprobe,requireAudio:source.hasAudio});
+ if(source.width!==result.width||source.height!==result.height||Math.abs(source.duration_ms-result.duration_ms)>500)throw Error("OBJECT_OUTPUT_GEOMETRY_REVIEW");
+ const dir=await mkdtemp(join(tmpdir(),"crelavo-object-review-"));
+ try{
+  const a=join(dir,"source.mp4"),b=join(dir,"result.mp4");
+  await writeFile(a,sourceBytes,{mode:0o600});await writeFile(b,resultBytes,{mode:0o600});
+  const duration=Math.min(source.duration_ms,result.duration_ms)/1000;
+  async function frame(file,at){
+   const {stdout}=await exec(ffmpeg,["-hide_banner","-nostdin","-v","error","-xerror","-threads","1","-max_pixels","8294400","-protocol_whitelist","file,pipe","-f","mov","-ss",String(at),"-i",file,"-map","0:V:0","-vf","scale=320:320:force_original_aspect_ratio=decrease","-frames:v","1","-threads","1","-c:v","png","-f","image2pipe","pipe:1"],{encoding:"buffer",timeout:15000,maxBuffer:1000000});
+   if(stdout.length<32||stdout.readUInt32BE(0)!==0x89504e47)throw Error("OBJECT_REVIEW_FRAME_UNAVAILABLE");
+   return stdout;
+  }
+  for(let i=0;i<5;i++){
+   const at=duration*(i+.5)/5;
+   await consume({at,sourcePng:await frame(a,at),resultPng:await frame(b,at)});
+  }
+  return {sourceSha256:source.sha256,resultSha256:result.sha256,reviewedFramePairs:5,semanticReviewRequired:true};
+ }finally{await rm(dir,{recursive:true,force:true});}
+}
