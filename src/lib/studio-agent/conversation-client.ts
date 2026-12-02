@@ -215,7 +215,10 @@ function drawVideoSettings(){
       privateVideoPreviewClose=close;root.append(bar,video,note);video.src=u.href;
       privateVideoPreviewTimer=setTimeout(()=>{if(privateVideoPreviewClose===close){closePrivateVideoPreview();if(activeView==='private-video-preview')showAux('canvas')}},60000);
      }catch(error){if(same())holdResult.textContent=String(error?.message||error)}finally{holdBusy=false;if(same())preview.disabled=false}
-    };item.append(preview)}holdList.append(item)}
+    };item.append(preview);
+    const edit=node('button',tr?'Timeline’da düzenle':'Edit in Timeline');edit.type='button';
+    edit.onclick=()=>{if(!same()||holdBusy||!(/^[0-9a-f-]{36}$/i).test(row.id))return;openStudioVideoEditor({privateReservationId:row.id})};
+    item.append(edit)}holdList.append(item)}
   }catch(error){if(same())holdResult.textContent=String(error?.message||error)}
   finally{if(same())holdRefresh.disabled=false}
  }
@@ -937,7 +940,10 @@ function openStudioImageEditor(){
  root.append(frame);
 }
 addEventListener('crelavo-studio-open-image-editor',openStudioImageEditor);
-function openStudioVideoEditor(){
+function openStudioVideoEditor(options){
+ const privateId=typeof options?.privateReservationId==='string'?options.privateReservationId:null;
+ if(privateId&&(!(/^[0-9a-f-]{36}$/i).test(privateId)||current.id!=='video'))return;
+ closePrivateVideoPreview();
  if(!session||!['video','clips','video_edit','series','avatar','localization'].includes(current.kind))return;
  const root=$('#aux-panel'),shell=$('.studio');
  if(activeView==='video-editor'&&$('#studio-video-editor-frame'))return;
@@ -959,8 +965,9 @@ function openStudioVideoEditor(){
  const sourceUrl=selected?.url||source?.currentSrc||source?.src;
  const sourceName=selected?.name||source?.getAttribute('aria-label')||'Studio video';
  const owner=session.userId;
- const receive=event=>{
-  if(event.origin!==parent.location.origin||event.source!==frame.contentWindow||!frame.isConnected||session?.userId!==owner)return;
+ const sourceEpoch=epoch;let privateImportPending=false,privateImportSent=false;
+ const receive=async event=>{
+  if(event.origin!==parent.location.origin||event.source!==frame.contentWindow||!frame.isConnected||session?.userId!==owner||sourceEpoch!==epoch)return;
   if(event.data?.type==='crelavo-video-editor-close'){
    const destination=event.data.destination;
    showAux('canvas');
@@ -968,7 +975,21 @@ function openStudioVideoEditor(){
    if(destination==='assistant'){shell.dataset.assistantHidden='false';const toggle=$('.studio-assistant-toggle');toggle?.setAttribute('aria-pressed','false');if(toggle)toggle.title='Hide assistant';if(innerWidth<=900)setPanel('assistant');requestAnimationFrame(()=>$('#prompt')?.focus());}
    return;
   }
-  if(event.data?.type==='crelavo-video-editor-ready'&&event.data.userId===owner&&sourceUrl&&/^https:\/\//i.test(sourceUrl)){
+  if(privateId&&event.data?.type==='crelavo-video-editor-ready'&&event.data.userId===owner){
+   if(privateImportPending||privateImportSent)return;
+   privateImportPending=true;
+   try{
+    const d=await request('/api/studio/video-download?id='+encodeURIComponent(privateId)+'&mode=preview',{});
+    if(!frame.isConnected||session?.userId!==owner||sourceEpoch!==epoch)return;
+    const u=new URL(d.url),prefix='/storage/v1/object/sign/studio-video-test-private/'+owner+'/'+privateId+'/';
+    if(!d.ok||d.id!==privateId||d.mode!=='preview'||d.expiresIn!==60||u.origin!=='https://bwzxdxqgrgbsvndinmrv.supabase.co'||!u.pathname.startsWith(prefix)||!(/^[a-f0-9]{64}\.mp4$/).test(u.pathname.slice(prefix.length))||!u.searchParams.get('token')||u.searchParams.has('download'))throw Error('Private source unverified');
+    frame.contentWindow.postMessage({type:'crelavo-video-editor-source',userId:owner,sourceId:'private-'+privateId,privateReservationId:privateId,url:u.href,name:'Crelavo verified video'},parent.location.origin);
+    privateImportSent=true;
+   }catch(error){if(frame.isConnected&&session?.userId===owner&&sourceEpoch===epoch){heading.textContent=language==='tr'?'Özel video aktarımı başarısız. Üretim alanına dönüp tekrar açın.':'Private import failed. Return to creation and reopen.';}}
+   finally{privateImportPending=false}
+   return;
+  }
+  if(!privateId&&event.data?.type==='crelavo-video-editor-ready'&&event.data.userId===owner&&sourceUrl&&/^https:\/\//i.test(sourceUrl)){
    frame.contentWindow.postMessage({type:'crelavo-video-editor-source',userId:owner,sourceId:selected?.id||null,url:sourceUrl,name:sourceName},parent.location.origin);
   }
  };
