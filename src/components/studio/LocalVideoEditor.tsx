@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { supabaseBrowser } from "@/lib/supabase";
 import { saveCloudTimeline, loadCloudTimeline, listCloudProjects, type CloudProjectScope, type CloudProjectSummary } from "@/lib/studio-cloud-timeline";
 import {localVideoDraftKey,localVideoProjectPrefix,localVideoProjectBase} from "@/lib/studio-local-video-draft";
+import { analyzeLocalScenes, type SceneSuggestion } from "@/lib/studio-local-scene-analysis";
 import { addMediaRecorderWebmDuration } from "@/lib/studio-webm-duration";
 
 type Clip = { id: string; file: File; name: string; url: string; duration: number; start: number; end: number; rotation?: number; flipX?: boolean; flipY?: boolean; zoom?: number; gain?: number; speed?: number; cropLeft?:number; cropRight?:number; cropTop?:number; cropBottom?:number; panX?:number; panY?:number };
@@ -358,6 +359,11 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
   const [active, setActive] = useState<string | null>(null);
   const [state, setState] = useState("Add local clips to start. Videos remain on your device.");
   const [busy, setBusy] = useState(false);
+  const [sceneSeconds,setSceneSeconds]=useState(15);
+  const [sceneSuggestions,setSceneSuggestions]=useState<SceneSuggestion[]>([]);
+  const [sceneScanning,setSceneScanning]=useState(false);
+  const sceneAbort=useRef<AbortController|null>(null);
+  useEffect(()=>()=>sceneAbort.current?.abort(),[]);
   const [progress, setProgress] = useState(0);
   const [ratio, setRatio] = useState<"16:9" | "9:16" | "1:1">("9:16");
   const [framing,setFraming] = useState<"cover"|"contain"|"blur">("contain");
@@ -824,6 +830,27 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
     if(busy||projectSaving||locked("captions")||duration<.1||captionCues.length>=500)return;
     const start=Math.min(playhead,Math.max(0,duration-.1));
     setCaptionCues(old=>[...old,{start,end:Math.min(duration,start+2),text:t("New subtitle","Yeni altyazı")}]);setSelectedCue(captionCues.length);cleanupOutput();
+  }
+  useEffect(()=>{sceneAbort.current?.abort();setSceneSuggestions([]);},[active,chosen?.start,chosen?.end,chosen?.url,sceneSeconds]);
+  async function scanScenes(){
+    if(!chosen||busy||mp4Busy||projectSaving||sceneScanning||sceneAbort.current)return;
+    const controller=new AbortController();sceneAbort.current=controller;
+    const timeout=setTimeout(()=>controller.abort(),45000);
+    setSceneScanning(true);setSceneSuggestions([]);stopPreview();
+    try{
+      const results=await analyzeLocalScenes(chosen.url,chosen.start,chosen.end,sceneSeconds,controller.signal);
+      if(controller.signal.aborted)return;
+      setSceneSuggestions(results);setState(results.length?t("Motion-based scene suggestions ready. Review before trimming.","Hareket temelli sahne önerileri hazır. Kırpmadan önce kontrol edin."):t("No distinct motion-based scenes found.","Belirgin hareketli sahne bulunamadı."));
+    }catch{if(!controller.signal.aborted)setState(t("Scene analysis failed.","Sahne analizi başarısız."));}
+    finally{clearTimeout(timeout);if(sceneAbort.current===controller){sceneAbort.current=null;setSceneScanning(false);}}
+  }
+  function applyScene(suggestion:SceneSuggestion,vertical=false){
+    if(!chosen||busy||mp4Busy||projectSaving||sceneScanning||suggestion.start<chosen.start||suggestion.end>chosen.end+.001||suggestion.end<=suggestion.start)return;
+    if(clips.length!==1||captionCues.length||imageLayers.length||backgroundMusic||voiceover||titleOverlay){setState(t("Use a separate single-clip project without timed layers to avoid changing existing edits.","Mevcut düzenlemeleri korumak için zamanlı katman içermeyen ayrı bir tek klip projesi kullanın."));return;}
+    if(!window.confirm(t("Trim this project to the selected scene? You can undo the clip trim.","Proje seçilen sahneye kısaltılsın mı? Klip kırpmasını geri alabilirsiniz.")))return;
+    stopPreview();rememberClips();cleanupOutput();setClips(old=>old.map(c=>c.id===chosen.id?{...c,start:suggestion.start,end:suggestion.end}:c));
+    if(vertical){setRatio("9:16");setFraming("blur");}
+    setState(t("Scene trim applied. Review before export.","Sahne kırpması uygulandı. Dışa aktarmadan önce kontrol edin."));
   }
   function cleanupOutput() {
     setExportResult("");setExportError("");
@@ -1361,7 +1388,14 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
         </> : <small>{t("Choose a clip from the timeline.","Zaman çizelgesinden klip seçin.")}</small>}
         </div>
     <section className="studio-export-settings" aria-label="Video export settings">
-      <div hidden={inspectorTab!=="effects"}><h2>{t("Transitions","Geçişler")}</h2><div className="studio-export-basics">
+      <div hidden={inspectorTab!=="effects"}><h2>{t("Scene and short-video tools","Sahne ve kısa video araçları")}</h2><div className="studio-setting-card" style={{display:"grid",gap:6}}>
+         <small>{t("Local motion analysis only. It does not identify speech or semantic highlights. Media stays in your browser.","Yalnızca yerel hareket analizi. Konuşmayı veya anlamsal önemli anları algılamaz. Medya tarayıcınızda kalır.")}</small>
+         <label>{t("Suggested short duration","Önerilen kısa klip süresi")}<select value={sceneSeconds} disabled={sceneScanning||busy||projectSaving} onChange={e=>setSceneSeconds(Number(e.target.value))}>{[15,30,60].map(n=><option key={n} value={n}>{n}s</option>)}</select></label>
+         <button type="button" disabled={!chosen||sceneScanning||busy||mp4Busy||projectSaving} onClick={()=>void scanScenes()}>{sceneScanning?t("Analyzing…","Analiz ediliyor…"):t("Find motion-based scenes","Hareketli sahneleri bul")}</button>
+         {sceneScanning&&<button type="button" onClick={()=>sceneAbort.current?.abort()}>{t("Cancel analysis","Analizi iptal et")}</button>}
+         {sceneSuggestions.map((s,i)=><div key={i} style={{display:"grid",gap:4}}><small>{t("Scene","Sahne")} {i+1} · {sec(s.start)} – {sec(s.end)}</small><button type="button" disabled={busy||mp4Busy||projectSaving||sceneScanning} onClick={()=>{stopPreview();if(preview.current)preview.current.currentTime=s.start;}}>{t("Preview start","Başlangıcı önizle")}</button><button type="button" disabled={busy||mp4Busy||projectSaving||sceneScanning} onClick={()=>applyScene(s)}>{t("Apply short trim","Kısa klip kırpmasını uygula")}</button><button type="button" disabled={busy||mp4Busy||projectSaving||sceneScanning} onClick={()=>applyScene(s,true)}>{t("Prepare vertical short (blur fill)","Dikey kısa klip hazırla (bulanık dolgu)")}</button></div>)}
+         <button type="button" disabled={!chosen||busy||mp4Busy||projectSaving} onClick={()=>{setRatio("9:16");setFraming("blur");cleanupOutput();}}>{t("Vertical format — preserve full frame","Dikey format — tam görüntüyü koru")}</button>
+       </div><h2>{t("Transitions","Geçişler")}</h2><div className="studio-export-basics">
         <label className="studio-setting-toggle">
           <input disabled={busy} type="checkbox" checked={fadeBetweenClips} onChange={e=>{setFadeBetweenClips(e.target.checked);cleanupOutput()}} />
           <span>{t("Fade between clips","Klipler arasında geçiş")}</span>
