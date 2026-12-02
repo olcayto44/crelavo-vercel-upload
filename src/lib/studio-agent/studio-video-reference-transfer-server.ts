@@ -12,6 +12,8 @@ export async function stageStudioReferenceTransfer(raw:unknown){
  const reservation=await db.from("studio_video_test_reservations").select("quote_hash,prompt,duration,aspect,state,estimated_micro_usd").eq("id",p.reservationId).eq("user_id",p.owner).maybeSingle();
  const r=reservation.data;
  if(reservation.error||!r||r.state!=="reserved"||r.quote_hash!==p.quoteHash||r.prompt!==p.prompt||r.duration!==p.duration||r.aspect!==p.aspect||r.estimated_micro_usd!==p.estimatedMicroUSD)throw Error("reference_reservation_unverified");
+ const attempt=await db.from("studio_video_test_attempts").select("reservation_id").eq("reservation_id",p.reservationId).eq("user_id",p.owner).maybeSingle();
+ if(attempt.error||attempt.data)throw Error("reference_attempt_already_claimed");
  const [original,temporary]=await Promise.all([db.storage.getBucket(MODEL_MEDIA_BUCKET),db.storage.getBucket(studioReferenceTransferBucket)]);
  if(original.error||original.data?.public!==false||temporary.error||temporary.data?.public!==false||Number(temporary.data.file_size_limit)!==50000000)throw Error("reference_bucket_unverified");
  const source=db.storage.from(MODEL_MEDIA_BUCKET),target=db.storage.from(studioReferenceTransferBucket),paths:string[]=[];
@@ -41,6 +43,8 @@ export async function stageStudioReferenceTransfer(raw:unknown){
    urls.push(signed.data.signedUrl);
   }
   for(const ref of p.references)await rights(ref);
+  const after=await db.from("studio_video_test_reservations").select("quote_hash,state").eq("id",p.reservationId).eq("user_id",p.owner).maybeSingle();
+  if(after.error||after.data?.quote_hash!==p.quoteHash||after.data.state!=="reserved")throw Error("reference_reservation_changed");
   return {payload:buildStudioReferenceTransferPayload(p,urls),paths,expiresIn:studioReferenceTransferTTL,dispatchEnabled:false as const};
  }catch{
   if(paths.length){const cleanup=await target.remove(paths);if(cleanup.error)throw Error("reference_cleanup_unconfirmed");}
