@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {releaseWorkstreamInventory} from "@/lib/release-workstream-inventory";
 import {categoryConnectionInventory,categoryVideoSettingsInventory} from "@/lib/category-connection-inventory";
 import { cookies } from "next/headers";
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from "@/lib/admin-session";
@@ -20,6 +21,7 @@ export default async function StudioCapabilitiesPage(){
    <div className="admin-info-grid"><div><span>Kategori kapsamı</span><strong>{categories.length}/28</strong></div><div><span>Merkezi üretim hazır</span><strong>0/28</strong></div><div><span>Mod</span><strong>Salt okunur</strong></div></div>
    <p>Bu ekran kaynak kodu sözleşmelerini gösterir; sağlayıcı testi, gerçek ücret, hesap bakiyesi veya başarılı üretim kanıtı değildir. Buradan üretim başlatılamaz.</p>
   </section>
+  <section className="card admin-wide-card"><h2>8 ortak geliştirme paketi</h2><p>28 kategorinin tamamı tek iş paketine atanmıştır. Kod kayıtları canlı hizmet veya müşteri kabulü anlamına gelmez.</p><div style={{overflowX:"auto"}}><table><thead><tr><th>İş paketi</th><th>Kategori</th><th>Yerel araç kaydı</th><th>Adaptör / rota kaydı</th><th>Kapanış koşulu</th></tr></thead><tbody>{releaseWorkstreamInventory().map(g=><tr key={g.id}><td>{g.label}</td><td>{g.categoryCount||"Ortak"}</td><td>{g.rows.reduce((n,c)=>n+c.localOperations,0)}</td><td>{g.rows.reduce((n,c)=>n+c.adapterOperations+c.codedRoutes,0)}</td><td>{g.next}</td></tr>)}</tbody></table></div><p>Test ve üretim aktivasyonu ayrı onaylanır. Ödeme, tarife veya müşteri verisi bu rapordan değiştirilemez.</p></section>
   <section className="card admin-wide-card"><h2>Öncelik 1 — AI Video bağlantıları</h2><p><Link className="btn secondary" href="/admin/studio-video-report">Studio video üretim ve maliyet takibi (test)</Link></p><p>Merkezi teklif sınırı 4–30 saniye ve 3 format; sağlayıcıya özgü gerçek limitler ayrı doğrulanmalıdır. Tahmini maliyet, satış kredisi değildir.</p><div style={{overflowX:"auto"}}><table><thead><tr><th>Model</th><th>Sağlayıcı</th><th>Tahmini USD/s</th><th>Üretim</th></tr></thead><tbody>{models.map(m=><tr key={m.id}><td>{m.label}</td><td>{m.provider}</td><td>{m.providerCostMicroUSDPerSecond===null?"Doğrulanmadı":(m.providerCostMicroUSDPerSecond/1000000).toFixed(2)}</td><td>Kapalı</td></tr>)}</tbody></table></div></section>
   {categories.map((category,index)=><details className="card admin-wide-card" key={category.id}>
    <summary><strong>{String(index+1).padStart(2,"0")} — {category.label}</strong> · {category.fields.length} alan · {category.packs.length} paket · Merkezi üretim kapalı</summary>
