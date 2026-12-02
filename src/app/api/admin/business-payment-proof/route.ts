@@ -1,6 +1,7 @@
 import {requireAdminPermission} from "@/lib/admin-guard";
 import {supabaseAdmin} from "@/lib/supabase";
 import {readBusinessConfig,businessBudget} from "@/lib/business-sales-config";
+import {verifyBusinessMembership} from "@/lib/business-whop-membership-proof";
 import {verifyCreativePayment} from "@/lib/business-whop-payment-proof";
 import {whopReversalNoticeExists} from "@/lib/whop-reversal-notice";
 import {rateLimit,rateLimitResponse,noStoreJson} from "@/lib/security";
@@ -20,11 +21,17 @@ export async function POST(request:Request){
  if(await whopReversalNoticeExists(paymentId))return noStoreJson({error:"Payment reversal requires review."},{status:409});
  const response=await fetch("https://api.whop.com/api/v1/payments/"+encodeURIComponent(paymentId),{headers:{Authorization:"Bearer "+key,Accept:"application/json","Api-Version-Date":"2026-11-25"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000)});
  if(!response.ok)return noStoreJson({error:"Whop payment lookup failed.",providerStatus:response.status},{status:502});
- const proof=verifyCreativePayment(await response.json(),{paymentId,membershipId,email:user.data.user.email});
+ const payment=await response.json();
+ const proof=verifyCreativePayment(payment,{paymentId,membershipId,email:user.data.user.email});
  if(!proof.ok)return noStoreJson({verified:false,reason:proof.reason,activated:false});
  const {config}=await readBusinessConfig();
  const current=config.packages.find(p=>p.id===proof.packageId);
  if(!current||businessBudget(current.price,proof.billing,config.annualDiscount).totalUSD!==proof.subtotalUSD||current.images!==proof.limits.images||current.videos!==proof.limits.videos||current.videos*current.maxSeconds!==proof.limits.seconds)return noStoreJson({verified:false,reason:"package_version_mismatch",activated:false});
- return noStoreJson({verified:true,proof,activated:false,productionEnabled:false,reviewRequired:"Confirm paid membership period, account binding and cancellation/refund state before activation."});
+ const membershipResponse=await fetch("https://api.whop.com/api/v1/memberships/"+encodeURIComponent(membershipId),{headers:{Authorization:"Bearer "+key,Accept:"application/json","Api-Version-Date":"2026-11-25"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ if(!membershipResponse.ok)return noStoreJson({verified:false,paymentVerified:true,reason:"membership_lookup_failed",activated:false});
+ const membership=verifyBusinessMembership(await membershipResponse.json(),payment,proof,user.data.user.email,new Date().toISOString());
+ if(!membership.ok)return noStoreJson({verified:false,paymentVerified:true,reason:membership.reason,activated:false});
+ if(await whopReversalNoticeExists(paymentId))return noStoreJson({verified:false,reason:"payment_reversal_requires_review",activated:false});
+ return noStoreJson({verified:true,proof,membership,activated:false,productionEnabled:false,reviewRequired:"Confirm checkout-to-account binding and independent acceptance before activation."});
  }catch{return noStoreJson({error:"Creative payment proof could not be verified."},{status:503})}
 }
