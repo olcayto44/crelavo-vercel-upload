@@ -19,3 +19,8 @@ Whop affiliate/limit/Premium Annual ve yetkiler; test hesaplarıyla oturumlu kab
 
 ## Yayın kuralı
 Hiçbir iş yalnızca kodlandı diye tamamlanmış sayılmaz. Gerçek ödeme, ücretli sağlayıcı çağrısı, üretim veritabanı migration veya canlı yayın bu kabul belgesinin tamamlanması ve açık yayın kararı olmadan başlatılmaz.
+
+## Ek son kabul düzeltmeleri (2 Aralık)
+- Beş dil ortak fotoğraf portföyü b8f3f5a READY. Yeni özgün fotoğraf varlığı ve yayın onayı henüz yok.
+- Whop plan/variant alanları: Business event classification yeni variant/variant_id alanlarını da tanır; ödeme kanıtı eşleşmeyen plan/variant ID'lerini reddeder. Business ödeme lookup 2026-11-25 sürümüne sabitlendi. Kaynak: https://skmtc.dev/whop/apis/whop-api/docs/variants/get ve https://whopmcp.com/changelog/ ; gerçek API cevabı/üyelik ve webhook kabulü hâlâ gerekli. Eski kredi ürünleri ve ödeme aktivasyonu değiştirilmedi.
+- Tek komutla salt okunur preview preflight: BUSINESS_PREVIEW_URL ortam değişkeni son test deployment origin, gerekirse VERCEL_AUTOMATION_BYPASS_SECRET güvenli ortam değişkeni olarak; node scripts/business-preview-release-preflight.mjs. Beş locale HTTP/SEO ve sekiz oturumsuz JSON 401 kontrolü. Canlı siteye veya ücretli çağrıya gitmez. Scriptin yeni derlemesi ve çalıştırılması doğrulanmalı.
