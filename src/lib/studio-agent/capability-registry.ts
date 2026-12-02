@@ -9,6 +9,7 @@ import {videoModels} from "./central-video-policy";
 // Do not use this projection as permission to call a provider or spend credits.
 export type CapabilityEvidence = "catalog_only" | "existing_api_unbound" | "local_editor_implemented" | "provider_adapter_coded" | "planned";
 export type OperationCapability = { id: string; label?: string; evidence: CapabilityEvidence; executionReady: false; customerAvailableInSeparateEditor: boolean };
+const localVideoOperations=["video_import","video_trim_split","video_reorder_duplicate_remove","video_undo_redo","video_rotate_flip_crop","video_speed_gain","video_timeline_playback","video_text_captions","video_image_layers","video_soundtrack_voiceover","video_transitions","video_local_save_reopen","video_webm_export"];
 const localImageOperations = ["image_import", "image_center_crop", "image_rotate_flip", "image_color_adjust", "image_png_export","image_jpeg_webp_export","image_text_logo_effects","image_layers_masks_brush","image_undo_redo"];
 const plannedImageOperations = ["image_background_remove", "image_background_replace", "image_object_remove", "image_object_add_replace", "image_inpaint", "image_outpaint", "image_generate", "image_to_image", "image_character_consistency", "image_product_consistency", "image_upscale", "image_project_persistence", "image_assistant_edit"];
 const imageOperations: OperationCapability[] = [
@@ -38,6 +39,7 @@ export function getProductionCapability(categoryId: string) {
   ...specialist.futureTools.map((id,index) => ({id, label:specialist.phases[index], evidence:"planned" as const, executionReady:false as const, customerAvailableInSeparateEditor:false})),
   ...(category.id==="website" ? [{id:"website_existing_builder", evidence:"existing_api_unbound" as const, executionReady:false as const, customerAvailableInSeparateEditor:false}] : []),
   ...(category.id==="image" ? imageOperations : []),
+  ...(["video","video_tools","video_clipping"].includes(category.id)?localVideoOperations.map(id=>({id,evidence:"local_editor_implemented" as const,executionReady:false as const,customerAvailableInSeparateEditor:true})):[]),
  ];
  return structuredClone({
   id: category.id, label: category.label, group: category.group, billing:category.billing,
