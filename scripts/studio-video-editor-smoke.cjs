@@ -219,3 +219,29 @@ assert.match(source,/setCloudProjects\(await listCloudProjects\(scope.owner,scop
 assert.match(source,/await reopenTimelineCloud\(\{\.\.\.scope,projectId:id\}\)/,"Selected cloud project opened explicitly");
 assert.match(source,/if\(selectedScope\)selectedLocalProject.current=localVideoDraftKey\(projectOwner,selectedScope.category,selectedScope.projectId,true,null\)/,"Restored cloud project retains exact local identity");
 assert.match(source,/\{cloudSyncEnabled&&<>[\s\S]*?My cloud projects/,"Cloud project picker remains feature gated");
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {frameChange,rankSceneWindows}=load("src/lib/studio-local-scene-analysis.ts");
+ const {planVideoEdit,normalizeCaptionSegments}=load("src/lib/studio-video-edit-provider-plan.ts");
+ assert.equal(frameChange(new Uint8ClampedArray([0,0,0,255]),new Uint8ClampedArray([255,255,255,255])),1);
+ assert.equal(frameChange(new Uint8ClampedArray([10,20,30,255]),new Uint8ClampedArray([10,20,30,0])),0);
+ const windows=rankSceneWindows([{at:10,change:.1},{at:25,change:.9},{at:50,change:.5}],0,60,15);
+ assert(windows.length>0&&windows.length<=3);assert.equal(windows[0].end-windows[0].start,15);
+ assert(windows.every(w=>w.start>=0&&w.end<=60));
+ assert.equal(rankSceneWindows([{at:2,change:0}],0,10,5).length,0);
+ const media={owner:"test-owner",projectId:"test-project",duration:10,width:1280,height:720,bytes:1000};
+ for(const target of ["1080p","2k","4k"]){const p=planVideoEdit(media,{operation:"upscale",target});assert.equal(p.settings.target_resolution,target);assert.equal(p.executionReady,false);assert.equal(p.estimatedCostMicroUSD,null);}
+ assert.equal(planVideoEdit(media,{operation:"enhance"}).settings.enhancement_tier,"standard");
+ assert.equal(planVideoEdit(media,{operation:"background"}).settings.background_color,"Transparent");
+ assert.equal(planVideoEdit(media,{operation:"subtitles"}).settings.response_format,"diarized_json");
+ assert.throws(()=>planVideoEdit(media,{operation:"object"}));
+ assert.equal(planVideoEdit(media,{operation:"object",objectPrompt:"chair",backgroundPrompt:"empty room"}).settings.mask_prompt,"chair");
+ assert.throws(()=>planVideoEdit({...media,duration:31},{operation:"background"}));
+ assert.equal(normalizeCaptionSegments({segments:[{start:0,end:2,text:" test "}]},4)[0].text,"test");
+ assert.throws(()=>normalizeCaptionSegments({segments:[{start:2,end:1,text:"invalid"}]},4));
+ assert(source.includes("await analyzeLocalScenes(chosen.url,chosen.start,chosen.end,sceneSeconds,controller.signal)"));
+ assert(source.includes("clips.length!==1||captionCues.length||imageLayers.length"));
+ assert(source.includes('if(vertical){setRatio("9:16");setFraming("blur");}'));
+ console.log("video scene analysis and gated AI edit planning smoke passed");
+}
