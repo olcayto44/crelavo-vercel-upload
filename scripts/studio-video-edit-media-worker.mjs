@@ -39,7 +39,13 @@ export async function stageVideoEditResult(db,owner,id,taskId,bytes,opts={}){
  if(!["enhance","upscale"].includes(r.operation))throw Error("OPERATION_NOT_RELEASED");
  checked(await db.from("studio_video_edit_attempts").select("reservation_id").eq("reservation_id",id).eq("provider_task_id",taskId).eq("state","completed_review").single(),"ORIGINAL_TASK_REQUIRED");
  const source=checked(await db.from("studio_video_edit_proofs").select("width,height,duration_ms").eq("asset_id",r.asset_id).eq("user_id",owner).eq("project_id",r.project_id).eq("sha256",r.source_sha256).single(),"SOURCE_PROOF_REQUIRED");
- const proof=await verifyVideoEditSource(bytes,opts),edge={"1080p":1080,"2k":1440,"4k":2160}[r.target];
+ const transferPath=owner+"/"+r.project_id+"/"+id+"/"+r.source_sha256+".mp4";
+ await privateBucket(db,"studio-video-edit-transfer");
+ const original=checked(await db.storage.from("studio-video-edit-transfer").download(transferPath),"IMMUTABLE_SOURCE_REQUIRED");
+ if(original.size<32||original.size>50000000)throw Error("SOURCE_SIZE_LIMIT");
+ const originalProof=await verifyVideoEditSource(Buffer.from(await original.arrayBuffer()),{...opts,includeMediaDetails:true});
+ if(originalProof.sha256!==r.source_sha256)throw Error("SOURCE_HASH_CHANGED");
+ const proof=await verifyVideoEditSource(bytes,{...opts,expectedFps:30,requireAudio:originalProof.hasAudio}),edge={"1080p":1080,"2k":1440,"4k":2160}[r.target];
  if(!edge||Math.abs(Math.min(proof.width,proof.height)-edge)>2||Math.abs(proof.width/proof.height-source.width/source.height)>.05||Math.abs(proof.duration_ms-source.duration_ms)>500)throw Error("OUTPUT_QUALITY_REVIEW");
  const path=owner+"/"+r.project_id+"/"+id+".mp4";
  await immutableUpload(db,"studio-video-edit-results",path,bytes,proof.sha256,opts);
