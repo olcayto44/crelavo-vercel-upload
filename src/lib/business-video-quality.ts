@@ -6,10 +6,10 @@ import {promisify} from "node:util";
 import {verifyBusinessVideoArtifact} from "./business-video-artifact.ts";
 const exec=promisify(execFile);
 const sizes={"16:9":[1920,1080],"9:16":[1080,1920],"1:1":[1080,1080]} as const;
-export async function verifyBusinessVideoQuality(bytes:Buffer,ffmpeg:string,input:{owner:string;jobId:string;duration:number;aspect:keyof typeof sizes}){
+export async function verifyBusinessVideoQuality(bytes:Buffer,ffmpeg:string,input:{owner:string;jobId:string;duration:number;aspect:keyof typeof sizes},minimumSeconds:4|5=5){
  const expected=sizes[input.aspect];
  if(!expected)throw Error("creative_video_format_unverified");
- const proof=await verifyBusinessVideoArtifact(bytes,ffmpeg,input);
+ const proof=await verifyBusinessVideoArtifact(bytes,ffmpeg,input,minimumSeconds);
  const dir=await mkdtemp(join(tmpdir(),"crelavo-business-quality-"));
  try{
  const file=join(dir,"artifact.mp4");await writeFile(file,bytes,{mode:0o600});
