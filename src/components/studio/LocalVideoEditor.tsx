@@ -760,6 +760,16 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
       }
       if(event.data?.type!=="crelavo-video-editor-source"||event.data.userId!==owner||embeddedImport.current||clips.length||busy||projectSaving)return;
       const url=event.data.url;if(typeof url!=="string"||!url.startsWith("https://"))return;
+      const privateId=event.data.privateReservationId;
+      let privateSha:string|null=null;
+      if(privateId!==undefined){
+        if(typeof privateId!=="string"||!(/^[0-9a-f-]{36}$/i).test(privateId)||event.data.sourceId!=="private-"+privateId)return;
+        try{
+          const u=new URL(url),prefix="/storage/v1/object/sign/studio-video-test-private/"+owner+"/"+privateId+"/";
+          if(u.origin!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||!u.pathname.startsWith(prefix)||!(/^[a-f0-9]{64}\.mp4$/).test(u.pathname.slice(prefix.length))||!u.searchParams.get("token")||u.searchParams.has("download"))return;
+          privateSha=u.pathname.slice(prefix.length,-4);
+        }catch{return}
+      }
       embeddedImport.current=true;
       try{
         const sourceId=event.data.sourceId;
@@ -771,16 +781,24 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
           if(saved?.owner===owner&&saved.clips.length){setAutoSave(true);await reopenTimeline(false,false,key);return;}
           setAutoSave(true);
         }
-        const response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal});
+        const response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal,...(privateSha?{redirect:"error" as const,cache:"no-store" as const}:{})});
         if(!response.ok)throw Error("Source unavailable");
         const mime=response.headers.get("Content-Type")?.split(";")[0]||"";
         const length=Number(response.headers.get("Content-Length")||0);
         if(!mime.startsWith("video/")&&mime!=="application/octet-stream")throw Error("Source type unsupported");
-        if(length>100_000_000||!response.body)throw Error("Source size unsupported");
+        const maximum=privateSha?50*1024*1024:100_000_000;
+        if(privateSha&&(mime!=="video/mp4"||!Number.isSafeInteger(length)||length<32))throw Error("Private source type/size unverified");
+        if(length>maximum||!response.body)throw Error("Source size unsupported");
         const reader=response.body.getReader();const chunks:Uint8Array<ArrayBuffer>[]=[];let total=0;
-        try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>100_000_000){await reader.cancel();throw Error("Source too large");}chunks.push(new Uint8Array(part.value));}}finally{reader.releaseLock();}
+        try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>maximum){await reader.cancel();throw Error("Source too large");}chunks.push(new Uint8Array(part.value));}}finally{reader.releaseLock();}
         const blob=new Blob(chunks,{type:mime==="application/octet-stream"?"video/mp4":mime});
         if(!alive||!total||(length>0&&total!==length))throw Error("Incomplete source");
+        if(privateSha){
+          const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer()));
+          if(Array.from(digest,x=>x.toString(16).padStart(2,"0")).join("")!==privateSha||!alive)throw Error("Private source integrity mismatch");
+          const auth=await supabaseBrowser().auth.getUser();
+          if(!alive||auth.error||auth.data.user?.id!==owner)throw Error("Session changed");
+        }
         const base=typeof event.data.name==="string"?event.data.name.replace(/[^a-zA-Z0-9 _-]/g,"").slice(0,90):"Studio video";
         if(!await addFiles([new File([blob],(base||"Studio video")+(mime==="video/webm"?".webm":".mp4"),{type:blob.type})],owner))throw Error("Invalid source");
       }catch{if(alive)setState(t("Automatic video import unavailable. Upload the source file manually.","Otomatik video aktarımı yapılamadı. Kaynak dosyayı elle yükleyin."));}
