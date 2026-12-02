@@ -1,0 +1,49 @@
+import "server-only";
+import {createHash} from "node:crypto";
+import {supabaseAdmin} from "@/lib/supabase";
+import {MODEL_MEDIA_BUCKET,modelAssetKey} from "@/lib/model-media-contract";
+import {studioReferenceTransferPlan,studioReferenceTransferOrigin,studioReferenceTransferBucket,studioReferenceTransferTTL,studioReferenceObjectPath,buildStudioReferenceTransferPayload} from "./studio-video-reference-transfer";
+// Trusted test worker only. No API route, paid generation or browser response.
+// Caller must delete the temporary copies after provider ingestion/terminal review.
+export async function stageStudioReferenceTransfer(raw:unknown){
+ const p=studioReferenceTransferPlan(raw);
+ if(process.env.VERCEL_ENV==="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!==studioReferenceTransferOrigin||process.env.CRELAVO_STUDIO_VIDEO_REFERENCE_TEST_ENABLED!=="1"||process.env.CRELAVO_STUDIO_VIDEO_REFERENCE_TRANSFER_APPROVED!=="1"||process.env.CRELAVO_STUDIO_VIDEO_QUOTE_CANARY_ID!==p.owner||process.env.STUDIO_VIDEO_TEST_RESERVATION_ID!==p.reservationId||process.env.STUDIO_VIDEO_TEST_REFERENCE_PLAN_HASH!==p.planHash)throw Error("reference_transfer_disabled");
+ const db=supabaseAdmin();
+ const reservation=await db.from("studio_video_test_reservations").select("quote_hash,prompt,duration,aspect,state,estimated_micro_usd").eq("id",p.reservationId).eq("user_id",p.owner).maybeSingle();
+ const r=reservation.data;
+ if(reservation.error||!r||r.state!=="reserved"||r.quote_hash!==p.quoteHash||r.prompt!==p.prompt||r.duration!==p.duration||r.aspect!==p.aspect||r.estimated_micro_usd!==p.estimatedMicroUSD)throw Error("reference_reservation_unverified");
+ const [original,temporary]=await Promise.all([db.storage.getBucket(MODEL_MEDIA_BUCKET),db.storage.getBucket(studioReferenceTransferBucket)]);
+ if(original.error||original.data?.public!==false||temporary.error||temporary.data?.public!==false||Number(temporary.data.file_size_limit)!==50000000)throw Error("reference_bucket_unverified");
+ const source=db.storage.from(MODEL_MEDIA_BUCKET),target=db.storage.from(studioReferenceTransferBucket),paths:string[]=[];
+ async function rights(ref:typeof p.references[number]){
+  const result=await db.rpc("studio_video_resolve_reference",{p_user:p.owner,p_item:ref.itemId,p_version:ref.version,p_media:ref.mediaId});
+  const a=result.data?.[0];
+  if(result.error||!Array.isArray(result.data)||result.data.length!==1||a.item_id!==ref.itemId||a.version!==ref.version||a.role!==ref.role||a.media_id!==ref.mediaId||a.kind!==ref.kind||a.mime!==ref.mime||a.bytes!==ref.bytes||a.sha256!==ref.sha256||a.duration_ms!==ref.durationMs||a.object_key!==modelAssetKey(p.owner,ref.mediaId))throw Error("reference_rights_changed");
+  return a.object_key as string;
+ }
+ async function verify(store:typeof source,path:string,ref:typeof p.references[number]){
+  const file=await store.download(path);
+  if(file.error||!file.data||file.data.size!==ref.bytes||file.data.type.split(";")[0].trim()!==ref.mime)throw Error("reference_bytes_unverified");
+  const bytes=Buffer.from(await file.data.arrayBuffer());if(createHash("sha256").update(bytes).digest("hex")!==ref.sha256)throw Error("reference_sha_unverified");return bytes;
+ }
+ try{
+  for(const ref of p.references){
+   const bytes=await verify(source,await rights(ref),ref),path=studioReferenceObjectPath(p,ref);
+   const upload=await target.upload(path,new Uint8Array(bytes),{contentType:ref.mime,cacheControl:"0",upsert:false});
+   if(upload.error)throw Error("reference_copy_unconfirmed");
+   paths.push(path);await verify(target,path,ref);await rights(ref);
+  }
+  const urls:string[]=[];
+  for(const [i,path] of paths.entries()){
+   await rights(p.references[i]);
+   const signed=await target.createSignedUrl(path,studioReferenceTransferTTL);
+   if(signed.error||!signed.data?.signedUrl)throw Error("reference_signature_unconfirmed");
+   urls.push(signed.data.signedUrl);
+  }
+  for(const ref of p.references)await rights(ref);
+  return {payload:buildStudioReferenceTransferPayload(p,urls),paths,expiresIn:studioReferenceTransferTTL,dispatchEnabled:false as const};
+ }catch{
+  if(paths.length){const cleanup=await target.remove(paths);if(cleanup.error)throw Error("reference_cleanup_unconfirmed");}
+  throw Error("reference_transfer_unconfirmed");
+ }
+}
