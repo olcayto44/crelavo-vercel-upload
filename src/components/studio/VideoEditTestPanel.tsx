@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {supabaseBrowser} from "@/lib/supabase";
 type Source={id:string;label:string;verified:boolean;durationMs:number|null;width:number|null;height:number|null};
+type SubtitleJob={id:string;asset_id:string;state:string;duration_ms:number};
 type Job={id:string;operation:string;target:string|null;state:string;credits:number};
 type Quote={planHash:string;quoteAvailable:boolean;packageCredits:number|null;creditCheck?:{ok:boolean;shortfall?:number;topUpUrl?:string};reason?:string};
 type Delivery={url:string;sha256:string;bytes:number;width:number;height:number;durationMs:number;mime:string};
@@ -9,7 +10,7 @@ type Result={reservation:Job&{project_id:string};providerState:string|null;deliv
 type Input={projectId:string;assetId:string;operation:"enhance"|"upscale";target:"1080p"|"2k"|"4k"};
 export default function VideoEditTestPanel({owner,projectId,disabled,onImport,tr=false}:{owner:string;projectId:string;disabled:boolean;onImport:(file:File)=>Promise<void>;tr?:boolean}){
  const t=(en:string,turkish:string)=>tr?turkish:en;
- const [sources,setSources]=useState<Source[]>([]),[jobs,setJobs]=useState<Job[]>([]);
+ const [sources,setSources]=useState<Source[]>([]),[jobs,setJobs]=useState<Job[]>([]),[subtitleJobs,setSubtitleJobs]=useState<SubtitleJob[]>([]);
  const [asset,setAsset]=useState(""),[operation,setOperation]=useState<Input["operation"]>("upscale"),[target,setTarget]=useState<Input["target"]>("1080p");
  const [quote,setQuote]=useState<{input:Input;data:Quote;requestId:string}|null>(null);
  const [selected,setSelected]=useState(""),[result,setResult]=useState<Result|null>(null),[message,setMessage]=useState(""),[working,setWorking]=useState(false);
@@ -30,6 +31,7 @@ export default function VideoEditTestPanel({owner,projectId,disabled,onImport,tr
  }
  async function status(id:string){const e=++epoch.current;const data:Result=await request("/api/studio/video-edit-status?id="+encodeURIComponent(id));if(data.reservation.project_id!==projectId||data.reservation.id!==id)throw Error("Project changed");if(e===epoch.current&&alive.current)setResult(data);}
  useEffect(()=>{if(!selected||disabled)return;let stop=false;const refresh=()=>{if(!stop&&!lock.current)void status(selected).catch(()=>{});};refresh();const timer=setInterval(refresh,10000);return()=>{stop=true;epoch.current++;clearInterval(timer)}},[selected,disabled]);
+ async function loadSubtitleJobs(){const data=await request("/api/studio/subtitle-preparation?project="+encodeURIComponent(projectId));if(data.projectId!==projectId)throw Error("Project changed");setSubtitleJobs(data.jobs||[]);}
  function change(){setQuote(null);}
  async function importResult(){
   if(!selected)return;
@@ -62,6 +64,7 @@ export default function VideoEditTestPanel({owner,projectId,disabled,onImport,tr
   <label>{t("Previous jobs","Önceki işler")}<select value={selected} disabled={disabled||working} onChange={e=>{setResult(null);setSelected(e.target.value);}}><option value="">{t("Select job","İş seç")}</option>{selected&&!jobs.some(j=>j.id===selected)&&<option value={selected}>{selected.slice(0,8)}</option>}{jobs.map(j=><option key={j.id} value={j.id}>{j.operation} · {j.target} · {j.state}</option>)}</select></label>
   {selected&&<button type="button" disabled={disabled||working} onClick={()=>void run(()=>status(selected))}>{t("Refresh status","Durumu yenile")}</button>}
   {result&&result.reservation.id===selected&&<><small role="status">{result.reservation.state} · {result.providerState||"waiting"}</small>{result.delivery&&<button type="button" disabled={disabled||working} onClick={()=>void run(importResult)}>{t("Verify and add result to timeline","Sonucu doğrula ve zaman çizelgesine ekle")}</button>}</>}
+  <div style={{display:"grid",gap:6,borderTop:"1px solid var(--line)",paddingTop:8}}><strong>{t("Subtitle preparation","Altyazı hazırlığı")}</strong><small>{t("Queues audio preparation only. No credits are charged or AI transcription started.","Yalnızca ses hazırlama işi oluşturur. Kredi tahsil edilmez ve AI transkripsiyonu başlatılmaz.")}</small><button type="button" disabled={disabled||working||!sources.some(s=>s.id===asset&&s.verified)} onClick={()=>void run(async()=>{const data=await request("/api/studio/subtitle-preparation",{projectId,assetId:asset});setMessage(t("Preparation job: ","Hazırlama işi: ")+data.job.state);await loadSubtitleJobs();})}>{t("Queue subtitle preparation","Altyazı hazırlığını sıraya al")}</button><button type="button" disabled={disabled||working} onClick={()=>void run(loadSubtitleJobs)}>{t("Refresh subtitle jobs","Altyazı işlerini yenile")}</button>{subtitleJobs.map(j=><small key={j.id}>{sources.find(s=>s.id===j.asset_id)?.label||j.asset_id.slice(0,8)} · {({queued:t("Queued","Sırada"),preparing:t("Preparing","Hazırlanıyor"),prepared:t("Audio prepared","Ses hazır"),review_required:t("Review required","İnceleme gerekli")} as Record<string,string>)[j.state]||j.state} · {Math.round(j.duration_ms/1000)} s</small>)}</div>
   {message&&<small role="status">{message}</small>}
  </div>;
 }
