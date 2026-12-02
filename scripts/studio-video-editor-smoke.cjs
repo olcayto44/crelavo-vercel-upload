@@ -276,3 +276,18 @@ assert.match(source,/\{cloudSyncEnabled&&<>[\s\S]*?My cloud projects/,"Cloud pro
   console.log("PASS: mocked Fal billing receipt, pending cost, task mismatch and duplicate event rejection.");
  })().catch(e=>{console.error(e);process.exitCode=1});
 }
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {scribeWordsToCaptions,candidateVideoEditCost}=load("src/lib/studio-video-edit-special-provider.ts");
+ const word=(text,start,end)=>({type:"word",text,start,end});
+ const cues=scribeWordsToCaptions({text:"Merhaba dünya.",words:[word("Merhaba",.1,.6),{type:"spacing",text:" "},word("dünya.",.7,1.2)]},2,60);
+ assert.deepEqual(JSON.parse(JSON.stringify(cues)),[{start:60.1,end:61.2,text:"Merhaba dünya."}]);
+ assert.throws(()=>scribeWordsToCaptions({text:"bad",words:[word("bad",.1,9)]},2));
+ assert.throws(()=>scribeWordsToCaptions({text:"missing",words:[]},2));
+ assert.equal(candidateVideoEditCost("upscale",10,"4k").estimatedMicroUSD,288000);
+ assert.equal(candidateVideoEditCost("object",10).estimatedMicroUSD,100000);
+ assert.equal(candidateVideoEditCost("subtitles",600).estimatedMicroUSD,80000);
+ assert.equal(candidateVideoEditCost("background",10).active,false);
+ console.log("PASS special provider candidate costs and word-timed captions");
+}
