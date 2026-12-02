@@ -26,7 +26,8 @@ export async function submitVideoEditOnce(raw:unknown,sourceUrl:string,key:strin
   return {state:"submitted" as const,taskId:data.data.request_id,mayResubmit:false as const};
  }catch{return {state:"submission_unknown" as const,taskId:null,mayResubmit:false as const};}
 }
-export async function pollVideoEditOriginal(taskId:string,key:string,send:Send=fetch){
+export async function pollVideoEditOriginal(taskId:string,key:string,send:Send=fetch,env=process.env){
+ if(env.VERCEL_ENV==="production"||env.SUPABASE_URL!==origin||env.STUDIO_VIDEO_EDIT_PROVIDER_TEST_ENABLED!=="1")throw Error("isolated_edit_poll_disabled");
  id.parse(taskId);if(!key.trim())throw Error("edit_key_missing");
  const options={method:"GET",redirect:"error" as const,signal:AbortSignal.timeout(20000),headers:{Authorization:"Key "+key}};
  const url=endpoint+"/requests/"+taskId;
