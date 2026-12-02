@@ -1,0 +1,35 @@
+name: Isolated video editor runtime
+on:
+  push:
+    branches: [feat/studio-live-video-settings-20261129]
+    paths:
+      - '.github/workflows/studio-video-editor-runtime.yml'
+      - 'scripts/studio-ffmpeg-compose.mjs'
+      - 'scripts/studio-mp4-runtime-test.mjs'
+      - 'scripts/studio-video-edit-source-proof*.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-video-editor-runtime-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  offline-media:
+    if: github.ref == 'refs/heads/feat/studio-live-video-settings-20261129'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install media binaries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+          ffmpeg -version
+          ffprobe -version
+          node --version
+      - name: Actual repository source proof
+        run: node scripts/studio-video-edit-source-proof-test.mjs
+      - name: Actual repository MP4 renderer
+        run: node scripts/studio-mp4-runtime-test.mjs
