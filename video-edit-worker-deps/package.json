@@ -1,0 +1,9 @@
+{
+  "name": "crelavo-studio-video-edit-worker",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@supabase/supabase-js": "2.111.0",
+    "zod": "4.6.7"
+  }
+}
