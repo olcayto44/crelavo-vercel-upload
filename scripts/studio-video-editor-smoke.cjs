@@ -345,3 +345,29 @@ assert.match(source,/\{cloudSyncEnabled&&<>[\s\S]*?My cloud projects/,"Cloud pro
  assert(source.includes("Subtitle timing exceeds the current timeline. Existing subtitles kept."));
  console.log("PASS: SRT overflow and invalid timestamps cannot silently replace existing captions");
 }
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {prepareSpecialEdit,submitSpecialEditOnce,pollSpecialEdit}=load("src/lib/studio-video-edit-special-transport.ts");
+ const origin="https://bwzxdxqgrgbsvndinmrv.supabase.co",env={SUPABASE_URL:origin,STUDIO_SPECIAL_EDIT_PROVIDER_TEST_ENABLED:"1"};
+ const task="44444444-4444-4444-8444-444444444444";
+ const p={owner:"11111111-1111-4111-8111-111111111111",projectId:"22222222-2222-4222-8222-222222222222",requestId:"33333333-3333-4333-8333-333333333333",sha256:"a".repeat(64),quoteHash:"b".repeat(64),durationMs:2000,width:1280,height:720,operation:"background"};
+ const signed=origin+"/storage/v1/object/sign/studio-video-edit-transfer/"+p.owner+"/"+p.projectId+"/"+p.requestId+"/"+p.sha256+".mp4?token=fixture";
+ const plan=prepareSpecialEdit(p,signed);assert.equal(plan.payload.input.background_color,"Transparent");assert.equal(plan.payload.input.preserve_audio,true);
+ assert.throws(()=>prepareSpecialEdit({...p,operation:"object"},signed));
+ assert.throws(()=>prepareSpecialEdit({...p,durationMs:30000},signed));
+ assert.throws(()=>prepareSpecialEdit({...p,projectId:task},signed));
+ const object={...p,operation:"object",mask:"chair",replacement:"empty room"};
+ assert.equal(prepareSpecialEdit(object,signed).payload.input.enable_pass2_refinement,false);
+ (async()=>{
+  let sent=0;
+  const submit=async url=>{sent++;assert.equal(url,"https://queue.fal.run/bria/video/background-removal");return Response.json({request_id:task})};
+  await assert.rejects(()=>submitSpecialEditOnce(p,signed,"fixture",async()=>false,submit,env));assert.equal(sent,0);
+  assert.equal((await submitSpecialEditOnce(p,signed,"fixture",async h=>h===plan.requestHash,submit,env)).taskId,task);assert.equal(sent,1);
+  const mock=async url=>{assert(url.startsWith("https://queue.fal.run/bria/video/requests/"+task));return url.endsWith("/status")?Response.json({request_id:task,status:"COMPLETED"}):Response.json({video:{url:"https://v3b.fal.media/files/example.webm"}})};
+  assert.equal((await pollSpecialEdit("background",task,"fixture",mock,env)).expectedMime,"video/webm");
+  await assert.rejects(()=>pollSpecialEdit("background",task,"fixture",async url=>url.endsWith("/status")?Response.json({request_id:task,status:"COMPLETED"}):Response.json({video:{url:"http://127.0.0.1/private"}}),env));
+  await assert.rejects(()=>pollSpecialEdit("background",task,"fixture",async url=>url.endsWith("/status")?Response.json({request_id:task,status:"COMPLETED"}):new Response("",{status:503}),env));
+  console.log("PASS: Bria/VOID payload, claim, exact task polling, media origin and unavailable result safety");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
