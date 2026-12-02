@@ -1,6 +1,7 @@
 import {requireAdminPermission} from "@/lib/admin-guard";
 import {supabaseAdmin} from "@/lib/supabase";
 import {readBusinessConfig,businessBudget} from "@/lib/business-sales-config";
+import {assertBusinessPaymentJournalClear} from "@/lib/business-payment-journal";
 import {verifyBusinessMembership} from "@/lib/business-whop-membership-proof";
 import {verifyCreativePayment} from "@/lib/business-whop-payment-proof";
 import {whopReversalNoticeExists} from "@/lib/whop-reversal-notice";
@@ -32,6 +33,7 @@ export async function POST(request:Request){
  const membership=verifyBusinessMembership(await membershipResponse.json(),payment,proof,user.data.user.email,new Date().toISOString());
  if(!membership.ok)return noStoreJson({verified:false,paymentVerified:true,reason:membership.reason,activated:false});
  if(await whopReversalNoticeExists(paymentId))return noStoreJson({verified:false,reason:"payment_reversal_requires_review",activated:false});
+ try{await assertBusinessPaymentJournalClear(paymentId,membershipId)}catch{return noStoreJson({verified:false,paymentVerified:true,reason:"business_payment_journal_review_required",activated:false})}
  return noStoreJson({verified:true,proof,membership,activated:false,productionEnabled:false,reviewRequired:"Confirm checkout-to-account binding and independent acceptance before activation."});
  }catch{return noStoreJson({error:"Creative payment proof could not be verified."},{status:503})}
 }
