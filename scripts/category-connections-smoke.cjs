@@ -28,3 +28,18 @@ const admin=fs.readFileSync("src/app/admin/studio-capabilities/page.tsx","utf8")
 for(const field of ["publicPath","workspace","adminJobsPath","studioPacks","legacyPacks","languagePaths"])assert(admin.includes("inventory[index]."+field));
 assert(jobs.includes("productionTypeFilter={category?.id}"));assert(jobs.includes('failuresQuery.eq("production_type",category.id)'));
 console.log("PASS category connections: 28 active categories / 140 locale paths, Studio links, admin filters, unchanged tariffs, validated options, no dispatch.");
+
+{
+ const {releaseWorkstreamInventory}=load("src/lib/release-workstream-inventory.ts");
+ const groups=releaseWorkstreamInventory(),ids=groups.flatMap(g=>g.rows.map(c=>c.id));
+ assert.equal(groups.length,8);assert.equal(ids.length,28);assert.equal(new Set(ids).size,28);
+ assert.deepEqual(ids.sort(),CATEGORIES.map(c=>c.id).sort());
+ assert(groups.every(g=>!g.verifiedRelease&&g.rows.every(c=>!c.executionReady)));
+ assert.equal(groups[0].rows.length,2);assert(groups[0].rows.every(c=>c.adapterOperations>=8));
+ assert(admin.includes("releaseWorkstreamInventory().map"));
+ const prep=fs.readFileSync("src/app/api/studio/subtitle-preparation/route.ts","utf8");
+ assert(prep.includes('process.env.VERCEL_ENV!=="production"')&&prep.includes('CRELAVO_STUDIO_SUBTITLE_PREP_TEST_ENABLED')&&prep.includes("paidDispatch:false")&&prep.includes('CRELAVO_STUDIO_VIDEO_EDIT_QUOTE_CANARY_ID'));
+ assert(!prep.includes("credit_balances")&&!prep.includes("queue.fal.run"));
+ const panel=fs.readFileSync("src/components/studio/VideoEditTestPanel.tsx","utf8");assert(panel.includes("/api/studio/subtitle-preparation")&&panel.includes("Queue subtitle preparation"));
+ console.log("PASS: eight workstreams, exact 28-category coverage, fail-closed readiness and isolated subtitle preparation wiring");
+}
