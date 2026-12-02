@@ -1,8 +1,12 @@
 // Candidate model contracts only. No network, dispatch, or credit mutation.
 export const SPECIAL_EDIT_MODELS={background:"bria/video/background-removal",object:"fal-ai/void-video-inpainting",subtitles:"fal-ai/elevenlabs/speech-to-text/scribe-v2"} as const;
-export function specialEditPayload(operation:keyof typeof SPECIAL_EDIT_MODELS,sourceUrl:string,mask?:string,replacement?:string){
- const u=new URL(sourceUrl);
- if(u.origin!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||u.username||u.password||u.hash||!u.pathname.startsWith("/storage/v1/object/sign/studio-video-edit-transfer/")||!u.searchParams.get("token"))throw Error("Private scoped transfer required");
+type Scope={owner:string;projectId:string;requestId:string;sha256:string;chunkIndex?:number};
+export function specialEditPayload(operation:keyof typeof SPECIAL_EDIT_MODELS,sourceUrl:string,scope:Scope,mask?:string,replacement?:string){
+ const u=new URL(sourceUrl),uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+ if(![scope.owner,scope.projectId,scope.requestId].every(x=>uuid.test(x))||!/^[a-f0-9]{64}$/.test(scope.sha256))throw Error("Invalid media scope");
+ if(operation==="subtitles"&&(!Number.isInteger(scope.chunkIndex)||scope.chunkIndex!<0||scope.chunkIndex!>=120))throw Error("Invalid audio chunk");
+ const path="/storage/v1/object/sign/"+(operation==="subtitles"?"studio-video-edit-audio":"studio-video-edit-transfer")+"/"+scope.owner+"/"+scope.projectId+"/"+scope.requestId+"/"+(operation==="subtitles"?scope.chunkIndex+"-":"")+scope.sha256+(operation==="subtitles"?".wav":".mp4");
+ if(u.origin!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||u.username||u.password||u.hash||u.pathname!==path||[...u.searchParams.keys()].length!==1||!u.searchParams.get("token"))throw Error("Private scoped transfer required");
  if(operation==="background")return {model:SPECIAL_EDIT_MODELS.background,input:{video_url:sourceUrl,background_color:"Transparent",output_container_and_codec:"webm_vp9",preserve_audio:true}};
  if(operation==="object"){
   if(!mask?.trim()||!replacement?.trim()||mask.length>500||replacement.length>500)throw Error("Removal target and background required");
