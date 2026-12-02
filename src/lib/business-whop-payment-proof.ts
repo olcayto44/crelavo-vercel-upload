@@ -6,7 +6,10 @@ const cents=(n:unknown)=>typeof n==="number"&&Number.isFinite(n)&&n>=0&&Math.abs
 // Strict offline validation. A successful result is evidence, never permission to activate.
 export function verifyCreativePayment(raw:unknown,expected:{paymentId:string;email:string;membershipId:string}){
  const p=obj(raw),plan=obj(p.plan),product=obj(p.product),membership=obj(p.membership),company=obj(p.company),account=obj(p.account);
- const key=businessWhopPlanById(plan.id);
+ const variant=obj(p.variant);
+ const supplied=[plan.id,variant.id,p.plan_id,p.variant_id].filter(v=>v!==undefined&&v!==null);
+ if(!supplied.length||supplied.some(v=>typeof v!=="string"||!v)||new Set(supplied).size!==1)return {ok:false as const,reason:"plan_identity_conflict"};
+ const key=businessWhopPlanById(supplied[0]);
  if(!key)return {ok:false as const,reason:"unmapped_plan"};
  const mapped=businessWhopPlan(key)!;
  const [packageId,billing]=key.split("_") as ["starter"|"growth"|"premium","monthly"|"annual"];
