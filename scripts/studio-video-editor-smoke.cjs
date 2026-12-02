@@ -292,3 +292,29 @@ assert.match(source,/\{cloudSyncEnabled&&<>[\s\S]*?My cloud projects/,"Cloud pro
  assert.equal(candidateVideoEditCost("background",10).active,false);
  console.log("PASS special provider candidate costs and word-timed captions");
 }
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {prepareSubtitleChunk,submitSubtitleChunkOnce,pollSubtitleChunk}=load("src/lib/studio-video-edit-subtitle-transport.ts");
+ const raw={owner:"11111111-1111-4111-8111-111111111111",projectId:"22222222-2222-4222-8222-222222222222",requestId:"33333333-3333-4333-8333-333333333333",sha256:"a".repeat(64),sourceSha256:"b".repeat(64),quoteHash:"c".repeat(64),chunkIndex:1,durationMs:2000,offsetMs:600000};
+ const task="44444444-4444-4444-8444-444444444444",origin="https://bwzxdxqgrgbsvndinmrv.supabase.co";
+ const env={SUPABASE_URL:origin,STUDIO_VIDEO_EDIT_SUBTITLE_TEST_ENABLED:"1"};
+ const signed=origin+"/storage/v1/object/sign/studio-video-edit-audio/"+raw.owner+"/"+raw.projectId+"/"+raw.requestId+"/1-"+raw.sha256+".wav?token=fixture";
+ const plan=prepareSubtitleChunk(raw,signed);
+ assert.equal(plan.input.audio_url,signed);
+ assert.throws(()=>prepareSubtitleChunk({...raw,chunkIndex:2},signed));
+ assert.notEqual(plan.requestHash,prepareSubtitleChunk({...raw,offsetMs:600001},signed).requestHash);
+ (async()=>{
+  let calls=0;
+  const send=async(url,opts)=>{calls++;assert.equal(url,"https://queue.fal.run/fal-ai/elevenlabs/speech-to-text/scribe-v2");assert.equal(opts.redirect,"error");return Response.json({request_id:task});};
+  await assert.rejects(()=>submitSubtitleChunkOnce(raw,signed,"fixture",async()=>false,send,env));assert.equal(calls,0);
+  assert.equal((await submitSubtitleChunkOnce(raw,signed,"fixture",async h=>h===plan.requestHash,send,env)).taskId,task);assert.equal(calls,1);
+  assert.equal((await submitSubtitleChunkOnce(raw,signed,"fixture",async()=>true,async()=>{throw Error("timeout");},env)).mayResubmit,false);
+  await assert.rejects(()=>submitSubtitleChunkOnce(raw,signed,"fixture",async()=>true,send,{...env,VERCEL_ENV:"production"}));assert.equal(calls,1);
+  const result=await pollSubtitleChunk(raw,task,"fixture",async url=>url.endsWith("/status")?Response.json({request_id:task,status:"COMPLETED"}):Response.json({text:"Merhaba.",language_code:"tur",language_probability:1,words:[{type:"word",text:"Merhaba.",start:0,end:1}]}),env);
+  assert.equal(result.state,"completed_review");assert.equal(result.cues[0].start,600);assert.equal(result.cues[0].end,601);assert.equal(result.settlementReady,false);
+  await assert.rejects(()=>pollSubtitleChunk(raw,task,"fixture",async()=>Response.json({request_id:raw.owner,status:"COMPLETED"}),env));
+  await assert.rejects(()=>pollSubtitleChunk(raw,task,"fixture",async url=>url.endsWith("/status")?Response.json({request_id:task,status:"COMPLETED"}):new Response("",{status:503}),env));
+  console.log("PASS: mocked Scribe chunk scope, one-claim transport, ambiguous submission, exact task polling and timeline offsets");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
