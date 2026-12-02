@@ -58,3 +58,28 @@ export async function stageStudioReferenceTransfer(raw:unknown){
   throw Error("reference_transfer_unconfirmed");
  }
 }
+
+// Operator-only cleanup; never deletes original library objects, never submits.
+export async function cleanupStudioReferenceTransfer(raw:unknown){
+ const p=studioReferenceTransferPlan(raw);
+ if(process.env.VERCEL_ENV==="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!==studioReferenceTransferOrigin||process.env.CRELAVO_STUDIO_VIDEO_REFERENCE_CLEANUP_APPROVED!=="1"||process.env.CRELAVO_STUDIO_VIDEO_QUOTE_CANARY_ID!==p.owner||process.env.STUDIO_VIDEO_TEST_RESERVATION_ID!==p.reservationId||process.env.STUDIO_VIDEO_TEST_REFERENCE_PLAN_HASH!==p.planHash)throw Error("reference_cleanup_disabled");
+ const db=supabaseAdmin();
+ const bucket=await db.storage.getBucket(studioReferenceTransferBucket);
+ if(bucket.error||bucket.data?.public!==false)throw Error("reference_bucket_unverified");
+ const begin=await db.rpc("studio_video_reference_begin_cleanup",{p_user:p.owner,p_id:p.reservationId,p_plan:p.planHash});
+ if(begin.error)throw Error("reference_cleanup_not_approved");
+ if(begin.data===false)return {alreadyCleaned:true};
+ if(begin.data!==true)throw Error("reference_cleanup_unconfirmed");
+ const target=db.storage.from(studioReferenceTransferBucket),paths=p.references.map(r=>studioReferenceObjectPath(p,r));
+ const removed=await target.remove(paths);
+ if(removed.error)throw Error("reference_cleanup_unconfirmed");
+ // A storage listing failure is not proof of deletion.
+ for(const path of paths){
+  const index=path.lastIndexOf("/"),name=path.slice(index+1);
+  const listed=await target.list(path.slice(0,index),{limit:100,search:name});
+  if(listed.error||!Array.isArray(listed.data)||listed.data.some(x=>x.name===name))throw Error("reference_cleanup_unconfirmed");
+ }
+ const finish=await db.rpc("studio_video_reference_finish_cleanup",{p_user:p.owner,p_id:p.reservationId,p_plan:p.planHash});
+ if(finish.error||finish.data!==true)throw Error("reference_cleanup_record_unconfirmed");
+ return {cleaned:true};
+}
