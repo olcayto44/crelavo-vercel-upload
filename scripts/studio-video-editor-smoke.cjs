@@ -234,7 +234,8 @@ assert.match(source,/\{cloudSyncEnabled&&<>[\s\S]*?My cloud projects/,"Cloud pro
  for(const target of ["1080p","2k","4k"]){const p=planVideoEdit(media,{operation:"upscale",target});assert.equal(p.settings.target_resolution,target);assert.equal(p.executionReady,false);assert.equal(p.estimatedCostMicroUSD,null);}
  assert.equal(planVideoEdit(media,{operation:"enhance"}).settings.enhancement_tier,"standard");
  assert.equal(planVideoEdit(media,{operation:"background"}).settings.background_color,"Transparent");
- assert.equal(planVideoEdit(media,{operation:"subtitles"}).settings.response_format,"diarized_json");
+ assert.equal(planVideoEdit(media,{operation:"subtitles"}).settings.timing,"word");
+ assert.equal(planVideoEdit(media,{operation:"subtitles"}).model,"fal-ai/elevenlabs/speech-to-text/scribe-v2");
  assert.throws(()=>planVideoEdit(media,{operation:"object"}));
  assert.equal(planVideoEdit(media,{operation:"object",objectPrompt:"chair",backgroundPrompt:"empty room"}).settings.mask_prompt,"chair");
  assert.throws(()=>planVideoEdit({...media,duration:31},{operation:"background"}));
