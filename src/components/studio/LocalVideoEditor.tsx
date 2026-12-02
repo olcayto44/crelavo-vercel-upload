@@ -610,6 +610,8 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
     if(fadeBetweenClips&&!["black","crossfade"].includes(transitionStyle)){setMp4Message("This transition currently supports WebM only.");return;}
     setMp4Busy(true);setMp4Message("Saving an exact cloud snapshot for MP4...");
     try{
+      const readiness=await mp4Request("?preflight=1");
+      if(readiness.ready!==true)throw Error("MP4 worker is not ready; no cloud snapshot or render requested.");
       const saved=await saveTimelineCloud();
       if(!saved)throw Error("Cloud snapshot could not be saved; no render was requested.");
       const result=await mp4Request("",{projectId:saved.projectId,timelineVersionId:saved.timelineVersionId,requestId:crypto.randomUUID()});
