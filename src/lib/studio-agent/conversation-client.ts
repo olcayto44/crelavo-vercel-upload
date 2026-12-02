@@ -175,8 +175,8 @@ function drawVideoSettings(){
   const same=()=>section.isConnected&&current.id==='video'&&session?.userId===owner;
   try{const data=await request('/api/studio/video-reservation');if(!same())return;if(!Array.isArray(data.entries)||data.dispatchEnabled!==false)throw Error('Reservation list unverified');
    holdList.replaceChildren();if(!data.entries.length)holdList.append(node('small',tr?'Rezervasyon yok.':'No reservations.'));
-   for(const row of data.entries){const item=node('div');item.append(node('small',row.duration+'s · '+row.aspect+' · '+row.credits+' credits · '+row.state));
-    if(row.state==='reserved'){const cancel=node('button',tr?'Ayırmayı kaldır':'Release hold');cancel.type='button';cancel.onclick=async()=>{
+   for(const row of data.entries){const item=node('div');const labels={claimed:tr?'Gönderim incelemesi':'Submission review',accepted:tr?'Sağlayıcı görevi kaydedildi':'Provider task recorded',submission_unknown:tr?'Gönderim belirsiz; tekrar başlatmayın':'Submission unknown; do not retry',finished_review:tr?'Sonuç ve maliyet incelemesi':'Result and cost review',failed_review:tr?'Başarısız sonuç; inceleme gerekli':'Failed result; review required'};item.append(node('small',row.duration+'s · '+row.aspect+' · '+row.credits+' credits · '+(labels[row.attemptState]||row.state)));
+    if(row.cancelEnabled===true){const cancel=node('button',tr?'Ayırmayı kaldır':'Release hold');cancel.type='button';cancel.onclick=async()=>{
      if(!same()||holdBusy||!window.confirm(tr?'Ayrılan test kredileri serbest bırakılsın mı?':'Release the held test credits?'))return;
      holdBusy=true;cancel.disabled=true;try{const result=await request('/api/studio/video-reservation',{action:'cancel',id:row.id,confirmCancel:true});if(same())holdResult.textContent=result.state==='cancelled'?(tr?'Kredi rezervasyonu kaldırıldı.':'Hold released.'):(tr?'İnceleme gerekli.':'Review required.')}
      catch(error){if(same())holdResult.textContent=String(error?.message||error)}finally{holdBusy=false;if(same())void refreshHolds()}
