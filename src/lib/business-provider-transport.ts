@@ -1,3 +1,4 @@
+import {prepareStudioVideoAttempt} from "./studio-agent/studio-video-attempt";
 import {prepareBusinessVideoAttempt,observeBusinessVideoSubmission,observeBusinessVideoStatus} from "./business-video-attempt-contract";
 import {poyoStatusUrl,readPoyoVideoCandidate} from "./model-poyo-task-contract";
 import {generateSingleMinimaxImage} from "./studio-agent/image-provider";
@@ -62,3 +63,8 @@ export async function submitReferenceImageOnce(raw:unknown,files:Buffer[],key:st
 }
 
 export async function pollOriginalVideo(taskId:string,key:string,transport:Transport){return (await pollOriginalVideoResult(taskId,key,transport)).observation;}
+
+// Same transport, separate wallet and request identity; never uses Business entitlement RPCs.
+export async function submitStudioVideoOnce(raw:unknown,key:string,claim:Claim,transport:Transport){
+ const a=prepareStudioVideoAttempt(raw);return sendPoyo(a.payload,a.requestHash,key,claim,transport);
+}
