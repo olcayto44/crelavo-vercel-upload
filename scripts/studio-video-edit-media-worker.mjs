@@ -43,7 +43,12 @@ export async function stageVideoEditResult(db,owner,id,taskId,bytes,opts={}){
  if(!edge||Math.abs(Math.min(proof.width,proof.height)-edge)>2||Math.abs(proof.width/proof.height-source.width/source.height)>.05||Math.abs(proof.duration_ms-source.duration_ms)>500)throw Error("OUTPUT_QUALITY_REVIEW");
  const path=owner+"/"+r.project_id+"/"+id+".mp4";
  await immutableUpload(db,"studio-video-edit-results",path,bytes,proof.sha256,opts);
- checked(await db.from("studio_video_edit_artifacts").insert({reservation_id:id,task_id:taskId,object_path:path,...proof}).select("reservation_id").single(),"ARTIFACT_PROOF_WRITE");
+ const row={reservation_id:id,task_id:taskId,object_path:path,...proof};
+ const inserted=await db.from("studio_video_edit_artifacts").insert(row).select("reservation_id").single();
+ if(inserted.error){
+  const existing=checked(await db.from("studio_video_edit_artifacts").select("reservation_id,task_id,object_path,sha256,bytes,width,height,duration_ms,mime,proof_version").eq("reservation_id",id).single(),"ARTIFACT_PROOF_WRITE");
+  if(Object.entries(row).some(([key,value])=>String(existing[key])!==String(value)))throw Error("ARTIFACT_PROOF_CONFLICT");
+ }
  return {sha256:proof.sha256,bytes:proof.bytes,width:proof.width,height:proof.height,durationMs:proof.duration_ms};
 }
 
