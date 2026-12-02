@@ -20,7 +20,10 @@ export async function GET(req:Request){
  const ctx=await context(req);if(ctx.error)return ctx.error;
  const r=await ctx.db.from("studio_video_test_reservations").select("id,pack_id,credits,duration,aspect,state,created_at").eq("user_id",ctx.owner).order("created_at",{ascending:false}).limit(10);
  if(r.error)throw Error("storage");
- return noStoreJson({ok:true,entries:r.data??[],dispatchEnabled:false});
+ const rows=r.data??[],ids=rows.map(x=>x.id);
+ const a=ids.length?await ctx.db.from("studio_video_test_attempts").select("reservation_id,state").eq("user_id",ctx.owner).in("reservation_id",ids):{data:[],error:null};
+ if(a.error)throw Error("attempt_storage");
+ return noStoreJson({ok:true,entries:rows.map(row=>{const attempt=a.data?.find(x=>x.reservation_id===row.id);return {...row,attemptState:attempt?.state??null,cancelEnabled:row.state==="reserved"&&!attempt}}),dispatchEnabled:false});
  }catch{return noStoreJson({ok:false,code:"video_reservation_unavailable"},{status:503})}
 }
 export async function POST(req:Request){
