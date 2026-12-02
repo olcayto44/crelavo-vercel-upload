@@ -175,12 +175,22 @@ function drawVideoSettings(){
   const same=()=>section.isConnected&&current.id==='video'&&session?.userId===owner;
   try{const data=await request('/api/studio/video-reservation');if(!same())return;if(!Array.isArray(data.entries)||data.dispatchEnabled!==false)throw Error('Reservation list unverified');
    holdList.replaceChildren();if(!data.entries.length)holdList.append(node('small',tr?'Rezervasyon yok.':'No reservations.'));
-   for(const row of data.entries){const item=node('div');const labels={claimed:tr?'Gönderim incelemesi':'Submission review',accepted:tr?'Sağlayıcı görevi kaydedildi':'Provider task recorded',submission_unknown:tr?'Gönderim belirsiz; tekrar başlatmayın':'Submission unknown; do not retry',finished_review:tr?'Sonuç ve maliyet incelemesi':'Result and cost review',failed_review:tr?'Başarısız sonuç; inceleme gerekli':'Failed result; review required'};item.append(node('small',row.duration+'s · '+row.aspect+' · '+row.credits+' credits · '+(labels[row.attemptState]||row.state)));
+   for(const row of data.entries){const item=node('div');const labels={claimed:tr?'Gönderim incelemesi':'Submission review',accepted:tr?'Sağlayıcı görevi kaydedildi':'Provider task recorded',submission_unknown:tr?'Gönderim belirsiz; tekrar başlatmayın':'Submission unknown; do not retry',finished_review:tr?'Sonuç ve maliyet incelemesi':'Result and cost review',failed_review:tr?'Başarısız sonuç; inceleme gerekli':'Failed result; review required'};item.append(node('small',row.duration+'s · '+row.aspect+' · '+row.credits+' credits · '+(row.state==='settled'?(tr?'Teslimat hazır':'Delivery ready'):labels[row.attemptState]||row.state)));
     if(row.cancelEnabled===true){const cancel=node('button',tr?'Ayırmayı kaldır':'Release hold');cancel.type='button';cancel.onclick=async()=>{
      if(!same()||holdBusy||!window.confirm(tr?'Ayrılan test kredileri serbest bırakılsın mı?':'Release the held test credits?'))return;
      holdBusy=true;cancel.disabled=true;try{const result=await request('/api/studio/video-reservation',{action:'cancel',id:row.id,confirmCancel:true});if(same())holdResult.textContent=result.state==='cancelled'?(tr?'Kredi rezervasyonu kaldırıldı.':'Hold released.'):(tr?'İnceleme gerekli.':'Review required.')}
      catch(error){if(same())holdResult.textContent=String(error?.message||error)}finally{holdBusy=false;if(same())void refreshHolds()}
-    };item.append(cancel)}holdList.append(item)}
+    };item.append(cancel)}
+    if(row.downloadEnabled===true){const download=node('button',tr?'MP4 indir':'Download MP4');download.type='button';download.onclick=async()=>{
+     if(!same()||holdBusy)return;
+     holdBusy=true;download.disabled=true;
+     try{const d=await request('/api/studio/video-download?id='+encodeURIComponent(row.id),{});if(!same())return;
+      if(!d.ok||d.id!==row.id||d.expiresIn!==60||typeof d.url!=='string')throw Error('Download verification failed');
+      const url=new URL(d.url);
+      if(url.origin!=='https://bwzxdxqgrgbsvndinmrv.supabase.co'||!url.pathname.startsWith('/storage/v1/object/sign/studio-video-test-private/'+owner+'/'+row.id+'/')||!url.searchParams.get('token'))throw Error('Download verification failed');
+      window.location.assign(url.href);
+     }catch(error){if(same())holdResult.textContent=String(error?.message||error)}finally{holdBusy=false;if(same())download.disabled=false}
+    };item.append(download)}holdList.append(item)}
   }catch(error){if(same())holdResult.textContent=String(error?.message||error)}
   finally{if(same())holdRefresh.disabled=false}
  }
