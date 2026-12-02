@@ -34,7 +34,7 @@ export async function pollOriginalVideoResult(taskId:string,key:string,transport
  try{const r=await transport(url,{method:"GET",headers:{Authorization:"Bearer "+key},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(20000)});
  const raw=r.ok?await boundedJson(r):null;
  const observation=observeBusinessVideoStatus(raw,taskId);
- const candidate=observation.providerState==="finished"?readPoyoVideoCandidate(raw,taskId):null;
+ const candidate="providerState" in observation&&observation.providerState==="finished"?readPoyoVideoCandidate(raw,taskId):null;
  return {observation,candidate};
  }catch{return {observation:observeBusinessVideoStatus(null,taskId),candidate:null}}
 }
