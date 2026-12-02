@@ -371,3 +371,18 @@ assert.match(source,/\{cloudSyncEnabled&&<>[\s\S]*?My cloud projects/,"Cloud pro
   console.log("PASS: Bria/VOID payload, claim, exact task polling, media origin and unavailable result safety");
  })().catch(e=>{console.error(e);process.exitCode=1});
 }
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {preflightFalVideoEdit}=load("src/lib/studio-video-edit-fal-preflight.ts");
+ const env={SUPABASE_URL:"https://bwzxdxqgrgbsvndinmrv.supabase.co",STUDIO_FAL_READ_PREFLIGHT_ENABLED:"1"};
+ (async()=>{
+  let calls=0;
+  const mock=async(url,options)=>{calls++;assert.equal(options.method,"GET");assert.equal(url.origin,"https://api.fal.ai");if(url.pathname.endsWith("/pricing"))return Response.json({prices:[{endpoint_id:url.searchParams.get("endpoint_id"),unit_price:.01,unit:"fixture",currency:"USD"}],has_more:false,next_cursor:null});assert.equal(url.pathname,"/v1/models/billing-events");return Response.json({billing_events:[],has_more:false,next_cursor:null});};
+  const result=await preflightFalVideoEdit("fixture","fixture-billing",mock,env);assert.equal(calls,5);assert.equal(result.prices.length,4);assert.equal(result.paidRequests,0);assert.equal(result.tariffsActivated,false);
+  await assert.rejects(()=>preflightFalVideoEdit("","fixture",mock,env));assert.equal(calls,5);
+  await assert.rejects(()=>preflightFalVideoEdit("fixture","fixture",mock,{...env,VERCEL_ENV:"production"}));assert.equal(calls,5);
+  await assert.rejects(()=>preflightFalVideoEdit("fixture","fixture",async()=>new Response("",{status:403}),env));
+  console.log("PASS: read-only Fal price and billing preflight; missing credentials, denied access and production rejected");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
