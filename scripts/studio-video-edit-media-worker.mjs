@@ -1,0 +1,48 @@
+// Isolated worker-only immutable transfer and verified result staging. No charge or provider request here.
+import {verifyVideoEditSource} from "./studio-video-edit-source-proof.mjs";
+const origin="https://bwzxdxqgrgbsvndinmrv.supabase.co";
+const guard=()=>{if(process.env.SUPABASE_URL!==origin||process.env.STUDIO_VIDEO_EDIT_ISOLATED_MEDIA!=="1"||process.env.VERCEL_ENV==="production")throw Error("ISOLATED_EDIT_MEDIA_REQUIRED");};
+const checked=(r,label)=>{if(r.error||!r.data)throw Error(label);return r.data;};
+async function privateBucket(db,bucket){const b=checked(await db.storage.getBucket(bucket),"PRIVATE_BUCKET_REQUIRED");if(b.public!==false)throw Error("PRIVATE_BUCKET_REQUIRED");}
+async function reservation(db,owner,id){
+ return checked(await db.from("studio_video_edit_reservations").select("id,user_id,project_id,asset_id,source_sha256,operation,target,state").eq("id",id).eq("user_id",owner).eq("state","reserved").single(),"RESERVATION_REQUIRED");
+}
+async function immutableUpload(db,bucket,path,bytes,sha,opts){
+ await privateBucket(db,bucket);
+ const result=await db.storage.from(bucket).upload(path,bytes,{contentType:"video/mp4",upsert:false,cacheControl:"0"});
+ if(result.error)throw Error("IMMUTABLE_UPLOAD_FAILED");
+ const blob=checked(await db.storage.from(bucket).download(path),"READBACK_REQUIRED");
+ if(blob.size!==bytes.length)throw Error("READBACK_SIZE_MISMATCH");
+ const proof=await verifyVideoEditSource(Buffer.from(await blob.arrayBuffer()),opts);
+ if(proof.sha256!==sha)throw Error("READBACK_HASH_MISMATCH");
+ return proof;
+}
+export async function stageVideoEditSource(db,owner,id,opts={}){
+ guard();const r=await reservation(db,owner,id);
+ if(!["enhance","upscale"].includes(r.operation))throw Error("OPERATION_NOT_RELEASED");
+ const row=checked(await db.from("studio_assets").select("object_path,byte_size,content_type").eq("id",r.asset_id).eq("user_id",owner).eq("project_id",r.project_id).eq("bucket_id","studio-private").eq("kind","video").single(),"SOURCE_REQUIRED");
+ if(row.content_type!=="video/mp4"||!row.object_path.startsWith(owner+"/"+r.project_id+"/")||Number(row.byte_size)>50000000)throw Error("SOURCE_SCOPE");
+ await privateBucket(db,"studio-private");
+ const blob=checked(await db.storage.from("studio-private").download(row.object_path),"SOURCE_DOWNLOAD");
+ if(blob.size!==Number(row.byte_size))throw Error("SOURCE_SIZE_MISMATCH");
+ const bytes=Buffer.from(await blob.arrayBuffer()),proof=await verifyVideoEditSource(bytes,opts);
+ if(proof.sha256!==r.source_sha256)throw Error("SOURCE_HASH_CHANGED");
+ const path=owner+"/"+r.project_id+"/"+id+"/"+proof.sha256+".mp4",bucket="studio-video-edit-transfer";
+ await immutableUpload(db,bucket,path,bytes,proof.sha256,opts);
+ const signed=checked(await db.storage.from(bucket).createSignedUrl(path,1800),"TRANSFER_SIGNING_FAILED");
+ const u=new URL(signed.signedUrl);
+ if(u.origin!==origin||u.pathname!=="/storage/v1/object/sign/"+bucket+"/"+path)throw Error("SIGNED_TRANSFER_SCOPE");
+ return {sourceUrl:signed.signedUrl,sourceSha:proof.sha256};
+}
+export async function stageVideoEditResult(db,owner,id,taskId,bytes,opts={}){
+ guard();const r=await reservation(db,owner,id);
+ if(!["enhance","upscale"].includes(r.operation))throw Error("OPERATION_NOT_RELEASED");
+ checked(await db.from("studio_video_edit_attempts").select("reservation_id").eq("reservation_id",id).eq("provider_task_id",taskId).eq("state","completed_review").single(),"ORIGINAL_TASK_REQUIRED");
+ const source=checked(await db.from("studio_video_edit_proofs").select("width,height,duration_ms").eq("asset_id",r.asset_id).eq("user_id",owner).eq("project_id",r.project_id).eq("sha256",r.source_sha256).single(),"SOURCE_PROOF_REQUIRED");
+ const proof=await verifyVideoEditSource(bytes,opts),edge={"1080p":1080,"2k":1440,"4k":2160}[r.target];
+ if(!edge||Math.abs(Math.min(proof.width,proof.height)-edge)>2||Math.abs(proof.width/proof.height-source.width/source.height)>.05||Math.abs(proof.duration_ms-source.duration_ms)>500)throw Error("OUTPUT_QUALITY_REVIEW");
+ const path=owner+"/"+r.project_id+"/"+id+".mp4";
+ await immutableUpload(db,"studio-video-edit-results",path,bytes,proof.sha256,opts);
+ checked(await db.from("studio_video_edit_artifacts").insert({reservation_id:id,task_id:taskId,object_path:path,...proof}).select("reservation_id").single(),"ARTIFACT_PROOF_WRITE");
+ return {sha256:proof.sha256,bytes:proof.bytes,width:proof.width,height:proof.height,durationMs:proof.duration_ms};
+}
