@@ -50,3 +50,15 @@ export function candidateVideoEditCost(operation:"enhance"|"upscale"|"background
  else {if(!Object.hasOwn(rates,target))throw Error("Invalid target");amount=Math.ceil(seconds)*rates[target];}
  return {estimatedMicroUSD:amount,active:false,accountRateVerified:false,credits:null};
 }
+
+// Use verified net receipts divided by all granted credits, including bonuses.
+// Margin covers provider and non-provider variable cost. Never activate from this calculation.
+export function draftVideoEditSaleCredits(costMicroUSD:number,netMicroUSDPerCredit:number,variableOverheadMicroUSD:number,marginBasisPoints:number){
+ if(![costMicroUSD,netMicroUSDPerCredit,variableOverheadMicroUSD,marginBasisPoints].every(Number.isSafeInteger)||costMicroUSD<=0||netMicroUSDPerCredit<=0||variableOverheadMicroUSD<0||marginBasisPoints<0||marginBasisPoints>=10000)throw Error("Verified commercial inputs required");
+ const total=BigInt(costMicroUSD)+BigInt(variableOverheadMicroUSD);
+ const denominator=BigInt(netMicroUSDPerCredit)*BigInt(10000-marginBasisPoints);
+ const numerator=total*10000n;
+ const credits=(numerator+denominator-1n)/denominator;
+ if(credits>BigInt(Number.MAX_SAFE_INTEGER))throw Error("Credit price outside range");
+ return {suggestedCredits:Number(credits),active:false,requiresApprovedAccountTariff:true};
+}
