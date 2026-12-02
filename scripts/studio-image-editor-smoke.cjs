@@ -37,3 +37,9 @@ assert.match(styles,/input\[type=range\]/,'range inputs must bypass global text-
 assert.match(source,/onClick=\{reset\}/,'reset must remain functional');
 assert.match(source,/onClick=\{exportImage\}/,'download must remain functional');
 console.log('studio-image-editor-smoke ok: rotated aspect crop, color controls and local PNG export wired');
+
+assert(source.includes("sourceEpoch.current")&&source.includes("sourcePending.current")&&source.includes("layerLock.current"));
+assert(source.includes("epoch!==sourceEpoch.current")&&source.includes("image?.close()"));
+assert(source.includes("size>maxSourceBytes")&&source.includes("latest.data.user?.id!==owner"));
+assert(source.includes("!ready||loading||compare")&&source.includes("controller.abort()"));
+console.log("PASS image import concurrency, staged asset scope, byte cap and compare export guards (source assertions)");
