@@ -3,6 +3,7 @@ import { studioCategoryConfiguration } from "../../studio-design-test/category-c
 import { studioViewTemplate, studioViewController } from "@/lib/studio-agent/studio-view";
 import { studioConversationClientScript } from "@/lib/studio-agent/conversation-client";
 import { getCategoryContract } from "@/lib/studio-agent/requirements";
+import { videoModels } from "@/lib/studio-agent/central-video-policy";
 import { getCategory } from "@/lib/crelavo/categoryCatalog";
 import {paidWebsiteModuleFeatures} from "@/lib/website-paid-scope";
 import {centralWebsiteAdapterEnabled} from "@/lib/studio-agent/production-adapter";
@@ -18,6 +19,8 @@ export default function StudioProductionPage() {
     websitePaidReady: websitePaidProductionEnabled(),
     centralWebsiteReady: centralWebsiteAdapterEnabled() && websitePaidProductionEnabled(),
     stagedImageWorkspace: true,
+    videoModels: videoModels.map(({id,label,provider})=>({id,label,provider})),
+    videoPacks: (getCategory("video")?.packs||[]).filter(p=>typeof p.credits==="number").map(({id,label,credits})=>({id,label,credits})),
     websitePacks: (getCategory("website")?.packs || []).filter(pack => typeof pack.credits === "number").map(pack => ({ id:pack.id, label:pack.label, credits:pack.credits })),
     websiteModuleFeatures: paidWebsiteModuleFeatures,
     mockAllowed: false,
