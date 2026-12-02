@@ -23,6 +23,13 @@ export async function GET(request: Request) {
     if (!user) return error("Sign in to access render jobs.", 401);
     const db = supabaseAdmin();
     const url = new URL(request.url);
+    if (url.searchParams.get("preflight") === "1") {
+      if (process.env.VERCEL_ENV !== "production" || process.env.STUDIO_AGENT_ISOLATED_PREVIEW === "true"
+        || process.env.STUDIO_MP4_RENDER_ENABLED !== "1" || !process.env.STUDIO_RENDER_WORKER_URL || !process.env.STUDIO_RENDER_WORKER_KEY)
+        return error("MP4 render worker is not enabled. No job or credit charge was created.", 503);
+      if (!(await workerReady())) return error("MP4 render worker is not ready. No job or credit charge was created.", 503);
+      return NextResponse.json({ ok: true, ready: true }, { headers: noCache });
+    }
     const jobId = url.searchParams.get("job");
     if (jobId && !uuid.test(jobId)) return error("Invalid job ID.", 400);
     const query = db.from("studio_render_jobs")
