@@ -318,3 +318,21 @@ assert.match(source,/\{cloudSyncEnabled&&<>[\s\S]*?My cloud projects/,"Cloud pro
   console.log("PASS: mocked Scribe chunk scope, one-claim transport, ambiguous submission, exact task polling and timeline offsets");
  })().catch(e=>{console.error(e);process.exitCode=1});
 }
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {assembleVerifiedSubtitleChunks}=load("src/lib/studio-video-edit-subtitle-assembly.ts");
+ const scope={durationMs:4000,sourceSha256:"a".repeat(64),quoteHash:"b".repeat(64)};
+ const base={sourceSha256:scope.sourceSha256,quoteHash:scope.quoteHash,resultHash:"c".repeat(64),state:"completed_review",durationMs:2000};
+ const a={...base,chunkIndex:0,offsetMs:0,taskId:"11111111-1111-4111-8111-111111111111",cues:[{start:.1,end:1.2,text:"Merhaba."}]};
+ const b={...base,chunkIndex:1,offsetMs:2000,taskId:"22222222-2222-4222-8222-222222222222",cues:[{start:2.1,end:3.2,text:"Dünya."}]};
+ const result=assembleVerifiedSubtitleChunks([b,a],scope);
+ assert.equal(result.chunkCount,2);assert.equal(result.editorImportEligible,true);assert.equal(result.settlementReady,false);
+ assert(result.srt.includes("00:00:02,100 --> 00:00:03,200"));
+ assert.throws(()=>assembleVerifiedSubtitleChunks([a],scope));
+ assert.throws(()=>assembleVerifiedSubtitleChunks([a,{...b,taskId:a.taskId}],scope));
+ assert.throws(()=>assembleVerifiedSubtitleChunks([a,{...b,offsetMs:1900}],scope));
+ assert.throws(()=>assembleVerifiedSubtitleChunks([a,{...b,cues:[{start:1,end:3,text:"Wrong chunk"}]}],scope));
+ assert.throws(()=>assembleVerifiedSubtitleChunks([a,{...b,quoteHash:"d".repeat(64)}],scope));
+ console.log("PASS: complete scoped subtitle chunk assembly, SRT timestamps and missing/duplicate/foreign chunk rejection");
+}
