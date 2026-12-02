@@ -2,7 +2,7 @@ import "server-only";
 import {createHash} from "node:crypto";
 import {z} from "zod";
 import {supabaseAdmin} from "@/lib/supabase";
-import {whopReversalNoticeExists} from "@/lib/whop-reversal-notice";
+import {assertBusinessDownloadPaymentClear} from "@/lib/business-payment-journal";
 const TEST_URL="https://bwzxdxqgrgbsvndinmrv.supabase.co";
 const spec={video:{bucket:"business-creative-private",mime:"video/mp4",ext:"mp4",limit:50*1024*1024},image:{bucket:"business-creative-images-private",mime:"image/png",ext:"png",limit:12*1024*1024}} as const;
 export const downloadRequest=z.strictObject({jobId:z.string().uuid(),kind:z.enum(["video","image"])});
@@ -24,14 +24,15 @@ async function getCandidate(owner:string,input:DownloadRequest){
 export async function createBusinessPrivateDownload(owner:string,input:DownloadRequest){
  if(!downloadJobApproved(owner,input))throw Error("download_not_available");
  const a=await getCandidate(owner,input),s=spec[input.kind],db=supabaseAdmin();
- if(await whopReversalNoticeExists(a.payment_id))throw Error("download_not_available");
+ await assertBusinessDownloadPaymentClear(owner,a.payment_id);
  const bucket=await db.storage.getBucket(s.bucket),b=bucket.data;
  if(bucket.error||!b||b.public!==false||Number(b.file_size_limit)!==s.limit||!Array.isArray(b.allowed_mime_types)||b.allowed_mime_types.length!==1||b.allowed_mime_types[0]!==s.mime)throw Error("download_storage_unverified");
  const store=db.storage.from(s.bucket),stored=await store.download(a.object_path);
  if(stored.error||!stored.data||stored.data.size!==a.byte_length||stored.data.size>s.limit||stored.data.type.split(";")[0].trim()!==s.mime)throw Error("download_artifact_unverified");
  if(createHash("sha256").update(Buffer.from(await stored.data.arrayBuffer())).digest("hex")!==a.sha256)throw Error("download_artifact_unverified");
  const after=await getCandidate(owner,input);
- if(JSON.stringify(a)!==JSON.stringify(after)||await whopReversalNoticeExists(a.payment_id)||!downloadJobApproved(owner,input))throw Error("download_not_available");
+ if(JSON.stringify(a)!==JSON.stringify(after)||!downloadJobApproved(owner,input))throw Error("download_not_available");
+ await assertBusinessDownloadPaymentClear(owner,a.payment_id);
  const signed=await store.createSignedUrl(a.object_path,60,{download:true});
  if(signed.error||!signed.data?.signedUrl)throw Error("download_not_available");
  const url=new URL(signed.data.signedUrl);
