@@ -5,6 +5,7 @@ import { workspaceLanguages } from "@/lib/assistant-work/workspace-i18n";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { supabaseBrowser } from "@/lib/supabase";
 import { saveCloudTimeline, loadCloudTimeline } from "@/lib/studio-cloud-timeline";
+import {localVideoDraftKey} from "@/lib/studio-local-video-draft";
 import { addMediaRecorderWebmDuration } from "@/lib/studio-webm-duration";
 
 type Clip = { id: string; file: File; name: string; url: string; duration: number; start: number; end: number; rotation?: number; flipX?: boolean; flipY?: boolean; zoom?: number; gain?: number; speed?: number; cropLeft?:number; cropRight?:number; cropTop?:number; cropBottom?:number; panX?:number; panY?:number };
@@ -231,7 +232,12 @@ async function seek(video: HTMLVideoElement, at: number) {
     video.currentTime = at;
   });
 }
-export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabled=false,cloudSyncEnabled=false,rehearsalJobId}:{allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean;rehearsalJobId?:string}={}) {
+type VideoEditorProps={allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean;rehearsalJobId?:string;isolateAccount?:boolean};
+export default function LocalVideoEditor(props:VideoEditorProps={}){
+ const {user}=useAuth();
+ return <LocalVideoEditorWorkspace key={props.isolateAccount?(user?.id||"signed-out"):"legacy-editor"} {...props}/>;
+}
+function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=false,cloudSyncEnabled=false,rehearsalJobId,isolateAccount=false}:VideoEditorProps) {
   const [studioReturnCategory,setStudioReturnCategory]=useState("video");
   useEffect(()=>{
     const candidate=new URLSearchParams(window.location.search).get("studioCategory")||new URLSearchParams(window.location.search).get("category");
@@ -240,6 +246,10 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
   const {user:authUser,openAuth}=useAuth();
   const [projectOwner,setProjectOwner] = useState("");
   const [signedIn,setSignedIn] = useState(false);
+  function localKey(recovery=false){
+    const q=new URLSearchParams(location.search);
+    return localVideoDraftKey(projectOwner,q.get("studioCategory"),q.get("studioDraftId"),q.get("embedded")==="1",embeddedDraftKey.current,recovery);
+  }
   const [projectSaving,setProjectSaving] = useState(false);
   const [inspectorTab,setInspectorTab]=useState<"clip"|"audio"|"images"|"text"|"layers"|"effects"|"export">("clip");
   const [mediaFilter,setMediaFilter]=useState<"all"|"video"|"audio"|"image">("all");
@@ -416,7 +426,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
   const t=(english:string,turkish:string)=>editorLanguage==="tr"?turkish:workspaceTranslate(english);
   function changeEditorLanguage(value:string){setLanguage(value);const url=new URL(window.location.href);url.searchParams.set("uiLang",value);window.history.replaceState(window.history.state,"",url);}
   
-  async function navigateEditor(href:string){if(busy||mp4Busy||projectSaving)return;if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;if(window.parent!==window&&new URLSearchParams(location.search).get("embedded")==="1"){if(embeddedDraftKey.current&&clips.length)await saveTimeline(embeddedDraftKey.current);window.parent.postMessage({type:"crelavo-video-editor-close",destination:href==="/"?"home":"assistant"},location.origin);return;}window.location.assign(href);}
+  async function navigateEditor(href:string){if(busy||mp4Busy||projectSaving)return;if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;if(window.parent!==window&&new URLSearchParams(location.search).get("embedded")==="1"){if(clips.length)await saveTimeline();window.parent.postMessage({type:"crelavo-video-editor-close",destination:href==="/"?"home":"assistant"},location.origin);return;}window.location.assign(href);}
 
   const files = useRef<Clip[]>([]);
   const output = useRef<string | null>(null);
@@ -429,7 +439,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     void supabaseBrowser().auth.getUser().then(({data,error})=>{
       if(!live)return;
       if(!error&&data.user){setProjectOwner(data.user.id);setSignedIn(true)}
-      else if(allowAnonymousLocalSave){setProjectOwner("preview-local");setSignedIn(false)}
+      else {setProjectOwner(allowAnonymousLocalSave?"preview-local":"");setSignedIn(false)}
     }).catch(()=>{if(live&&allowAnonymousLocalSave){setProjectOwner("preview-local");setSignedIn(false)}});
     return()=>{live=false};
   },[allowAnonymousLocalSave,authUser?.id]);
@@ -448,9 +458,10 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     let current=true;
     setAutoSaveStatus("Unsaved recovery changes");
     const timer=window.setTimeout(()=>{
-      const project:SavedVideoProject={id:embeddedDraftKey.current||projectOwner+":recovery",owner:projectOwner,savedAt:Date.now(),clips:clips.map(({url,...data})=>data),ratio,resolution,fps:webmFps,quality:webmQuality,includeAudio,layerFlags,captionCues,titleOverlay:titleOverlay.slice(0,120),backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise};
+      let key:string;try{key=localKey(true)}catch{setAutoSaveStatus("Recovery scope unavailable.");return;}
+      const project:SavedVideoProject={id:key,owner:projectOwner,savedAt:Date.now(),clips:clips.map(({url,...data})=>data),ratio,resolution,fps:webmFps,quality:webmQuality,includeAudio,layerFlags,captionCues,titleOverlay:titleOverlay.slice(0,120),backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise};
       setAutoSaveStatus("Saving recovery copy…");
-      void saveProjectLocally(project).then(()=>{if(current)setAutoSaveStatus("Recovery saved at "+new Date(project.savedAt).toLocaleTimeString());}).catch(()=>{if(current)setAutoSaveStatus("Recovery save failed. Check browser storage.");});
+      void (async()=>{if(isolateAccount){const auth=await supabaseBrowser().auth.getUser();if(!current||auth.error||auth.data.user?.id!==projectOwner)throw Error("Session changed");}await saveProjectLocally(project)})().then(()=>{if(current)setAutoSaveStatus("Recovery saved at "+new Date(project.savedAt).toLocaleTimeString());}).catch(()=>{if(current)setAutoSaveStatus("Recovery save failed. Check browser storage.");});
     },2500);
     return()=>{current=false;window.clearTimeout(timer);};
   },[autoSave,projectOwner,busy,projectSaving,clips,ratio,resolution,webmFps,webmQuality,includeAudio,layerFlags,captionCues,titleOverlay,backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise]);
@@ -468,7 +479,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     }
     exportDialog.current?.close();openAuth("login",{next:window.location.pathname+window.location.search});
   }
-  useEffect(()=>{if(!signedIn||!projectOwner||sessionStorage.getItem("crelavo-mp4-handoff")!=="1")return;if(clips.length){sessionStorage.removeItem("crelavo-mp4-handoff");return;}void reopenTimeline(false,true);},[signedIn,projectOwner]);
+  useEffect(()=>{if(isolateAccount||!signedIn||!projectOwner||sessionStorage.getItem("crelavo-mp4-handoff")!=="1")return;if(clips.length){sessionStorage.removeItem("crelavo-mp4-handoff");return;}void reopenTimeline(false,true);},[signedIn,projectOwner]);
   async function saveTimeline(draftKey?:string){
     if(!projectOwner||!clips.length||busy||projectSaving)return;
     const size=clips.reduce((sum,clip)=>sum+clip.file.size,0)+(backgroundMusic?.size||0)+(voiceover?.size||0)+imageLayers.reduce((n,l)=>n+l.file.size,0);
@@ -476,10 +487,11 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     setProjectSaving(true);
     try{
       const project: SavedVideoProject={
-        id:draftKey||projectOwner,owner:projectOwner,savedAt:Date.now(),
+        id:draftKey||localKey(),owner:projectOwner,savedAt:Date.now(),
         clips:clips.map(({url,...data})=>data),
         ratio,resolution,fps:webmFps,quality:webmQuality,includeAudio,layerFlags,captionCues,titleOverlay:titleOverlay.slice(0,120),backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise
       };
+      if(isolateAccount){const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==projectOwner)throw Error("Session changed");}
       await saveProjectLocally(project);
       setState("Timeline saved to this browser for your Crelavo account. Other devices cannot access this copy.");
     }catch{setState("Could not save locally. Check available browser storage space.");}
@@ -489,8 +501,9 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     if(!projectOwner||busy||projectSaving)return;
     setProjectSaving(true);
     try{
-      const project=await openProjectLocally(draftKey??(handoff?"preview-local:mp4-handoff":recovery?projectOwner+":recovery":projectOwner));
+      const project=await openProjectLocally(draftKey??(handoff?"preview-local:mp4-handoff":localKey(recovery)));
       if(!project||project.owner!==(handoff?"preview-local":projectOwner)){setState("No locally saved video timeline found for this account.");return;}
+      if(isolateAccount){const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==projectOwner)throw Error("Session changed");}
       const restored: Clip[]=project.clips.map(clip=>({...clip,url:URL.createObjectURL(clip.file)}));
       changeHistory({past:[],future:[]});
       files.current=restored;
@@ -755,7 +768,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
       if(event.data?.type==="crelavo-video-editor-request-close"){
         if(busy||mp4Busy||projectSaving)return;
         if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;
-        if(embeddedDraftKey.current&&clips.length)await saveTimeline(embeddedDraftKey.current);
+        if(clips.length)await saveTimeline();
         window.parent.postMessage({type:"crelavo-video-editor-close"},location.origin);return;
       }
       if(event.data?.type!=="crelavo-video-editor-source"||event.data.userId!==owner||embeddedImport.current||clips.length||busy||projectSaving)return;
