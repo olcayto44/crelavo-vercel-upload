@@ -1,5 +1,5 @@
 import "server-only";
-import {createHash} from "node:crypto";
+import {createHash,randomUUID} from "node:crypto";
 import {supabaseAdmin} from "@/lib/supabase";
 import {MODEL_MEDIA_BUCKET,modelAssetKey} from "@/lib/model-media-contract";
 import {studioReferenceTransferPlan,studioReferenceTransferOrigin,studioReferenceTransferBucket,studioReferenceTransferTTL,studioReferenceObjectPath,buildStudioReferenceTransferPayload} from "./studio-video-reference-transfer";
@@ -14,9 +14,9 @@ export async function stageStudioReferenceTransfer(raw:unknown){
  if(reservation.error||!r||r.state!=="reserved"||r.quote_hash!==p.quoteHash||r.prompt!==p.prompt||r.duration!==p.duration||r.aspect!==p.aspect||r.estimated_micro_usd!==p.estimatedMicroUSD)throw Error("reference_reservation_unverified");
  const attempt=await db.from("studio_video_test_attempts").select("reservation_id").eq("reservation_id",p.reservationId).eq("user_id",p.owner).maybeSingle();
  if(attempt.error||attempt.data)throw Error("reference_attempt_already_claimed");
- const binding=await db.from("studio_video_reference_bindings").select("plan_hash,quote_hash,request_hash,refs,staged_until,cleanup_started_at").eq("reservation_id",p.reservationId).eq("user_id",p.owner).maybeSingle();
+ const binding=await db.from("studio_video_reference_bindings").select("plan_hash,quote_hash,request_hash,refs,staged_until,cleanup_started_at,stage_token").eq("reservation_id",p.reservationId).eq("user_id",p.owner).maybeSingle();
  const requestHash=createHash("sha256").update(JSON.stringify({version:"studio-video-reference-request-v1",planHash:p.planHash})).digest("hex");
- if(binding.error||!binding.data||binding.data.plan_hash!==p.planHash||binding.data.quote_hash!==p.quoteHash||binding.data.request_hash!==requestHash||binding.data.staged_until||binding.data.cleanup_started_at)throw Error("reference_binding_unverified");
+ if(binding.error||!binding.data||binding.data.plan_hash!==p.planHash||binding.data.quote_hash!==p.quoteHash||binding.data.request_hash!==requestHash||binding.data.staged_until||binding.data.cleanup_started_at||binding.data.stage_token)throw Error("reference_binding_unverified");
  const [original,temporary]=await Promise.all([db.storage.getBucket(MODEL_MEDIA_BUCKET),db.storage.getBucket(studioReferenceTransferBucket)]);
  if(original.error||original.data?.public!==false||temporary.error||temporary.data?.public!==false||Number(temporary.data.file_size_limit)!==50000000)throw Error("reference_bucket_unverified");
  const source=db.storage.from(MODEL_MEDIA_BUCKET),target=db.storage.from(studioReferenceTransferBucket),paths:string[]=[];
@@ -31,6 +31,9 @@ export async function stageStudioReferenceTransfer(raw:unknown){
   if(file.error||!file.data||file.data.size!==ref.bytes||file.data.type.split(";")[0].trim()!==ref.mime)throw Error("reference_bytes_unverified");
   const bytes=Buffer.from(await file.data.arrayBuffer());if(createHash("sha256").update(bytes).digest("hex")!==ref.sha256)throw Error("reference_sha_unverified");return bytes;
  }
+ const stageToken=randomUUID();
+ const started=await db.rpc("studio_video_reference_begin_stage",{p_user:p.owner,p_id:p.reservationId,p_plan:p.planHash,p_token:stageToken});
+ if(started.error||started.data!==true)throw Error("reference_stage_not_claimed");
  try{
   for(const ref of p.references){
    const bytes=await verify(source,await rights(ref),ref),path=studioReferenceObjectPath(p,ref);
@@ -50,12 +53,12 @@ export async function stageStudioReferenceTransfer(raw:unknown){
   const after=await db.from("studio_video_test_reservations").select("quote_hash,state").eq("id",p.reservationId).eq("user_id",p.owner).maybeSingle();
   if(after.error||after.data?.quote_hash!==p.quoteHash||after.data.state!=="reserved")throw Error("reference_reservation_changed");
   const payload=buildStudioReferenceTransferPayload(p,urls);
-  const marked=await db.rpc("studio_video_reference_mark_staged",{p_user:p.owner,p_id:p.reservationId,p_plan:p.planHash,p_until:expiresAt.toISOString()});
+  const marked=await db.rpc("studio_video_reference_mark_staged",{p_user:p.owner,p_id:p.reservationId,p_plan:p.planHash,p_token:stageToken,p_until:expiresAt.toISOString()});
   if(marked.error||marked.data!==true)throw Error("reference_stage_unconfirmed");
   return {payload,paths,requestHash,expiresAt:expiresAt.toISOString(),dispatchEnabled:false as const};
  }catch{
-  if(paths.length){const cleanup=await target.remove(paths);if(cleanup.error)throw Error("reference_cleanup_unconfirmed");}
-  throw Error("reference_transfer_unconfirmed");
+  // Ambiguous uploads or commit responses require review; never delete or retry while a claim may exist.
+  throw Error("reference_stage_review_required");
  }
 }
 
