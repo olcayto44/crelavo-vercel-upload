@@ -336,3 +336,12 @@ assert.match(source,/\{cloudSyncEnabled&&<>[\s\S]*?My cloud projects/,"Cloud pro
  assert.throws(()=>assembleVerifiedSubtitleChunks([a,{...b,quoteHash:"d".repeat(64)}],scope));
  console.log("PASS: complete scoped subtitle chunk assembly, SRT timestamps and missing/duplicate/foreign chunk rejection");
 }
+
+{
+ const overflow=Array.from({length:501},(_,i)=>String(i+1)+"\n00:00:00,000 --> 00:00:01,000\nText "+i).join("\n\n");
+ assert.throws(()=>parser(overflow),/500-cue/);
+ assert.equal(parser("1\n00:00:60,000 --> 00:01:02,000\nInvalid seconds").length,0);
+ assert(source.includes("No valid SRT cues. Existing subtitles kept."));
+ assert(source.includes("Subtitle timing exceeds the current timeline. Existing subtitles kept."));
+ console.log("PASS: SRT overflow and invalid timestamps cannot silently replace existing captions");
+}
