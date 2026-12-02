@@ -6,8 +6,24 @@ export const dynamic="force-dynamic";
 async function owner(request:Request){const token=bearerTokenFromRequest(request);if(!token)return null;const auth=await supabaseAdmin().auth.getUser(token);return !auth.error&&auth.data.user?.email_confirmed_at?auth.data.user.id:null}
 export async function GET(request:Request){
  try{const user=await owner(request);if(!user)return noStoreJson({error:"Verified session required."},{status:401});if(!heldMediaPilotEnabled(user))return noStoreJson({enabled:false,entries:[],dispatchEnabled:false});
- const r=await supabaseAdmin().from("business_media_queue").select("id,kind,state,approved_at,cancelled_at").eq("user_id",user).order("approved_at",{ascending:false}).limit(50);
- if(r.error)throw Error("queue_unavailable");return noStoreJson({enabled:true,entries:r.data??[],dispatchEnabled:false});
+ const db=supabaseAdmin();const r=await db.from("business_media_queue").select("id,kind,state,approved_at,cancelled_at,video_job_id,image_job_id").eq("user_id",user).order("approved_at",{ascending:false}).limit(50);
+ if(r.error)throw Error("queue_unavailable");
+ const rows=r.data??[],vIds=rows.flatMap(q=>q.video_job_id?[q.video_job_id]:[]),iIds=rows.flatMap(q=>q.image_job_id?[q.image_job_id]:[]);
+ const [va,ia,vj,ij]=await Promise.all([
+ vIds.length?db.from("business_creative_video_attempts").select("job_id,state").in("job_id",vIds):Promise.resolve({data:[],error:null}),
+ iIds.length?db.from("business_creative_image_attempts").select("job_id,state").in("job_id",iIds):Promise.resolve({data:[],error:null}),
+ vIds.length?db.from("business_creative_video_jobs").select("id,state").eq("user_id",user).in("id",vIds):Promise.resolve({data:[],error:null}),
+ iIds.length?db.from("business_creative_image_jobs").select("id,state").eq("user_id",user).in("id",iIds):Promise.resolve({data:[],error:null})
+ ]);
+ if(va.error||ia.error||vj.error||ij.error)throw Error("queue_unavailable");
+ const entries=rows.map(q=>{
+ const j=(q.kind==="video"?vj.data:ij.data)?.find(x=>x.id===(q.kind==="video"?q.video_job_id:q.image_job_id));
+ const a=(q.kind==="video"?va.data:ia.data)?.find(x=>x.job_id===(q.kind==="video"?q.video_job_id:q.image_job_id));
+ if(!j)throw Error("queue_job_unavailable");
+ const state=q.state==="cancelled"?"cancelled":j.state==="delivered"||j.state==="settled"?"delivery_review":j.state==="failed"?"failed":a?.state==="accepted"?"provider_processing":a?.state==="claimed"?"submission_review":a||j.state==="reconciliation_required"?"result_review":"held_for_review";
+ return {id:q.id,kind:q.kind,state,approved_at:q.approved_at,cancelled_at:q.cancelled_at,cancelEnabled:state==="held_for_review"&&j.state==="reserved"&&!a};
+ });
+ return noStoreJson({enabled:true,entries,dispatchEnabled:false});
  }catch{return noStoreJson({error:"Queue status unavailable."},{status:503})}
 }
 export async function POST(request:Request){
