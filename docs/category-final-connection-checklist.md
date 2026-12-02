@@ -22,3 +22,9 @@ Scope: 28 active categories, 140 localized public paths. Nine retired categories
 ## Computer acceptance
 - Test latest READY preview, category links and selected Studio identity, five locales, mobile/desktop. Admin category links and filtering, pricing comparisons and form save. Legacy and central tariff decisions before any real charge.
 - Existing Business acceptance list remains in docs/business-final-release-checklist.md. No production, payment or production DB mutation in this category package.
+
+## 2 December — AI Video Studio quote wiring
+- Previous category connection build 394a7f2 READY; 28/140 inventory regression included in successful build.
+- Studio now projects the canonical four model options and existing video packs, with an explicit text-only quote form connected to /api/studio/video-quote. No API keys are serialized, prices and balance come from server; quote results discarded if owner/category/project/settings change. Other model capabilities are not asserted. Reference notes, audio-off and ratios outside 16:9/9:16/1:1 cannot request the current quote. 1080p is a planning label, not verified output for every model. No reserve/claim or dispatch.
+- Test preview quote is separately gated by CRELAVO_STUDIO_VIDEO_QUOTE_TEST_ENABLED=1, exact crelavo-test URL and CRELAVO_STUDIO_VIDEO_QUOTE_CANARY_ID; currently not enabled. Existing production quote path remains read-only. New smoke checks syntax, plan hash and all model/package combinations; actual browser and authenticated balance test pending.
+- [ ] Computer acceptance: select each model, package, duration, format, enter quote prompt; compare server credit balance; insufficient credits; change model/brief during request; switch account/category; test disabled reference quote; no credits spent. Real Studio credit reservation/dispatch and provider-specific price/duration/format acceptance remain separate blockers.
