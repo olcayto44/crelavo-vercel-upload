@@ -38,7 +38,8 @@ export async function pollVideoEditOriginal(taskId:string,key:string,send:Send=f
  if(data.status!=="COMPLETED")return {state:"processing" as const,taskId,settlementVerified:false as const};
  if(data.error)return {state:"failed_review" as const,taskId,settlementVerified:false as const};
  const result=await send(url,options);
- if(!result.ok)return {state:"failed_review" as const,taskId,settlementVerified:false as const};
+ // An unavailable result HTTP response is not a confirmed provider failure.
+ if(!result.ok)throw Error("edit_result_unavailable");
  const candidate=z.object({video:z.object({url:z.string().url()}),duration:z.number().positive().optional()}).safeParse(await result.json());
  if(!candidate.success)throw Error("edit_result_review_required");
  // Candidate URL is not trusted for download until worker validates the output host, bytes and media.
