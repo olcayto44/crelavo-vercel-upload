@@ -7,6 +7,7 @@ on:
       - 'scripts/studio-ffmpeg-compose.mjs'
       - 'scripts/studio-mp4-runtime-test.mjs'
       - 'scripts/studio-video-edit-source-proof*.mjs'
+      - 'scripts/studio-video-edit-special-media*.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,3 +34,5 @@ jobs:
         run: node scripts/studio-video-edit-source-proof-test.mjs
       - name: Actual repository MP4 renderer
         run: node scripts/studio-mp4-runtime-test.mjs
+      - name: Actual alpha audio and timestamp verification
+        run: node scripts/studio-video-edit-special-media-test.mjs
