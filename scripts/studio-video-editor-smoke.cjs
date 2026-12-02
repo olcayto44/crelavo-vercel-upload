@@ -202,3 +202,13 @@ assert.match(source,/async function saveTimeline\(draftKey\?:string\):Promise<bo
 assert.equal((source.match(/if\(clips\.length&&!\(await saveTimeline\(\)\)\)return;/g)||[]).length,2,"Both embedded close paths must stop on save failure");
 assert.match(source,/await saveProjectLocally\(project\);\s*setState\("Timeline saved[^"]*"\);return true;/,"Success only after persistent save");
 assert.match(source,/catch\{setState\("Could not save locally[^"]*"\);return false;\}/,"Storage errors must return failure");
+
+assert.match(cloudTimelineSource,/\.eq\("id",scope\.projectId\)\.eq\("user_id",uid\)\.eq\("category",scope\.category\)/,"Scoped cloud projects require exact owner, category and ID");
+assert.match(cloudTimelineSource,/if\(scope\.owner!==uid\|\|!projectUuid\.test\(scope\.projectId\)/,"Reject invalid or foreign cloud scope");
+assert.match(cloudTimelineSource,/if\(!create\)throw Error\("No cloud copy exists for this project\."\)/,"Cloud reopen never creates a project");
+assert.match(source,/loadCloudTimeline\(cloudProjectScope\(\)\)/,"Cloud reopen uses selected project");
+assert.match(source,/const scope=cloudProjectScope\(\);[\s\S]*?\},scope\);/,"Cloud snapshot uses selected project");
+assert.match(source,/await mp4Request\("\?preflight=1"\)[\s\S]*?const saved=await saveTimelineCloud\(\)/,"Worker readiness before upload");
+const renderPreflightSource=fs.readFileSync("src/app/api/studio/render-jobs/route.ts","utf8");
+assert.match(renderPreflightSource,/const user = await verifiedUser\(request\);[\s\S]*?url\.searchParams\.get\("preflight"\) === "1"/,"Preflight requires verified user");
+assert.match(renderPreflightSource,/url\.searchParams\.get\("preflight"\) === "1"[\s\S]*?await workerReady\(\)[\s\S]*?ready: true/,"Preflight verifies worker readiness");
