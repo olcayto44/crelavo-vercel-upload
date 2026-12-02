@@ -1,6 +1,7 @@
 import {requireAdminPermission} from "@/lib/admin-guard";
 import {supabaseAdmin} from "@/lib/supabase";
 import {readBusinessConfig,businessBudget} from "@/lib/business-sales-config";
+import {checkBoundBusinessActivation,activateBoundBusinessCanary} from "@/lib/business-bound-activation";
 import {assertBusinessPaymentJournalClear} from "@/lib/business-payment-journal";
 import {verifyBusinessMembership} from "@/lib/business-whop-membership-proof";
 import {verifyCreativePayment} from "@/lib/business-whop-payment-proof";
@@ -34,6 +35,11 @@ export async function POST(request:Request){
  if(!membership.ok)return noStoreJson({verified:false,paymentVerified:true,reason:membership.reason,activated:false});
  if(await whopReversalNoticeExists(paymentId))return noStoreJson({verified:false,reason:"payment_reversal_requires_review",activated:false});
  try{await assertBusinessPaymentJournalClear(paymentId,membershipId)}catch{return noStoreJson({verified:false,paymentVerified:true,reason:"business_payment_journal_review_required",activated:false})}
- return noStoreJson({verified:true,proof,membership,activated:false,productionEnabled:false,reviewRequired:"Confirm checkout-to-account binding and independent acceptance before activation."});
+ const binding=await checkBoundBusinessActivation(userId,payment,proof,membership);
+ if(body.confirmTestActivation===true){
+  if(!binding)return noStoreJson({verified:false,paymentVerified:true,reason:"checkout_binding_unverified",activated:false},{status:409});
+  try{return noStoreJson({verified:true,proof,membership,checkoutBindingVerified:true,...await activateBoundBusinessCanary(userId,payment,proof,membership)})}catch{return noStoreJson({verified:false,paymentVerified:true,reason:"activation_not_confirmed",activated:false},{status:409})}
+ }
+ return noStoreJson({verified:true,proof,membership,checkoutBindingVerified:!!binding,activated:false,productionEnabled:false,reviewRequired:"Test activation requires a real server-created checkout binding and explicit canary approval."});
  }catch{return noStoreJson({error:"Creative payment proof could not be verified."},{status:503})}
 }
