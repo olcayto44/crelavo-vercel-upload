@@ -245,3 +245,34 @@ assert.match(source,/\{cloudSyncEnabled&&<>[\s\S]*?My cloud projects/,"Cloud pro
  assert(source.includes('if(vertical){setRatio("9:16");setFraming("blur");}'));
  console.log("video scene analysis and gated AI edit planning smoke passed");
 }
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {combineTimedTranscript,verifySpecialVideoEditResult}=load("src/lib/studio-video-edit-special-proof.ts");
+ const result=combineTimedTranscript([{start:0,duration:2,transcript:{segments:[{start:0,end:1,text:"First"}]}},{start:2,duration:2,transcript:{segments:[{start:0,end:1,text:"Second"}]}}],4);
+ assert.equal(result[1].start,2);
+ assert.throws(()=>combineTimedTranscript([{start:1,duration:2,transcript:{segments:[]}}],3));
+ const media={width:1280,height:720,durationMs:4000,hasAudio:true,decoded:true};
+ assert.equal(verifySpecialVideoEditResult("background",media,media,{codec:"vp9",mime:"video/webm",sampleCount:3,framesWithMixedAlpha:3,verifiedBy:"worker_decoded_alpha"}).settlementReady,false);
+ assert.throws(()=>verifySpecialVideoEditResult("background",media,media,{codec:"vp9",mime:"video/webm",sampleCount:3,framesWithMixedAlpha:0,verifiedBy:"worker_decoded_alpha"}));
+ assert.throws(()=>verifySpecialVideoEditResult("object",media,{...media,hasAudio:false},{reviewedFrames:3,targetAbsent:true,backgroundConsistent:true,reviewer:"authorized_human"}));
+ const panel=fs.readFileSync("src/components/studio/VideoEditTestPanel.tsx","utf8");
+ for(const part of ["/api/studio/video-edit-sources","/api/studio/video-edit-quote","/api/studio/video-edit-status","crypto.subtle.digest","Delivery hash mismatch"])assert(panel.includes(part),part);
+ console.log("PASS: transcript alignment, special output proof checks, and isolated UI delivery wiring.");
+}
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {readVideoEditBillingReceipt}=load("src/lib/studio-video-edit-fal-billing.ts");
+ const task="11111111-1111-4111-8111-111111111111",now=new Date().toISOString();
+ const env={SUPABASE_URL:"https://bwzxdxqgrgbsvndinmrv.supabase.co",STUDIO_VIDEO_EDIT_BILLING_TEST_ENABLED:"1"};
+ const model="fal-ai/bytedance-upscaler/upscale/video";
+ const item={request_id:task,endpoint_id:model,timestamp:now,cost_total:.0144,cost_estimate_nano_usd:14400000,quantity:2,unit:"second"};
+ const fixture=async rows=>await readVideoEditBillingReceipt(task,now,"fixture",async url=>{assert.equal(url.searchParams.get("request_id"),task);assert.equal(url.searchParams.get("endpoint_id"),model);return Response.json({billing_events:rows,has_more:false,next_cursor:null});},env);
+ (async()=>{
+  assert.equal((await fixture([])).state,"pending");
+  assert.equal((await fixture([item])).actualMicroUSD,14400);
+  await assert.rejects(()=>fixture([{...item,request_id:"different"}]));
+  await assert.rejects(()=>fixture([item,item]));
+  console.log("PASS: mocked Fal billing receipt, pending cost, task mismatch and duplicate event rejection.");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
