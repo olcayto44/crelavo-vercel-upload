@@ -10,6 +10,10 @@ import {videoModels} from "./central-video-policy";
 export type CapabilityEvidence = "catalog_only" | "existing_api_unbound" | "local_editor_implemented" | "provider_adapter_coded" | "planned";
 export type OperationCapability = { id: string; label?: string; evidence: CapabilityEvidence; executionReady: false; customerAvailableInSeparateEditor: boolean };
 const localVideoOperations=["video_import","video_trim_split","video_reorder_duplicate_remove","video_undo_redo","video_rotate_flip_crop","video_speed_gain","video_timeline_playback","video_text_captions","video_image_layers","video_soundtrack_voiceover","video_transitions","video_local_save_reopen","video_webm_export"];
+const videoEditingOperations: OperationCapability[] = [
+ ...["video_scene_motion_analysis","video_short_trim","video_vertical_blur_framing","video_local_project_history"].map(id=>({id,evidence:"local_editor_implemented" as const,executionReady:false as const,customerAvailableInSeparateEditor:true})),
+ ...["video_cloud_mp4_render","video_ai_enhance","video_ai_upscale","video_ai_background_remove","video_ai_object_remove","video_ai_subtitle_prepare","video_ai_subtitle_transcribe","video_private_result_delivery"].map(id=>({id,evidence:"provider_adapter_coded" as const,executionReady:false as const,customerAvailableInSeparateEditor:false})),
+];
 const localImageOperations = ["image_import", "image_center_crop", "image_rotate_flip", "image_color_adjust", "image_png_export","image_jpeg_webp_export","image_text_logo_effects","image_layers_masks_brush","image_undo_redo"];
 const plannedImageOperations = ["image_background_remove", "image_background_replace", "image_object_remove", "image_object_add_replace", "image_inpaint", "image_outpaint", "image_generate", "image_to_image", "image_character_consistency", "image_product_consistency", "image_upscale", "image_project_persistence", "image_assistant_edit"];
 const imageOperations: OperationCapability[] = [
@@ -39,6 +43,7 @@ export function getProductionCapability(categoryId: string) {
   ...specialist.futureTools.map((id,index) => ({id, label:specialist.phases[index], evidence:"planned" as const, executionReady:false as const, customerAvailableInSeparateEditor:false})),
   ...(category.id==="website" ? [{id:"website_existing_builder", evidence:"existing_api_unbound" as const, executionReady:false as const, customerAvailableInSeparateEditor:false}] : []),
   ...(category.id==="image" ? imageOperations : []),
+  ...(["video_tools","video_clipping"].includes(category.id)?videoEditingOperations:[]),
   ...(["video","video_tools","video_clipping"].includes(category.id)?localVideoOperations.map(id=>({id,evidence:"local_editor_implemented" as const,executionReady:false as const,customerAvailableInSeparateEditor:true})):[]),
  ];
  return structuredClone({
