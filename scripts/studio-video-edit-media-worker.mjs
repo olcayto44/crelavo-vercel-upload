@@ -10,8 +10,8 @@ async function reservation(db,owner,id){
 async function immutableUpload(db,bucket,path,bytes,sha,opts){
  await privateBucket(db,bucket);
  const result=await db.storage.from(bucket).upload(path,bytes,{contentType:"video/mp4",upsert:false,cacheControl:"0"});
- if(result.error)throw Error("IMMUTABLE_UPLOAD_FAILED");
- const blob=checked(await db.storage.from(bucket).download(path),"READBACK_REQUIRED");
+ // An interrupted upload may already have committed. Never overwrite; accept only identical readback.
+ const blob=checked(await db.storage.from(bucket).download(path),result.error?"IMMUTABLE_UPLOAD_FAILED":"READBACK_REQUIRED");
  if(blob.size!==bytes.length)throw Error("READBACK_SIZE_MISMATCH");
  const proof=await verifyVideoEditSource(Buffer.from(await blob.arrayBuffer()),opts);
  if(proof.sha256!==sha)throw Error("READBACK_HASH_MISMATCH");
@@ -45,4 +45,21 @@ export async function stageVideoEditResult(db,owner,id,taskId,bytes,opts={}){
  await immutableUpload(db,"studio-video-edit-results",path,bytes,proof.sha256,opts);
  checked(await db.from("studio_video_edit_artifacts").insert({reservation_id:id,task_id:taskId,object_path:path,...proof}).select("reservation_id").single(),"ARTIFACT_PROOF_WRITE");
  return {sha256:proof.sha256,bytes:proof.bytes,width:proof.width,height:proof.height,durationMs:proof.duration_ms};
+}
+
+// Only the original provider task result may be passed here by the isolated worker.
+// Documented Fal CDN hosts; no arbitrary hosts, redirects, provider key forwarding or oversized bodies.
+export async function downloadFalVideoEditResult(url,send=fetch){
+ guard();
+ const u=new URL(url);
+ if(u.protocol!=="https:"||!["fal.media","v3.fal.media","v3b.fal.media"].includes(u.hostname)||u.port||u.username||u.password||u.hash||!u.pathname.startsWith("/files/"))throw Error("PROVIDER_OUTPUT_ORIGIN_REVIEW");
+ const response=await send(u,{method:"GET",redirect:"error",signal:AbortSignal.timeout(60000),cache:"no-store"});
+ if(!response.ok||!response.body||response.headers.get("content-type")?.split(";")[0].trim()!=="video/mp4")throw Error("PROVIDER_OUTPUT_UNAVAILABLE");
+ const max=50000000,declared=response.headers.get("content-length");
+ if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)<32||Number(declared)>max))throw Error("PROVIDER_OUTPUT_SIZE_LIMIT");
+ const reader=response.body.getReader(),chunks=[];let size=0;
+ try{for(;;){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>max)throw Error("PROVIDER_OUTPUT_SIZE_LIMIT");chunks.push(Buffer.from(part.value));}}
+ finally{await reader.cancel().catch(()=>{});}
+ if(size<32||(declared!==null&&Number(declared)!==size))throw Error("PROVIDER_OUTPUT_SIZE_MISMATCH");
+ return Buffer.concat(chunks,size);
 }
