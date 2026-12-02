@@ -57,8 +57,8 @@ export function draftVideoEditSaleCredits(costMicroUSD:number,netMicroUSDPerCred
  if(![costMicroUSD,netMicroUSDPerCredit,variableOverheadMicroUSD,marginBasisPoints].every(Number.isSafeInteger)||costMicroUSD<=0||netMicroUSDPerCredit<=0||variableOverheadMicroUSD<0||marginBasisPoints<0||marginBasisPoints>=10000)throw Error("Verified commercial inputs required");
  const total=BigInt(costMicroUSD)+BigInt(variableOverheadMicroUSD);
  const denominator=BigInt(netMicroUSDPerCredit)*BigInt(10000-marginBasisPoints);
- const numerator=total*10000n;
- const credits=(numerator+denominator-1n)/denominator;
+ const numerator=total*BigInt(10000);
+ const credits=(numerator+denominator-BigInt(1))/denominator;
  if(credits>BigInt(Number.MAX_SAFE_INTEGER))throw Error("Credit price outside range");
  return {suggestedCredits:Number(credits),active:false,requiresApprovedAccountTariff:true};
 }
