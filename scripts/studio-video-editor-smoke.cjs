@@ -195,7 +195,7 @@ assert.match(source,/window.devicePixelRatio/,'fullscreen must honor display pix
  console.log('studio-video-editor persistence wiring checks passed');
 
 assert.match(source,/if\(!mp4Enabled\|\|!cloudSyncEnabled\)return;/,"Disabled cloud render must not dispatch");
-assert.match(fs.readFileSync("src/app/dashboard/studio-video-editor/page.tsx","utf8"),/cloudSyncEnabled=\{false\} mp4Enabled=\{false\}/,"Production release keeps cloud render disabled");
+{const page=fs.readFileSync("src/app/dashboard/studio-video-editor/page.tsx","utf8");assert(page.includes('process.env.VERCEL_ENV!=="production"')&&page.includes('process.env.NEXT_PUBLIC_SUPABASE_URL==="https://bwzxdxqgrgbsvndinmrv.supabase.co"')&&page.includes('process.env.CRELAVO_STUDIO_VIDEO_EDIT_UI_TEST_ENABLED==="1"'));assert(page.includes("cloudSyncEnabled={isolatedEdit}")&&page.includes("videoEditTestEnabled={isolatedEdit}")&&page.includes("mp4Enabled={false}"));}
 
 
 assert.match(source,/async function saveTimeline\(draftKey\?:string\):Promise<boolean>/,"Local save reports success explicitly");
