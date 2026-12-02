@@ -134,13 +134,15 @@ function drawVideoSettings(){
  const quoteInput=node('textarea');quoteInput.setAttribute('aria-label',tr?'Teklife esas üretim metni':'Production prompt for quote');quoteInput.placeholder=tr?'Üretilecek sahneyi buraya yazın…':'Describe the scene for the quote…';quoteInput.maxLength=1350;quoteInput.rows=2;quoteInput.value=d.quotePrompt||'';quoteInput.disabled=!session||busy;quoteInput.style.cssText='display:block;width:100%;min-width:0;margin:5px 0;padding:5px;background:#2b203c;border:1px solid #654780;border-radius:5px;color:inherit;resize:vertical';
  const quoteButton=node('button',tr?'Teklifi hesapla':'Calculate quote');quoteButton.type='button';
  const quoteStatus=node('div');quoteStatus.setAttribute('role','status');quoteStatus.style.cssText='font-size:11px;white-space:normal;padding:5px 0;color:#d6c7e8';
- let quotePending=false;
- function quoteEligible(){return !!session&&!busy&&!quotePending&&models.some(m=>m.id===d.model)&&packs.some(p=>p.id===d.packId)&&['16:9','9:16','1:1'].includes(d.aspect)&&d.audio===true&&!Object.keys(d.refs).length&&d.quotePrompt.trim().length>=1}
+ let quotePending=false,holdBusy=false,approvedQuote=null;
+ const holdControls=node('div');const holdResult=node('div');holdResult.setAttribute('role','status');
+ function quoteEligible(){return !!session&&!busy&&!quotePending&&!holdBusy&&models.some(m=>m.id===d.model)&&packs.some(p=>p.id===d.packId)&&['16:9','9:16','1:1'].includes(d.aspect)&&d.audio===true&&!Object.keys(d.refs).length&&d.quotePrompt.trim().length>=1}
  function refreshQuoteButton(){quoteButton.disabled=!quoteEligible()}
- quoteInput.oninput=()=>{d.quotePrompt=quoteInput.value;quoteStatus.textContent='';refreshQuoteButton()};
+ quoteInput.oninput=()=>{d.quotePrompt=quoteInput.value;quoteStatus.textContent='';approvedQuote=null;holdControls.replaceChildren();refreshQuoteButton()};
  quoteButton.onclick=async()=>{
   if(!quoteEligible())return;
   const owner=session.userId,seq=epoch,identity=JSON.stringify(d),snapshot=project?.id||null,model=d.model,pack=d.packId;
+  approvedQuote=null;holdControls.replaceChildren();
   const prompt=d.quotePrompt.trim()+(d.style==='auto'?'':'; Creative style: '+d.style)+(d.camera==='auto'?'':'; Camera: '+d.camera);
   quotePending=true;refreshQuoteButton();quoteStatus.textContent=tr?'Teklif kontrol ediliyor…':'Checking quote…';
   const valid=()=>section.isConnected&&current.id==='video'&&session?.userId===owner&&epoch===seq&&(project?.id||null)===snapshot&&JSON.stringify(d)===identity;
@@ -150,12 +152,42 @@ function drawVideoSettings(){
    if(q.modelId!==model||q.packId!==pack||q.dispatchEnabled!==false||q.executionReady!==false||!Number.isSafeInteger(q.packageCredits)||q.packageCredits<=0||!(/^[a-f0-9]{64}$/).test(q.planHash)||!q.creditCheck)throw Error(tr?'Teklif doğrulanamadı.':'Quote verification failed.');
    const cost=q.providerCostMicroUSD===null?(tr?'Sağlayıcı maliyeti doğrulanmadı':'Provider cost unverified'):(tr?'Tahmini API maliyeti: USD ':'Estimated API cost: USD ')+(q.providerCostMicroUSD/1000000).toFixed(4);
    const balance=q.creditCheck.ok===true?(tr?'Kredi yeterli (rezervasyon yok)':'Balance sufficient (not reserved)'):q.creditCheck.status===402?(tr?'Eksik kredi: ':'Credit shortfall: ')+q.creditCheck.shortfall:(tr?'Bakiye doğrulanamadı':'Balance unverified');
+   if(window.__studioB2?.videoReservationPilot&&q.modelId==='magi-2'&&q.creditCheck.ok===true){
+    approvedQuote={id:crypto.randomUUID(),quote:{modelId:model,packId:pack,prompt,duration:d.duration,aspect:d.aspect},planHash:q.planHash,identity,owner};
+    const hold=node('button',tr?'Test kredilerini ayır':'Reserve test credits');hold.type='button';hold.onclick=async()=>{
+     const a=approvedQuote;if(!a||holdBusy||!valid()||a.identity!==JSON.stringify(d))return;
+     if(!window.confirm(tr?'Bu test hesabında '+q.packageCredits+' kredi ayrılacak. Üretim yapılmayacak. Onaylıyor musunuz?':'Reserve '+q.packageCredits+' test credits without generation?'))return;
+     holdBusy=true;hold.disabled=true;quoteButton.disabled=true;quoteInput.disabled=true;
+     try{const h=await request('/api/studio/video-reservation',{action:'reserve',id:a.id,quote:a.quote,planHash:a.planHash,confirmHold:true});if(valid())holdResult.textContent=h.state==='reserved'?(tr?'Kredi ayrıldı; üretim kapalı.':'Reserved; generation disabled.'):h.state==='insufficient'?(tr?'Eksik kredi: ':'Credit shortfall: ')+h.shortfall:(tr?'İnceleme gerekli.':'Review required.')}
+     catch(error){if(valid())holdResult.textContent=(tr?'Sonuç doğrulanamadı. Yeni talep oluşturmadan kayıtları kontrol edin. ':'Outcome unconfirmed. Check reservations before a new request. ')+String(error?.message||error)}
+     finally{holdBusy=false;if(valid()){quoteInput.disabled=false;refreshQuoteButton();holdControls.replaceChildren();void refreshHolds()}}
+    };holdControls.replaceChildren(hold);
+   }
    quoteStatus.textContent=q.modelId+' · '+q.packageCredits+' credits · '+cost+' · '+balance+' · '+(tr?'Üretim kapalı':'Dispatch disabled');
   }catch(error){if(valid())quoteStatus.textContent=String(error?.message||error)}
   finally{quotePending=false;if(section.isConnected)refreshQuoteButton()}
  };
  if(!['16:9','9:16','1:1'].includes(d.aspect)||!d.audio||Object.keys(d.refs).length)quoteStatus.textContent=tr?'Bu ayarların merkezi maliyet teklifi henüz bağlı değil. Metin tabanlı, ses açık ve desteklenen üç formattan biri gerekli.':'These settings are not connected to the central quote yet. Text-only, audio on and one of the three supported ratios are required.';
- refreshQuoteButton();quotePanel.append(quoteInput,quoteButton,quoteStatus);section.append(quotePanel);
+ const holdList=node('div');const holdRefresh=node('button',tr?'Test rezervasyonlarını getir':'Load test reservations');holdRefresh.type='button';
+ async function refreshHolds(){
+  if(!session||holdBusy||!section.isConnected)return;
+  const owner=session.userId;holdRefresh.disabled=true;
+  const same=()=>section.isConnected&&current.id==='video'&&session?.userId===owner;
+  try{const data=await request('/api/studio/video-reservation');if(!same())return;if(!Array.isArray(data.entries)||data.dispatchEnabled!==false)throw Error('Reservation list unverified');
+   holdList.replaceChildren();if(!data.entries.length)holdList.append(node('small',tr?'Rezervasyon yok.':'No reservations.'));
+   for(const row of data.entries){const item=node('div');item.append(node('small',row.duration+'s · '+row.aspect+' · '+row.credits+' credits · '+row.state));
+    if(row.state==='reserved'){const cancel=node('button',tr?'Ayırmayı kaldır':'Release hold');cancel.type='button';cancel.onclick=async()=>{
+     if(!same()||holdBusy||!window.confirm(tr?'Ayrılan test kredileri serbest bırakılsın mı?':'Release the held test credits?'))return;
+     holdBusy=true;cancel.disabled=true;try{const result=await request('/api/studio/video-reservation',{action:'cancel',id:row.id,confirmCancel:true});if(same())holdResult.textContent=result.state==='cancelled'?(tr?'Kredi rezervasyonu kaldırıldı.':'Hold released.'):(tr?'İnceleme gerekli.':'Review required.')}
+     catch(error){if(same())holdResult.textContent=String(error?.message||error)}finally{holdBusy=false;if(same())void refreshHolds()}
+    };item.append(cancel)}holdList.append(item)}
+  }catch(error){if(same())holdResult.textContent=String(error?.message||error)}
+  finally{if(same())holdRefresh.disabled=false}
+ }
+ holdRefresh.onclick=()=>void refreshHolds();
+ refreshQuoteButton();quotePanel.append(quoteInput,quoteButton,quoteStatus);
+ if(window.__studioB2?.videoReservationPilot)quotePanel.append(holdControls,holdResult,holdRefresh,holdList);
+ section.append(quotePanel);
  const lower=$('#workspace-lower');lower.parentNode.insertBefore(section,lower);
 }
 
