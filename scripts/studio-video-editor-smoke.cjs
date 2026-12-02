@@ -196,3 +196,9 @@ assert.match(source,/window.devicePixelRatio/,'fullscreen must honor display pix
 
 assert.match(source,/if\(!mp4Enabled\|\|!cloudSyncEnabled\)return;/,"Disabled cloud render must not dispatch");
 assert.match(fs.readFileSync("src/app/dashboard/studio-video-editor/page.tsx","utf8"),/cloudSyncEnabled=\{false\} mp4Enabled=\{false\}/,"Production release keeps cloud render disabled");
+
+
+assert.match(source,/async function saveTimeline\(draftKey\?:string\):Promise<boolean>/,"Local save reports success explicitly");
+assert.equal((source.match(/if\(clips\.length&&!\(await saveTimeline\(\)\)\)return;/g)||[]).length,2,"Both embedded close paths must stop on save failure");
+assert.match(source,/await saveProjectLocally\(project\);\s*setState\("Timeline saved[^"]*"\);return true;/,"Success only after persistent save");
+assert.match(source,/catch\{setState\("Could not save locally[^"]*"\);return false;\}/,"Storage errors must return failure");
