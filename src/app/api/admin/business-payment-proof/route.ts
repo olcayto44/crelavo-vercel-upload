@@ -18,7 +18,7 @@ export async function POST(request:Request){
  const user=await db.auth.admin.getUserById(userId);
  if(user.error||!user.data.user?.email||!user.data.user.email_confirmed_at)return noStoreJson({error:"Verified customer account not found."},{status:409});
  if(await whopReversalNoticeExists(paymentId))return noStoreJson({error:"Payment reversal requires review."},{status:409});
- const response=await fetch("https://api.whop.com/api/v1/payments/"+encodeURIComponent(paymentId),{headers:{Authorization:"Bearer "+key,Accept:"application/json"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000)});
+ const response=await fetch("https://api.whop.com/api/v1/payments/"+encodeURIComponent(paymentId),{headers:{Authorization:"Bearer "+key,Accept:"application/json","Api-Version-Date":"2026-11-25"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000)});
  if(!response.ok)return noStoreJson({error:"Whop payment lookup failed.",providerStatus:response.status},{status:502});
  const proof=verifyCreativePayment(await response.json(),{paymentId,membershipId,email:user.data.user.email});
  if(!proof.ok)return noStoreJson({verified:false,reason:proof.reason,activated:false});
