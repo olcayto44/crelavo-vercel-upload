@@ -3,7 +3,7 @@ const obj=(x:unknown):Record<string,unknown>=>x&&typeof x==="object"&&!Array.isA
 const str=(x:unknown)=>typeof x==="string"?x.trim().slice(0,160):"";
 export function classifyBusinessEvent(data:unknown){
  const d=obj(data),nodes=[d,obj(d.payment),obj(d.membership),obj(obj(d.payment).membership),obj(d.member)];
- const planIds=[...new Set(nodes.flatMap(n=>[str(n.plan_id),str(obj(n.plan).id),str(obj(n.plan).uid)]).filter(Boolean))];
+ const planIds=[...new Set(nodes.flatMap(n=>[str(n.plan_id),str(obj(n.plan).id),str(obj(n.plan).uid),str(n.variant_id),str(obj(n.variant).id),str(obj(n.variant).uid)]).filter(Boolean))];
  const productIds=[...new Set(nodes.flatMap(n=>[str(n.product_id),str(obj(n.product).id)]).filter(Boolean))];
  const keys=planIds.map(businessWhopPlanById).filter(Boolean);
  return {isBusiness:keys.length>0||productIds.some(isBusinessWhopProduct),planIds,productIds,keys};
