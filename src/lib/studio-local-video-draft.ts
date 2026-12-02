@@ -1,0 +1,14 @@
+// A draft identity is local browser scope, never server authorization.
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function localVideoDraftKey(owner:string,category:string|null,draft:string|null,embedded:boolean,sourceKey:string|null,recovery=false){
+ if(!owner)throw Error("draft_owner_required");
+ if(embedded&&["video_tools","video_clipping"].includes(category??"")){
+  if(!uuid.test(owner)||!draft||!uuid.test(draft))throw Error("draft_scope_required");
+  return owner+":studio-edit:"+category+":"+draft.toLowerCase()+(recovery?":recovery":"");
+ }
+ if(embedded&&sourceKey){
+  if(!sourceKey.startsWith(owner+":studio-video:")||!(/^[a-zA-Z0-9_-]{1,100}$/).test(sourceKey.slice((owner+":studio-video:").length)))throw Error("draft_source_scope_required");
+  return sourceKey+(recovery?":recovery":"");
+ }
+ return owner+(recovery?":recovery":"");
+}
