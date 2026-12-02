@@ -158,10 +158,14 @@ export async function loadCloudTimeline(scope?:CloudProjectScope):Promise<Loaded
  const t=versions[0].timeline as Record<string,unknown>;
  const sources=Array.isArray(t.clips)?t.clips as Entry[]:[];
  if(!sources.length||sources.length>30)throw new Error("Cloud timeline has no valid video clips.");
+ let downloadedBytes=0;
  const download=async(path:string)=>{
-  if(!path.startsWith(uid+"/"+pid+"/"))throw new Error("Invalid cloud media path.");
+  if(typeof path!=="string"||!path.startsWith(uid+"/"+pid+"/"))throw new Error("Invalid cloud media path.");
+  if(await user()!==uid)throw Error("Session changed.");
   const {data,error}=await db().storage.from(BUCKET).download(path);
   if(error||!data)throw error||new Error("Media download failed.");
+  downloadedBytes+=data.size;
+  if(!data.size||data.size>MAX_FILE||downloadedBytes>MAX_TOTAL)throw Error("Cloud download exceeds the supported project size.");
   return data as Blob;
  };
  const clips:CloudTimelineClip[]=[];
@@ -179,6 +183,7 @@ export async function loadCloudTimeline(scope?:CloudProjectScope):Promise<Loaded
  if(typeof t.voicePath==="string"){const blob=await download(t.voicePath);voiceover=new File([blob],"Cloud voiceover",{type:blob.type||"audio/mpeg"});}
  const imageLayers:CloudImageLayer[]=[];
  for(const entry of (Array.isArray(t.imageLayers)?t.imageLayers.slice(0,8):[]) as Array<Omit<CloudImageLayer,"file">&{path:string;name:string;mime:string}>){const blob=await download(entry.path);const {path:_,name,mime,...layer}=entry;const original=entry as typeof entry&{originalOpacity?:number;originalKeyframes?:CloudImageLayer['keyframes']};imageLayers.push({...layer,...(layer.hidden?{opacity:original.originalOpacity??1,keyframes:original.originalKeyframes??[]}:{}),file:new File([blob],name,{type:mime||blob.type})});}
+ if(await user()!==uid)throw Error("Session changed.");
  const ratio=t.ratio==="9:16"||t.ratio==="1:1"?t.ratio:"16:9";
  return {
   clips,version,voiceover,imageLayers,layerFlags:(t.layerFlags||{}) as CloudTimelineSettings["layerFlags"],voiceStart:bounded(t.voiceStart,0,7200),voiceVolume:bounded(t.originalVoiceVolume??t.voiceVolume,0,1,1),voiceLength:bounded(t.voiceLength,0,7200),transitionStyle:typeof t.transitionStyle==="string"?t.transitionStyle:"black",transitionDuration:bounded(t.transitionDuration,.1,2,.4),audioDucking:!!(t.originalAudioDucking??t.audioDucking),duckLevel:bounded(t.duckLevel,0,1,.25),audioCompressor:!!t.audioCompressor,lowCut:!!t.lowCut,noiseReduction:!!t.noiseReduction,aiDenoise:!!t.aiDenoise,ratio,resolution:Number(t.resolution)||720,fps:[24,25,30,60].includes(Number(t.fps))?Number(t.fps):30,quality:["low","standard","high"].includes(String(t.quality))?String(t.quality):"standard",includeAudio:t.includeAudio!==false,
