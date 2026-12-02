@@ -55,7 +55,7 @@ export async function stageStudioReferenceTransfer(raw:unknown){
   const payload=buildStudioReferenceTransferPayload(p,urls);
   const marked=await db.rpc("studio_video_reference_mark_staged",{p_user:p.owner,p_id:p.reservationId,p_plan:p.planHash,p_token:stageToken,p_until:expiresAt.toISOString()});
   if(marked.error||marked.data!==true)throw Error("reference_stage_unconfirmed");
-  return {payload,paths,requestHash,expiresAt:expiresAt.toISOString(),dispatchEnabled:false as const};
+  return {payload,urls,paths,requestHash,expiresAt:expiresAt.toISOString(),dispatchEnabled:false as const};
  }catch{
   // Ambiguous uploads or commit responses require review; never delete or retry while a claim may exist.
   throw Error("reference_stage_review_required");
