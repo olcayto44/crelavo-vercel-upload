@@ -1,0 +1,15 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs");
+const {readPoyoVideoCandidate}=load("src/lib/model-poyo-task-contract.ts");
+const {publicIPv4,approvedVideoUrl}=require("./business-video-result-download.cjs");
+const reply=(status,files=[],task="fixture")=>({code:200,data:{task_id:task,status,credits_amount:80,files}});
+const file={file_type:"video",file_url:"https://media.example.test/video.mp4?token=fixture"};
+assert.equal(readPoyoVideoCandidate(reply("finished",[file]),"fixture").url,file.file_url);
+for(const status of ["running","failed","not_started"])assert.equal(readPoyoVideoCandidate(reply(status,[file]),"fixture"),null);
+assert.equal(readPoyoVideoCandidate(reply("finished",[file,file]),"fixture"),null);
+assert.throws(()=>readPoyoVideoCandidate(reply("finished",[file],"wrong"),"fixture"));
+assert.throws(()=>readPoyoVideoCandidate(reply("finished",[{...file,file_url:"http://example.test/video.mp4"}]),"fixture"));
+for(const ip of ["127.0.0.1","10.0.0.1","172.16.1.1","192.168.0.1","169.254.169.254","100.64.0.1","192.0.2.1","198.18.0.1","224.0.0.1","::1"])assert.equal(publicIPv4(ip),false);
+assert.equal(publicIPv4("8.8.8.8"),true);
+assert.equal(approvedVideoUrl(file.file_url,"media.example.test").hostname,"media.example.test");
+for(const url of ["https://other.example.test/video.mp4","http://media.example.test/video.mp4","https://user@media.example.test/video.mp4","https://media.example.test:444/video.mp4","https://media.example.test/video.mp4#fragment"])assert.throws(()=>approvedVideoUrl(url,"media.example.test"));
+console.log("PASS: terminal video result, unique candidate, exact task and host, private address rejection. No network.");
