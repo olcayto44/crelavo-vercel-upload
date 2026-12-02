@@ -4,6 +4,7 @@ import { useWorkspaceLanguage } from "@/components/assistant-work/useWorkspaceLa
 import { workspaceLanguages } from "@/lib/assistant-work/workspace-i18n";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { supabaseBrowser } from "@/lib/supabase";
+import VideoEditTestPanel from "@/components/studio/VideoEditTestPanel";
 import { saveCloudTimeline, loadCloudTimeline, listCloudProjects, type CloudProjectScope, type CloudProjectSummary } from "@/lib/studio-cloud-timeline";
 import {localVideoDraftKey,localVideoProjectPrefix,localVideoProjectBase} from "@/lib/studio-local-video-draft";
 import { analyzeLocalScenes, type SceneSuggestion } from "@/lib/studio-local-scene-analysis";
@@ -253,12 +254,12 @@ async function seek(video: HTMLVideoElement, at: number) {
     video.currentTime = at;
   });
 }
-type VideoEditorProps={allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean;rehearsalJobId?:string;isolateAccount?:boolean};
+type VideoEditorProps={videoEditTestEnabled?:boolean;allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean;rehearsalJobId?:string;isolateAccount?:boolean};
 export default function LocalVideoEditor(props:VideoEditorProps={}){
  const {user}=useAuth();
  return <LocalVideoEditorWorkspace key={props.isolateAccount?(user?.id||"signed-out"):"legacy-editor"} {...props}/>;
 }
-function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=false,cloudSyncEnabled=false,rehearsalJobId,isolateAccount=false}:VideoEditorProps) {
+function LocalVideoEditorWorkspace({videoEditTestEnabled=false,allowAnonymousLocalSave=false,mp4Enabled=false,cloudSyncEnabled=false,rehearsalJobId,isolateAccount=false}:VideoEditorProps) {
   const [studioReturnCategory,setStudioReturnCategory]=useState("video");
   useEffect(()=>{
     const candidate=new URLSearchParams(window.location.search).get("studioCategory")||new URLSearchParams(window.location.search).get("category");
@@ -1388,7 +1389,7 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
         </> : <small>{t("Choose a clip from the timeline.","Zaman çizelgesinden klip seçin.")}</small>}
         </div>
     <section className="studio-export-settings" aria-label="Video export settings">
-      <div hidden={inspectorTab!=="effects"}><h2>{t("Scene and short-video tools","Sahne ve kısa video araçları")}</h2><div className="studio-setting-card" style={{display:"grid",gap:6}}>
+      <div hidden={inspectorTab!=="effects"}>{videoEditTestEnabled&&cloudSyncEnabled&&signedIn&&projectOwner&&["video_tools","video_clipping"].includes(studioReturnCategory)&&(()=>{try{const scope=cloudProjectScope();if(!scope)return null;return <VideoEditTestPanel key={scope.owner+":"+scope.projectId} owner={scope.owner} projectId={scope.projectId} disabled={busy||mp4Busy||projectSaving||clips.length>=30} tr={editorLanguage==="tr"} onImport={async file=>{if(cloudProjectScope()?.projectId!==scope.projectId||!(await addFiles([file],scope.owner)))throw Error("Result could not be added to this project.");}}/>;}catch{return null;}})()}<h2>{t("Scene and short-video tools","Sahne ve kısa video araçları")}</h2><div className="studio-setting-card" style={{display:"grid",gap:6}}>
          <small>{t("Local motion analysis only. It does not identify speech or semantic highlights. Media stays in your browser.","Yalnızca yerel hareket analizi. Konuşmayı veya anlamsal önemli anları algılamaz. Medya tarayıcınızda kalır.")}</small>
          <label>{t("Suggested short duration","Önerilen kısa klip süresi")}<select value={sceneSeconds} disabled={sceneScanning||busy||projectSaving} onChange={e=>setSceneSeconds(Number(e.target.value))}>{[15,30,60].map(n=><option key={n} value={n}>{n}s</option>)}</select></label>
          <button type="button" disabled={!chosen||sceneScanning||busy||mp4Busy||projectSaving} onClick={()=>void scanScenes()}>{sceneScanning?t("Analyzing…","Analiz ediliyor…"):t("Find motion-based scenes","Hareketli sahneleri bul")}</button>
