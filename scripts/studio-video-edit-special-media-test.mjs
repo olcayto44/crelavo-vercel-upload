@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
+import {mkdtemp,readFile,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {inspectTransparentWebm,extractCaptionAudioChunks} from "./studio-video-edit-special-media.mjs";
+import {verifyVideoEditSource} from "./studio-video-edit-source-proof.mjs";
+const dir=await mkdtemp(join(tmpdir(),"crelavo-special-fixture-"));
+const ffmpeg=process.env.FFMPEG_PATH||"ffmpeg",ffprobe=process.env.FFPROBE_PATH||"ffprobe",opts={ffmpeg,ffprobe};
+const gen=(args)=>execFileSync(ffmpeg,["-hide_banner","-loglevel","error","-y",...args],{timeout:30000});
+try{
+ const alpha=join(dir,"alpha.webm"),opaque=join(dir,"opaque.webm"),video=join(dir,"sound.mp4"),silent=join(dir,"silent.mp4");
+ gen(["-f","lavfi","-i","nullsrc=s=160x120:r=10:d=2,format=yuva420p,geq=lum=100:cb=128:cr=128:a=if(lt(X\\,80)\\,0\\,255)","-c:v","libvpx-vp9","-pix_fmt","yuva420p","-threads","1",alpha]);
+ gen(["-f","lavfi","-i","color=c=red:s=160x120:r=10:d=2","-c:v","libvpx-vp9","-pix_fmt","yuv420p","-threads","1",opaque]);
+ const good=await inspectTransparentWebm(await readFile(alpha),opts);
+ assert.equal(good.review.framesWithMixedAlpha,5);assert.equal(good.geometry.width,160);
+ await assert.rejects(()=>readFile(opaque).then(bytes=>inspectTransparentWebm(bytes,opts)));
+ await assert.rejects(()=>inspectTransparentWebm(Buffer.from("fake"),opts));
+ gen(["-f","lavfi","-i","color=c=blue:s=160x120:r=30:d=3","-f","lavfi","-i","sine=frequency=440:sample_rate=48000:duration=3","-c:v","libx264","-threads","1","-pix_fmt","yuv420p","-c:a","aac","-shortest",video]);
+ gen(["-f","lavfi","-i","color=c=blue:s=160x120:r=25:d=2","-c:v","libx264","-threads","1","-pix_fmt","yuv420p",silent]);
+ const proof=await verifyVideoEditSource(await readFile(video),{...opts,includeMediaDetails:true,expectedFps:30,requireAudio:true});
+ assert.equal(proof.hasAudio,true);assert.equal(proof.fps,30);
+ await assert.rejects(()=>readFile(silent).then(bytes=>verifyVideoEditSource(bytes,{...opts,expectedFps:30})),/OUTPUT_FPS_MISMATCH/);
+ await assert.rejects(()=>readFile(silent).then(bytes=>verifyVideoEditSource(bytes,{...opts,requireAudio:true})),/OUTPUT_AUDIO_MISSING/);
+ const chunks=[];
+ const result=await extractCaptionAudioChunks(video,async c=>{assert.equal(c.mime,"audio/wav");assert(c.bytes.length<25000000);chunks.push({index:c.index,start:c.start,duration:c.duration});},{...opts,chunkSeconds:2});
+ assert.equal(result.chunkCount,2);assert.deepEqual(chunks,[{index:0,start:0,duration:2},{index:1,start:2,duration:1}]);
+ await assert.rejects(()=>extractCaptionAudioChunks(silent,async()=>{},opts),/CAPTION_AUDIO_OR_DURATION_INVALID/);
+ console.log("PASS: actual VP9 decoded alpha 5/5, opaque rejection, FPS/audio checks, WAV chunk timestamps and no-audio rejection");
+}finally{await rm(dir,{recursive:true,force:true});}
