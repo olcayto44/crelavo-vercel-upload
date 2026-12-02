@@ -2,7 +2,7 @@
 export const VIDEO_EDIT_MODELS={
  enhance:"fal-ai/bytedance-upscaler/upscale/video",
  upscale:"fal-ai/bytedance-upscaler/upscale/video",
- subtitles:"gpt-4o-transcribe-diarize",
+ subtitles:"fal-ai/elevenlabs/speech-to-text/scribe-v2",
  background:"bria/video/background-removal",
  object:"fal-ai/void-video-inpainting"
 } as const;
@@ -27,7 +27,7 @@ export function planVideoEdit(source:Source,request:EditRequest){
   settings={mask_prompt:mask,prompt:background};
  }else{
   if(source.duration>7200)throw Error("Audio source exceeds initial duration limit");
-  settings={model:VIDEO_EDIT_MODELS.subtitles,response_format:"diarized_json",chunking_strategy:"auto",requiresExtractedAudio:true,maxAudioBytes:25_000_000};
+  settings={model:VIDEO_EDIT_MODELS.subtitles,tag_audio_events:false,diarize:false,requiresExtractedAudio:true,maxAudioBytes:25_000_000,timing:"word"};
  }
  return {operation:request.operation,model:VIDEO_EDIT_MODELS[request.operation],settings,executionReady:false,estimatedCostMicroUSD:null,requires:["verified_media_ownership","verified_provider_tariff","explicit_credit_reservation_and_approval","private_reference_delivery","verified_output_and_settlement"]};
 }
