@@ -183,7 +183,7 @@ assert.match(source,/window.devicePixelRatio/,'fullscreen must honor display pix
 
  // Persistence regression checks: source wiring, not an authenticated browser integration test.
  assert.match(source,/indexedDB\.open\(VIDEO_PROJECT_DB,1\)/,'local recovery uses IndexedDB');
- assert.match(source,/id:(?:embeddedDraftKey\.current\|\|)?projectOwner\+":recovery"[\s\S]*?includeAudio,layerFlags,captionCues,titleOverlay/,'autosave preserves layer flags and caption/title values');
+ assert.match(source,/id:key[\s\S]*?includeAudio,layerFlags,captionCues,titleOverlay/,'autosave preserves layer flags and caption/title values');
  assert.match(source,/setLayerFlags\(project\.layerFlags\|\|\{\}\)/,'local reopen restores layer flags and supports legacy projects');
  assert.match(source,/setLayerFlags\(saved\.layerFlags\|\|\{\}\)/,'cloud reopen restores layer flags');
  assert.match(cloudTimelineSource,/originalCaptionCues:settings\.captionCues\.slice\(0,500\)/,'hidden captions retain original cues');
