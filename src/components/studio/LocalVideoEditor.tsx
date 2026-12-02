@@ -426,7 +426,7 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
   const t=(english:string,turkish:string)=>editorLanguage==="tr"?turkish:workspaceTranslate(english);
   function changeEditorLanguage(value:string){setLanguage(value);const url=new URL(window.location.href);url.searchParams.set("uiLang",value);window.history.replaceState(window.history.state,"",url);}
   
-  async function navigateEditor(href:string){if(busy||mp4Busy||projectSaving)return;if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;if(window.parent!==window&&new URLSearchParams(location.search).get("embedded")==="1"){if(clips.length)await saveTimeline();window.parent.postMessage({type:"crelavo-video-editor-close",destination:href==="/"?"home":"assistant"},location.origin);return;}window.location.assign(href);}
+  async function navigateEditor(href:string){if(busy||mp4Busy||projectSaving)return;if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;if(window.parent!==window&&new URLSearchParams(location.search).get("embedded")==="1"){if(clips.length&&!(await saveTimeline()))return;window.parent.postMessage({type:"crelavo-video-editor-close",destination:href==="/"?"home":"assistant"},location.origin);return;}window.location.assign(href);}
 
   const files = useRef<Clip[]>([]);
   const output = useRef<string | null>(null);
@@ -480,10 +480,10 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
     exportDialog.current?.close();openAuth("login",{next:window.location.pathname+window.location.search});
   }
   useEffect(()=>{if(isolateAccount||!signedIn||!projectOwner||sessionStorage.getItem("crelavo-mp4-handoff")!=="1")return;if(clips.length){sessionStorage.removeItem("crelavo-mp4-handoff");return;}void reopenTimeline(false,true);},[signedIn,projectOwner]);
-  async function saveTimeline(draftKey?:string){
-    if(!projectOwner||!clips.length||busy||projectSaving)return;
+  async function saveTimeline(draftKey?:string):Promise<boolean>{
+    if(!projectOwner||!clips.length||busy||projectSaving)return false;
     const size=clips.reduce((sum,clip)=>sum+clip.file.size,0)+(backgroundMusic?.size||0)+(voiceover?.size||0)+imageLayers.reduce((n,l)=>n+l.file.size,0);
-    if(size>150_000_000){setState("Local project save supports up to 150 MB of source clips. Export or reduce source size.");return;}
+    if(size>150_000_000){setState("Local project save supports up to 150 MB of source clips. Export or reduce source size.");return false;}
     setProjectSaving(true);
     try{
       const project: SavedVideoProject={
@@ -493,8 +493,8 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
       };
       if(isolateAccount){const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==projectOwner)throw Error("Session changed");}
       await saveProjectLocally(project);
-      setState("Timeline saved to this browser for your Crelavo account. Other devices cannot access this copy.");
-    }catch{setState("Could not save locally. Check available browser storage space.");}
+      setState("Timeline saved to this browser for your Crelavo account. Other devices cannot access this copy.");return true;
+    }catch{setState("Could not save locally. Check available browser storage space.");return false;}
     finally{setProjectSaving(false)}
   }
   async function reopenTimeline(recovery=false,handoff=false,draftKey?:string){
@@ -768,7 +768,7 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
       if(event.data?.type==="crelavo-video-editor-request-close"){
         if(busy||mp4Busy||projectSaving)return;
         if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;
-        if(clips.length)await saveTimeline();
+        if(clips.length&&!(await saveTimeline()))return;
         window.parent.postMessage({type:"crelavo-video-editor-close"},location.origin);return;
       }
       if(event.data?.type!=="crelavo-video-editor-source"||event.data.userId!==owner||embeddedImport.current||clips.length||busy||projectSaving)return;
