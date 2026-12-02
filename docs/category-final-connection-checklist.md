@@ -1,0 +1,24 @@
+# Active category release acceptance — 2 December 2026
+
+Scope: 28 active categories, 140 localized public paths. Nine retired categories remain excluded. Do not add a new music/song category or change prices without an explicit product decision.
+
+## Changes in this package
+- Canonical category connection inventory; priority order starts with AI Video, Video Tools, Video Clipping, Image, Voice Cloning and AI Agents.
+- /admin/studio-capabilities links to the canonical public category, Studio, all five language pages, package management and category-filtered /admin/productions.
+- Read-only Studio versus legacy production package comparison, by unique normalized label. Matching labels and credits do not establish billing equivalence. Unmapped/different prices require review; no tariff or credit balance changed.
+- AI Video shows four central quote-only model options, MAGI-2 observed $0.08/s, other costs unverified. Central quote limits are not per-model capability evidence. No automatic fallback or provider activation.
+- scripts/category-connections-smoke.cjs runs in build and checks the active catalogue, 140 paths, links, field contracts, immutable tariffs and fail-closed execution. Old standalone 37-category browser/option/admin audit scripts are stale and still need migration; don't treat them as current acceptance evidence.
+
+## Remaining implementation (in priority order)
+1. AI Video: connect ordinary credit-priced Studio to approved central dispatch, per-model input/output/duration/cost capabilities, product and character references, atomic reserve/claim, task polling, result/settlement/download, provider and real user acceptance. Business single-job test worker is separate, not a ready Studio credit dispatcher.
+2. Video Tools/Clipping: local editing acceptance, secure MP4, timeline and source-based extraction; paid transformations must have verified costs.
+3. Image, Brand Kit, Visual Clone, Virtual Model: editor + real image routes, provider-specific operation/cost, references, layer/project persistence, verified outputs.
+4. Voice, Avatar, Lip Sync, Talking Video: authorized references, actual TTS/voice and video providers, per-model options and delivery.
+5. AI Agents/Influencer and Campaign: safe reference-aware jobs and account connections; no automatic publishing before separate approval.
+6. Music Video: authorized music source and visual assembly. Independent song/music production is not a separate active category; scope/provider/pricing need a product decision.
+7. Website: existing central adapter and separate AI test worker, full customer acceptance pending.
+8. Remaining specialized categories: actual provider-specific execution and acceptance, not just catalogue features.
+
+## Computer acceptance
+- Test latest READY preview, category links and selected Studio identity, five locales, mobile/desktop. Admin category links and filtering, pricing comparisons and form save. Legacy and central tariff decisions before any real charge.
+- Existing Business acceptance list remains in docs/business-final-release-checklist.md. No production, payment or production DB mutation in this category package.
