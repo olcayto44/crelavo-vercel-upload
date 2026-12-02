@@ -32,6 +32,26 @@ async function user() {
 }
 export type CloudProjectScope={owner:string;projectId:string;category:"video_tools"|"video_clipping"};
 const projectUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export type CloudProjectSummary={id:string;title:string;savedAt:string;version:number};
+export async function listCloudProjects(owner:string,category:CloudProjectScope["category"]):Promise<CloudProjectSummary[]>{
+ const uid=await user();
+ if(uid!==owner||!["video_tools","video_clipping"].includes(category))throw Error("Invalid cloud project scope.");
+ const {data,error}=await db().from("studio_projects")
+  .select("id,title,studio_timeline_versions!inner(version_number,created_at)")
+  .eq("user_id",uid).eq("category",category).eq("studio_timeline_versions.user_id",uid)
+  .order("created_at",{referencedTable:"studio_timeline_versions",ascending:false})
+  .limit(1,{referencedTable:"studio_timeline_versions"})
+  .order("created_at",{ascending:false}).limit(100);
+ if(error)throw error;
+ if(await user()!==uid)throw Error("Session changed.");
+ const rows:CloudProjectSummary[]=[];
+ for(const p of data||[]){
+  const v=Array.isArray(p.studio_timeline_versions)?p.studio_timeline_versions[0]:null;
+  if(projectUuid.test(String(p.id))&&v&&Number.isSafeInteger(v.version_number)&&v.version_number>0&&typeof v.created_at==="string")
+   rows.push({id:String(p.id),title:String(p.title||"Video project").slice(0,100),savedAt:v.created_at,version:v.version_number});
+ }
+ return rows.sort((a,b)=>b.savedAt.localeCompare(a.savedAt));
+}
 async function exactProject(uid:string,scope:CloudProjectScope,create:boolean,title="Video project"){
  if(scope.owner!==uid||!projectUuid.test(scope.projectId)||!["video_tools","video_clipping"].includes(scope.category))throw Error("Invalid cloud project scope.");
  const find=()=>db().from("studio_projects").select("id").eq("id",scope.projectId).eq("user_id",uid).eq("category",scope.category).maybeSingle();
