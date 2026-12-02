@@ -5,7 +5,7 @@ import { workspaceLanguages } from "@/lib/assistant-work/workspace-i18n";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { supabaseBrowser } from "@/lib/supabase";
 import { saveCloudTimeline, loadCloudTimeline } from "@/lib/studio-cloud-timeline";
-import {localVideoDraftKey} from "@/lib/studio-local-video-draft";
+import {localVideoDraftKey,localVideoProjectPrefix,localVideoProjectBase} from "@/lib/studio-local-video-draft";
 import { addMediaRecorderWebmDuration } from "@/lib/studio-webm-duration";
 
 type Clip = { id: string; file: File; name: string; url: string; duration: number; start: number; end: number; rotation?: number; flipX?: boolean; flipY?: boolean; zoom?: number; gain?: number; speed?: number; cropLeft?:number; cropRight?:number; cropTop?:number; cropBottom?:number; panX?:number; panY?:number };
@@ -44,6 +44,26 @@ async function openProjectLocally(id: string) {
   result.onsuccess=()=>resolve(result.result as SavedVideoProject|undefined);
   result.onerror=()=>reject(result.error);
  });db.close();return item;
+}
+type LocalProjectSummary={id:string;savedAt:number;name:string;clipCount:number;recovery:boolean};
+async function listLocalVideoProjects(owner:string,category:string,embedded:boolean):Promise<LocalProjectSummary[]>{
+ const prefix=localVideoProjectPrefix(owner,category,embedded);
+ if(!prefix)throw Error("Invalid project scope");
+ const db=await projectDb();
+ try{return await new Promise<LocalProjectSummary[]>((resolve,reject)=>{
+  const records:LocalProjectSummary[]=[];
+  const tx=db.transaction("projects","readonly");
+  const request=tx.objectStore("projects").openCursor(IDBKeyRange.bound(prefix,prefix+"\uffff"));
+  request.onsuccess=()=>{
+   const cursor=request.result;if(!cursor)return;
+   const p=cursor.value as SavedVideoProject;
+   if(p&&typeof cursor.key==="string"&&p.id===cursor.key&&p.owner===owner&&localVideoProjectBase(owner,category,embedded,p.id)&&Number.isFinite(p.savedAt)&&Array.isArray(p.clips)){
+    records.push({id:p.id,savedAt:p.savedAt,name:String(p.clips[0]?.name||"Video project").slice(0,100),clipCount:p.clips.length,recovery:p.id.endsWith(":recovery")});
+   }
+   cursor.continue();
+  };
+  tx.oncomplete=()=>resolve(records.sort((a,b)=>b.savedAt-a.savedAt));tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error("Project list aborted"));
+ });}finally{db.close()}
 }
 /** Actual video-frame thumbnails; no fake placeholder imagery. */
 function ClipThumbnail({url,start,name}:{url:string;start:number;name:string}) {
@@ -246,8 +266,14 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
   const {user:authUser,openAuth}=useAuth();
   const [projectOwner,setProjectOwner] = useState("");
   const [signedIn,setSignedIn] = useState(false);
+  const selectedLocalProject=useRef<string|null>(null);
+  const [localProjects,setLocalProjects]=useState<LocalProjectSummary[]|null>(null);
+  const [localProjectListing,setLocalProjectListing]=useState(false);
+  const projectSwitchLock=useRef(false);
   function localKey(recovery=false){
     const q=new URLSearchParams(location.search);
+    const selected=selectedLocalProject.current;
+    if(selected&&localVideoProjectBase(projectOwner,q.get("studioCategory"),q.get("embedded")==="1",selected)===selected)return selected+(recovery?":recovery":"");
     return localVideoDraftKey(projectOwner,q.get("studioCategory"),q.get("studioDraftId"),q.get("embedded")==="1",embeddedDraftKey.current,recovery);
   }
   const [projectSaving,setProjectSaving] = useState(false);
@@ -497,14 +523,17 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
     }catch{setState("Could not save locally. Check available browser storage space.");return false;}
     finally{setProjectSaving(false)}
   }
-  async function reopenTimeline(recovery=false,handoff=false,draftKey?:string){
+  async function reopenTimeline(recovery=false,handoff=false,draftKey?:string,selectProject=false){
     if(!projectOwner||busy||projectSaving)return;
     setProjectSaving(true);
     try{
       const project=await openProjectLocally(draftKey??(handoff?"preview-local:mp4-handoff":localKey(recovery)));
       if(!project||project.owner!==(handoff?"preview-local":projectOwner)){setState("No locally saved video timeline found for this account.");return;}
       if(isolateAccount){const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==projectOwner)throw Error("Session changed");}
+      let selectedBase:string|null=null;
+      if(selectProject){const q=new URLSearchParams(location.search);selectedBase=localVideoProjectBase(projectOwner,q.get("studioCategory"),q.get("embedded")==="1",project.id);if(!selectedBase)throw Error("Invalid project scope");}
       const restored: Clip[]=project.clips.map(clip=>({...clip,url:URL.createObjectURL(clip.file)}));
+      if(selectedBase)selectedLocalProject.current=selectedBase;
       changeHistory({past:[],future:[]});
       files.current=restored;
       setClips(restored);setActive(restored[0]?.id||null);
@@ -522,6 +551,37 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
       setState("Local timeline reopened. You can continue editing and exporting.");
     }catch{setState("Could not reopen this timeline in the current browser.");}
     finally{setProjectSaving(false)}
+  }
+  async function refreshLocalProjects(){
+    if(!isolateAccount||!signedIn||!projectOwner||localProjectListing||busy||projectSaving)return;
+    const q=new URLSearchParams(location.search),category=q.get("studioCategory")||"",embedded=q.get("embedded")==="1";
+    setLocalProjectListing(true);setLocalProjects(null);
+    try{
+      const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==projectOwner)throw Error("Session changed");
+      const records=await listLocalVideoProjects(projectOwner,category,embedded);
+      const after=await supabaseBrowser().auth.getUser();if(after.error||after.data.user?.id!==projectOwner)throw Error("Session changed");
+      setLocalProjects(records);
+    }catch{setState("Could not list saved projects for this account.");}
+    finally{setLocalProjectListing(false);}
+  }
+  async function switchLocalProject(id:string){
+    if(!isolateAccount||!signedIn||!projectOwner||busy||mp4Busy||projectSaving||projectSwitchLock.current)return;
+    const q=new URLSearchParams(location.search),base=localVideoProjectBase(projectOwner,q.get("studioCategory"),q.get("embedded")==="1",id);
+    if(!base)return;
+    projectSwitchLock.current=true;
+    try{
+      if(clips.length){
+        if(base===localKey()){
+          if(!window.confirm(t("Replace the current timeline with this saved copy? Unsaved changes may be lost.","Mevcut zaman çizelgesi kayıtlı kopyayla değiştirilsin mi? Kaydedilmemiş değişiklikler kaybolabilir.")))return;
+        }else{
+          if(!window.confirm(t("Save the current project and open the selected project?","Mevcut projeyi kaydedip seçilen projeyi açmak istiyor musunuz?")))return;
+          if(!(await saveTimeline()))return;
+        }
+      }
+      await reopenTimeline(false,false,id,true);
+      setLocalProjects(null);
+    }catch{setState("Could not switch saved projects.");}
+    finally{projectSwitchLock.current=false;}
   }
   async function saveTimelineCloud(){
     if(!cloudSyncEnabled)return;
@@ -1104,6 +1164,12 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
        <label style={{display:"flex",gap:6,alignItems:"center",fontSize:12}}><input type="checkbox" checked={autoSave} disabled={!projectOwner||busy||projectSaving} onChange={e=>{setAutoSave(e.target.checked);if(!e.target.checked)setAutoSaveStatus("");}}/>Auto-save recovery copy (this browser)</label>
        <button type="button" disabled={!projectOwner||busy||projectSaving} onClick={()=>{void reopenTimeline(true)}}>{t("Recover auto-saved timeline","Otomatik kaydı geri yükle")}</button>
        {autoSaveStatus&&<small role="status">{autoSaveStatus}</small>}
+        {isolateAccount&&signedIn&&["video_tools","video_clipping"].includes(studioReturnCategory)&&<div style={{width:"100%",display:"grid",gap:5}}>
+          <button type="button" disabled={localProjectListing||busy||mp4Busy||projectSaving} onClick={()=>void refreshLocalProjects()}>{localProjectListing?t("Loading projects…","Projeler yükleniyor…"):t("My saved projects (this browser)","Kayıtlı projelerim (bu tarayıcı)")}</button>
+          {localProjects&&<div style={{maxHeight:240,overflowY:"auto",display:"grid",gap:4}}>{!localProjects.length?<small>{t("No saved projects in this category.","Bu kategoride kayıtlı proje yok.")}</small>:localProjects.map(p=><button key={p.id} type="button" disabled={busy||mp4Busy||projectSaving||localProjectListing} onClick={()=>void switchLocalProject(p.id)} style={{textAlign:"left",display:"grid",gap:3,whiteSpace:"normal",overflowWrap:"anywhere"}}>
+            <strong>{p.name}</strong><small>{p.recovery?t("Recovery","Kurtarma"):t("Manual save","Manuel kayıt")} · {p.clipCount} {t("clips","klip")} · {new Date(p.savedAt).toLocaleString()}</small>
+          </button>)}</div>}
+        </div>}
        </div></details>
       <div className="studio-format-preset" role="group" aria-label="Choose video orientation before uploading">
         <span className="studio-format-label">{t("Video format", "Video biçimi")}</span>
