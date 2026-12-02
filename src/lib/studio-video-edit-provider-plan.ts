@@ -18,7 +18,7 @@ export function planVideoEdit(source:Source,request:EditRequest){
  let settings:Record<string,unknown>={};
  if(request.operation==="enhance"||request.operation==="upscale"){
   const target=request.target||"1080p";if(!["1080p","2k","4k"].includes(target))throw Error("Unsupported target");
-  settings={target_resolution:target,quality:"standard",fidelity:"high"};
+  settings={target_resolution:target,enhancement_preset:"general",enhancement_tier:"standard",fidelity:"high"};
  }else if(request.operation==="background"){
   settings={output_container_and_codec:"webm_vp9",background_color:"Transparent",preserve_audio:true};
  }else if(request.operation==="object"){
