@@ -23,7 +23,9 @@ export async function GET(req:Request){
  const rows=r.data??[],ids=rows.map(x=>x.id);
  const a=ids.length?await ctx.db.from("studio_video_test_attempts").select("reservation_id,state").eq("user_id",ctx.owner).in("reservation_id",ids):{data:[],error:null};
  if(a.error)throw Error("attempt_storage");
- return noStoreJson({ok:true,entries:rows.map(row=>{const attempt=a.data?.find(x=>x.reservation_id===row.id);return {...row,attemptState:attempt?.state??null,cancelEnabled:row.state==="reserved"&&!attempt,downloadEnabled:row.state==="settled"&&process.env.CRELAVO_STUDIO_VIDEO_DOWNLOAD_TEST_ENABLED==="1"&&process.env.STUDIO_VIDEO_TEST_DOWNLOAD_APPROVED_ID===row.id}}),dispatchEnabled:false});
+ const b=ids.length?await ctx.db.from("studio_video_reference_bindings").select("reservation_id,stage_started_at,stage_finished_at,staged_until,cleaned_at").eq("user_id",ctx.owner).in("reservation_id",ids):{data:[],error:null};
+ if(b.error)throw Error("reference_storage");
+ return noStoreJson({ok:true,entries:rows.map(row=>{const attempt=a.data?.find(x=>x.reservation_id===row.id);const ref=b.data?.find(x=>x.reservation_id===row.id);const staging=!!ref?.stage_started_at&&!ref?.stage_finished_at;return {...row,referenceBound:!!ref,referenceStage:staging?"review":ref?.cleaned_at?"cleaned":ref?.staged_until?"staged":ref?"bound":null,attemptState:attempt?.state??null,cancelEnabled:row.state==="reserved"&&!attempt&&!staging,downloadEnabled:row.state==="settled"&&process.env.CRELAVO_STUDIO_VIDEO_DOWNLOAD_TEST_ENABLED==="1"&&process.env.STUDIO_VIDEO_TEST_DOWNLOAD_APPROVED_ID===row.id}}),dispatchEnabled:false});
  }catch{return noStoreJson({ok:false,code:"video_reservation_unavailable"},{status:503})}
 }
 export async function POST(req:Request){
