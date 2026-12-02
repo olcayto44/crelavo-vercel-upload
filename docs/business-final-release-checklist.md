@@ -38,3 +38,9 @@ Hiçbir iş yalnızca kodlandı diye tamamlanmış sayılmaz. Gerçek ödeme, ü
 4. Tarayıcı: güvenli test kullanıcılarıyla mobil/masaüstü beş dil, kayıt/giriş/e-posta, admin, marka/ürün, teklif, kuyruk, iptal, farklı hesap izolasyonu. Son preview READY olmalı.
 5. Kontrollü gerçek ödeme ve gerçek üretim: sağlayıcı ticari koşulları/bütçe, test checkout ve üyelik kanıtı, ayrı onaylı tek video ve görsel, maliyet ve dosya teslimatı kabulü. Otomatik dispatch, hak aktivasyonu ve müşteri download henüz tamamlanmadı.
 6. İlk beş kapı kanıtla kapandıktan sonra açık canlı yayın kararı; rollback, güvenlik, yasal metinler ve indeksleme. Canlı sistem şu anda kapalı.
+
+## Üyelik kanıtı ve müşteri geçmişi düzeltmesi — 2 Aralık
+- 3f8aad3 ve c8e5dc6 READY: fotoğraf yükleme sırasında kayıt kilidi ve yayınlanmamış video filtreleme derlemeleri başarılı.
+- Whop resmi üyelik/ödeme API belgeleri: https://docs.whop.com/api-reference/memberships/retrieve-membership ve https://docs.whop.com/api-reference/payments/retrieve-payment . Ödeme kanıtı ardından GET membership kontrolü eklendi: plan/ürün/şirket ve Whop kullanıcı ID + e-posta, active durum, iptal/pause/promo, geçerli 30/365 günlük dönem ve ödemenin bu dönemde alınması; tersine ödeme bildirimi tekrar kontrol edilir. Otomatik hak aktivasyonu yapılmaz. İlk pilotta iptal bekleyen üyelik ve tam süreye uymayan dönem incelemeye bırakılır. Gerçek API alanları ve sürüm header uyumluluğu, checkout/account binding ve son kullanıcı testi bekliyor.
+- Müşteri medya geçmişinde iptal edilen held queue işi ayrı cancelled etiketiyle gösterilir; gerçek provider başarısızlığı ile karıştırılmaz. Yeni derlemeler ve oturumlu test bekliyor.
+- Bilgisayar kabulüne ek: Whop payment proof ekranında gerçek ödeme/üyelik döneminin eşleştiğini, eski dönem ödemesi ve farklı hesap/üyelik reddini doğrula. Ücretli işlem başlatma veya üyelik hakkı yükleme bu salt okunur kontrolün parçası değildir.
