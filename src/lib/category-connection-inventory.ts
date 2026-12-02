@@ -14,7 +14,7 @@ export function categoryConnectionInventory(){
   const capability=getProductionCapability(id),legacy=packagesForType(id);
   const studioPacks=category.packs.map(p=>{
    const matches=legacy.filter(l=>normalize(l.name)===normalize(p.label));
-   const comparison=category.billing==="subscription"?"subscription_review":matches.length!==1?"unmapped":matches[0].credits===p.credits?"same_label_and_credits":"credit_difference";
+   const comparison:"subscription_review"|"unmapped"|"same_label_and_credits"|"credit_difference"=category.billing==="subscription"?"subscription_review":matches.length!==1?"unmapped":matches[0].credits===p.credits?"same_label_and_credits":"credit_difference";
    return {id:p.id,label:p.label,credits:p.credits,priceLabel:p.priceLabel,comparison,legacyMatches:matches.map(l=>({id:l.id,credits:l.credits}))};
   });
   return {id,label:category.label,priority:index+1,billing:category.billing,publicPath:categoryPublicPaths[id],workspace:categoryWorkspace(id),languagePaths:categoryLanguagePaths(id),adminJobsPath:"/admin/productions?category="+encodeURIComponent(id),studioPacks,legacyPacks:legacy.map(p=>({id:p.id,label:p.name,credits:p.credits})),centralRoutes:capability.productionRoutes.routes,models:capability.modelOptions,fieldCount:capability.fields.length,executionReady:false as const,providerTransferReady:false as const};
