@@ -1024,7 +1024,8 @@ function openStudioVideoEditor(options){
  frame.src='/dashboard/studio-video-editor?embedded=1&studioCategory='+encodeURIComponent(current.id)+'&uiLang='+encodeURIComponent(language);
  const source=$('#site-wrapper video.studio-video');
  const selected=window.studioWorkspace?.getSelectedVideo?.();
- const sourceUrl=selected?.url||source?.currentSrc||source?.src;
+ const localTool=['video_tools','video_clipping'].includes(current.id);
+ const sourceUrl=localTool?null:selected?.url||source?.currentSrc||source?.src;
  const sourceName=selected?.name||source?.getAttribute('aria-label')||'Studio video';
  const owner=session.userId;
  const sourceEpoch=epoch;let privateImportPending=false,privateImportSent=false;
@@ -1100,7 +1101,7 @@ function setup(){
   if(!$('#advanced-open-plan')){const b=node('button',language==='tr'?'Plan':'Plan');b.id='advanced-open-plan';b.type='button';b.dataset.view='brief';b.title='Brief & Plan';b.setAttribute('aria-label','Brief & Plan');b.onclick=()=>showAux('brief');$('.tabs').insertBefore(b,$('.tabs .space'));}
  }else if(!$('#advanced-open-plan')){const b=node('button','≡');b.id='advanced-open-plan';b.type='button';b.title='Brief & Plan';b.setAttribute('aria-label','Brief & Plan');b.onclick=()=>showAux('brief');$('.canvas-rail').appendChild(b);}
  const editControl=$('[data-global="edit"]');
- if(editControl){editControl.disabled=current.id!=='video'||!session;editControl.title=current.id==='video'?'Open local clip editor':'Editing tool not connected';editControl.onclick=current.id==='video'?openStudioVideoEditor:null;}
+ if(editControl){const enabled=['video','video_tools','video_clipping'].includes(current.id);editControl.disabled=!enabled||!session;editControl.title=enabled?(language==='tr'?'Video zaman çizelgesini aç':'Open local timeline editor'):'Editing tool not connected';editControl.onclick=enabled?()=>openStudioVideoEditor():null;}
  const studioLang=$('#studio-ui-language');if(studioLang){studioLang.value=language;studioLang.onchange=()=>setStudioLanguage(studioLang.value);}
  updateStudioLanguage();
  const lang=$('#b2-language');lang.replaceChildren();['tr','en','de','es','fr','ar'].forEach(code=>{const o=node('option',code.toUpperCase());o.value=code;lang.appendChild(o)});lang.value=language;lang.onchange=()=>setStudioLanguage(lang.value);
@@ -1109,9 +1110,10 @@ function setup(){
  const createControl=$('[data-global="create"]');
  if(createControl){
   const stagedImage=window.__studioB2?.stagedImageWorkspace&&['image','brand_kit','visual_clone','virtual_model_studio'].includes(current.id);
-  createControl.disabled=current.id!=='website'&&!stagedImage;
-  createControl.title=current.id==='website'?'Open Website Builder':stagedImage?'Open staged image production':'Production not enabled for this category';
-  createControl.onclick=current.id==='website'?openFunctionalWebsiteBuilder:stagedImage?()=>{
+  const localVideo=['video_tools','video_clipping'].includes(current.id);
+  createControl.disabled=current.id!=='website'&&!stagedImage&&!localVideo||localVideo&&!session;
+  createControl.title=current.id==='website'?'Open Website Builder':localVideo?'Open local timeline editor':stagedImage?'Open staged image production':'Production not enabled for this category';
+  createControl.onclick=current.id==='website'?openFunctionalWebsiteBuilder:localVideo?()=>openStudioVideoEditor():stagedImage?()=>{
    if(session){try{const brief=(project?.messages||[]).filter(m=>m.role==='user').map(m=>m.content).join('\n').slice(-1000);sessionStorage.setItem('crelavo-stage-draft:'+session.userId+':'+current.id,brief);}catch(_error){}}
    parent.location.href='/dashboard/staged-productions?category='+encodeURIComponent(current.id);
   }:null;
