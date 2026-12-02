@@ -1,3 +1,4 @@
+import {studioReferenceTransferPlan,buildStudioReferenceTransferPayload} from "./studio-agent/studio-video-reference-transfer";
 import {prepareStudioVideoAttempt} from "./studio-agent/studio-video-attempt";
 import {prepareBusinessVideoAttempt,observeBusinessVideoSubmission,observeBusinessVideoStatus} from "./business-video-attempt-contract";
 import {poyoStatusUrl,readPoyoVideoCandidate} from "./model-poyo-task-contract";
@@ -67,4 +68,12 @@ export async function pollOriginalVideo(taskId:string,key:string,transport:Trans
 // Same transport, separate wallet and request identity; never uses Business entitlement RPCs.
 export async function submitStudioVideoOnce(raw:unknown,key:string,claim:Claim,transport:Transport){
  const a=prepareStudioVideoAttempt(raw);return sendPoyo(a.payload,a.requestHash,key,claim,transport);
+}
+
+// Rebuild the exact approved reference payload. The stable request hash excludes expiring URL tokens.
+export async function submitStudioReferenceOnce(raw:unknown,urls:string[],expectedHash:string,key:string,claim:Claim,transport:Transport){
+ const p=studioReferenceTransferPlan(raw),payload=buildStudioReferenceTransferPayload(p,urls);
+ const hash=createHash("sha256").update(JSON.stringify({version:"studio-video-reference-request-v1",planHash:p.planHash})).digest("hex");
+ if(hash!==expectedHash)throw Error("reference_request_unverified");
+ return sendPoyo(payload,hash,key,claim,transport);
 }
