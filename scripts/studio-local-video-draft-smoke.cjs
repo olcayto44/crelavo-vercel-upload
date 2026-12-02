@@ -8,3 +8,17 @@ const editor=fs.readFileSync("src/components/studio/LocalVideoEditor.tsx","utf8"
 for(const x of ["key={props.isolateAccount?(user?.id","localKey(true)","draftKey||localKey()","localKey(recovery)"])assert(editor.includes(x),x);
 assert(parent.includes("studioDraftId="));assert(parent.includes("localCategoryKey()+':draft-id'"));
 console.log("PASS: local draft key separation, recovery separation, scoped editor wiring; browser acceptance pending.");
+
+const {localVideoProjectPrefix:prefix,localVideoProjectBase:base}=load("src/lib/studio-local-video-draft.ts");
+const manual=k(a,"video_tools",p,true,null),recovery=k(a,"video_tools",p,true,null,true);
+assert.equal(prefix(a,"video_tools",true),a+":studio-edit:video_tools:");
+assert.equal(base(a,"video_tools",true,manual),manual);
+assert.equal(base(a,"video_tools",true,recovery),manual);
+assert.equal(base(b,"video_tools",true,manual),null);
+assert.equal(base(a,"video_clipping",true,manual),null);
+assert.equal(base(a,"video_tools",false,manual),null);
+assert.equal(base(a,"video_tools",true,manual+":recovery:recovery"),null);
+assert.equal(base(a,"video_tools",true,k(a,"video",null,true,null)),null);
+assert.equal(prefix(a,"video",true),null);
+for(const x of ["p.owner===owner","p.id===cursor.key","selectedLocalProject.current=selectedBase","return selected+(recovery?", "if(!(await saveTimeline()))return;", "await reopenTimeline(false,false,id,true)", "My saved projects (this browser)"])assert(editor.includes(x),x);
+console.log("PASS: account/category-scoped local project listing and selected project identity wiring.");
