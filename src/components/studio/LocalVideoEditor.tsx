@@ -4,7 +4,7 @@ import { useWorkspaceLanguage } from "@/components/assistant-work/useWorkspaceLa
 import { workspaceLanguages } from "@/lib/assistant-work/workspace-i18n";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { supabaseBrowser } from "@/lib/supabase";
-import { saveCloudTimeline, loadCloudTimeline, type CloudProjectScope } from "@/lib/studio-cloud-timeline";
+import { saveCloudTimeline, loadCloudTimeline, listCloudProjects, type CloudProjectScope, type CloudProjectSummary } from "@/lib/studio-cloud-timeline";
 import {localVideoDraftKey,localVideoProjectPrefix,localVideoProjectBase} from "@/lib/studio-local-video-draft";
 import { addMediaRecorderWebmDuration } from "@/lib/studio-webm-duration";
 
@@ -269,6 +269,8 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
   const selectedLocalProject=useRef<string|null>(null);
   const [localProjects,setLocalProjects]=useState<LocalProjectSummary[]|null>(null);
   const [localProjectListing,setLocalProjectListing]=useState(false);
+  const [cloudProjects,setCloudProjects]=useState<CloudProjectSummary[]|null>(null);
+  const [cloudProjectListing,setCloudProjectListing]=useState(false);
   const projectSwitchLock=useRef(false);
   function localKey(recovery=false){
     const q=new URLSearchParams(location.search);
@@ -620,13 +622,43 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
     }catch(e){setMp4Message(e instanceof Error?e.message:"MP4 request failed.");}
     finally{setMp4Busy(false);}
   }
-  async function reopenTimelineCloud(){
+  async function refreshCloudProjects(){
+    if(!cloudSyncEnabled||!isolateAccount||!signedIn||!projectOwner||busy||mp4Busy||projectSaving||cloudProjectListing)return;
+    setCloudProjectListing(true);setCloudProjects(null);
+    try{
+      const scope=cloudProjectScope();if(!scope)throw Error("Cloud project scope unavailable.");
+      setCloudProjects(await listCloudProjects(scope.owner,scope.category));
+    }catch(error){setState("Cloud project list failed: "+(error instanceof Error?error.message:"Unknown error"));}
+    finally{setCloudProjectListing(false);}
+  }
+  async function switchCloudProject(id:string){
+    if(!cloudSyncEnabled||!isolateAccount||!signedIn||!projectOwner||busy||mp4Busy||projectSaving||projectSwitchLock.current)return;
+    projectSwitchLock.current=true;
+    try{
+      const scope=cloudProjectScope();if(!scope)return;
+      const base=localVideoDraftKey(projectOwner,scope.category,id,true,null);
+      if(clips.length){
+        if(base===localKey()){
+          if(!window.confirm(t("Replace current timeline with the cloud copy? Unsaved changes may be lost.","Mevcut proje bulut kopyasıyla değiştirilsin mi? Kaydedilmemiş değişiklikler kaybolabilir.")))return;
+        }else{
+          if(!window.confirm(t("Save current project locally and open the cloud project?","Mevcut projeyi yerel olarak kaydedip bulut projesini açmak istiyor musunuz?")))return;
+          if(!(await saveTimeline()))return;
+        }
+      }
+      await reopenTimelineCloud({...scope,projectId:id});
+    }catch(error){setState("Cloud project switch failed: "+(error instanceof Error?error.message:"Unknown error"));}
+    finally{projectSwitchLock.current=false;}
+  }
+  async function reopenTimelineCloud(selectedScope?:CloudProjectScope){
     if(!cloudSyncEnabled)return;
-    if(!projectOwner||!signedIn||busy||projectSaving)return;
+    if(!projectOwner||!signedIn||busy||mp4Busy||projectSaving)return;
+    if(!selectedScope&&clips.length&&!window.confirm(t("Replace current timeline with the cloud copy? Unsaved changes may be lost.","Mevcut proje bulut kopyasıyla değiştirilsin mi? Kaydedilmemiş değişiklikler kaybolabilir.")))return;
     setProjectSaving(true);setState("Downloading your latest cloud timeline…");
     try{
-      const saved=await loadCloudTimeline(cloudProjectScope());
+      const saved=selectedScope?await loadCloudTimeline(selectedScope):await loadCloudTimeline(cloudProjectScope());
+      const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==projectOwner)throw Error("Session changed");
       const restored: Clip[]=saved.clips.map(clip=>({...clip,url:URL.createObjectURL(clip.file)}));
+      if(selectedScope)selectedLocalProject.current=localVideoDraftKey(projectOwner,selectedScope.category,selectedScope.projectId,true,null);
       changeHistory({past:[],future:[]});
       files.current=restored;setClips(restored);setActive(restored[0]?.id||null);
       setRatio(saved.ratio);setResolution(saved.resolution);setWebmFps(saved.fps??30);setWebmQuality(saved.quality??"standard");setIncludeAudio(saved.includeAudio);
@@ -1179,6 +1211,10 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
           {localProjects&&<div style={{maxHeight:240,overflowY:"auto",display:"grid",gap:4}}>{!localProjects.length?<small>{t("No saved projects in this category.","Bu kategoride kayıtlı proje yok.")}</small>:localProjects.map(p=><button key={p.id} type="button" disabled={busy||mp4Busy||projectSaving||localProjectListing} onClick={()=>void switchLocalProject(p.id)} style={{textAlign:"left",display:"grid",gap:3,whiteSpace:"normal",overflowWrap:"anywhere"}}>
             <strong>{p.name}</strong><small>{p.recovery?t("Recovery","Kurtarma"):t("Manual save","Manuel kayıt")} · {p.clipCount} {t("clips","klip")} · {new Date(p.savedAt).toLocaleString()}</small>
           </button>)}</div>}
+          {cloudSyncEnabled&&<>
+            <button type="button" disabled={cloudProjectListing||busy||mp4Busy||projectSaving} onClick={()=>void refreshCloudProjects()}>{cloudProjectListing?t("Loading cloud projects…","Bulut projeleri yükleniyor…"):t("My cloud projects","Bulut projelerim")}</button>
+            {cloudProjects&&<div style={{maxHeight:240,overflowY:"auto",display:"grid",gap:4}}>{!cloudProjects.length?<small>{t("No saved cloud projects in this category.","Bu kategoride kayıtlı bulut projesi yok.")}</small>:cloudProjects.map(p=><button key={p.id} type="button" disabled={busy||mp4Busy||projectSaving||cloudProjectListing} onClick={()=>void switchCloudProject(p.id)} style={{textAlign:"left",display:"grid",gap:3,whiteSpace:"normal",overflowWrap:"anywhere"}}><strong>{p.title}</strong><small>{t("Cloud version","Bulut sürümü")} {p.version} · {new Date(p.savedAt).toLocaleString()}</small></button>)}</div>}
+          </>}
         </div>}
        </div></details>
       <div className="studio-format-preset" role="group" aria-label="Choose video orientation before uploading">
