@@ -23,7 +23,7 @@ export async function GET(req:Request){
  const rows=r.data??[],ids=rows.map(x=>x.id);
  const a=ids.length?await ctx.db.from("studio_video_test_attempts").select("reservation_id,state").eq("user_id",ctx.owner).in("reservation_id",ids):{data:[],error:null};
  if(a.error)throw Error("attempt_storage");
- return noStoreJson({ok:true,entries:rows.map(row=>{const attempt=a.data?.find(x=>x.reservation_id===row.id);return {...row,attemptState:attempt?.state??null,cancelEnabled:row.state==="reserved"&&!attempt}}),dispatchEnabled:false});
+ return noStoreJson({ok:true,entries:rows.map(row=>{const attempt=a.data?.find(x=>x.reservation_id===row.id);return {...row,attemptState:attempt?.state??null,cancelEnabled:row.state==="reserved"&&!attempt,downloadEnabled:row.state==="settled"&&process.env.CRELAVO_STUDIO_VIDEO_DOWNLOAD_TEST_ENABLED==="1"&&process.env.STUDIO_VIDEO_TEST_DOWNLOAD_APPROVED_ID===row.id}}),dispatchEnabled:false});
  }catch{return noStoreJson({ok:false,code:"video_reservation_unavailable"},{status:503})}
 }
 export async function POST(req:Request){
