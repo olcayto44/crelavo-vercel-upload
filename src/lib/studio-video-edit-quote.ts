@@ -17,6 +17,8 @@ export function quoteVerifiedVideoEdit(raw:unknown,proofRaw:unknown,owner:string
  const plan=planVideoEdit({owner,projectId:proof.projectId,duration:proof.durationMs/1000,width:proof.width,height:proof.height,bytes:proof.bytes},input);
  const selectedTarget=input.operation==="enhance"||input.operation==="upscale"?input.target||"1080p":null;
  const key={version:"studio-video-edit-quote-v1",owner,projectId:proof.projectId,assetId:proof.assetId,sha256:proof.sha256,proofVersion:proof.proofVersion,durationMs:proof.durationMs,width:proof.width,height:proof.height,bytes:proof.bytes,operation:input.operation,model:plan.model,settings:plan.settings};
+ // Per-video and legacy transcription rates cannot use this per-second contract.
+ if(input.operation==="object"||input.operation==="subtitles")return {...plan,planHash:stableHash(key),quoteAvailable:false as const,packageCredits:null,creditCheck:null,dispatchEnabled:false as const,reason:"operation_billing_contract_unverified"};
  const tariff=videoEditTariffSchema.safeParse(tariffRaw);
  if(!tariff.success||tariff.data.operation!==input.operation||tariff.data.model!==VIDEO_EDIT_MODELS[input.operation]||tariff.data.target!==selectedTarget||proof.durationMs>tariff.data.maxSeconds*1000)
   return {...plan,planHash:stableHash(key),quoteAvailable:false as const,packageCredits:null,creditCheck:null,dispatchEnabled:false as const,reason:"verified_tariff_unavailable"};
