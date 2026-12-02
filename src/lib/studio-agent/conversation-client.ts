@@ -136,9 +136,9 @@ function drawVideoSettings(){
  const quoteInput=node('textarea');quoteInput.setAttribute('aria-label',tr?'Teklife esas üretim metni':'Production prompt for quote');quoteInput.placeholder=tr?'Üretilecek sahneyi buraya yazın…':'Describe the scene for the quote…';quoteInput.maxLength=1350;quoteInput.rows=2;quoteInput.value=d.quotePrompt||'';quoteInput.disabled=!session||busy;quoteInput.style.cssText='display:block;width:100%;min-width:0;margin:5px 0;padding:5px;background:#2b203c;border:1px solid #654780;border-radius:5px;color:inherit;resize:vertical';
  const quoteButton=node('button',tr?'Teklifi hesapla':'Calculate quote');quoteButton.type='button';
  const quoteStatus=node('div');quoteStatus.setAttribute('role','status');quoteStatus.style.cssText='font-size:11px;white-space:normal;padding:5px 0;color:#d6c7e8';
- let quotePending=false,holdBusy=false,approvedQuote=null;
+ let quotePending=false,holdBusy=false,approvedQuote=null,referenceSelectionCount=0,referenceOperationBusy=false;
  const holdControls=node('div');const holdResult=node('div');holdResult.setAttribute('role','status');
- function quoteEligible(){return !!session&&!busy&&!quotePending&&!holdBusy&&models.some(m=>m.id===d.model)&&packs.some(p=>p.id===d.packId)&&['16:9','9:16','1:1'].includes(d.aspect)&&d.audio===true&&!Object.keys(d.refs).length&&d.quotePrompt.trim().length>=1}
+ function quoteEligible(){return !!session&&!busy&&!quotePending&&!holdBusy&&!referenceOperationBusy&&!referenceSelectionCount&&models.some(m=>m.id===d.model)&&packs.some(p=>p.id===d.packId)&&['16:9','9:16','1:1'].includes(d.aspect)&&d.audio===true&&!Object.keys(d.refs).length&&d.quotePrompt.trim().length>=1}
  function refreshQuoteButton(){quoteButton.disabled=!quoteEligible()}
  quoteInput.oninput=()=>{d.quotePrompt=quoteInput.value;quoteStatus.textContent='';approvedQuote=null;holdControls.replaceChildren();refreshQuoteButton()};
  quoteButton.onclick=async()=>{
@@ -181,10 +181,10 @@ function drawVideoSettings(){
   const active=()=>section.isConnected&&current.id==='video'&&session?.userId===owner&&epoch===seq&&(project?.id||null)===projectId;
   function resetReferenceApproval(){referenceRevision++;refApproval.replaceChildren();refStatus.textContent=''}
   function readyReference(){return active()&&!refBusy&&!holdBusy&&!quotePending&&!busy&&d.model==='magi-2'&&d.audio===true&&['16:9','9:16','1:1'].includes(d.aspect)&&!Object.keys(d.refs).length&&selected.length>0&&selected.length<=20&&!!d.quotePrompt.trim()}
-  function syncReference(){refQuote.disabled=!readyReference();refLoad.disabled=!active()||refBusy}
+  function syncReference(){referenceSelectionCount=selected.length;referenceOperationBusy=refBusy;if(referenceSelectionCount||referenceOperationBusy){approvedQuote=null;holdControls.replaceChildren();quoteStatus.textContent=''}refreshQuoteButton();refQuote.disabled=!readyReference();refLoad.disabled=!active()||refBusy||quotePending||holdBusy}
   quoteInput.addEventListener('input',()=>{resetReferenceApproval();syncReference()});
   refLoad.onclick=async()=>{
-   if(!active()||refBusy)return;
+   if(!active()||refBusy||quotePending||holdBusy)return;
    refBusy=true;resetReferenceApproval();selected=[];refList.replaceChildren();syncReference();
    try{
     const data=await request('/api/studio/video-reference-reservation');if(!active())return;
@@ -195,7 +195,7 @@ function drawVideoSettings(){
      const label=node('label');label.style.cssText='display:flex;gap:6px;align-items:center;padding:3px 0';
      const check=node('input');check.type='checkbox';
      const selection={itemId:a.itemId,version:a.version,mediaId:a.mediaId};
-     check.onchange=()=>{if(!active()||refBusy){check.checked=selected.some(x=>x.mediaId===a.mediaId);return}if(check.checked&&selected.length>=20){check.checked=false;return}selected=selected.filter(x=>x.mediaId!==a.mediaId);if(check.checked)selected.push(selection);resetReferenceApproval();syncReference()};
+     check.onchange=()=>{if(!active()||refBusy||quotePending||holdBusy){check.checked=selected.some(x=>x.mediaId===a.mediaId);return}if(check.checked&&selected.length>=20){check.checked=false;return}selected=selected.filter(x=>x.mediaId!==a.mediaId);if(check.checked)selected.push(selection);resetReferenceApproval();syncReference()};
      label.append(check,node('span',labels[a.role]+' · '+a.name+' · v'+a.version));refList.append(label)
     }
     if(!refList.childElementCount)refStatus.textContent=tr?'İzinleri doğrulanmış dosya bulunamadı.':'No permission-verified files found.';
