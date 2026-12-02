@@ -4,7 +4,7 @@ import { useWorkspaceLanguage } from "@/components/assistant-work/useWorkspaceLa
 import { workspaceLanguages } from "@/lib/assistant-work/workspace-i18n";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { supabaseBrowser } from "@/lib/supabase";
-import { saveCloudTimeline, loadCloudTimeline } from "@/lib/studio-cloud-timeline";
+import { saveCloudTimeline, loadCloudTimeline, type CloudProjectScope } from "@/lib/studio-cloud-timeline";
 import {localVideoDraftKey,localVideoProjectPrefix,localVideoProjectBase} from "@/lib/studio-local-video-draft";
 import { addMediaRecorderWebmDuration } from "@/lib/studio-webm-duration";
 
@@ -583,14 +583,22 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
     }catch{setState("Could not switch saved projects.");}
     finally{projectSwitchLock.current=false;}
   }
+  function cloudProjectScope():CloudProjectScope|undefined{
+    const q=new URLSearchParams(location.search),category=q.get("studioCategory");
+    if(q.get("embedded")!=="1"||!(category==="video_tools"||category==="video_clipping"))return undefined;
+    const base=localVideoProjectBase(projectOwner,category,true,localKey());
+    if(!base)throw Error("Cloud project scope unavailable.");
+    return {owner:projectOwner,category,projectId:base.slice(-36)};
+  }
   async function saveTimelineCloud(){
     if(!cloudSyncEnabled)return;
     if(!projectOwner||!signedIn||!clips.length||busy||projectSaving)return;
     setProjectSaving(true);setState("Uploading source clips to your private cloud…");
     try{
+      const scope=cloudProjectScope();
       const savedVersion=await saveCloudTimeline(clips,{
        ratio,resolution,fps:webmFps,quality:webmQuality,includeAudio,layerFlags,captionCues,titleOverlay,backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise
-      });
+      },scope);
       setState("Cloud timeline version "+savedVersion.version+" saved with its source files. You can reopen it on another device.");return savedVersion;
     }catch(error){setState("Cloud save failed: "+(error instanceof Error?error.message:"Unknown error"));}
     finally{setProjectSaving(false)}
@@ -615,7 +623,7 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
     if(!projectOwner||!signedIn||busy||projectSaving)return;
     setProjectSaving(true);setState("Downloading your latest cloud timeline…");
     try{
-      const saved=await loadCloudTimeline();
+      const saved=await loadCloudTimeline(cloudProjectScope());
       const restored: Clip[]=saved.clips.map(clip=>({...clip,url:URL.createObjectURL(clip.file)}));
       changeHistory({past:[],future:[]});
       files.current=restored;setClips(restored);setActive(restored[0]?.id||null);
