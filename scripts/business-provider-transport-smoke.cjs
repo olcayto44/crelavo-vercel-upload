@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict"),{createHash}=require("node:crypto"),sharp=require("sharp"),{load}=require("./studio-agent-test-loader.cjs");
-const {referenceProductionPlan,prepareReferenceImageEdit,prepareReferenceVideo}=load("src/lib/business-reference-production.ts");
-const {submitTextVideoOnce,pollOriginalVideo,submitReferenceVideoOnce,submitTextImageOnce,submitReferenceImageOnce}=load("src/lib/business-provider-transport.ts");
+const mocks={sharp:Object.assign(sharp,{default:sharp})};
+const {referenceProductionPlan,prepareReferenceImageEdit,prepareReferenceVideo}=load("src/lib/business-reference-production.ts",mocks);
+const {submitTextVideoOnce,pollOriginalVideo,submitReferenceVideoOnce,submitTextImageOnce,submitReferenceImageOnce}=load("src/lib/business-provider-transport.ts",mocks);
 (async()=>{
  const owner="11111111-1111-4111-8111-111111111111",brandId="22222222-2222-4222-8222-222222222222";
  const input={prompt:"A studio commercial with a product and an approved brand character",duration:5,aspect:"1:1"};
