@@ -1,5 +1,5 @@
 import {z} from "zod";
-import {createHash} from "node:crypto";
+import {businessImagePeriodIdentity} from "@/lib/business-queue-identity";
 import {heldMediaApproval,heldMediaPilotEnabled,existingHeldMedia,enqueueHeldMedia} from "@/lib/business-held-media";
 import {bindProductPlan} from "@/lib/business-product-reference";
 import {resolveBusinessProduct} from "@/lib/business-product-reference-server";
@@ -35,7 +35,7 @@ export async function POST(request:Request){
  let tariff:unknown=null;
  if(budget.data){const t=await db.from("business_creative_image_tariffs").select("version,max_micro_usd,evidence_ref,enabled").eq("version",budget.data.tariff_version).maybeSingle();if(t.error)throw Error("tariff_unavailable");if(t.data)tariff={version:t.data.version,maxMicroUSD:t.data.max_micro_usd,evidenceRef:t.data.evidence_ref,enabled:t.data.enabled}}
  const q=businessImagePlan(brief,user,remaining,tariff);
- let planHash=createHash("sha256").update(JSON.stringify({version:"business-image-period-v1",base:q.planHash,term:term.id,period:w.index,cap:budget.data?.cap_micro_usd??null})).digest("hex"),referenceVerified=false;
+ let planHash=businessImagePeriodIdentity(q.planHash,term.id,w.index,budget.data?.cap_micro_usd??null),referenceVerified=false;
  if(productId){
  const asset=await resolveBusinessProduct(user,brief.brandId,productId).catch(()=>null);
  if(!asset)return noStoreJson({error:"Selected product reference requires renewed review."},{status:409});
