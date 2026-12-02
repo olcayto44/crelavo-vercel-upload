@@ -27,6 +27,8 @@ const bucket="studio-video-test-private";
   if(result.error||result.data?.state!=="settled")throw Error("settlement_unconfirmed");
   console.log("studio-video-test-worker: settled");return;
  }
+ const binding=await db.from("studio_video_reference_bindings").select("reservation_id").eq("reservation_id",id).eq("user_id",owner).maybeSingle();
+ if(binding.error||binding.data)throw Error("reference_worker_required");
  const {prepareStudioVideoAttempt}=load("src/lib/studio-agent/studio-video-attempt.ts",mocks);
  const prepared=prepareStudioVideoAttempt(reservation);
  if(mode==="--inspect"){console.log(JSON.stringify({reservationId:id,quoteHash:prepared.quoteHash,requestHash:prepared.requestHash,estimateMicroUSD:prepared.estimateMicroUSD,dispatchEnabled:false}));return}
