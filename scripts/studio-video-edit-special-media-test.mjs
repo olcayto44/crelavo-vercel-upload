@@ -3,7 +3,7 @@ import {execFileSync} from "node:child_process";
 import {mkdtemp,readFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {inspectTransparentWebm,extractCaptionAudioChunks} from "./studio-video-edit-special-media.mjs";
+import {inspectTransparentWebm,extractCaptionAudioChunks,extractObjectReviewPairs} from "./studio-video-edit-special-media.mjs";
 import {verifyVideoEditSource} from "./studio-video-edit-source-proof.mjs";
 const dir=await mkdtemp(join(tmpdir(),"crelavo-special-fixture-"));
 const ffmpeg=process.env.FFMPEG_PATH||"ffmpeg",ffprobe=process.env.FFPROBE_PATH||"ffprobe",opts={ffmpeg,ffprobe};
@@ -26,5 +26,9 @@ try{
  const result=await extractCaptionAudioChunks(video,async c=>{assert.equal(c.mime,"audio/wav");assert(c.bytes.length<25000000);chunks.push({index:c.index,start:c.start,duration:c.duration});},{...opts,chunkSeconds:2});
  assert.equal(result.chunkCount,2);assert.deepEqual(chunks,[{index:0,start:0,duration:2},{index:1,start:2,duration:1}]);
  await assert.rejects(()=>extractCaptionAudioChunks(silent,async()=>{},opts),/CAPTION_AUDIO_OR_DURATION_INVALID/);
+ const pairs=[],videoBytes=await readFile(video);
+ const review=await extractObjectReviewPairs(videoBytes,videoBytes,async pair=>{assert.deepEqual(pair.sourcePng,pair.resultPng);pairs.push(pair.at);},opts);
+ assert.equal(review.reviewedFramePairs,5);assert.equal(review.sourceSha256,review.resultSha256);assert.equal(pairs.length,5);assert(pairs.every((x,i)=>i===0||x>pairs[i-1]));assert.equal(review.semanticReviewRequired,true);
+ console.log("PASS: actual matched object-review frames; human semantic approval remains required");
  console.log("PASS: actual VP9 decoded alpha 5/5, opaque rejection, FPS/audio checks, WAV chunk timestamps and no-audio rejection");
 }finally{await rm(dir,{recursive:true,force:true});}
