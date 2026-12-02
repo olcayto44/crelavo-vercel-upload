@@ -12,3 +12,14 @@ export function localVideoDraftKey(owner:string,category:string|null,draft:strin
  }
  return owner+(recovery?":recovery":"");
 }
+
+export function localVideoProjectPrefix(owner:string,category:string|null,embedded:boolean):string|null{
+ if(!embedded||!uuid.test(owner)||!["video_tools","video_clipping"].includes(category??""))return null;
+ return owner+":studio-edit:"+category+":";
+}
+export function localVideoProjectBase(owner:string,category:string|null,embedded:boolean,id:string):string|null{
+ const prefix=localVideoProjectPrefix(owner,category,embedded);
+ if(!prefix||!id.startsWith(prefix))return null;
+ const suffix=id.slice(prefix.length).replace(/:recovery$/,"");
+ return uuid.test(suffix)&&suffix===suffix.toLowerCase()?prefix+suffix:null;
+}
