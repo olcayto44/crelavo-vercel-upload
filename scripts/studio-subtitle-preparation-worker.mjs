@@ -18,7 +18,7 @@ async function main(){
  const dir=await mkdtemp(join(tmpdir(),"crelavo-subtitle-prep-"));
  try{
   const a=checked(await db.from("studio_assets").select("object_path,byte_size,content_type").eq("id",j.asset_id).eq("project_id",j.project_id).eq("user_id",owner).eq("bucket_id","studio-private").eq("kind","video").single(),"SOURCE_REQUIRED");
-  if(!a.object_path.startsWith(owner+"/"+j.project_id+"/")||a.content_type!=="video/mp4"||Number(a.byte_size)<32||Number(a.byte_size)>90000000)throw Error("SOURCE_LIMIT");
+  if(!a.object_path.startsWith(owner+"/"+j.project_id+"/")||a.content_type!=="video/mp4"||Number(a.byte_size)<32||Number(a.byte_size)>50000000)throw Error("SOURCE_LIMIT");
   for(const bucket of ["studio-private","studio-video-edit-audio"]){const info=checked(await db.storage.getBucket(bucket),"BUCKET_REQUIRED");if(info.public!==false)throw Error("PRIVATE_BUCKET_REQUIRED");}
   const source=checked(await db.storage.from("studio-private").download(a.object_path),"SOURCE_DOWNLOAD");
   if(source.size!==Number(a.byte_size))throw Error("SOURCE_SIZE_CHANGED");
@@ -36,7 +36,7 @@ async function main(){
    if(stored.size!==c.bytes.length||hash(Buffer.from(await stored.arrayBuffer()))!==sha)throw Error("AUDIO_INTEGRITY");
    checked(await db.from("studio_subtitle_preparation_chunks").insert({job_id:id,chunk_index:c.index,offset_ms:offset,duration_ms:duration,sha256:sha,bytes:c.bytes.length,object_path:path}).select("chunk_index").single(),"CHUNK_WRITE");
    total+=duration;
-  },{ffmpeg:env.FFMPEG_PATH,ffprobe:env.FFPROBE_PATH});
+  },{ffmpeg:env.FFMPEG_PATH,ffprobe:env.FFPROBE_PATH,expectedDurationMs:j.duration_ms});
   if(total!==j.duration_ms||checked(await db.rpc("studio_subtitle_test_mark_prepared",{p_user:owner,p_id:id,p_token:token}),"FINALIZE_FAILED")!==true)throw Error("PREPARATION_REVIEW");
   console.log(JSON.stringify({state:"prepared",durationMs:total}));
  }catch(e){
