@@ -23,12 +23,20 @@ export async function POST(req:Request){
   const project=await db.from("studio_projects").select("id").eq("id",input.projectId).eq("user_id",user.id).in("category",["video_tools","video_clipping"]).maybeSingle();
   if(project.error||!project.data)return reply({ok:false,code:"project_not_found"},404);
   const a=await db.from("studio_assets").select("id,object_path,byte_size,content_type").eq("id",input.assetId).eq("project_id",input.projectId).eq("user_id",user.id).eq("kind","video").eq("bucket_id","studio-private").maybeSingle();
-  const proof=await db.from("studio_video_edit_proofs").select("sha256,duration_ms,bytes").eq("asset_id",input.assetId).eq("project_id",input.projectId).eq("user_id",user.id).maybeSingle();
-  if(a.error||!a.data||a.data.content_type!=="video/mp4"||!a.data.object_path.startsWith(user.id+"/"+input.projectId+"/")||proof.error||!proof.data||Number(a.data.byte_size)!==Number(proof.data.bytes)||Number(proof.data.bytes)>50000000)return reply({ok:false,code:"verified_source_required"},409);
-  const lookup=()=>db.from("studio_subtitle_preparation_jobs").select("id,state,duration_ms").eq("user_id",user.id).eq("project_id",input.projectId).eq("asset_id",input.assetId).eq("source_sha256",proof.data!.sha256).maybeSingle();
+  if(a.error||!a.data||a.data.content_type!=="video/mp4"||!a.data.object_path.startsWith(user.id+"/"+input.projectId+"/"))return reply({ok:false,code:"verified_source_required"},409);
+  const short=await db.from("studio_video_edit_proofs").select("sha256,duration_ms,bytes").eq("asset_id",input.assetId).eq("project_id",input.projectId).eq("user_id",user.id).maybeSingle();
+  if(short.error)return reply({ok:false,code:"preparation_unavailable"},503);
+  let proof=short.data&&short.data.duration_ms<=30500&&Number(short.data.bytes)<=50000000&&Number(short.data.bytes)===Number(a.data.byte_size)?short.data:null;
+  if(!proof&&process.env.CRELAVO_STUDIO_SUBTITLE_LONG_TEST_ENABLED==="1"){
+   const long=await db.from("studio_subtitle_source_proofs").select("sha256,duration_ms,bytes,object_path").eq("asset_id",input.assetId).eq("project_id",input.projectId).eq("user_id",user.id).maybeSingle();
+   if(long.error)return reply({ok:false,code:"preparation_unavailable"},503);
+   if(long.data&&long.data.object_path===a.data.object_path&&long.data.duration_ms>30500&&long.data.duration_ms<=600000&&Number(long.data.bytes)<=90000000&&Number(long.data.bytes)===Number(a.data.byte_size))proof=long.data;
+  }
+  if(!proof)return reply({ok:false,code:"verified_source_required"},409);
+  const lookup=()=>db.from("studio_subtitle_preparation_jobs").select("id,state,duration_ms").eq("user_id",user.id).eq("project_id",input.projectId).eq("asset_id",input.assetId).eq("source_sha256",proof!.sha256).maybeSingle();
   const old=await lookup();if(old.error)return reply({ok:false,code:"preparation_unavailable"},503);
   if(old.data)return reply({ok:true,job:old.data,paidDispatch:false,idempotent:true});
-  const inserted=await db.from("studio_subtitle_preparation_jobs").insert({id:randomUUID(),user_id:user.id,project_id:input.projectId,asset_id:input.assetId,source_sha256:proof.data.sha256,duration_ms:proof.data.duration_ms}).select("id,state,duration_ms").single();
+  const inserted=await db.from("studio_subtitle_preparation_jobs").insert({id:randomUUID(),user_id:user.id,project_id:input.projectId,asset_id:input.assetId,source_sha256:proof.sha256,duration_ms:proof.duration_ms}).select("id,state,duration_ms").single();
   if(inserted.error){if(inserted.error.code==="23505"){const again=await lookup();if(!again.error&&again.data)return reply({ok:true,job:again.data,paidDispatch:false,idempotent:true});}return reply({ok:false,code:"preparation_unavailable"},503);}
   return reply({ok:true,job:inserted.data,paidDispatch:false,idempotent:false},201);
  }catch{return reply({ok:false,code:"preparation_unavailable"},503);}
