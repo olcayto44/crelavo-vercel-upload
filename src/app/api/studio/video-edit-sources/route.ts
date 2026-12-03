@@ -20,7 +20,10 @@ export async function GET(req:Request){
   const proofs=await db.from("studio_video_edit_proofs").select("asset_id,duration_ms,width,height,bytes").eq("project_id",project.data).eq("user_id",user.id);
   if(a.error||proofs.error)return reply({ok:false,code:"source_list_unavailable"},503);
   const lookup=new Map((proofs.data||[]).map(p=>[p.asset_id,p]));
-  const sources=(a.data||[]).filter(a=>String(a.object_path).startsWith(user.id+"/"+project.data+"/")).map(a=>{const p=lookup.get(a.id);return {id:a.id,label:a.label,verified:!!p&&Number(p.bytes)===Number(a.byte_size),durationMs:p?.duration_ms||null,width:p?.width||null,height:p?.height||null};});
+  const longProofs=process.env.CRELAVO_STUDIO_SUBTITLE_LONG_TEST_ENABLED==="1"?await db.from("studio_subtitle_source_proofs").select("asset_id,duration_ms,width,height,bytes,object_path").eq("project_id",project.data).eq("user_id",user.id):null;
+  if(longProofs?.error)return reply({ok:false,code:"source_list_unavailable"},503);
+  const longLookup=new Map((longProofs?.data||[]).map(p=>[p.asset_id,p]));
+  const sources=(a.data||[]).filter(a=>String(a.object_path).startsWith(user.id+"/"+project.data+"/")).map(a=>{const p=lookup.get(a.id),l=longLookup.get(a.id);const verified=!!p&&Number(p.bytes)===Number(a.byte_size)&&Number(p.bytes)<=50000000&&p.duration_ms<=30500;const subtitleVerified=verified||!!l&&l.object_path===a.object_path&&Number(l.bytes)===Number(a.byte_size)&&l.duration_ms>30500&&l.duration_ms<=600000;const info=verified?p:subtitleVerified?l:null;return {id:a.id,label:a.label,verified,subtitleVerified,durationMs:info?.duration_ms||null,width:info?.width||null,height:info?.height||null};});
   const jobs=await db.from("studio_video_edit_reservations").select("id,operation,target,state,credits,created_at").eq("user_id",user.id).eq("project_id",project.data).order("created_at",{ascending:false}).limit(30);
   if(jobs.error)return reply({ok:false,code:"edit_job_list_unavailable"},503);
   return reply({ok:true,projectId:project.data,sources,jobs:jobs.data||[]});
