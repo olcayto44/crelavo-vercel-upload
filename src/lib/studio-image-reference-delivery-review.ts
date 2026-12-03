@@ -36,7 +36,7 @@ export async function reviewReferenceImageDelivery(rawBinding:unknown,rawReceipt
  const img=sharp(bytes,{limitInputPixels:maxPixels,failOn:"warning"}),m=await img.metadata();
  if(m.format!=="png"||m.width!==r.width||m.height!==r.height||(m.pages??1)!==1)throw Error("artifact_geometry");
  // Fully decode even when metadata looks valid.
- const data=await img.ensureAlpha().raw().toBuffer();
+ const data=await img.toColourspace("srgb").ensureAlpha().raw().toBuffer();
  if(data.length!==r.width*r.height*4)throw Error("artifact_decode");
  if(b.operation==="remove_background"){let transparent=false,opaque=false;for(let i=3;i<data.length;i+=4){if(data[i]===0)transparent=true;if(data[i]===255)opaque=true;}if(!m.hasAlpha||!transparent||!opaque)throw Error("background_alpha_proof");}
  if(b.operation==="upscale"&&(r.width<=b.width||r.height<=b.height||Math.abs((r.width/r.height)/(b.width/b.height)-1)>.02))throw Error("upscale_geometry");
