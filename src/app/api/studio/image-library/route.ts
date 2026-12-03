@@ -48,8 +48,8 @@ async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>){
   if(blob.error||!blob.data||blob.data.size!==row.bytes)return reply({ok:false,code:"library_bytes_unverified"},409);
   const bytes=Buffer.from(await blob.data.arrayBuffer());
   if(createHash("sha256").update(bytes).digest("hex")!==row.sha256)return reply({ok:false,code:"library_hash_mismatch"},409);
-  let proof:null|{width:number;height:number;hasAlpha:boolean;preparedBytes:number}=null;
-  if(proofOnly){try{const p=await prepareFullResolutionReference(bytes,row.sha256);proof={width:p.proof.width,height:p.proof.height,hasAlpha:p.proof.hasAlpha,preparedBytes:p.bytes.length};}catch{return reply({ok:false,code:"full_resolution_preparation_unavailable"},409);}}
+  let proof:null|{width:number;height:number;hasAlpha:boolean;preparedBytes:number;sourceSha256:string}=null;
+  if(proofOnly){try{const p=await prepareFullResolutionReference(bytes,row.sha256);proof={width:p.proof.width,height:p.proof.height,hasAlpha:p.proof.hasAlpha,preparedBytes:p.bytes.length,sourceSha256:p.proof.sourceSha256};}catch{return reply({ok:false,code:"full_resolution_preparation_unavailable"},409);}}
   let maskProof:null|{width:number;height:number;selectedPixels:number;totalPixels:number;maskSha256:string}=null;
   if(maskRequest&&proof){try{const mask=await rasterizeImageMask(proof.width,proof.height,maskRequest.strokes);maskProof={width:proof.width,height:proof.height,selectedPixels:mask.selectedPixels,totalPixels:mask.totalPixels,maskSha256:createHash("sha256").update(mask.png).digest("hex")};}catch{return reply({ok:false,code:"invalid_mask_selection"},400);}}
   const fresh=await resolve(),latest=await db.auth.getUser(token);
