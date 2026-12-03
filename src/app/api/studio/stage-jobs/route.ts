@@ -24,7 +24,7 @@ export async function GET(request:Request){
  try{
  const a=await auth(request);if(!a)return out({ok:false,code:"verified_session_or_environment_required"},401);
  const {e,user}=a,url=new URL(request.url),id=url.searchParams.get("jobId");
- if(!id)return out({ok:true,enabled:stageEnabled(e,user),editEnabled:stageEditEnabled(e,user),imageProvider:stageSelectedImageProvider(),jobs:await listStageJobs(e,user)});
+ if(!id)return out({ok:true,recommendationEnabled:e.scope==="isolated"&&e.canary===user&&process.env.CRELAVO_STAGE_IMAGE_RECOMMENDATION_TEST_ENABLED==="1",enabled:stageEnabled(e,user),editEnabled:stageEditEnabled(e,user),imageProvider:stageSelectedImageProvider(),jobs:await listStageJobs(e,user)});
  if(!uuid.safeParse(id).success)return out({ok:false,code:"invalid_job"},400);
  if(url.searchParams.get("bundle")==="brand"){
   const j=await stageJob(e,user,id);if(!j||j.category!=="brand_kit"||j.state!=="ready")return out({ok:false,code:"brand_not_ready"},404);
