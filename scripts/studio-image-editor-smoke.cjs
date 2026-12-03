@@ -293,6 +293,11 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
  assert.equal((await inspectStabilityBalance("fixture",async()=>Response.json({credits:"5"}))).state,"balance_unconfirmed");
  assert.equal((await inspectStabilityBalance("fixture",async()=>new Response("x",{status:401}))).state,"http_401");
  assert.equal(calls,1);
+ for(const invalid of ["bad key","bad\nkey","a".repeat(4097),"bad\u0000key"]){
+  assert.equal((await inspectStabilityBalance(invalid,async()=>{calls++;throw Error("unexpected network");})).state,"key_invalid");
+ }
+ assert.equal(calls,1);
+ assert.equal((await inspectStabilityBalance("  fixture  ",async(url,req)=>{assert.equal(req.headers.Authorization,"Bearer fixture");return Response.json({credits:5});})).state,"balance_read");
  const w=128,h=96,raw=Buffer.alloc(w*h);raw.fill(255,0,w*48);
  const mask=await sharp(raw,{raw:{width:w,height:h,channels:1}}).png().toBuffer();
  const src=Buffer.alloc(w*h*3,20),dst=Buffer.from(src);dst.fill(200,0,w*48*3);
