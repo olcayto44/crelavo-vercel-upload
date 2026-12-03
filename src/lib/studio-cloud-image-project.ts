@@ -1,5 +1,6 @@
 "use client";
 import {supabaseBrowser} from "@/lib/supabase";
+import type {SupabaseClient} from "@supabase/supabase-js";
 import {decodeImageProject} from "./studio-local-image-project";
 const origin="https://bwzxdxqgrgbsvndinmrv.supabase.co",bucket="studio-private";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -9,7 +10,7 @@ export type CloudImageSnapshot={id:string;project_id:string;title:string;created
 const checkCategory=(category:string):ImageProjectCategory=>{if(!imageProjectCategories.some(c=>c===category))throw Error("Invalid image category.");return category as ImageProjectCategory;};
 async function requireOwner(owner?:string){
  if(process.env.NEXT_PUBLIC_SUPABASE_URL!==origin)throw Error("Cloud image test is unavailable.");
- const db=supabaseBrowser(),auth=await db.auth.getUser();
+ const db=supabaseBrowser() as SupabaseClient<any>,auth=await db.auth.getUser();
  if(auth.error||!auth.data.user?.id||!(auth.data.user.email_confirmed_at||auth.data.user.confirmed_at)||owner&&auth.data.user.id!==owner)throw Error("Sign in to the verified test account.");
  return {db,owner:auth.data.user.id};
 }
