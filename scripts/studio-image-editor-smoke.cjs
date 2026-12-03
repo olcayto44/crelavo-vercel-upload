@@ -309,3 +309,16 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
  console.log("PASS read-only provider balance and bounded synthetic masked response, exact bytes, quality, missing receipt and timeout gates");
  })().catch(e=>{console.error(e);process.exitCode=1});
 }
+
+{
+ const {assertLibrarySignedUrl}=require("./studio-agent-test-loader.cjs").load("src/lib/studio-image-library-download.ts");
+ const owner="11111111-1111-4111-8111-111111111111",media="22222222-2222-4222-8222-222222222222";
+ const url="https://bwzxdxqgrgbsvndinmrv.supabase.co/storage/v1/object/sign/model-original-quarantine/"+owner+"/"+media+"/original?token=synthetic-fixture";
+ assert.equal(assertLibrarySignedUrl(url,owner,media),url);
+ for(const bad of [url.replace("bwzxdxqgrgbsvndinmrv","yahegfagwxvixjnybkaw"),url.replace(media,owner),url.replace("/sign/","/public/"),url+"&token=duplicate",url+"&download=x",url+"#fragment",url.split("?")[0]])assert.throws(()=>assertLibrarySignedUrl(bad,owner,media));
+ const api=fs.readFileSync("src/app/api/studio/image-library/route.ts","utf8"),helper=fs.readFileSync("src/lib/studio-image-library-download.ts","utf8"),mask=fs.readFileSync("src/components/studio/ImageReferenceMaskEditor.tsx","utf8");
+ assert(api.includes("createSignedUrl(row.objectKey,60)")&&api.includes("signed_delivery_required"));
+ assert(helper.includes('credentials:"omit"')&&helper.includes('redirect:"error"')&&helper.includes("digest!==d.sha256"));
+ assert(source.includes("fetchVerifiedLibraryBlob(query,owner,selected.mediaId")&&mask.includes("fetchVerifiedLibraryBlob(query,uid,reference.mediaId"));
+ console.log("PASS private signed library delivery scope and editor integration guards");
+}
