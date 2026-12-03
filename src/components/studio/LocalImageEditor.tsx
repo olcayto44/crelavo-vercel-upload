@@ -32,6 +32,8 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
  const [loading,setLoading]=useState(false);
  const [cloudBusy,setCloudBusy]=useState(false),[cloudRows,setCloudRows]=useState<CloudImageSnapshot[]>([]),[cloudSelection,setCloudSelection]=useState("");
  const cloudLock=useRef(false),cloudOwner=useRef<string|null>(null),authOwner=useRef<string|null>(null);
+ const cloudProject=useRef<{owner:string;category:string;projectId:string}|null>(null);
+ const [cloudRevision,setCloudRevision]=useState<number|null>(null);
  const [filename,setFilename]=useState("");
  const [status,setStatus]=useState("Choose an image. It stays in your browser.");
  const [rotation,setRotation]=useState(0);
@@ -77,7 +79,7 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
    image=await createImageBitmap(file);
    if(!alive.current||epoch!==sourceEpoch.current)return;
    if(image.width*image.height>70_000_000){setStatus("Image dimensions are too large.");return;}
-   cloudOwner.current=null;
+   cloudOwner.current=null;cloudProject.current=null;setCloudRevision(null);
    bitmap.current?.close();bitmap.current=image;originalFile.current=file;image=null;clearLayers();setBackground("transparent");
    setFilename(file.name.slice(0,120));setSourceVersion(v=>v+1);setOverlay("");
    setRotation(0);setFlipped(false);setBrightness(100);setContrast(100);setSaturation(100);setRatio("original");setCompare(false);setReady(true);
@@ -142,7 +144,7 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
    setStatus("Editable project downloaded. Keep it private; it includes the original images and layers.");
   }catch{setStatus("Could not save project. Limit: 75 MB and 80 million total pixels.");}
  }
- async function reopenEditableProject(file:File|null,expectedOwner?:string){
+ async function reopenEditableProject(file:File|null,expectedOwner?:string,projectId?:string,revision?:number){
   if(!file||!alive.current||sourcePending.current||layerLock.current)return;
   if(ready&&!window.confirm("Replace the current editor project? Save it first if needed."))return;
   const epoch=++sourceEpoch.current;sourcePending.current=true;setLoading(true);
@@ -161,6 +163,7 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
    if(expectedOwner){const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==expectedOwner||authOwner.current!==expectedOwner)throw Error("Session changed");}
    if(!alive.current||epoch!==sourceEpoch.current)return;
    cloudOwner.current=expectedOwner||null;
+   cloudProject.current=expectedOwner&&projectId?{owner:expectedOwner,category:studioReturnCategory,projectId}:null;setCloudRevision(revision??null);
    bitmap.current?.close();bitmap.current=sourceBitmap;sourceBitmap=null;
    originalFile.current=new File([p.source],m.source.name,{type:m.source.mime});
    clearLayers();
@@ -175,7 +178,7 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
   if(!cloudEnabled)return;
   const sb=supabaseBrowser();const {data:{subscription}}=sb.auth.onAuthStateChange((_event,session)=>{
    const next=session?.user.id||null;
-   if(authOwner.current!==next){authOwner.current=next;setCloudRows([]);setCloudSelection("");if(cloudOwner.current&&cloudOwner.current!==next){sourceEpoch.current++;cloudOwner.current=null;sourcePending.current=false;bitmap.current?.close();bitmap.current=null;originalFile.current=null;clearLayers();setReady(false);setLoading(false);setFilename("");setOverlay("");setStatus("Cloud project closed because the account changed.");}}
+   if(authOwner.current!==next){authOwner.current=next;setCloudRows([]);setCloudSelection("");if(cloudOwner.current&&cloudOwner.current!==next){sourceEpoch.current++;cloudOwner.current=null;cloudProject.current=null;setCloudRevision(null);sourcePending.current=false;bitmap.current?.close();bitmap.current=null;originalFile.current=null;clearLayers();setReady(false);setLoading(false);setFilename("");setOverlay("");setStatus("Cloud project closed because the account changed.");}}
   });return()=>subscription.unsubscribe();
  },[cloudEnabled]);
  async function cloudAction(mode:"list"|"save"|"open"){
@@ -184,8 +187,14 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
   try{
    const auth=await supabaseBrowser().auth.getUser(),owner=auth.data.user?.id;
    if(auth.error||!owner||authOwner.current!==owner)throw Error("Sign in to the test account.");
-   if(mode==="save"){if(!window.confirm("Save a private cloud copy of this project, including original media?"))return;await saveCloudImageProject(studioReturnCategory,owner,filename,editableProjectBlob());if(alive.current&&authOwner.current===owner)setStatus("Verified cloud snapshot saved. Each save creates a separate copy.");}
-   if(mode==="open"){const file=await openCloudImageProject(studioReturnCategory,owner,cloudSelection);if(!alive.current||authOwner.current!==owner||epoch!==sourceEpoch.current)throw Error("Project or session changed");await reopenEditableProject(file,owner);}
+   if(mode==="save"){
+    if(!alive.current||epoch!==sourceEpoch.current)throw Error("Project changed");
+    const current=cloudProject.current,existing=current?.owner===owner&&current.category===studioReturnCategory?current.projectId:undefined;
+    if(!window.confirm(existing?"Save a new private revision of this project?":"Save a private cloud copy of this project, including original media?"))return;
+    const saved=await saveCloudImageProject(studioReturnCategory,owner,filename,editableProjectBlob(),existing);
+    if(alive.current&&authOwner.current===owner&&epoch===sourceEpoch.current){cloudProject.current={owner,category:studioReturnCategory,projectId:saved.projectId};setCloudRevision(saved.revision);setCloudSelection(saved.id);setStatus("Verified cloud revision "+saved.revision+" saved.");}
+   }
+   if(mode==="open"){const file=await openCloudImageProject(studioReturnCategory,owner,cloudSelection);if(!alive.current||authOwner.current!==owner||epoch!==sourceEpoch.current)throw Error("Project or session changed");await reopenEditableProject(file.file,owner,file.projectId,file.revision);}
    const rows=await listCloudImageProjects(studioReturnCategory,owner);if(alive.current&&authOwner.current===owner)setCloudRows(rows);
   }catch(e){if(alive.current)setStatus(e instanceof Error?e.message:"Cloud project unavailable.");}finally{cloudLock.current=false;if(alive.current)setCloudBusy(false);}
  }
@@ -214,7 +223,7 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
    </label>
   </header>
   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}><input ref={projectPicker} hidden type="file" accept=".crelavoimg" aria-label="Open editable image project" onChange={e=>{void reopenEditableProject(e.target.files?.[0]||null);e.currentTarget.value="";}}/><button type="button" disabled={loading} onClick={()=>projectPicker.current?.click()}>Open project</button><button type="button" disabled={!ready||loading||compare} onClick={saveEditableProject}>Save editable project</button><small style={{alignSelf:"center"}}>Local project file · max 75 MB · includes original media</small></div>
-  {cloudEnabled&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}><button type="button" disabled={loading||cloudBusy||!ready||compare} onClick={()=>void cloudAction("save")}>Save private cloud copy (test)</button><button type="button" disabled={loading||cloudBusy} onClick={()=>void cloudAction("list")}>Refresh cloud projects</button><select aria-label="Saved cloud projects" disabled={loading||cloudBusy} value={cloudSelection} onChange={e=>setCloudSelection(e.target.value)}><option value="">Select cloud copy</option>{cloudRows.map(r=><option key={r.id} value={r.id}>{r.title} · {new Date(r.created_at).toLocaleString()}</option>)}</select><button type="button" disabled={loading||cloudBusy||!cloudSelection} onClick={()=>void cloudAction("open")}>Open cloud copy</button></div>}
+  {cloudEnabled&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}><button type="button" disabled={loading||cloudBusy||!ready||compare} onClick={()=>void cloudAction("save")}>{cloudRevision===null?"Save private cloud copy (test)":"Save new cloud revision (test)"}</button><button type="button" disabled={loading||cloudBusy} onClick={()=>void cloudAction("list")}>Refresh cloud projects</button><select aria-label="Saved cloud projects" disabled={loading||cloudBusy} value={cloudSelection} onChange={e=>setCloudSelection(e.target.value)}><option value="">Select cloud copy</option>{cloudRows.map(r=><option key={r.id} value={r.id}>{r.title} · v{r.revision} · {new Date(r.created_at).toLocaleString()}</option>)}</select><button type="button" disabled={loading||cloudBusy||!cloudSelection} onClick={()=>void cloudAction("open")}>Open cloud copy</button>{cloudRevision!==null&&<small>Current cloud revision: {cloudRevision}</small>}</div>}
   <p role="status" style={{color:"#c2aadb",fontSize:12}}>{status}</p>
   <div className="image-editor-main">
    <div className={"image-editor-dropzone"+(dragOver?" dragging":"")} onDragOver={e=>{e.preventDefault();setDragOver(true)}} onDragLeave={e=>{e.preventDefault();setDragOver(false)}} onDrop={e=>{e.preventDefault();setDragOver(false);void loadFile(e.dataTransfer.files?.[0]||null)}} style={{background:"#0a0711",border:"1px solid #4b365d",borderRadius:11,padding:8,minHeight:195,display:"grid",placeItems:"center",minWidth:0}}>
