@@ -235,3 +235,23 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
  assert(editor.includes("Reopen mask")&&editor.includes("Review masked draft quote"));
  console.log("PASS stored mask replay and exact masked operation draft quote binding (offline only)");
 }
+
+{
+ const {prepareExactMaskedStabilityForm}=require("./studio-agent-test-loader.cjs").load("src/lib/studio-image-full-resolution-stability.ts"),sharp=require("sharp"),{createHash}=require("node:crypto");
+ (async()=>{
+ const source=await sharp({create:{width:1200,height:800,channels:3,background:"#345678"}}).png().toBuffer();
+ const raw=Buffer.alloc(960000);raw.fill(255,120000,240000);
+ const mask=await sharp(raw,{raw:{width:1200,height:800,channels:1}}).png().toBuffer();
+ const digest=b=>createHash("sha256").update(b).digest("hex");
+ const v={operation:"erase_object",prompt:"",sourceSha256:digest(source),maskSha256:digest(mask),width:1200,height:800};
+ const p=await prepareExactMaskedStabilityForm(v,source,mask);
+ assert.equal(p.url,"https://api.stability.ai/v2beta/stable-image/edit/erase");assert.equal(p.dispatchEnabled,false);assert.equal(p.actualCostVerified,false);
+ assert.deepEqual(Buffer.from(await p.form.get("image").arrayBuffer()),source);assert.deepEqual(Buffer.from(await p.form.get("mask").arrayBuffer()),mask);
+ assert.equal(p.form.get("grow_mask"),"0");assert.equal(p.form.has("prompt"),false);
+ const replacement=await prepareExactMaskedStabilityForm({...v,operation:"inpaint",prompt:"A red cube"},source,mask);assert.equal(replacement.form.get("prompt"),"A red cube");
+ await assert.rejects(()=>prepareExactMaskedStabilityForm({...v,width:1201},source,mask));
+ await assert.rejects(()=>prepareExactMaskedStabilityForm({...v,maskSha256:"a".repeat(64)},source,mask));
+ await assert.rejects(()=>prepareExactMaskedStabilityForm({...v,operation:"inpaint"},source,mask));
+ console.log("PASS exact full-resolution mask multipart bytes, fixed provider routes, hash and geometry guards (no provider call)");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
