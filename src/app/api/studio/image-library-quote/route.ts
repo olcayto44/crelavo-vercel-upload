@@ -1,12 +1,24 @@
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {rateLimit,rateLimitResponse,rejectSuspiciousText} from "@/lib/security";
 import {validateProductionSafety} from "@/lib/content-safety";
-import {stageTariff,stageSelectedImageProvider} from "@/lib/studio-agent/stage-environment";
+import {stageTariff} from "@/lib/studio-agent/stage-environment";
 import {prepareLibraryImageStage,publicLibraryImageQuote} from "@/lib/studio-image-library-stage-plan";
 import {z} from "zod";
 export const runtime="nodejs";export const dynamic="force-dynamic";
-const id=z.string().uuid(),schema=z.strictObject({draft:z.strictObject({jobId:id,category:z.enum(["image","brand_kit","visual_clone","virtual_model_studio"]),title:z.string().trim().min(1).max(160),brief:z.string().trim().min(3).max(1000),aspect:z.enum(["1:1","16:9","4:3","3:2","2:3","3:4","9:16","21:9"]),count:z.number().int().min(1).max(4),autoResume:z.literal(false)}),reference:z.strictObject({itemId:id,version:z.number().int().positive(),mediaId:id}),approval:z.strictObject({confirmed:z.literal(true),quoteHash:z.string().regex(/^[a-f0-9]{64}$/),credits:z.number().int().positive(),maximumProviderMicroUSD:z.number().int().positive()}).optional()});
+const id=z.string().uuid(),schema=z.strictObject({draft:z.strictObject({jobId:id,category:z.enum(["image","brand_kit","visual_clone","virtual_model_studio"]),title:z.string().trim().min(1).max(160),brief:z.string().trim().min(3).max(1000),aspect:z.enum(["1:1","16:9","4:3","3:2","2:3","3:4","9:16","21:9"]),count:z.number().int().min(1).max(4),autoResume:z.literal(false)}),reference:z.strictObject({itemId:id,version:z.number().int().positive(),mediaId:id}),operation:z.enum(["character_reference","product_reference","remove_background","replace_background","replace_object","upscale"]).default("character_reference"),search:z.string().trim().min(1).max(160).optional(),approval:z.strictObject({confirmed:z.literal(true),quoteHash:z.string().regex(/^[a-f0-9]{64}$/),credits:z.number().int().positive(),maximumProviderMicroUSD:z.number().int().positive()}).optional()});
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex,nofollow"}});
+export async function GET(req:Request){
+ if(process.env.VERCEL_ENV==="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||process.env.CRELAVO_STUDIO_IMAGE_LIBRARY_QUOTE_TEST_ENABLED!=="1")return reply({ok:false,code:"library_quote_disabled"},503);
+ const token=bearerTokenFromRequest(req);if(!token)return reply({ok:false,code:"sign_in"},401);
+ try{
+ const db=supabaseAdmin(),auth=await db.auth.getUser(token),u=auth.data.user;
+ if(auth.error||!u?.id||!(u.email_confirmed_at||u.confirmed_at)||u.id!==process.env.CRELAVO_STUDIO_VIDEO_EDIT_QUOTE_CANARY_ID)return reply({ok:false,code:"test_account_required"},403);
+ const rate=rateLimit({key:"library-image-approval-list:"+u.id,limit:30,windowMs:60000});if(!rate.allowed)return rateLimitResponse(rate.resetAt);
+ const rows=await db.from("studio_image_reference_approvals").select("job_id,category,operation,state,approved_credits,maximum_provider_micro_usd,created_at").eq("user_id",u.id).order("created_at",{ascending:false}).limit(30);
+ if(rows.error)return reply({ok:false,code:"approval_unavailable"},503);
+ return reply({ok:true,approvals:rows.data||[],dispatchEnabled:false,charged:false});
+ }catch{return reply({ok:false,code:"approval_unavailable"},503);}
+}
 export async function POST(req:Request){
  if(process.env.VERCEL_ENV==="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||process.env.CRELAVO_STUDIO_IMAGE_LIBRARY_QUOTE_TEST_ENABLED!=="1")return reply({ok:false,code:"library_quote_disabled"},503);
  if(req.headers.get("origin")!==new URL(req.url).origin)return reply({ok:false,code:"invalid_origin"},403);
@@ -25,7 +37,7 @@ export async function POST(req:Request){
   if(!tariff)return reply({ok:false,code:"draft_tariff_required"},503);
   if(!validateProductionSafety([v.draft.title,v.draft.brief]).ok||!rejectSuspiciousText([v.draft.title,v.draft.brief]).ok)return reply({ok:false,code:"invalid_brief"},400);
   const owner=u.id;
-  const plan=await prepareLibraryImageStage({owner,draft:v.draft,reference:v.reference,provider:stageSelectedImageProvider()},tariff,async(uid,ref)=>{
+  const plan=await prepareLibraryImageStage({owner,draft:v.draft,reference:v.reference,operation:v.operation,search:v.search,provider:v.operation==="character_reference"?"minimax":"stability"},tariff,async(uid,ref)=>{
    const item=await db.from("studio_library_items").select("*").eq("id",ref.itemId).eq("user_id",uid).single();
    const link=await db.from("studio_library_media_links").select("*").eq("item_id",ref.itemId).eq("user_id",uid).eq("version",ref.version).eq("media_id",ref.mediaId).single();
    const asset=await db.from("model_media_assets").select("*").eq("id",ref.mediaId).eq("user_id",uid).single();
@@ -43,7 +55,7 @@ export async function POST(req:Request){
   if(!v.approval)return reply({ok:true,quote:publicLibraryImageQuote(plan),draftTariffOnly:true});
   if(v.approval.quoteHash!==plan.quoteHash||v.approval.credits!==plan.credits||v.approval.maximumProviderMicroUSD!==plan.maximumProviderMicroUSD)return reply({ok:false,code:"quote_changed"},409);
   // Approval intent only, deliberately separate from executable stages and the wallet.
-  const row={job_id:plan.binding.jobId,user_id:owner,category:plan.binding.category,item_id:plan.binding.itemId,reference_version:plan.binding.version,media_id:plan.binding.mediaId,quote_hash:plan.quoteHash,stage_plan_hash:plan.binding.stagePlanHash,source_sha256:plan.binding.sourceSha256,prepared_sha256:plan.binding.preparedSha256,draft:v.draft,approved_credits:plan.credits,maximum_provider_micro_usd:plan.maximumProviderMicroUSD};
+  const row={job_id:plan.binding.jobId,user_id:owner,category:plan.binding.category,operation:plan.binding.operation,search_prompt:v.search??null,item_id:plan.binding.itemId,reference_version:plan.binding.version,media_id:plan.binding.mediaId,quote_hash:plan.quoteHash,stage_plan_hash:plan.binding.stagePlanHash,source_sha256:plan.binding.sourceSha256,prepared_sha256:plan.binding.preparedSha256,draft:v.draft,approved_credits:plan.credits,maximum_provider_micro_usd:plan.maximumProviderMicroUSD};
   const existing=()=>db.from("studio_image_reference_approvals").select("job_id,quote_hash,state,approved_credits,maximum_provider_micro_usd").eq("job_id",row.job_id).eq("user_id",owner).maybeSingle();
   const first=await existing();if(first.error)return reply({ok:false,code:"approval_unavailable"},503);
   let receipt=first.data;
