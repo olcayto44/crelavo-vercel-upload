@@ -1,0 +1,51 @@
+import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
+import {rateLimit,rateLimitResponse} from "@/lib/security";
+import {verifiedEditorLibraryImage} from "@/lib/studio-image-library-contract";
+import {createHash} from "node:crypto";
+import {z} from "zod";
+export const runtime="nodejs";
+export const dynamic="force-dynamic";
+const headers={"Cache-Control":"private, no-store","X-Robots-Tag":"noindex,nofollow","X-Content-Type-Options":"nosniff"};
+const reply=(body:unknown,status=200)=>Response.json(body,{status,headers});
+export async function GET(req:Request){
+ if(process.env.VERCEL_ENV==="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||process.env.CRELAVO_STUDIO_IMAGE_LIBRARY_TEST_ENABLED!=="1")return reply({ok:false,code:"image_library_disabled"},503);
+ const token=bearerTokenFromRequest(req);if(!token)return reply({ok:false,code:"sign_in"},401);
+ const url=new URL(req.url),selected=url.searchParams.get("item"),media=url.searchParams.get("media"),version=url.searchParams.get("version");
+ const download=selected!==null||media!==null||version!==null;
+ if(download&&(!z.string().uuid().safeParse(selected).success||!z.string().uuid().safeParse(media).success||!version||!/^\d{1,9}$/.test(version)||Number(version)<1))return reply({ok:false,code:"invalid_selection"},400);
+ try{
+  const db=supabaseAdmin(),auth=await db.auth.getUser(token),user=auth.data.user;
+  if(auth.error||!user?.id||!(user.email_confirmed_at||user.confirmed_at))return reply({ok:false,code:"verified_session_required"},401);
+  if(user.id!==process.env.CRELAVO_STUDIO_VIDEO_EDIT_QUOTE_CANARY_ID)return reply({ok:false,code:"test_account_required"},403);
+  const rate=rateLimit({key:"image-editor-library:"+user.id,limit:download?12:24,windowMs:60000});if(!rate.allowed)return rateLimitResponse(rate.resetAt);
+  const owner=user.id;
+  async function resolve(){
+   let query=db.from("studio_library_items").select("id,user_id,kind,name,latest_version,archived_at").eq("user_id",owner).is("archived_at",null).in("kind",["character","environment","object","style"]).order("updated_at",{ascending:false}).limit(40);
+   if(download)query=query.eq("id",selected!);
+   const items=await query;if(items.error)throw Error("library_read");
+   const ids=(items.data||[]).map(i=>i.id);if(!ids.length)return [];
+   let lq=db.from("studio_library_media_links").select("item_id,user_id,version,media_id").eq("user_id",owner).in("item_id",ids).order("ordinal",{ascending:true}).limit(800);
+   if(download)lq=lq.eq("media_id",media!).eq("version",Number(version));
+   const links=await lq;if(links.error)throw Error("link_read");
+   const itemMap=new Map((items.data||[]).map(i=>[i.id,i])),current=(links.data||[]).filter(l=>itemMap.get(l.item_id)?.latest_version===l.version);
+   const mids=[...new Set(current.map(l=>l.media_id))];if(!mids.length)return [];
+   const assets=await db.from("model_media_assets").select("id,user_id,kind,mime,bytes,object_key,state,sha256,duration_ms").eq("user_id",owner).in("id",mids).eq("kind","image").eq("state","verified");
+   const permissions=await db.from("studio_library_permissions").select("media_id,user_id,status,identity_kind,face_allowed,reviewed_at,reviewer,review_note").eq("user_id",owner).in("media_id",mids).eq("status","verified");
+   if(assets.error||permissions.error)throw Error("asset_read");
+   const am=new Map((assets.data||[]).map(a=>[a.id,a])),pm=new Map((permissions.data||[]).map(p=>[p.media_id,p]));
+   return current.flatMap(l=>{try{return [verifiedEditorLibraryImage(owner,itemMap.get(l.item_id),l,am.get(l.media_id),pm.get(l.media_id))];}catch{return [];}});
+  }
+  const rows=await resolve();
+  if(!download)return reply({ok:true,items:rows.slice(0,60).map(({objectKey,sha256,...r})=>r),providerTransfer:false});
+  if(rows.length!==1)return reply({ok:false,code:"library_reference_unavailable"},404);
+  const row=rows[0],bucket=await db.storage.getBucket("model-original-quarantine");
+  if(bucket.error||bucket.data?.public!==false)return reply({ok:false,code:"private_bucket_required"},503);
+  const blob=await db.storage.from("model-original-quarantine").download(row.objectKey);
+  if(blob.error||!blob.data||blob.data.size!==row.bytes)return reply({ok:false,code:"library_bytes_unverified"},409);
+  const bytes=Buffer.from(await blob.data.arrayBuffer());
+  if(createHash("sha256").update(bytes).digest("hex")!==row.sha256)return reply({ok:false,code:"library_hash_mismatch"},409);
+  const fresh=await resolve(),latest=await db.auth.getUser(token);
+  if(latest.error||latest.data.user?.id!==owner||fresh.length!==1||JSON.stringify(fresh[0])!==JSON.stringify(row))return reply({ok:false,code:"library_permission_changed"},409);
+  return new Response(bytes,{headers:{...headers,"Content-Type":row.mime,"Content-Length":String(bytes.length),"Content-Disposition":"attachment; filename=library-image."+({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[row.mime])}});
+ }catch{return reply({ok:false,code:"library_unavailable"},503);}
+}
