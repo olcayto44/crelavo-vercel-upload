@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import {supabaseBrowser} from "@/lib/supabase";
 import {encodeImageProject,decodeImageProject} from "@/lib/studio-local-image-project";
+import {listCloudImageProjects,saveCloudImageProject,openCloudImageProject,type CloudImageSnapshot} from "@/lib/studio-cloud-image-project";
 
 type ImageRatio = "original" | "1:1" | "16:9" | "9:16" | "4:5";
 type ImageLayer={id:string;name:string;x:number;y:number;size:number;opacity:number;visible:boolean};
@@ -17,7 +18,7 @@ function adjustedCrop(sourceWidth:number,sourceHeight:number,ratio:ImageRatio,ro
  else height=width/sourceRatio;
  return {x:(sourceWidth-width)/2,y:(sourceHeight-height)/2,width,height};
 }
-export default function LocalImageEditor(){
+export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boolean}={}){
   const [studioReturnCategory,setStudioReturnCategory]=useState("image");
   useEffect(()=>{
     const candidate=new URLSearchParams(window.location.search).get("studioCategory");
@@ -29,6 +30,8 @@ export default function LocalImageEditor(){
  const bitmap=useRef<ImageBitmap|null>(null);
  const alive=useRef(true),sourceEpoch=useRef(0),layerLock=useRef(false),sourcePending=useRef(false);
  const [loading,setLoading]=useState(false);
+ const [cloudBusy,setCloudBusy]=useState(false),[cloudRows,setCloudRows]=useState<CloudImageSnapshot[]>([]),[cloudSelection,setCloudSelection]=useState("");
+ const cloudLock=useRef(false),cloudOwner=useRef<string|null>(null),authOwner=useRef<string|null>(null);
  const [filename,setFilename]=useState("");
  const [status,setStatus]=useState("Choose an image. It stays in your browser.");
  const [rotation,setRotation]=useState(0);
@@ -74,6 +77,7 @@ export default function LocalImageEditor(){
    image=await createImageBitmap(file);
    if(!alive.current||epoch!==sourceEpoch.current)return;
    if(image.width*image.height>70_000_000){setStatus("Image dimensions are too large.");return;}
+   cloudOwner.current=null;
    bitmap.current?.close();bitmap.current=image;originalFile.current=file;image=null;clearLayers();setBackground("transparent");
    setFilename(file.name.slice(0,120));setSourceVersion(v=>v+1);setOverlay("");
    setRotation(0);setFlipped(false);setBrightness(100);setContrast(100);setSaturation(100);setRatio("original");setCompare(false);setReady(true);
@@ -123,19 +127,22 @@ export default function LocalImageEditor(){
   })().catch(()=>{if(active&&epoch===sourceEpoch.current)setStatus("The saved production could not be loaded.");});
   return()=>{active=false;controller.abort();};
  },[]);
- function saveEditableProject(){
-  if(!ready||loading||compare||!originalFile.current)return;
-  try{
+ function editableProjectBlob(){
+  if(!ready||loading||compare||!originalFile.current)throw Error("Image unavailable");
    const source=originalFile.current,files=layers.map(l=>{const f=layerFiles.current.get(l.id);if(!f)throw Error("Layer missing");return f;});
    const pixels=(bitmap.current?bitmap.current.width*bitmap.current.height:0)+layers.reduce((n,l)=>{const img=layerImages.current.get(l.id);if(!img)throw Error("Layer missing");return n+img.width*img.height;},0);
    if(pixels>80000000)throw Error("Project dimensions");
    const asset=(f:File)=>({name:f.name.slice(0,120)||"image",mime:f.type,bytes:f.size});
    const project=encodeImageProject({version:1,source:asset(source),settings:{rotation,flipped,brightness,contrast,saturation,ratio,format,resolution,overlay,overlayColor,overlaySize,background},layers:layers.map((l,i)=>({...l,asset:asset(files[i])}))},source,files);
+   return project;
+ }
+ function saveEditableProject(){
+  try{const project=editableProjectBlob();
    const url=URL.createObjectURL(project),link=document.createElement("a");link.href=url;link.download="crelavo-"+(filename.replace(/\.[^.]+$/,"").replace(/[^a-z0-9_-]/gi,"-").slice(0,55)||"image")+".crelavoimg";document.body.append(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
    setStatus("Editable project downloaded. Keep it private; it includes the original images and layers.");
   }catch{setStatus("Could not save project. Limit: 75 MB and 80 million total pixels.");}
  }
- async function reopenEditableProject(file:File|null){
+ async function reopenEditableProject(file:File|null,expectedOwner?:string){
   if(!file||!alive.current||sourcePending.current||layerLock.current)return;
   if(ready&&!window.confirm("Replace the current editor project? Save it first if needed."))return;
   const epoch=++sourceEpoch.current;sourcePending.current=true;setLoading(true);
@@ -151,7 +158,9 @@ export default function LocalImageEditor(){
     const image=await createImageBitmap(p.layers[i]);decodedLayers.set(m.layers[i].id,image);pixels+=image.width*image.height;
     if(image.width*image.height>16000000||pixels>80000000)throw Error("Project dimensions");
    }
+   if(expectedOwner){const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==expectedOwner||authOwner.current!==expectedOwner)throw Error("Session changed");}
    if(!alive.current||epoch!==sourceEpoch.current)return;
+   cloudOwner.current=expectedOwner||null;
    bitmap.current?.close();bitmap.current=sourceBitmap;sourceBitmap=null;
    originalFile.current=new File([p.source],m.source.name,{type:m.source.mime});
    clearLayers();
@@ -161,6 +170,24 @@ export default function LocalImageEditor(){
    setStatus("Editable project reopened with original images and layers. Undo history starts fresh.");
   }catch{if(alive.current&&epoch===sourceEpoch.current)setStatus("Invalid or oversized project. Existing editor project kept.");}
   finally{sourceBitmap?.close();for(const image of decodedLayers.values())image.close();if(alive.current&&epoch===sourceEpoch.current){sourcePending.current=false;setLoading(layerLock.current);}}
+ }
+ useEffect(()=>{
+  if(!cloudEnabled)return;
+  const sb=supabaseBrowser();const {data:{subscription}}=sb.auth.onAuthStateChange((_event,session)=>{
+   const next=session?.user.id||null;
+   if(authOwner.current!==next){authOwner.current=next;setCloudRows([]);setCloudSelection("");if(cloudOwner.current&&cloudOwner.current!==next){sourceEpoch.current++;cloudOwner.current=null;sourcePending.current=false;bitmap.current?.close();bitmap.current=null;originalFile.current=null;clearLayers();setReady(false);setLoading(false);setFilename("");setOverlay("");setStatus("Cloud project closed because the account changed.");}}
+  });return()=>subscription.unsubscribe();
+ },[cloudEnabled]);
+ async function cloudAction(mode:"list"|"save"|"open"){
+  if(!cloudEnabled||cloudLock.current||loading)return;
+  cloudLock.current=true;setCloudBusy(true);const epoch=sourceEpoch.current;
+  try{
+   const auth=await supabaseBrowser().auth.getUser(),owner=auth.data.user?.id;
+   if(auth.error||!owner||authOwner.current!==owner)throw Error("Sign in to the test account.");
+   if(mode==="save"){if(!window.confirm("Save a private cloud copy of this project, including original media?"))return;await saveCloudImageProject(studioReturnCategory,owner,filename,editableProjectBlob());if(alive.current&&authOwner.current===owner)setStatus("Verified cloud snapshot saved. Each save creates a separate copy.");}
+   if(mode==="open"){const file=await openCloudImageProject(studioReturnCategory,owner,cloudSelection);if(!alive.current||authOwner.current!==owner||epoch!==sourceEpoch.current)throw Error("Project or session changed");await reopenEditableProject(file,owner);}
+   const rows=await listCloudImageProjects(studioReturnCategory,owner);if(alive.current&&authOwner.current===owner)setCloudRows(rows);
+  }catch(e){if(alive.current)setStatus(e instanceof Error?e.message:"Cloud project unavailable.");}finally{cloudLock.current=false;if(alive.current)setCloudBusy(false);}
  }
  function exportImage(){
   const output=canvas.current;if(!output||!ready||loading||compare||sourcePending.current||layerLock.current)return;
@@ -187,6 +214,7 @@ export default function LocalImageEditor(){
    </label>
   </header>
   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}><input ref={projectPicker} hidden type="file" accept=".crelavoimg" aria-label="Open editable image project" onChange={e=>{void reopenEditableProject(e.target.files?.[0]||null);e.currentTarget.value="";}}/><button type="button" disabled={loading} onClick={()=>projectPicker.current?.click()}>Open project</button><button type="button" disabled={!ready||loading||compare} onClick={saveEditableProject}>Save editable project</button><small style={{alignSelf:"center"}}>Local project file · max 75 MB · includes original media</small></div>
+  {cloudEnabled&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}><button type="button" disabled={loading||cloudBusy||!ready||compare} onClick={()=>void cloudAction("save")}>Save private cloud copy (test)</button><button type="button" disabled={loading||cloudBusy} onClick={()=>void cloudAction("list")}>Refresh cloud projects</button><select aria-label="Saved cloud projects" disabled={loading||cloudBusy} value={cloudSelection} onChange={e=>setCloudSelection(e.target.value)}><option value="">Select cloud copy</option>{cloudRows.map(r=><option key={r.id} value={r.id}>{r.title} · {new Date(r.created_at).toLocaleString()}</option>)}</select><button type="button" disabled={loading||cloudBusy||!cloudSelection} onClick={()=>void cloudAction("open")}>Open cloud copy</button></div>}
   <p role="status" style={{color:"#c2aadb",fontSize:12}}>{status}</p>
   <div className="image-editor-main">
    <div className={"image-editor-dropzone"+(dragOver?" dragging":"")} onDragOver={e=>{e.preventDefault();setDragOver(true)}} onDragLeave={e=>{e.preventDefault();setDragOver(false)}} onDrop={e=>{e.preventDefault();setDragOver(false);void loadFile(e.dataTransfer.files?.[0]||null)}} style={{background:"#0a0711",border:"1px solid #4b365d",borderRadius:11,padding:8,minHeight:195,display:"grid",placeItems:"center",minWidth:0}}>
