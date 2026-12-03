@@ -1,7 +1,8 @@
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {rateLimit,rateLimitResponse,rejectSuspiciousText} from "@/lib/security";
 import {validateProductionSafety} from "@/lib/content-safety";
-import {stageTariff} from "@/lib/studio-agent/stage-environment";
+import {stageTariff,stageEnvironment} from "@/lib/studio-agent/stage-environment";
+import {inspectStabilityBalance} from "@/lib/studio-image-masked-transport";
 import {MaskedReferenceDraft,buildPreparedMaskDraftQuote} from "@/lib/studio-image-prepared-mask-quote";
 import {prepareExactMaskedStabilityForm} from "@/lib/studio-image-full-resolution-stability";
 import {verifiedEditorLibraryImage} from "@/lib/studio-image-library-contract";
@@ -28,6 +29,16 @@ async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>,quoteR
   if(user.id!==process.env.CRELAVO_STUDIO_VIDEO_EDIT_QUOTE_CANARY_ID)return reply({ok:false,code:"test_account_required"},403);
   const rate=rateLimit({key:"image-editor-library:"+user.id,limit:download?12:24,windowMs:60000});if(!rate.allowed)return rateLimitResponse(rate.resetAt);
   const owner=user.id;
+  if(url.searchParams.get("providerPreflight")==="1"){
+   if(req.method!=="GET"||process.env.CRELAVO_STUDIO_IMAGE_MASK_HELD_JOB_TEST_ENABLED!=="1"||process.env.CRELAVO_STUDIO_STABILITY_READ_PREFLIGHT_ENABLED!=="1")return reply({ok:false,code:"provider_preflight_disabled"},503);
+   const environment=stageEnvironment();
+   if(!environment||environment.scope!=="isolated"||environment.canary!==owner)return reply({ok:false,code:"isolated_provider_context_required"},403);
+   const r=rateLimit({key:"masked-stability-balance:"+owner,limit:3,windowMs:60000});if(!r.allowed)return rateLimitResponse(r.resetAt);
+   const result=await inspectStabilityBalance(environment.editKey);
+   const current=await db.auth.getUser(token);
+   if(current.error||current.data.user?.id!==owner)return reply({ok:false,code:"session_changed"},401);
+   return reply({ok:true,providerPreflight:result,dispatchEnabled:false,charged:false});
+  }
   async function resolve(){
    let query=db.from("studio_library_items").select("id,user_id,kind,name,latest_version,archived_at").eq("user_id",owner).is("archived_at",null).in("kind",["character","environment","object","style"]).order("updated_at",{ascending:false}).limit(40);
    if(download)query=query.eq("id",selected!);
