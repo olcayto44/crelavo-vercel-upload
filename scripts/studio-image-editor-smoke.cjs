@@ -90,3 +90,23 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
  assert(source.includes("verifiedOwner")&&source.includes("epoch,owner)")&&source.includes("setMediaTray([])"));
  console.log("PASS image history retention, pixel limits, reusable media and authenticated source cleanup wiring");
 }
+
+{
+ const {verifiedEditorLibraryImage}=require("./studio-agent-test-loader.cjs").load("src/lib/studio-image-library-contract.ts");
+ const owner="11111111-1111-4111-8111-111111111111",item="22222222-2222-4222-8222-222222222222",media="33333333-3333-4333-8333-333333333333";
+ const i={id:item,user_id:owner,kind:"character",name:"Fixture",latest_version:2,archived_at:null};
+ const l={item_id:item,user_id:owner,version:2,media_id:media};
+ const a={id:media,user_id:owner,kind:"image",mime:"image/png",bytes:100,object_key:owner+"/"+media+"/original",state:"verified",sha256:"a".repeat(64),duration_ms:null};
+ const p={media_id:media,user_id:owner,status:"verified",identity_kind:"authorized_person",face_allowed:true,reviewed_at:"2026-12-03T00:00:00Z",reviewer:owner,review_note:"Fixture permission"};
+ assert.equal(verifiedEditorLibraryImage(owner,i,l,a,p).mediaId,media);
+ assert.throws(()=>verifiedEditorLibraryImage(owner,i,{...l,version:1},a,p));
+ assert.throws(()=>verifiedEditorLibraryImage(owner,{...i,archived_at:"2026-12-03"},l,a,p));
+ assert.throws(()=>verifiedEditorLibraryImage(owner,i,l,a,{...p,status:"revoked"}));
+ assert.throws(()=>verifiedEditorLibraryImage(owner,i,l,a,{...p,face_allowed:false}));
+ assert.throws(()=>verifiedEditorLibraryImage(owner,i,l,{...a,user_id:item},p));
+ assert.throws(()=>verifiedEditorLibraryImage(owner,i,l,{...a,object_key:"another/path"},p));
+ const route=fs.readFileSync("src/app/api/studio/image-library/route.ts","utf8");
+ assert(route.includes('CRELAVO_STUDIO_IMAGE_LIBRARY_TEST_ENABLED')&&route.includes('providerTransfer:false')&&route.includes('library_hash_mismatch')&&route.includes('library_permission_changed'));
+ assert(source.includes('libraryAction("source")')&&source.includes('libraryAction("layer")')&&source.includes("setLibraryRows([])"));
+ console.log("PASS approved image library contract: current version, owner, archive, permission revocation, face consent and storage path");
+}
