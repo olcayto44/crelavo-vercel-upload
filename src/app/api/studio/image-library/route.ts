@@ -2,17 +2,19 @@ import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {rateLimit,rateLimitResponse} from "@/lib/security";
 import {verifiedEditorLibraryImage} from "@/lib/studio-image-library-contract";
 import {prepareFullResolutionReference} from "@/lib/studio-image-reference-delivery-review";
+import {ImageMaskSelection,rasterizeImageMask} from "@/lib/studio-image-mask-raster";
 import {createHash} from "node:crypto";
 import {z} from "zod";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store","X-Robots-Tag":"noindex,nofollow","X-Content-Type-Options":"nosniff"};
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers});
-export async function GET(req:Request){
+const MaskRequest=z.strictObject({item:z.string().uuid(),media:z.string().uuid(),version:z.number().int().positive().max(999999999),strokes:ImageMaskSelection});
+async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>){
  if(process.env.VERCEL_ENV==="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||process.env.CRELAVO_STUDIO_IMAGE_LIBRARY_TEST_ENABLED!=="1")return reply({ok:false,code:"image_library_disabled"},503);
  const token=bearerTokenFromRequest(req);if(!token)return reply({ok:false,code:"sign_in"},401);
- const url=new URL(req.url),selected=url.searchParams.get("item"),media=url.searchParams.get("media"),version=url.searchParams.get("version");
- const proofOnly=url.searchParams.get("proof")==="1";
+ const url=new URL(req.url),selected=maskRequest?.item??url.searchParams.get("item"),media=maskRequest?.media??url.searchParams.get("media"),version=maskRequest?String(maskRequest.version):url.searchParams.get("version");
+ const proofOnly=!!maskRequest||url.searchParams.get("proof")==="1";
  const download=selected!==null||media!==null||version!==null||proofOnly;
  if(download&&(!z.string().uuid().safeParse(selected).success||!z.string().uuid().safeParse(media).success||!version||!/^\d{1,9}$/.test(version)||Number(version)<1))return reply({ok:false,code:"invalid_selection"},400);
  try{
@@ -48,9 +50,21 @@ export async function GET(req:Request){
   if(createHash("sha256").update(bytes).digest("hex")!==row.sha256)return reply({ok:false,code:"library_hash_mismatch"},409);
   let proof:null|{width:number;height:number;hasAlpha:boolean;preparedBytes:number}=null;
   if(proofOnly){try{const p=await prepareFullResolutionReference(bytes,row.sha256);proof={width:p.proof.width,height:p.proof.height,hasAlpha:p.proof.hasAlpha,preparedBytes:p.bytes.length};}catch{return reply({ok:false,code:"full_resolution_preparation_unavailable"},409);}}
+  let maskProof:null|{width:number;height:number;selectedPixels:number;totalPixels:number;maskSha256:string}=null;
+  if(maskRequest&&proof){try{const mask=await rasterizeImageMask(proof.width,proof.height,maskRequest.strokes);maskProof={width:proof.width,height:proof.height,selectedPixels:mask.selectedPixels,totalPixels:mask.totalPixels,maskSha256:createHash("sha256").update(mask.png).digest("hex")};}catch{return reply({ok:false,code:"invalid_mask_selection"},400);}}
   const fresh=await resolve(),latest=await db.auth.getUser(token);
   if(latest.error||latest.data.user?.id!==owner||fresh.length!==1||JSON.stringify(fresh[0])!==JSON.stringify(row))return reply({ok:false,code:"library_permission_changed"},409);
-  if(proofOnly)return reply({ok:true,proof,providerCompatible:false,dispatchEnabled:false});
+  if(proofOnly)return reply({ok:true,proof,...(maskProof?{maskProof}:{}),providerCompatible:false,dispatchEnabled:false});
   return new Response(bytes,{headers:{...headers,"Content-Type":row.mime,"Content-Length":String(bytes.length),"Content-Disposition":"attachment; filename=library-image."+({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[row.mime])}});
  }catch{return reply({ok:false,code:"library_unavailable"},503);}
+}
+
+export async function GET(req:Request){return serve(req);}
+export async function POST(req:Request){
+ if(process.env.VERCEL_ENV==="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||process.env.CRELAVO_STUDIO_IMAGE_LIBRARY_TEST_ENABLED!=="1")return reply({ok:false,code:"image_library_disabled"},503);
+ if(req.headers.get("origin")!==new URL(req.url).origin)return reply({ok:false,code:"invalid_origin"},403);
+ if(!bearerTokenFromRequest(req))return reply({ok:false,code:"sign_in"},401);
+ const reader=req.body?.getReader();if(!reader)return reply({ok:false,code:"invalid_mask"},400);
+ let size=0;const chunks:Uint8Array[]=[];
+ try{for(;;){const part=await reader.read();if(part.done)break;size+=part.value.length;if(size>65536)return reply({ok:false,code:"mask_body_limit"},413);chunks.push(part.value);}const parsed=MaskRequest.safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));if(!parsed.success)return reply({ok:false,code:"invalid_mask"},400);return await serve(req,parsed.data);}catch{return reply({ok:false,code:"invalid_mask"},400);}finally{await reader.cancel().catch(()=>{});}
 }
