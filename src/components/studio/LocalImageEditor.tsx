@@ -1,4 +1,5 @@
 "use client";
+import {fetchVerifiedLibraryBlob} from "@/lib/studio-image-library-download";
 import { useEffect, useRef, useState } from "react";
 import {supabaseBrowser} from "@/lib/supabase";
 import {encodeImageProject,decodeImageProject} from "@/lib/studio-local-image-project";
@@ -208,12 +209,9 @@ export default function LocalImageEditor({cloudEnabled=false,libraryEnabled=fals
    if(mode==="list"){const res=await fetch("/api/studio/image-library",options),data=await res.json();if(!res.ok||!data.ok||!Array.isArray(data.items))throw Error("Library unavailable.");if(alive.current&&authOwner.current===owner)setLibraryRows(data.items);return;}
    const selected=libraryRows.find(r=>r.itemId+":"+r.version+":"+r.mediaId===librarySelection);if(!selected)throw Error("Select a verified image.");
    if(mode==="source"&&ready&&!window.confirm("Replace the current source and layers?"))return;
-   const query=new URLSearchParams({item:selected.itemId,version:String(selected.version),media:selected.mediaId}),res=await fetch("/api/studio/image-library?"+query,options);
-   if(!res.ok||!res.body||res.headers.get("content-type")!==selected.mime)throw Error("Library image unavailable or permission changed.");
-   const reader=res.body.getReader(),parts:Uint8Array<ArrayBuffer>[]=[];let n=0;
-   try{for(;;){const part=await reader.read();if(part.done)break;n+=part.value.length;if(n>selected.bytes||n>maxSourceBytes)throw Error("Library size mismatch");parts.push(new Uint8Array(part.value));}}finally{await reader.cancel().catch(()=>{});}
-   const latest=await sb.auth.getUser();if(n!==selected.bytes||!alive.current||epoch!==sourceEpoch.current||latest.error||latest.data.user?.id!==owner||authOwner.current!==owner)throw Error("Project or session changed.");
-   const file=new File(parts,selected.name.slice(0,100)+"."+ (selected.mime==="image/jpeg"?"jpg":selected.mime.split("/")[1]),{type:selected.mime});
+   const query=new URLSearchParams({item:selected.itemId,version:String(selected.version),media:selected.mediaId}),download=await fetchVerifiedLibraryBlob(query,owner,selected.mediaId,options,{bytes:selected.bytes,mime:selected.mime});
+   const latest=await sb.auth.getUser();if(download.bytes>maxSourceBytes||!alive.current||epoch!==sourceEpoch.current||latest.error||latest.data.user?.id!==owner||authOwner.current!==owner)throw Error("Project or session changed.");
+   const file=new File([download.blob],selected.name.slice(0,100)+"."+ (selected.mime==="image/jpeg"?"jpg":selected.mime.split("/")[1]),{type:selected.mime});
    if(mode==="source")await loadFile(file,epoch,owner);else await addLayer(file,owner);
   }catch(e){if(alive.current)setStatus(e instanceof Error?e.message:"Library unavailable.");}finally{libraryLock.current=false;if(alive.current)setLibraryBusy(false);}
  }
