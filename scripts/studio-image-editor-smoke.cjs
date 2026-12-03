@@ -131,6 +131,17 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
  let checks=0;await assert.rejects(()=>prepareLibraryImageStage(req,tariff,async()=>++checks===1?rows:{...rows,permission:{...rows.permission,status:"revoked"}},read));
  await assert.rejects(()=>prepareLibraryImageStage({...req,draft:{...req.draft,referenceConsent:true}},tariff,resolve,read));
  await assert.rejects(()=>prepareLibraryImageStage(req,tariff,async()=>({...rows,item:{...rows.item,kind:"object"}}),read));
+ const editTariff={...tariff,editCredits:20,editMaxMicroUSD:50000};
+ const objectRows={...rows,item:{...rows.item,kind:"object"}};
+ const product=await prepareLibraryImageStage({...req,provider:"stability",operation:"product_reference",draft:{...req.draft,category:"image",brief:"Original product studio composition"}},editTariff,async()=>objectRows,read);
+ assert.equal(product.binding.operation,"product_reference");assert.equal(product.stagePlan.steps[0].operation,"image_edit");assert.equal(product.credits,20);
+ for(const operation of ["remove_background","replace_background","replace_object","upscale"]){
+  const plan=await prepareLibraryImageStage({...req,provider:"stability",operation,...(operation==="replace_object"?{search:"fixture object"}:{}),draft:{...req.draft,category:"image"}},editTariff,resolve,read);
+  assert.equal(plan.binding.operation,operation);assert.equal(plan.dispatchEnabled,false);assert.equal(plan.credits,20);assert.notEqual(plan.quoteHash,p.quoteHash);
+ }
+ await assert.rejects(()=>prepareLibraryImageStage({...req,provider:"stability",operation:"product_reference"},editTariff,resolve,read));
+ const panel=fs.readFileSync("src/components/studio/ImageLibraryProductionPanel.tsx","utf8");assert(panel.includes("Confirm exact quote for review")&&panel.includes("No credits reserved or spent."));
+
  console.log("PASS library image stage quote: real synthetic JPEG normalization, hash binding, permissions recheck, provider and input gates");
  })().catch(e=>{console.error(e);process.exitCode=1});
 }
