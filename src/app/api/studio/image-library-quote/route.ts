@@ -5,7 +5,7 @@ import {stageTariff,stageSelectedImageProvider} from "@/lib/studio-agent/stage-e
 import {prepareLibraryImageStage,publicLibraryImageQuote} from "@/lib/studio-image-library-stage-plan";
 import {z} from "zod";
 export const runtime="nodejs";export const dynamic="force-dynamic";
-const id=z.string().uuid(),schema=z.strictObject({draft:z.strictObject({jobId:id,category:z.enum(["image","brand_kit","visual_clone","virtual_model_studio"]),title:z.string().trim().min(1).max(160),brief:z.string().trim().min(3).max(1000),aspect:z.enum(["1:1","16:9","4:3","3:2","2:3","3:4","9:16","21:9"]),count:z.number().int().min(1).max(4),autoResume:z.literal(false)}),reference:z.strictObject({itemId:id,version:z.number().int().positive(),mediaId:id})});
+const id=z.string().uuid(),schema=z.strictObject({draft:z.strictObject({jobId:id,category:z.enum(["image","brand_kit","visual_clone","virtual_model_studio"]),title:z.string().trim().min(1).max(160),brief:z.string().trim().min(3).max(1000),aspect:z.enum(["1:1","16:9","4:3","3:2","2:3","3:4","9:16","21:9"]),count:z.number().int().min(1).max(4),autoResume:z.literal(false)}),reference:z.strictObject({itemId:id,version:z.number().int().positive(),mediaId:id}),approval:z.strictObject({confirmed:z.literal(true),quoteHash:z.string().regex(/^[a-f0-9]{64}$/),credits:z.number().int().positive(),maximumProviderMicroUSD:z.number().int().positive()}).optional()});
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex,nofollow"}});
 export async function POST(req:Request){
  if(process.env.VERCEL_ENV==="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||process.env.CRELAVO_STUDIO_IMAGE_LIBRARY_QUOTE_TEST_ENABLED!=="1")return reply({ok:false,code:"library_quote_disabled"},503);
@@ -25,7 +25,7 @@ export async function POST(req:Request){
   if(!tariff)return reply({ok:false,code:"draft_tariff_required"},503);
   if(!validateProductionSafety([v.draft.title,v.draft.brief]).ok||!rejectSuspiciousText([v.draft.title,v.draft.brief]).ok)return reply({ok:false,code:"invalid_brief"},400);
   const owner=u.id;
-  const plan=await prepareLibraryImageStage({owner,...v,provider:stageSelectedImageProvider()},tariff,async(uid,ref)=>{
+  const plan=await prepareLibraryImageStage({owner,draft:v.draft,reference:v.reference,provider:stageSelectedImageProvider()},tariff,async(uid,ref)=>{
    const item=await db.from("studio_library_items").select("*").eq("id",ref.itemId).eq("user_id",uid).single();
    const link=await db.from("studio_library_media_links").select("*").eq("item_id",ref.itemId).eq("user_id",uid).eq("version",ref.version).eq("media_id",ref.mediaId).single();
    const asset=await db.from("model_media_assets").select("*").eq("id",ref.mediaId).eq("user_id",uid).single();
@@ -40,6 +40,16 @@ export async function POST(req:Request){
    return Buffer.from(await result.data.arrayBuffer());
   });
   const latest=await db.auth.getUser(token);if(latest.error||latest.data.user?.id!==owner)return reply({ok:false,code:"session_changed"},401);
-  return reply({ok:true,quote:publicLibraryImageQuote(plan),draftTariffOnly:true});
+  if(!v.approval)return reply({ok:true,quote:publicLibraryImageQuote(plan),draftTariffOnly:true});
+  if(v.approval.quoteHash!==plan.quoteHash||v.approval.credits!==plan.credits||v.approval.maximumProviderMicroUSD!==plan.maximumProviderMicroUSD)return reply({ok:false,code:"quote_changed"},409);
+  // Approval intent only, deliberately separate from executable stages and the wallet.
+  const row={job_id:plan.binding.jobId,user_id:owner,category:plan.binding.category,item_id:plan.binding.itemId,reference_version:plan.binding.version,media_id:plan.binding.mediaId,quote_hash:plan.quoteHash,stage_plan_hash:plan.binding.stagePlanHash,source_sha256:plan.binding.sourceSha256,prepared_sha256:plan.binding.preparedSha256,draft:v.draft,approved_credits:plan.credits,maximum_provider_micro_usd:plan.maximumProviderMicroUSD};
+  const existing=()=>db.from("studio_image_reference_approvals").select("job_id,quote_hash,state,approved_credits,maximum_provider_micro_usd").eq("job_id",row.job_id).eq("user_id",owner).maybeSingle();
+  const first=await existing();if(first.error)return reply({ok:false,code:"approval_unavailable"},503);
+  let receipt=first.data;
+  if(!receipt){const saved=await db.from("studio_image_reference_approvals").insert(row).select("job_id,quote_hash,state,approved_credits,maximum_provider_micro_usd").single();
+   if(saved.error?.code==="23505"){const again=await existing();if(again.error)return reply({ok:false,code:"approval_unavailable"},503);receipt=again.data;}else if(saved.error)return reply({ok:false,code:"approval_unconfirmed"},503);else receipt=saved.data;}
+  if(!receipt||receipt.quote_hash!==row.quote_hash||receipt.approved_credits!==row.approved_credits||receipt.maximum_provider_micro_usd!==row.maximum_provider_micro_usd)return reply({ok:false,code:"approval_conflict"},409);
+  return reply({ok:true,approval:{jobId:receipt.job_id,state:receipt.state,quoteHash:receipt.quote_hash},dispatchEnabled:false,creditsReserved:false,charged:false},201);
  }catch{return reply({ok:false,code:"reference_quote_unavailable"},409);}
 }
