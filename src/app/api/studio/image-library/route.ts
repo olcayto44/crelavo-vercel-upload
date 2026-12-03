@@ -1,6 +1,7 @@
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {rateLimit,rateLimitResponse} from "@/lib/security";
 import {verifiedEditorLibraryImage} from "@/lib/studio-image-library-contract";
+import {prepareFullResolutionReference} from "@/lib/studio-image-reference-delivery-review";
 import {createHash} from "node:crypto";
 import {z} from "zod";
 export const runtime="nodejs";
@@ -11,7 +12,8 @@ export async function GET(req:Request){
  if(process.env.VERCEL_ENV==="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||process.env.CRELAVO_STUDIO_IMAGE_LIBRARY_TEST_ENABLED!=="1")return reply({ok:false,code:"image_library_disabled"},503);
  const token=bearerTokenFromRequest(req);if(!token)return reply({ok:false,code:"sign_in"},401);
  const url=new URL(req.url),selected=url.searchParams.get("item"),media=url.searchParams.get("media"),version=url.searchParams.get("version");
- const download=selected!==null||media!==null||version!==null;
+ const proofOnly=url.searchParams.get("proof")==="1";
+ const download=selected!==null||media!==null||version!==null||proofOnly;
  if(download&&(!z.string().uuid().safeParse(selected).success||!z.string().uuid().safeParse(media).success||!version||!/^\d{1,9}$/.test(version)||Number(version)<1))return reply({ok:false,code:"invalid_selection"},400);
  try{
   const db=supabaseAdmin(),auth=await db.auth.getUser(token),user=auth.data.user;
@@ -44,8 +46,11 @@ export async function GET(req:Request){
   if(blob.error||!blob.data||blob.data.size!==row.bytes)return reply({ok:false,code:"library_bytes_unverified"},409);
   const bytes=Buffer.from(await blob.data.arrayBuffer());
   if(createHash("sha256").update(bytes).digest("hex")!==row.sha256)return reply({ok:false,code:"library_hash_mismatch"},409);
+  let proof:null|{width:number;height:number;hasAlpha:boolean;preparedBytes:number}=null;
+  if(proofOnly){try{const p=await prepareFullResolutionReference(bytes,row.sha256);proof={width:p.proof.width,height:p.proof.height,hasAlpha:p.proof.hasAlpha,preparedBytes:p.bytes.length};}catch{return reply({ok:false,code:"full_resolution_preparation_unavailable"},409);}}
   const fresh=await resolve(),latest=await db.auth.getUser(token);
   if(latest.error||latest.data.user?.id!==owner||fresh.length!==1||JSON.stringify(fresh[0])!==JSON.stringify(row))return reply({ok:false,code:"library_permission_changed"},409);
+  if(proofOnly)return reply({ok:true,proof,providerCompatible:false,dispatchEnabled:false});
   return new Response(bytes,{headers:{...headers,"Content-Type":row.mime,"Content-Length":String(bytes.length),"Content-Disposition":"attachment; filename=library-image."+({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[row.mime])}});
  }catch{return reply({ok:false,code:"library_unavailable"},503);}
 }
