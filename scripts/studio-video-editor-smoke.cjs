@@ -386,3 +386,18 @@ assert.match(source,/\{cloudSyncEnabled&&<>[\s\S]*?My cloud projects/,"Cloud pro
   console.log("PASS: read-only Fal price and billing preflight; missing credentials, denied access and production rejected");
  })().catch(e=>{console.error(e);process.exitCode=1});
 }
+
+{
+ const encode=vm.runInNewContext(js+"; encodeTimelineSrt;",{TextEncoder},{timeout:1000});
+ const original=[{start:60.001,end:62.4,text:"Türkçe altyazı"},{start:0,end:1.25,text:"Merhaba dünya"}];
+ const srt=encode(original,63);
+ assert(srt.includes("00:01:00,001 --> 00:01:02,400"));
+ assert.equal(JSON.stringify(parser(srt)),JSON.stringify([original[1],original[0]]));
+ assert.throws(()=>encode([{start:0,end:2,text:"a"},{start:1,end:3,text:"b"}],3));
+ assert.throws(()=>encode([{start:0,end:4,text:"outside"}],3));
+ assert.throws(()=>encode([{start:0,end:.0001,text:"too short"}],3));
+ assert.throws(()=>encode([{start:0,end:1,text:"<b>markup</b>"}],3));
+ assert.throws(()=>encode([{start:0,end:1,text:""}],3));
+ assert(source.includes("onClick={downloadSubtitles}"));
+ console.log("PASS: UTF-8 SRT download, sorted millisecond roundtrip and invalid cue rejection");
+}
