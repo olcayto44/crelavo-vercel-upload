@@ -131,12 +131,26 @@ function parseSrt(source: string): CaptionCue[] {
     if (lineIndex < 0) continue;
     const parts = lines[lineIndex].split("-->");
     const start = time(parts[0] || ""), end = time(parts[1] || "");
-    const text = lines.slice(lineIndex + 1).join(" ").replace(/<[^>]*>/g, "").trim().slice(0, 240);
+    const text = lines.slice(lineIndex + 1).join(" ").replace(/<[^>]*>/g, "").trim().slice(0, 500);
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end > 7200 || !text) continue;
     cues.push({ start, end, text });
     if (cues.length > 500) throw Error("Subtitle file exceeds the 500-cue timeline limit.");
   }
   return cues.sort((a,b) => a.start - b.start);
+}
+function encodeTimelineSrt(cues: CaptionCue[], duration: number) {
+  if(!Number.isFinite(duration)||duration<=0||duration>7200||!cues.length||cues.length>500)throw Error("Invalid subtitle timeline");
+  const sorted=[...cues].sort((a,b)=>a.start-b.start);
+  const clock=(n:number)=>[Math.floor(n/3600000),Math.floor(n/60000)%60,Math.floor(n/1000)%60].map(v=>String(v).padStart(2,"0")).join(":")+","+String(n%1000).padStart(3,"0");
+  let previous=0;
+  const blocks=sorted.map((cue,i)=>{
+    const start=Math.round(cue.start*1000),end=Math.round(cue.end*1000),text=cue.text.trim();
+    if(!Number.isFinite(cue.start)||!Number.isFinite(cue.end)||cue.start<0||cue.end>duration||start<previous||end<=start||!text||text.length>500||/[\r\n\u0000<>]/.test(text))throw Error("Review subtitle text and timing");
+    previous=end;return String(i+1)+"\n"+clock(start)+" --> "+clock(end)+"\n"+text;
+  });
+  const result=blocks.join("\n\n")+"\n";
+  if(new TextEncoder().encode(result).byteLength>250000)throw Error("Subtitle file exceeds 250 KB");
+  return result;
 }
 function captionAt(cues: CaptionCue[], at: number) {
   return cues.find(cue => at >= cue.start && at < cue.end)?.text || "";
@@ -827,6 +841,15 @@ function LocalVideoEditorWorkspace({videoEditTestEnabled=false,allowAnonymousLoc
     if(!Number.isFinite(next.start)||!Number.isFinite(next.end)||next.start<0||next.end<=next.start||next.end>duration+.01)return;
     setCaptionCues(old=>old.map((c,i)=>i===index?next:c));cleanupOutput();
   }
+  function downloadSubtitles(){
+    if(busy||mp4Busy||projectSaving||!captionCues.length)return;
+    try{
+      const srt=encodeTimelineSrt(captionCues,duration);
+      const url=URL.createObjectURL(new Blob([srt],{type:"text/plain;charset=utf-8"}));
+      const link=document.createElement("a");link.href=url;link.download="crelavo-subtitles.srt";document.body.append(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+      setState(t("SRT downloaded from the current timeline. No AI call or charge.","Mevcut zaman çizelgesinden SRT indirildi. AI çağrısı veya kredi tahsilatı yok."));
+    }catch{setState(t("Review empty text, overlapping cues and timeline bounds before exporting SRT.","SRT dışa aktarmadan önce boş metinleri, çakışan altyazıları ve zaman sınırlarını kontrol edin."));}
+  }
   function addCue(){
     if(busy||projectSaving||locked("captions")||duration<.1||captionCues.length>=500)return;
     const start=Math.min(playhead,Math.max(0,duration-.1));
@@ -1497,6 +1520,7 @@ function LocalVideoEditorWorkspace({videoEditTestEnabled=false,allowAnonymousLoc
           <small className="studio-setting-file-name" title={subtitleName||"No subtitle file selected"}>
             {subtitleName||"No subtitle file selected · max 250 KB"}
           </small>
+          <button type="button" disabled={busy||mp4Busy||projectSaving||!captionCues.length} onClick={downloadSubtitles}>{t("Download SRT","SRT indir")}</button>
           <button type="button" disabled={busy||!duration||captionCues.length>=500} onClick={addCue}>+ Add subtitle at playhead</button>
           {captionCues.length>0&&<label className="studio-setting-field">Select subtitle<select value={selectedCue===null?"":selectedCue} onChange={e=>{const value=e.target.value;if(value===""){setSelectedCue(null);return;}const index=Number(value);setSelectedCue(index);seekTimeline(captionCues[index].start)}}><option value="">{t("Choose subtitle","Altyazı seç")}</option>{captionCues.map((cue,index)=><option key={index} value={index}>{sec(cue.start)} · {cue.text.slice(0,55)}</option>)}</select></label>}
           {selectedCue!==null&&captionCues[selectedCue]&&<fieldset className="studio-caption-inspector"><legend>Edit selected subtitle</legend>
