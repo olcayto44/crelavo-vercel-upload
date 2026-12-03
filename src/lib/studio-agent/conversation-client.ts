@@ -1007,7 +1007,7 @@ function openStudioVideoEditor(options){
  const privateId=typeof options?.privateReservationId==='string'?options.privateReservationId:null;
  if(privateId&&(!(/^[0-9a-f-]{36}$/i).test(privateId)||current.id!=='video'))return;
  closePrivateVideoPreview();
- if(!session||!['video','clips','video_edit','series','avatar','localization'].includes(current.kind))return;
+ if(!session||(current.id!=='music_video'&&!['video','clips','video_edit','series','avatar','localization'].includes(current.kind)))return;
  const root=$('#aux-panel'),shell=$('.studio');
  if(activeView==='video-editor'&&$('#studio-video-editor-frame'))return;
  window.studioWorkspace?.setView('canvas');
@@ -1022,13 +1022,13 @@ function openStudioVideoEditor(options){
  bar.append(back,heading);
  const frame=node('iframe');frame.id='studio-video-editor-frame';
  frame.title='Crelavo local video timeline editor';
- const manualCategory=['video_tools','video_clipping'].includes(current.id);
+ const manualCategory=['video_tools','video_clipping','music_video'].includes(current.id);
  const draftProject=manualCategory&&project?.userId===session.userId&&project?.categoryId===current.id&&(/^[0-9a-f-]{36}$/i).test(project.id)?project.id:null;
  if(manualCategory&&!draftProject){heading.textContent=language==='tr'?'Önce bir proje açın.':'Open a project first.';showAux('canvas');return;}
  frame.src='/dashboard/studio-video-editor?embedded=1&studioCategory='+encodeURIComponent(current.id)+'&uiLang='+encodeURIComponent(language)+(draftProject?'&studioDraftId='+encodeURIComponent(draftProject):'');
  const source=$('#site-wrapper video.studio-video');
  const selected=window.studioWorkspace?.getSelectedVideo?.();
- const localTool=['video_tools','video_clipping'].includes(current.id);
+ const localTool=['video_tools','video_clipping','music_video'].includes(current.id);
  const sourceUrl=localTool?null:selected?.url||source?.currentSrc||source?.src;
  const sourceName=selected?.name||source?.getAttribute('aria-label')||'Studio video';
  const owner=session.userId;
@@ -1105,7 +1105,7 @@ function setup(){
   if(!$('#advanced-open-plan')){const b=node('button',language==='tr'?'Plan':'Plan');b.id='advanced-open-plan';b.type='button';b.dataset.view='brief';b.title='Brief & Plan';b.setAttribute('aria-label','Brief & Plan');b.onclick=()=>showAux('brief');$('.tabs').insertBefore(b,$('.tabs .space'));}
  }else if(!$('#advanced-open-plan')){const b=node('button','≡');b.id='advanced-open-plan';b.type='button';b.title='Brief & Plan';b.setAttribute('aria-label','Brief & Plan');b.onclick=()=>showAux('brief');$('.canvas-rail').appendChild(b);}
  const editControl=$('[data-global="edit"]');
- if(editControl){const enabled=['video','video_tools','video_clipping'].includes(current.id);editControl.disabled=!enabled||!session;editControl.title=enabled?(language==='tr'?'Video zaman çizelgesini aç':'Open local timeline editor'):'Editing tool not connected';editControl.onclick=enabled?()=>openStudioVideoEditor():null;}
+ if(editControl){const enabled=['video','video_tools','video_clipping','music_video'].includes(current.id);editControl.disabled=!enabled||!session;editControl.title=enabled?(language==='tr'?'Video zaman çizelgesini aç':'Open local timeline editor'):'Editing tool not connected';editControl.onclick=enabled?()=>openStudioVideoEditor():null;}
  const studioLang=$('#studio-ui-language');if(studioLang){studioLang.value=language;studioLang.onchange=()=>setStudioLanguage(studioLang.value);}
  updateStudioLanguage();
  const lang=$('#b2-language');lang.replaceChildren();['tr','en','de','es','fr','ar'].forEach(code=>{const o=node('option',code.toUpperCase());o.value=code;lang.appendChild(o)});lang.value=language;lang.onchange=()=>setStudioLanguage(lang.value);
@@ -1114,7 +1114,7 @@ function setup(){
  const createControl=$('[data-global="create"]');
  if(createControl){
   const stagedImage=window.__studioB2?.stagedImageWorkspace&&['image','brand_kit','visual_clone','virtual_model_studio'].includes(current.id);
-  const localVideo=['video_tools','video_clipping'].includes(current.id);
+  const localVideo=['video_tools','video_clipping','music_video'].includes(current.id);
   createControl.disabled=current.id!=='website'&&!stagedImage&&!localVideo||localVideo&&!session;
   createControl.title=current.id==='website'?'Open Website Builder':localVideo?'Open local timeline editor':stagedImage?'Open staged image production':'Production not enabled for this category';
   createControl.onclick=current.id==='website'?openFunctionalWebsiteBuilder:localVideo?()=>openStudioVideoEditor():stagedImage?()=>{
