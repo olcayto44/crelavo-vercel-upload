@@ -30,6 +30,6 @@ export async function inspectMaskedImageChange(raw:unknown,source:Buffer,mask:Bu
  const round=(n:number)=>Math.round(n*1000000)/1000000;
  const changedInside=round(insideChanged/selected),changedOutside=round(outsideChanged/outside);
  // Provisional review thresholds, deliberately not an automatic delivery or billing decision.
- const state=insideChanged===0?"no_visible_mask_change":changedOutside>.05?"outside_mask_change_review":"technical_review_candidate";
+ const state=changedInside===0?"no_visible_mask_change":changedOutside>.05?"outside_mask_change_review":"technical_review_candidate";
  return {state,sourceSha256:v.sourceSha256,maskSha256:v.maskSha256,outputSha256:v.outputSha256,width:v.width,height:v.height,selectedPixels:selected,changedInside,changedOutside,insideMeanMaxDifference:round(insideError/selected),outsideMeanMaxDifference:round(outsideError/outside),semanticReviewRequired:true,settlementReady:false as const,deliveryEnabled:false as const};
 }
