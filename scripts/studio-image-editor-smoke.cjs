@@ -153,3 +153,38 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
  assert(service.includes('e.scope==="isolated"')&&service.includes('code:"reference_billing_release_required",dispatched:false'));
  console.log("PASS held image reference queue UI and runner fail-closed wiring (source assertions)");
 }
+
+{
+ const {prepareFullResolutionReference,reviewReferenceImageDelivery}=require("./studio-agent-test-loader.cjs").load("src/lib/studio-image-reference-delivery-review.ts");
+ const sharp=require("sharp"),{createHash}=require("node:crypto"),hash=b=>createHash("sha256").update(b).digest("hex");
+ (async()=>{
+  const source=await sharp({create:{width:1200,height:800,channels:4,background:{r:45,g:55,b:65,alpha:0.5}}}).png().toBuffer();
+  const maskRaw=Buffer.alloc(1200*800);maskRaw.fill(255,0,400*1200);
+  const mask=await sharp(maskRaw,{raw:{width:1200,height:800,channels:1}}).png().toBuffer();
+  const prep=await prepareFullResolutionReference(source,hash(source),mask);
+  assert.equal(prep.proof.width,1200);assert.equal(prep.proof.height,800);assert.equal(prep.proof.hasAlpha,true);assert.equal(prep.proof.maskSha256,hash(prep.maskBytes));
+  assert.equal((await sharp(prep.bytes).metadata()).hasAlpha,true);
+  await assert.rejects(()=>prepareFullResolutionReference(source,"a".repeat(64),mask));
+  await assert.rejects(()=>prepareFullResolutionReference(source,hash(source),source));
+  const white=await sharp({create:{width:1200,height:800,channels:3,background:"#ffffff"}}).png().toBuffer();
+  await assert.rejects(()=>prepareFullResolutionReference(source,hash(source),white));
+  const owner="11111111-1111-4111-8111-111111111111",jobId="22222222-2222-4222-8222-222222222222";
+  const binding={owner,jobId,quoteHash:"a".repeat(64),stagePlanHash:"b".repeat(64),operation:"upscale",sourceSha256:hash(source),width:1200,height:800,maximumProviderMicroUSD:50000};
+  const artifact=await sharp(source).resize(2400,1600).png().toBuffer();
+  const receipt={provider:"stability",model:"upscale/fast",providerRequestId:"fixture-request-123",imageCount:1,sha256:hash(artifact),width:2400,height:1600,mime:"image/png",costState:"pending_reconciliation"};
+  const evidence={owner,jobId,quoteHash:binding.quoteHash,stagePlanHash:binding.stagePlanHash,provider:"stability",model:"upscale/fast",providerRequestId:receipt.providerRequestId,source:"reviewed_provider_usage",evidenceRef:"synthetic-fixture-123",evidenceSha256:"c".repeat(64),currency:"USD",actualMicroUSD:20000};
+  assert.equal((await reviewReferenceImageDelivery(binding,receipt,artifact,null)).state,"cost_evidence_required");
+  assert.equal((await reviewReferenceImageDelivery(binding,receipt,artifact,{...evidence,actualMicroUSD:50001})).state,"cost_over_budget");
+  assert.equal((await reviewReferenceImageDelivery(binding,receipt,artifact,{...evidence,providerRequestId:"wrong-request-123"})).state,"cost_evidence_mismatch");
+  const verified=await reviewReferenceImageDelivery(binding,receipt,artifact,evidence);assert.equal(verified.state,"reviewed_evidence_candidate");assert.equal(verified.settlementReady,false);assert.equal(verified.dispatchEnabled,false);
+  await assert.rejects(()=>reviewReferenceImageDelivery(binding,{...receipt,sha256:"d".repeat(64)},artifact,evidence));
+  const sameReceipt={...receipt,width:1200,height:800,sha256:hash(source)};
+  await assert.rejects(()=>reviewReferenceImageDelivery(binding,sameReceipt,source,evidence));
+  const transparentRaw=Buffer.alloc(32*32*4,255);for(let i=3;i<32*16*4;i+=4)transparentRaw[i]=0;
+  const transparent=await sharp(transparentRaw,{raw:{width:32,height:32,channels:4}}).png().toBuffer();
+  const bgBinding={...binding,operation:"remove_background"},bgReceipt={...receipt,model:"edit/remove-background",width:32,height:32,sha256:hash(transparent)};
+  assert.equal((await reviewReferenceImageDelivery(bgBinding,bgReceipt,transparent,null)).technicalArtifactValid,true);
+  await assert.rejects(()=>reviewReferenceImageDelivery(bgBinding,{...bgReceipt,width:1200,height:800,sha256:hash(source)},source,null));
+  console.log("PASS full-resolution 1200x800 alpha/mask preparation, 2400x1600 upscale proof and reviewed-cost evidence gates (synthetic offline only)");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
