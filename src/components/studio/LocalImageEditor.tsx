@@ -19,7 +19,7 @@ function adjustedCrop(sourceWidth:number,sourceHeight:number,ratio:ImageRatio,ro
  else height=width/sourceRatio;
  return {x:(sourceWidth-width)/2,y:(sourceHeight-height)/2,width,height};
 }
-export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boolean}={}){
+export default function LocalImageEditor({cloudEnabled=false,libraryEnabled=false}:{cloudEnabled?:boolean;libraryEnabled?:boolean}={}){
   const [studioReturnCategory,setStudioReturnCategory]=useState("image");
   useEffect(()=>{
     const candidate=new URLSearchParams(window.location.search).get("studioCategory");
@@ -50,6 +50,9 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
  const layerImages=useRef(new Map<string,ImageBitmap>()),layerHistory=useRef<ImageLayer[][]>([]),layerFuture=useRef<ImageLayer[][]>([]);
  const [layers,setLayers]=useState<ImageLayer[]>([]),[background,setBackground]=useState("transparent"),[layerHistoryTick,setLayerHistoryTick]=useState(0);
  const [mediaTray,setMediaTray]=useState<{id:string;name:string;url:string;eligible:boolean}[]>([]);
+ type LibraryImage={itemId:string;version:number;mediaId:string;name:string;kind:string;mime:string;bytes:number};
+ const [libraryRows,setLibraryRows]=useState<LibraryImage[]>([]),[librarySelection,setLibrarySelection]=useState(""),[libraryBusy,setLibraryBusy]=useState(false);
+ const libraryLock=useRef(false);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;sourceEpoch.current++;bitmap.current?.close();bitmap.current=null;for(const image of layerImages.current.values())image.close();layerImages.current.clear();layerFiles.current.clear();originalFile.current=null;};},[]);
  function clearLayers(){for(const image of layerImages.current.values())image.close();layerImages.current.clear();layerFiles.current.clear();layerHistory.current=[];layerFuture.current=[];setLayers([]);setLayerHistoryTick(v=>v+1);}
  function releaseUnusedLayers(next:ImageLayer[]){const retained=retainedImageLayerIds(next,layerHistory.current,layerFuture.current);for(const [id,image] of layerImages.current)if(!retained.has(id)){image.close();layerImages.current.delete(id);layerFiles.current.delete(id);}}
@@ -58,7 +61,7 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
  function redoLayer(){const next=layerFuture.current.pop();if(!next)return;layerHistory.current.push(layers.map(l=>({...l})));setLayers(next);setLayerHistoryTick(v=>v+1);}
  function updateLayer(id:string,patch:Partial<ImageLayer>){updateLayers(layers.map(l=>l.id===id?{...l,...patch}:l));}
  function moveLayer(id:string,delta:number){const i=layers.findIndex(l=>l.id===id),next=i+delta;if(i<0||next<0||next>=layers.length)return;const copy=[...layers];[copy[i],copy[next]]=[copy[next],copy[i]];updateLayers(copy);}
- async function addLayer(file:File|null){
+ async function addLayer(file:File|null,verifiedOwner?:string){
   if(!file||!ready||sourcePending.current||layerLock.current||layers.length>=8||layerImages.current.size>=30)return;
   if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size<1||file.size>maxSourceBytes){setStatus("Choose a PNG, JPEG or WebP image under 25 MB.");return;}
   const epoch=sourceEpoch.current;layerLock.current=true;setLoading(true);
@@ -67,6 +70,7 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
   try{
    img=await createImageBitmap(file);
    if(!alive.current||epoch!==sourceEpoch.current||sourcePending.current||layerHistory.current.length!==historyAtStart)return;
+   if(verifiedOwner){const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==verifiedOwner||authOwner.current!==verifiedOwner||!alive.current||epoch!==sourceEpoch.current)return;cloudOwner.current=verifiedOwner;}
    const retainedPixels=Array.from(layerImages.current.values()).reduce((n,asset)=>n+asset.width*asset.height,0);
    const sourcePixels=bitmap.current?bitmap.current.width*bitmap.current.height:0;
    if(!imageDecodeBudget(sourcePixels,retainedPixels,img.width*img.height))throw Error("Layer memory limit");
@@ -187,12 +191,31 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
   finally{sourceBitmap?.close();for(const image of decodedLayers.values())image.close();if(alive.current&&epoch===sourceEpoch.current){sourcePending.current=false;setLoading(layerLock.current);}}
  }
  useEffect(()=>{
-  if(!cloudEnabled&&!new URLSearchParams(location.search).has("stageJob"))return;
+  if(!cloudEnabled&&!libraryEnabled&&!new URLSearchParams(location.search).has("stageJob"))return;
   const sb=supabaseBrowser();const {data:{subscription}}=sb.auth.onAuthStateChange((_event,session)=>{
    const next=session?.user.id||null;
-   if(authOwner.current!==next){authOwner.current=next;setCloudRows([]);setCloudSelection("");if(cloudOwner.current&&cloudOwner.current!==next){sourceEpoch.current++;cloudOwner.current=null;cloudProject.current=null;setCloudRevision(null);sourcePending.current=false;bitmap.current?.close();bitmap.current=null;originalFile.current=null;clearLayers();setReady(false);setMediaTray([]);setLoading(false);setFilename("");setOverlay("");setStatus("Cloud project closed because the account changed.");}}
+   if(authOwner.current!==next){authOwner.current=next;setCloudRows([]);setCloudSelection("");setLibraryRows([]);setLibrarySelection("");if(cloudOwner.current&&cloudOwner.current!==next){sourceEpoch.current++;cloudOwner.current=null;cloudProject.current=null;setCloudRevision(null);sourcePending.current=false;bitmap.current?.close();bitmap.current=null;originalFile.current=null;clearLayers();setReady(false);setMediaTray([]);setLoading(false);setFilename("");setOverlay("");setStatus("Cloud project closed because the account changed.");}}
   });return()=>subscription.unsubscribe();
- },[cloudEnabled]);
+ },[cloudEnabled,libraryEnabled]);
+ async function libraryAction(mode:"list"|"source"|"layer"){
+  if(!libraryEnabled||libraryLock.current||loading||cloudBusy)return;
+  libraryLock.current=true;setLibraryBusy(true);const epoch=sourceEpoch.current;
+  try{
+   const sb=supabaseBrowser(),auth=await sb.auth.getUser(),owner=auth.data.user?.id,session=await sb.auth.getSession();
+   if(auth.error||!owner||authOwner.current!==owner||session.data.session?.user.id!==owner)throw Error("Sign in to the test account.");
+   const options={headers:{Authorization:"Bearer "+session.data.session.access_token},cache:"no-store" as const,signal:AbortSignal.timeout(45000)};
+   if(mode==="list"){const res=await fetch("/api/studio/image-library",options),data=await res.json();if(!res.ok||!data.ok||!Array.isArray(data.items))throw Error("Library unavailable.");if(alive.current&&authOwner.current===owner)setLibraryRows(data.items);return;}
+   const selected=libraryRows.find(r=>r.itemId+":"+r.version+":"+r.mediaId===librarySelection);if(!selected)throw Error("Select a verified image.");
+   if(mode==="source"&&ready&&!window.confirm("Replace the current source and layers?"))return;
+   const query=new URLSearchParams({item:selected.itemId,version:String(selected.version),media:selected.mediaId}),res=await fetch("/api/studio/image-library?"+query,options);
+   if(!res.ok||!res.body||res.headers.get("content-type")!==selected.mime)throw Error("Library image unavailable or permission changed.");
+   const reader=res.body.getReader(),parts:Uint8Array<ArrayBuffer>[]=[];let n=0;
+   try{for(;;){const part=await reader.read();if(part.done)break;n+=part.value.length;if(n>selected.bytes||n>maxSourceBytes)throw Error("Library size mismatch");parts.push(new Uint8Array(part.value));}}finally{await reader.cancel().catch(()=>{});}
+   const latest=await sb.auth.getUser();if(n!==selected.bytes||!alive.current||epoch!==sourceEpoch.current||latest.error||latest.data.user?.id!==owner||authOwner.current!==owner)throw Error("Project or session changed.");
+   const file=new File(parts,selected.name.slice(0,100)+"."+ (selected.mime==="image/jpeg"?"jpg":selected.mime.split("/")[1]),{type:selected.mime});
+   if(mode==="source")await loadFile(file,epoch,owner);else await addLayer(file,owner);
+  }catch(e){if(alive.current)setStatus(e instanceof Error?e.message:"Library unavailable.");}finally{libraryLock.current=false;if(alive.current)setLibraryBusy(false);}
+ }
  async function cloudAction(mode:"list"|"save"|"open"){
   if(!cloudEnabled||cloudLock.current||loading)return;
   cloudLock.current=true;setCloudBusy(true);const epoch=sourceEpoch.current;
@@ -238,6 +261,7 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
   </header>
   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}><input ref={projectPicker} hidden type="file" accept=".crelavoimg" aria-label="Open editable image project" onChange={e=>{void reopenEditableProject(e.target.files?.[0]||null);e.currentTarget.value="";}}/><button type="button" disabled={loading} onClick={()=>projectPicker.current?.click()}>Open project</button><button type="button" disabled={!ready||loading||compare} onClick={saveEditableProject}>Save editable project</button><small style={{alignSelf:"center"}}>Local project file · max 75 MB · includes original media</small></div>
   {cloudEnabled&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}><button type="button" disabled={loading||cloudBusy||!ready||compare} onClick={()=>void cloudAction("save")}>{cloudRevision===null?"Save private cloud copy (test)":"Save new cloud revision (test)"}</button><button type="button" disabled={loading||cloudBusy} onClick={()=>void cloudAction("list")}>Refresh cloud projects</button><select aria-label="Saved cloud projects" disabled={loading||cloudBusy} value={cloudSelection} onChange={e=>setCloudSelection(e.target.value)}><option value="">Select cloud copy</option>{cloudRows.map(r=><option key={r.id} value={r.id}>{r.title} · v{r.revision} · {new Date(r.created_at).toLocaleString()}</option>)}</select><button type="button" disabled={loading||cloudBusy||!cloudSelection} onClick={()=>void cloudAction("open")}>Open cloud copy</button>{cloudRevision!==null&&<small>Current cloud revision: {cloudRevision}</small>}</div>}
+  {libraryEnabled&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}><button type="button" disabled={loading||libraryBusy||cloudBusy} onClick={()=>void libraryAction("list")}>Refresh approved image library</button><select aria-label="Approved library image" disabled={loading||libraryBusy} value={librarySelection} onChange={e=>setLibrarySelection(e.target.value)}><option value="">Select character, object or style</option>{libraryRows.map(r=><option key={r.itemId+":"+r.version+":"+r.mediaId} value={r.itemId+":"+r.version+":"+r.mediaId}>{r.name} · {r.kind} · v{r.version}</option>)}</select><button type="button" disabled={loading||libraryBusy||!librarySelection} onClick={()=>void libraryAction("source")}>Use as source</button><button type="button" disabled={loading||libraryBusy||!ready||layers.length>=8||!librarySelection} onClick={()=>void libraryAction("layer")}>Add as layer</button><small>Approved private images only · no AI call</small></div>}
   <p role="status" style={{color:"#c2aadb",fontSize:12}}>{status}</p>
   <div className="image-editor-main">
    <div className={"image-editor-dropzone"+(dragOver?" dragging":"")} onDragOver={e=>{e.preventDefault();setDragOver(true)}} onDragLeave={e=>{e.preventDefault();setDragOver(false)}} onDrop={e=>{e.preventDefault();setDragOver(false);void loadFile(e.dataTransfer.files?.[0]||null)}} style={{background:"#0a0711",border:"1px solid #4b365d",borderRadius:11,padding:8,minHeight:195,display:"grid",placeItems:"center",minWidth:0}}>
