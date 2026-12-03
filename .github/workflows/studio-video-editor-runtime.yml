@@ -9,6 +9,7 @@ on:
       - 'scripts/studio-video-edit-source-proof*.mjs'
       - 'scripts/studio-video-edit-special-media*.mjs'
       - 'scripts/studio-subtitle-source-proof*.mjs'
+      - 'scripts/studio-music-video-master*.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,3 +41,6 @@ jobs:
 
       - name: Actual long subtitle source and chunk coverage
         run: node scripts/studio-subtitle-source-proof-test.mjs
+
+      - name: Actual authorized music video master
+        run: node scripts/studio-music-video-master-test.mjs
