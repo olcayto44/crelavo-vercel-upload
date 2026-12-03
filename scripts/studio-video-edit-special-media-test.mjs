@@ -26,6 +26,16 @@ try{
  const result=await extractCaptionAudioChunks(video,async c=>{assert.equal(c.mime,"audio/wav");assert(c.bytes.length<25000000);chunks.push({index:c.index,start:c.start,duration:c.duration});},{...opts,chunkSeconds:2});
  assert.equal(result.chunkCount,2);assert.deepEqual(chunks,[{index:0,start:0,duration:2},{index:1,start:2,duration:1}]);
  await assert.rejects(()=>extractCaptionAudioChunks(silent,async()=>{},opts),/CAPTION_AUDIO_OR_DURATION_INVALID/);
+ const verifiedChunks=[];
+ const verified=await extractCaptionAudioChunks(video,async c=>{verifiedChunks.push(Math.round((c.start+c.duration)*1000)-Math.round(c.start*1000));},{...opts,chunkSeconds:2,expectedDurationMs:proof.duration_ms});
+ assert.equal(verifiedChunks.reduce((n,x)=>n+x,0),proof.duration_ms);
+ assert.equal(Math.round(verified.duration*1000),proof.duration_ms);
+ const padded=[];
+ await extractCaptionAudioChunks(video,async c=>{padded.push(Math.round((c.start+c.duration)*1000)-Math.round(c.start*1000));},{...opts,chunkSeconds:2,expectedDurationMs:3022});
+ assert.deepEqual(padded,[2000,1022]);
+ await assert.rejects(()=>extractCaptionAudioChunks(video,async()=>{throw Error("must not consume");},{...opts,expectedDurationMs:4000}),/CAPTION_SOURCE_CLOCK_MISMATCH/);
+ console.log("PASS: verified millisecond clock coverage, AAC padding reconciliation and mismatch rejection");
+
  const pairs=[],videoBytes=await readFile(video);
  const review=await extractObjectReviewPairs(videoBytes,videoBytes,async pair=>{assert.deepEqual(pair.sourcePng,pair.resultPng);pairs.push(pair.at);},opts);
  assert.equal(review.reviewedFramePairs,5);assert.equal(review.sourceSha256,review.resultSha256);assert.equal(pairs.length,5);assert(pairs.every((x,i)=>i===0||x>pairs[i-1]));assert.equal(review.semanticReviewRequired,true);
