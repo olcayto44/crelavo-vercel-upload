@@ -188,3 +188,23 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
   console.log("PASS full-resolution 1200x800 alpha/mask preparation, 2400x1600 upscale proof and reviewed-cost evidence gates (synthetic offline only)");
  })().catch(e=>{console.error(e);process.exitCode=1});
 }
+
+{
+ const {rasterizeImageMask}=require("./studio-agent-test-loader.cjs").load("src/lib/studio-image-mask-raster.ts"),sharp=require("sharp");
+ (async()=>{
+ const strokes=[{radius:.05,points:[{x:.2,y:.3},{x:.6,y:.3}]},{radius:.025,points:[{x:.8,y:.8}]}];
+ const m=await rasterizeImageMask(1200,800,strokes);
+ assert(m.selectedPixels>0&&m.selectedPixels<m.totalPixels);assert.equal(m.totalPixels,960000);
+ const meta=await sharp(m.png).metadata();assert.equal(meta.width,1200);assert.equal(meta.height,800);assert.equal(meta.hasAlpha,false);
+ const data=await sharp(m.png).greyscale().raw().toBuffer();assert(data.every(x=>x===0||x===255));assert.equal(data[240*1200+480],255);assert.equal(data[0],0);
+ assert.deepEqual((await rasterizeImageMask(1200,800,strokes)).png,m.png);
+ await assert.rejects(()=>rasterizeImageMask(4097,800,strokes));
+ await assert.rejects(()=>rasterizeImageMask(1200,800,[]));
+ await assert.rejects(()=>rasterizeImageMask(1200,800,[{radius:.05,points:[{x:2,y:.5}]}]));
+ await assert.rejects(()=>rasterizeImageMask(1200,800,Array.from({length:33},()=>strokes[0])));
+ const editor=fs.readFileSync("src/components/studio/ImageReferenceMaskEditor.tsx","utf8");
+ assert(editor.includes("setPointerCapture")&&editor.includes('touchAction:"none"')&&editor.includes("sourceSha256!==preview.sourceSha256"));
+ assert(editor.includes("Undo brush stroke")&&editor.includes("Validate full-resolution mask"));
+ console.log("PASS full-resolution binary brush mask raster, deterministic output, bounds and private source hash UI wiring");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
