@@ -22,3 +22,5 @@ assert.equal(base(a,"video_tools",true,k(a,"video",null,true,null)),null);
 assert.equal(prefix(a,"video",true),null);
 for(const x of ["p.owner===owner","p.id===cursor.key","selectedLocalProject.current=selectedBase","return selected+(recovery?", "if(!(await saveTimeline()))return;", "await reopenTimeline(false,false,id,true)", "My saved projects (this browser)"])assert(editor.includes(x),x);
 console.log("PASS: account/category-scoped local project listing and selected project identity wiring.");
+
+assert.notEqual(k(a,"music_video",p,true,null),k(a,"video_tools",p,true,null));assert.equal(prefix(a,"music_video",true),a+":studio-edit:music_video:");assert.equal(base(a,"music_video",true,k(a,"music_video",p,true,null)),k(a,"music_video",p,true,null));assert.equal(base(b,"music_video",true,k(a,"music_video",p,true,null)),null);assert.throws(()=>k(a,"music_video",null,true,null));
