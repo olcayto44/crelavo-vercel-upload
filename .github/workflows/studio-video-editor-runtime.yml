@@ -10,6 +10,7 @@ on:
       - 'scripts/studio-video-edit-special-media*.mjs'
       - 'scripts/studio-subtitle-source-proof*.mjs'
       - 'scripts/studio-music-video-master*.mjs'
+      - 'scripts/studio-narration-audio-proof*.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,3 +45,6 @@ jobs:
 
       - name: Actual authorized music video master
         run: node scripts/studio-music-video-master-test.mjs
+
+      - name: Actual narration MP3 decode verification
+        run: node scripts/studio-narration-audio-proof-test.mjs
