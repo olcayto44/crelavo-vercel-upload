@@ -7,7 +7,7 @@ const uuid=z.string().uuid(),hash=z.string().regex(/^[a-f0-9]{64}$/);
 const selection=z.strictObject({itemId:uuid,version:z.number().int().positive(),mediaId:uuid});
 const request=z.strictObject({owner:uuid,draft:z.unknown(),provider:z.enum(["minimax","stability"]),reference:selection});
 type Rows={item:unknown;link:unknown;asset:unknown;permission:unknown};
-type Resolve=(owner:string,selection:z.infer<typeof selection>)=>Promise<Rows>;
+type Resolve=(owner:string,selected:z.infer<typeof selection>)=>Promise<Rows>;
 const digest=(bytes:Buffer|string)=>createHash("sha256").update(bytes).digest("hex");
 // Quote-only, server-owned reference. Never serialize raw media in the public quote.
 export async function prepareLibraryImageStage(raw:unknown,rawTariff:unknown,resolve:Resolve,read:(owner:string,key:string)=>Promise<Buffer>){
@@ -25,7 +25,7 @@ export async function prepareLibraryImageStage(raw:unknown,rawTariff:unknown,res
  const draft=z.strictObject({jobId:uuid,category:z.literal(base.category),title:z.string().trim().min(1).max(160),brief:z.string().trim().min(3).max(1000),aspect:z.enum(["1:1","16:9","4:3","3:2","2:3","3:4","9:16","21:9"]),count:z.number().int().min(1).max(4),autoResume:z.literal(false)}).parse(r.draft);
  const plan=buildImageStagePlan(StageDraft.parse({...draft,referenceConsent:true,referenceJpeg:jpeg.toString("base64")}),tariff,r.provider);
  const binding={owner:r.owner,jobId:draft.jobId,category:draft.category,itemId:ref.itemId,version:ref.version,mediaId:ref.mediaId,sourceSha256:ref.sha256,preparedSha256:digest(jpeg),stagePlanHash:plan.planHash};
- const quoteHash=digest(JSON.stringify({version:"library-image-stage-v1",...binding}));
+ const quoteHash=digest(JSON.stringify({contract:"library-image-stage-v1",...binding}));
  return {binding,quoteHash,provider:plan.provider,model:plan.model,credits:plan.totalCredits,maximumProviderMicroUSD:plan.maximumProviderMicroUSD,stagePlan:plan,dispatchEnabled:false as const,settlementReady:false as const};
 }
 export function publicLibraryImageQuote(plan:Awaited<ReturnType<typeof prepareLibraryImageStage>>){
