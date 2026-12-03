@@ -11,6 +11,7 @@ const editChoices={remove_background:"AI arka plan sil",erase_object:"Maskeli ne
 type EditKind=keyof typeof editChoices;
 type Source={jobId:string;ordinal:number};
 type Draft={operation?:EditKind;source?:Source;mask?:string;search?:string;expand?:number;jobId:string;category:Category;title:string;brief:string;aspect:string;count:number;autoResume:boolean;referenceJpeg?:string;referenceConsent?:true};
+type Recommendation={state:"candidate"|"paused_credits"|"no_eligible_provider";provider?:string;model?:string;totalCredits?:number;estimatedMicroUSD?:number;maximumProviderMicroUSD?:number;shortfall?:number};
 type Quote={provider?:string;model?:string;planHash:string;totalCredits:number;stepCredits:number;stepCount:number;scope:string;draft:Draft};
 const statuses:Record<string,string>={queued:"Sırada",running:"Üretimde",paused_credits:"Kredi bekliyor",ready:"Teslime hazır",reconcile_required:"İşlem kontrolü gerekiyor",failed:"Üretim başarısız — kullanılmayan kredi serbest",cancelled:"İptal",pending:"Bekliyor",claimed:"İşleniyor"};
 const label=(s:string)=>statuses[s]??s;
@@ -18,14 +19,16 @@ const endpoint="/api/studio/stage-jobs";
 const validCategory=(v:string|null):v is Category=>!!v&&Object.prototype.hasOwnProperty.call(categories,v);
 export default function StageProductionWorkspace(){
  const [token,setToken]=useState(""),[enabled,setEnabled]=useState(false),[category,setCategory]=useState<Category>("image"),[title,setTitle]=useState(""),[brief,setBrief]=useState(""),[aspect,setAspect]=useState("1:1"),[count,setCount]=useState(2),[autoResume,setAutoResume]=useState(true),[reference,setReference]=useState(""),[consent,setConsent]=useState(false),[jobs,setJobs]=useState<JobList[]>([]),[job,setJob]=useState<Job|null>(null),[quote,setQuote]=useState<Quote|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState("Oturum doğrulanıyor…"),[dismissed,setDismissed]=useState("");
+ const [recommendationEnabled,setRecommendationEnabled]=useState(false),[recommendation,setRecommendation]=useState<Recommendation|null>(null);
+ const recommendationEpoch=useRef(0);
  const [editEnabled,setEditEnabled]=useState(false),[operation,setOperation]=useState<EditKind|"">(""),[source,setSource]=useState<Source|null>(null),[sourcePreview,setSourcePreview]=useState(""),[mask,setMask]=useState(""),[search,setSearch]=useState(""),[expand,setExpand]=useState(128);
  useEffect(()=>()=>{if(sourcePreview.startsWith("blob:"))URL.revokeObjectURL(sourcePreview);},[sourcePreview]);
  const working=useRef(false),active=useRef(""),owner=useRef(""),tokenRef=useRef("");
  useEffect(()=>{const c=new URLSearchParams(window.location.search).get("category");if(validCategory(c))setCategory(c);
   const sb=supabaseBrowser();let alive=true;
-  const setSession=(session:any)=>{if(!alive)return;const uid=String(session?.user?.id??"");if(owner.current!==uid){owner.current=uid;active.current="";setJobs([]);setJob(null);setQuote(null);setBrief("");setReference("");setConsent(false);setSource(null);setSourcePreview("");setMask("");setOperation("");}
+  const setSession=(session:any)=>{if(!alive)return;const uid=String(session?.user?.id??"");if(owner.current!==uid){owner.current=uid;active.current="";recommendationEpoch.current++;setRecommendation(null);setRecommendationEnabled(false);setJobs([]);setJob(null);setQuote(null);setBrief("");setReference("");setConsent(false);setSource(null);setSourcePreview("");setMask("");setOperation("");}
    const next=String(session?.access_token??"");tokenRef.current=next;setToken(next);
-   if(!next){setMessage("Üretim projelerinizi görmek için giriş yapın.");return;}
+   if(!next){setRecommendationEnabled(false);setRecommendation(null);setMessage("Üretim projelerinizi görmek için giriş yapın.");return;}
    try{const key="crelavo-stage-draft:"+uid+":"+c;const draft=sessionStorage.getItem(key);if(draft&&validCategory(c)){setBrief(draft.slice(0,1000));sessionStorage.removeItem(key);}}catch{}
   };
   sb.auth.getSession().then(({data})=>setSession(data.session)).catch(()=>setMessage("Oturum yüklenemedi."));
@@ -37,7 +40,7 @@ export default function StageProductionWorkspace(){
   const r=await fetch(path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+t,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,cache:"no-store"});
   const data=await r.json();if(t!==tokenRef.current)throw Error("Oturum değişti");if(!r.ok||!data.ok)throw Error(data.code??"İşlem doğrulanamadı");return data;
  };
- async function refreshList(){const d=await request(endpoint);setEnabled(Boolean(d.enabled));setEditEnabled(Boolean(d.editEnabled));setJobs(d.jobs??[]);return d.jobs as JobList[];}
+ async function refreshList(){const d=await request(endpoint);setEnabled(Boolean(d.enabled));setRecommendationEnabled(d.recommendationEnabled===true);if(d.recommendationEnabled!==true)setRecommendation(null);setEditEnabled(Boolean(d.editEnabled));setJobs(d.jobs??[]);return d.jobs as JobList[];}
  async function openJob(id:string){active.current=id;setDismissed("");const d=await request(endpoint+"?jobId="+encodeURIComponent(id));if(active.current===id)setJob(d.job);}
  async function advance(id:string){if(working.current)return;working.current=true;setBusy(true);try{const d=await request(endpoint,{action:"resume",jobId:id});if(active.current===id)setJob(d.job);await refreshList();setMessage("Üretim durumu güncellendi.");}catch(e){setMessage(e instanceof Error?e.message:"İşlem doğrulanamadı. Kayıtlı projeleri kontrol edin.");}finally{working.current=false;setBusy(false);}}
  useEffect(()=>{if(!token)return;let stop=false;async function tick(){if(stop||working.current)return;try{
@@ -48,13 +51,27 @@ export default function StageProductionWorkspace(){
  }catch(e){if(!stop)setMessage(e instanceof Error?e.message:"Proje servisi kullanılamıyor.");}}
  void tick();const timer=window.setInterval(tick,10000);return()=>{stop=true;clearInterval(timer);};
  },[token]);
- useEffect(()=>{setQuote(null)},[category,title,brief,aspect,count,autoResume,reference,consent,operation,source,mask,search,expand]);
+ useEffect(()=>{setQuote(null);recommendationEpoch.current++;setRecommendation(null)},[category,title,brief,aspect,count,autoResume,reference,consent,operation,source,mask,search,expand]);
  async function importReference(file:File|null){
   if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>5000000){setMessage("En fazla 5 MB PNG, JPG veya WebP seçin.");return;}
   try{const img=await createImageBitmap(file);try{
     const scale=Math.min(1,480/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext("2d");if(!ctx)throw Error("canvas");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
     let value=canvas.toDataURL("image/jpeg",.55).split(",")[1];if(value.length>40000)value=canvas.toDataURL("image/jpeg",.35).split(",")[1];if(value.length>40000)throw Error("size");setReference(value);setSource(null);setSourcePreview("");setMask("");setConsent(false);setMessage("Referans hazır. Kullanım iznini onaylayın.");
   }finally{img.close()}}catch{setMessage("Referans işlenemedi. Daha küçük bir görsel seçin.");}
+ }
+ async function recommend(){
+  if(working.current||!recommendationEnabled||operation||reference||source||!["image","brand_kit"].includes(category))return;
+  const epoch=++recommendationEpoch.current,uid=owner.current;
+  working.current=true;setBusy(true);setRecommendation(null);
+  try{
+   const draft:Draft={jobId:crypto.randomUUID(),category,title:title.trim(),brief:brief.trim(),aspect,count,autoResume};
+   const d=await request(endpoint,{action:"recommend",draft});
+   if(epoch!==recommendationEpoch.current||uid!==owner.current)return;
+   if(d.dispatchEnabled!==false||d.estimateOnly!==true||!["candidate","paused_credits","no_eligible_provider"].includes(d.state))throw Error("Öneri doğrulanamadı");
+   if(d.state!=="no_eligible_provider"&&(!["minimax","stability"].includes(d.provider)||typeof d.model!=="string"||![d.totalCredits,d.estimatedMicroUSD,d.maximumProviderMicroUSD,d.shortfall].every((n:unknown)=>typeof n==="number"&&Number.isSafeInteger(n)&&n>=0)))throw Error("Öneri doğrulanamadı");
+   setRecommendation(d);setMessage("Model önerisi hazır. Üretim veya kredi tahsilatı yapılmadı.");
+  }catch(e){if(epoch===recommendationEpoch.current&&uid===owner.current)setMessage(e instanceof Error?e.message:"Öneri alınamadı");}
+  finally{working.current=false;setBusy(false);}
  }
  async function prepare(){if(working.current)return;working.current=true;setBusy(true);try{
   const draft:Draft={jobId:crypto.randomUUID(),category,title:title.trim(),brief:brief.trim()||"Image edit",aspect,count:operation?1:count,autoResume,...(reference?{referenceJpeg:reference,referenceConsent:true as const}:{}),...(operation?{operation,...(source?{source,referenceConsent:true as const}:{}),...(mask?{mask}:{}),...(search?{search}:{}),...(operation==="outpaint"?{expand}:{})}:{})};
@@ -89,6 +106,11 @@ export default function StageProductionWorkspace(){
     {reference&&<><img alt="Referans önizlemesi" src={"data:image/jpeg;base64,"+reference} style={{maxWidth:140,maxHeight:160}}/><button type="button" onClick={()=>{setReference("");setConsent(false);}}>Referansı kaldır</button><label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Bu karakter görselini kullanma ve üretim sağlayıcısına gönderme iznim var.</label></>}
     {["inpaint","erase_object"].includes(operation)&&(sourcePreview||reference)&&<StageMaskBrush source={sourcePreview||"data:image/jpeg;base64,"+reference} onMask={setMask}/>}
     <label><input type="checkbox" checked={autoResume} onChange={e=>setAutoResume(e.target.checked)}/> Kredi yenilendiğinde onaylanan kalan aşamalara otomatik devam et.</label>
+    {recommendationEnabled&&!operation&&!reference&&!source&&["image","brand_kit"].includes(category)&&<div style={{display:"grid",gap:8,border:"1px solid #777",borderRadius:10,padding:12}}>
+     <h3>Akıllı model önerisi (test)</h3><p>Yalnızca maliyet ve model değerlendirmesi; üretim başlatmaz.</p>
+     <button type="button" className="btn secondary" disabled={!token||busy||!title.trim()||brief.trim().length<3} onClick={recommend}>Model ve maliyet önerisi al</button>
+     {recommendation&&(recommendation.state==="no_eligible_provider"?<p role="status">Doğrulanmış uygun sağlayıcı bulunamadı.</p>:<div role="status"><p>Önerilen model: <strong>{recommendation.provider} / {recommendation.model}</strong></p><p>Tahmini API maliyeti: ${((recommendation.estimatedMicroUSD??0)/1000000).toFixed(4)} USD · Plan üst sınırı: ${((recommendation.maximumProviderMicroUSD??0)/1000000).toFixed(4)} USD</p><p>Plan kredisi: {recommendation.totalCredits} · Eksik kredi: {recommendation.shortfall}</p><p>Bu öneri üretim onayı değildir. Mevcut üretim planı ayrıca doğrulanır.</p></div>)}
+    </div>}
     <button className="btn" type="button" disabled={!canQuote} onClick={prepare}>Üretim planını ve krediyi hesapla</button>
     {quote&&<div style={{border:"1px solid #777",borderRadius:10,padding:12}}><h3>Üretim onayı</h3><p>{quote.scope}</p><p>Sağlayıcı: {quote.provider} / {quote.model}</p><p>{quote.stepCount} aşama × {quote.stepCredits} kredi = <strong>{quote.totalCredits} kredi</strong></p><p>Yalnızca doğrulanan ve tamamlanan aşamalar ücretlendirilir. Kredi biterse duraklar.</p><button disabled={busy} className="btn" onClick={start}>Onayla ve üretime başla</button><button onClick={()=>setQuote(null)}>Vazgeç</button></div>}
    </section>
