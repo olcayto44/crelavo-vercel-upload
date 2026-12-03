@@ -14,7 +14,7 @@ export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store","X-Robots-Tag":"noindex,nofollow","X-Content-Type-Options":"nosniff"};
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers});
 const MaskRequest=z.strictObject({item:z.string().uuid(),media:z.string().uuid(),version:z.number().int().positive().max(999999999),strokes:ImageMaskSelection,save:z.strictObject({confirmed:z.literal(true),sourceSha256:z.string().regex(/^[a-f0-9]{64}$/),maskSha256:z.string().regex(/^[a-f0-9]{64}$/)}).optional()});
-const MaskQuoteRequest=z.strictObject({item:z.string().uuid(),media:z.string().uuid(),version:z.number().int().positive().max(999999999),preparationId:z.string().uuid(),draft:MaskedReferenceDraft});
+const MaskQuoteRequest=z.strictObject({item:z.string().uuid(),media:z.string().uuid(),version:z.number().int().positive().max(999999999),preparationId:z.string().uuid(),draft:MaskedReferenceDraft,hold:z.strictObject({confirmed:z.literal(true),quoteHash:z.string().regex(/^[a-f0-9]{64}$/),credits:z.number().int().positive(),maximumProviderMicroUSD:z.number().int().positive()}).optional()});
 async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>,quoteRequest?:z.infer<typeof MaskQuoteRequest>){
  if(process.env.VERCEL_ENV==="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||process.env.CRELAVO_STUDIO_IMAGE_LIBRARY_TEST_ENABLED!=="1")return reply({ok:false,code:"image_library_disabled"},503);
  const token=bearerTokenFromRequest(req);if(!token)return reply({ok:false,code:"sign_in"},401);
@@ -85,7 +85,22 @@ async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>,quoteR
     const quote=buildPreparedMaskDraftQuote({owner,preparationId:p.id,itemId:row.itemId,version:row.version,mediaId:row.mediaId,sourceSha256:p.source_sha256,preparedSha256:p.prepared_sha256,maskSha256:p.mask_sha256,width:p.width,height:p.height,selectedPixels:p.selected_pixels},quoteRequest.draft,tariff);
     const form=await prepareExactMaskedStabilityForm({operation:quoteRequest.draft.operation,prompt:quoteRequest.draft.brief,sourceSha256:p.prepared_sha256,maskSha256:p.mask_sha256,width:p.width,height:p.height},verifiedFiles[0],verifiedFiles[1]);
     if(form.model!==quote.model)return reply({ok:false,code:"masked_model_mismatch"},409);
-    return reply({ok:true,quote:{...quote,offlineMultipartPrepared:true,publishedEstimateMicroUSD:form.publishedEstimateMicroUSD,actualCostVerified:false}});
+    if(quoteRequest.hold){
+     if(process.env.CRELAVO_STUDIO_IMAGE_MASK_HELD_JOB_TEST_ENABLED!=="1")return reply({ok:false,code:"masked_held_job_disabled"},503);
+     const h=quoteRequest.hold;
+     if(h.quoteHash!==quote.quoteHash||h.credits!==quote.credits||h.maximumProviderMicroUSD!==quote.maximumProviderMicroUSD||quote.maximumProviderMicroUSD<form.publishedEstimateMicroUSD)return reply({ok:false,code:"masked_quote_changed_or_underbudget"},409);
+     const record={id:randomUUID(),user_id:owner,preparation_id:p.id,category:quote.category,operation:quote.operation,brief:quoteRequest.draft.brief,quote_hash:quote.quoteHash,source_sha256:p.source_sha256,prepared_sha256:p.prepared_sha256,mask_sha256:p.mask_sha256,tariff_version:quote.tariffVersion,credits:quote.credits,maximum_provider_micro_usd:quote.maximumProviderMicroUSD};
+     const lookup=()=>db.from("studio_masked_image_jobs").select("id,preparation_id,quote_hash,state,credits,maximum_provider_micro_usd").eq("user_id",owner).eq("quote_hash",quote.quoteHash).maybeSingle();
+     const old=await lookup();if(old.error)return reply({ok:false,code:"held_job_unavailable"},503);
+     let job=old.data;
+     if(!job){
+      const inserted=await db.from("studio_masked_image_jobs").insert(record).select("id,preparation_id,quote_hash,state,credits,maximum_provider_micro_usd").single();
+      if(inserted.error){const retry=await lookup();if(retry.error||!retry.data)return reply({ok:false,code:"held_job_unconfirmed"},409);job=retry.data;}else job=inserted.data;
+     }
+     if(!job||job.preparation_id!==p.id||job.quote_hash!==quote.quoteHash||job.state!=="held_review"||job.credits!==quote.credits||job.maximum_provider_micro_usd!==quote.maximumProviderMicroUSD)return reply({ok:false,code:"held_job_conflict"},409);
+     return reply({ok:true,job:{id:job.id,state:job.state,quoteHash:job.quote_hash},dispatchEnabled:false,creditsReserved:false,charged:false,actualCostVerified:false});
+    }
+    return reply({ok:true,quote:{...quote,offlineMultipartPrepared:true,publishedEstimateMicroUSD:form.publishedEstimateMicroUSD,holdAvailable:process.env.CRELAVO_STUDIO_IMAGE_MASK_HELD_JOB_TEST_ENABLED==="1"&&quote.maximumProviderMicroUSD>=form.publishedEstimateMicroUSD,actualCostVerified:false}});
    }
    return reply({ok:true,preparation:{id:p.id,width:p.width,height:p.height,sourceSha256:p.source_sha256,preparedSha256:p.prepared_sha256,maskSha256:p.mask_sha256,selectedPixels:p.selected_pixels,totalPixels:p.width*p.height,strokes:strokes.data},dispatchEnabled:false});
   }
