@@ -16,6 +16,15 @@ export async function GET(req:Request){
  const rate=rateLimit({key:"library-image-approval-list:"+u.id,limit:30,windowMs:60000});if(!rate.allowed)return rateLimitResponse(rate.resetAt);
  const rows=await db.from("studio_image_reference_approvals").select("job_id,category,operation,state,approved_credits,maximum_provider_micro_usd,created_at").eq("user_id",u.id).order("created_at",{ascending:false}).limit(30);
  if(rows.error)return reply({ok:false,code:"approval_unavailable"},503);
+ const jobId=new URL(req.url).searchParams.get("jobId");
+ if(jobId!==null){
+  if(!id.safeParse(jobId).success)return reply({ok:false,code:"invalid_job"},400);
+  const held=await db.from("studio_image_reference_approvals").select("quote_hash").eq("job_id",jobId).eq("user_id",u.id).maybeSingle();
+  if(held.error||!held.data)return reply({ok:false,code:"approval_unavailable"},404);
+  const review=await db.rpc("studio_image_reference_release_check",{p_user:u.id,p_job:jobId,p_quote:held.data.quote_hash});
+  if(review.error)return reply({ok:false,code:"release_review_unavailable"},503);
+  return reply({ok:true,review:review.data,dispatchEnabled:false,charged:false});
+ }
  return reply({ok:true,approvals:rows.data||[],dispatchEnabled:false,charged:false});
  }catch{return reply({ok:false,code:"approval_unavailable"},503);}
 }
