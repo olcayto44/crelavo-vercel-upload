@@ -71,3 +71,9 @@ assert(cloud.includes("upsert:false")&&cloud.includes("digest(readback.data)!==s
 assert(page.includes('process.env.VERCEL_ENV!=="production"')&&page.includes("CRELAVO_STUDIO_IMAGE_CLOUD_TEST_ENABLED"));
 assert(source.includes("cloudOwner.current!==next")&&source.includes("authOwner.current!==expectedOwner"));
 console.log("PASS isolated image cloud snapshot ownership/integrity wiring (source assertions)");
+
+assert(cloud.includes("existingProjectId")&&cloud.includes("300000000")&&cloud.includes("rows.length>=30"));
+assert(cloud.includes('select("id,revision")')&&cloud.includes('saved.error?.code==="23514"'));
+assert(source.includes("cloudProject.current")&&source.includes("saved.projectId")&&source.includes("file.projectId,file.revision"));
+assert(source.includes("Save new cloud revision (test)")&&source.includes("Current cloud revision:"));
+console.log("PASS image cloud revision identity, quota preflight and history wiring (source assertions)");
