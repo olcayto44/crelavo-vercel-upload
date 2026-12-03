@@ -274,3 +274,10 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
  assert(api.includes("studio_masked_image_jobs")&&api.includes("masked_quote_changed_or_underbudget")&&api.includes('creditsReserved:false,charged:false'));
  assert(editor.includes("Record draft job for review")&&editor.includes('data.job?.quoteHash!==maskQuote?.quoteHash'));
 }
+
+{
+ const api=fs.readFileSync("src/app/api/studio/image-library/route.ts","utf8"),editor=fs.readFileSync("src/components/studio/ImageReferenceMaskEditor.tsx","utf8");
+ assert(api.includes("studio_masked_image_review_status")&&api.includes('eq("user_id",owner).in("preparation_id",ids)'));
+ assert(editor.includes("Refresh masked job history")&&editor.includes("Check result and cost review")&&editor.includes("v.settlementReady!==false||v.deliveryEnabled!==false"));
+ console.log("PASS masked held job review status owner scope and fail-closed UI wiring (source assertions)");
+}
