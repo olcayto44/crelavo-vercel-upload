@@ -47,8 +47,13 @@ export async function extractCaptionAudioChunks(file,consume,options={}){
  const info=await probe(file,ffprobe,"mov");
  const v=info.streams.find(s=>s.codec_type==="video"&&!s.disposition?.attached_pic);
  const a=info.streams.find(s=>s.codec_type==="audio");
- const duration=Number(v?.duration??info.format?.duration);
- if(!v||!a||!Number.isFinite(duration)||duration<=0||duration>7200)throw Error("CAPTION_AUDIO_OR_DURATION_INVALID");
+ const sourceDuration=Number(v?.duration??info.format?.duration);
+ if(!v||!a||!Number.isFinite(sourceDuration)||sourceDuration<=0||sourceDuration>7200)throw Error("CAPTION_AUDIO_OR_DURATION_INVALID");
+ // Source proof uses the larger of the decoded clock and video stream clock.
+ // Reconcile that verified millisecond duration rather than losing AAC padding.
+ const expected=options.expectedDurationMs;
+ if(expected!==undefined&&(!Number.isSafeInteger(expected)||expected<1||expected>7200000||Math.abs(expected/1000-sourceDuration)>.5))throw Error("CAPTION_SOURCE_CLOCK_MISMATCH");
+ const duration=expected===undefined?sourceDuration:expected/1000;
  const maxChunk=options.chunkSeconds??600;
  if(!Number.isInteger(maxChunk)||maxChunk<1||maxChunk>600||Math.ceil(duration/maxChunk)>120)throw Error("CAPTION_CHUNK_POLICY");
  const dir=await mkdtemp(join(tmpdir(),"crelavo-caption-audio-"));
