@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const source = fs.readFileSync('src/components/studio/LocalImageEditor.tsx','utf8');
 const start=source.indexOf('const ratioValues:');
-const end=source.indexOf('export default function LocalImageEditor()',start);
+const end=source.indexOf('export default function LocalImageEditor(',start);
 assert(start>=0&&end>start,'crop calculator and image ratio declarations required');
 const compiled=ts.transpileModule(source.slice(start,end),{compilerOptions:{
  module:ts.ModuleKind.None,target:ts.ScriptTarget.ES2022
@@ -65,3 +65,9 @@ console.log("PASS image import concurrency, staged asset scope, byte cap and com
   console.log("PASS portable editable image project manifest, asset byte roundtrip, duplicate layer, corrupt/truncated/trailing file rejection and save/open wiring");
  })().catch(e=>{console.error(e);process.exitCode=1});
 }
+
+const cloud=fs.readFileSync("src/lib/studio-cloud-image-project.ts","utf8"),page=fs.readFileSync("src/app/dashboard/studio-image-editor/page.tsx","utf8");
+assert(cloud.includes("upsert:false")&&cloud.includes("digest(readback.data)!==sha")&&cloud.includes('eq("user_id",owner)')&&cloud.includes('eq("category",c)'));
+assert(page.includes('process.env.VERCEL_ENV!=="production"')&&page.includes("CRELAVO_STUDIO_IMAGE_CLOUD_TEST_ENABLED"));
+assert(source.includes("cloudOwner.current!==next")&&source.includes("authOwner.current!==expectedOwner"));
+console.log("PASS isolated image cloud snapshot ownership/integrity wiring (source assertions)");
