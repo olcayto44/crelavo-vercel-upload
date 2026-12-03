@@ -208,3 +208,11 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
  console.log("PASS full-resolution binary brush mask raster, deterministic output, bounds and private source hash UI wiring");
  })().catch(e=>{console.error(e);process.exitCode=1});
 }
+
+{
+ const api=fs.readFileSync("src/app/api/studio/image-library/route.ts","utf8"),editor=fs.readFileSync("src/components/studio/ImageReferenceMaskEditor.tsx","utf8");
+ assert(api.includes('CRELAVO_STUDIO_IMAGE_MASK_STORAGE_TEST_ENABLED')&&api.includes("mask_proof_changed")&&api.includes('upsert:false'));
+ assert(api.includes("studio_image_reference_preparation_finish")&&api.includes("readback_unconfirmed")&&api.includes('eq("state","uploading")'));
+ assert(editor.includes("Save verified source + mask (test)")&&editor.includes("maskSha256:proof.maskSha256")&&editor.includes("sourceSha256:preview.sourceSha256"));
+ console.log("PASS private mask preparation explicit confirmation, exact proof and immutable upload wiring (source assertions)");
+}
