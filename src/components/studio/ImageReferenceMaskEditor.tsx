@@ -1,0 +1,48 @@
+"use client";
+import {useEffect,useRef,useState,type PointerEvent} from "react";
+import {supabaseBrowser} from "@/lib/supabase";
+type Ref={itemId:string;mediaId:string;version:number;name:string};
+type Point={x:number;y:number};
+type Stroke={radius:number;points:Point[]};
+type Preview={url:string;width:number;height:number};
+export default function ImageReferenceMaskEditor({reference}:{reference:Ref}){
+ const [preview,setPreview]=useState<Preview|null>(null),[strokes,setStrokes]=useState<Stroke[]>([]),[radius,setRadius]=useState(.025),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[proof,setProof]=useState<{selectedPixels:number;totalPixels:number;maskSha256:string}|null>(null);
+ const owner=useRef<string|null>(null),generation=useRef(0),active=useRef(true),lock=useRef(false),url=useRef<string|null>(null),current=useRef<Stroke[]>([]),pointer=useRef<number|null>(null);
+ function reset(){pointer.current=null;current.current=[];setStrokes([]);setProof(null);}
+ function clearPreview(){if(url.current)URL.revokeObjectURL(url.current);url.current=null;setPreview(null);reset();}
+ useEffect(()=>{active.current=true;const {data:{subscription}}=supabaseBrowser().auth.onAuthStateChange((_event,session)=>{const next=session?.user.id||null;if(owner.current!==next){owner.current=next;generation.current++;clearPreview();setMessage("");}});return()=>{active.current=false;generation.current++;subscription.unsubscribe();if(url.current)URL.revokeObjectURL(url.current);url.current=null;};},[]);
+ async function run(mode:"load"|"verify"){
+  if(lock.current||pointer.current!==null)return;lock.current=true;setBusy(true);const epoch=generation.current;
+  try{
+   const sb=supabaseBrowser(),auth=await sb.auth.getUser(),uid=auth.data.user?.id,session=await sb.auth.getSession();
+   if(auth.error||!uid||owner.current!==uid||session.data.session?.user.id!==uid)throw Error("Verified session required.");
+   const headers={Authorization:"Bearer "+session.data.session.access_token,"Content-Type":"application/json"},options={headers,cache:"no-store" as const,signal:AbortSignal.timeout(45000)};
+   const selection={item:reference.itemId,media:reference.mediaId,version:reference.version};
+   const valid=async()=>{const latest=await sb.auth.getUser();return active.current&&generation.current===epoch&&owner.current===uid&&!latest.error&&latest.data.user?.id===uid;};
+   if(mode==="load"){
+    const query=new URLSearchParams({item:selection.item,media:selection.media,version:String(selection.version)});
+    const check=await fetch("/api/studio/image-library?"+query+"&proof=1",options),data=await check.json();
+    if(!check.ok||!data.ok||data.dispatchEnabled!==false||!Number.isInteger(data.proof?.width)||!Number.isInteger(data.proof?.height)||data.proof.width<1||data.proof.height<1||data.proof.width>4096||data.proof.height>4096)throw Error("Source preparation unavailable.");
+    const res=await fetch("/api/studio/image-library?"+query,options),mime=res.headers.get("content-type")||"";
+    if(!res.ok||!res.body||!["image/png","image/jpeg","image/webp"].includes(mime))throw Error("Source unavailable.");
+    const reader=res.body.getReader(),parts:Uint8Array<ArrayBuffer>[]=[];let bytes=0;
+    try{for(;;){const p=await reader.read();if(p.done)break;bytes+=p.value.length;if(bytes>25000000)throw Error("Source too large");parts.push(new Uint8Array(p.value));}}finally{await reader.cancel().catch(()=>{});}
+    const blob=new Blob(parts,{type:mime}),bitmap=await createImageBitmap(blob);
+    try{if(bitmap.width!==data.proof.width||bitmap.height!==data.proof.height)throw Error("Source geometry changed.");}finally{bitmap.close();}
+    if(!await valid())return;clearPreview();const src=URL.createObjectURL(blob);url.current=src;setPreview({url:src,width:data.proof.width,height:data.proof.height});setMessage("Paint the area to edit. Selection only; no AI production.");
+   }else{
+    if(!preview||!current.current.length)throw Error("Paint a selection first.");
+    setProof(null);
+    const res=await fetch("/api/studio/image-library",{...options,method:"POST",body:JSON.stringify({...selection,strokes:current.current})}),data=await res.json();
+    if(!await valid())return;
+    if(!res.ok||!data.ok||data.dispatchEnabled!==false||data.providerCompatible!==false||data.maskProof?.width!==preview.width||data.maskProof?.height!==preview.height)throw Error("Mask could not be verified.");
+    setProof(data.maskProof);setMessage("Full-resolution mask validated. No production, charge or upload to a provider.");
+   }
+  }catch(e){if(active.current&&generation.current===epoch)setMessage(e instanceof Error?e.message:"Mask unavailable.");}finally{lock.current=false;if(active.current)setBusy(false);}
+ }
+ function point(e:PointerEvent<SVGSVGElement>):Point{const r=e.currentTarget.getBoundingClientRect();const clamp=(v:number)=>Math.round(Math.max(0,Math.min(1,v))*10000)/10000;return{x:clamp((e.clientX-r.left)/Math.max(1,r.width)),y:clamp((e.clientY-r.top)/Math.max(1,r.height))};}
+ function down(e:PointerEvent<SVGSVGElement>){if(busy||lock.current||pointer.current!==null||e.button!==0||current.current.length>=32||current.current.reduce((n,s)=>n+s.points.length,0)>=1024)return;e.preventDefault();pointer.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);current.current=[...current.current,{radius,points:[point(e)]}];setStrokes(current.current);setProof(null);}
+ function move(e:PointerEvent<SVGSVGElement>){if(pointer.current!==e.pointerId||!current.current.length)return;const last=current.current[current.current.length-1],p=point(e),prev=last.points[last.points.length-1];if(last.points.length>=128||current.current.reduce((n,s)=>n+s.points.length,0)>=1024||Math.hypot(p.x-prev.x,p.y-prev.y)<.002)return;current.current=[...current.current.slice(0,-1),{...last,points:[...last.points,p]}];setStrokes(current.current);}
+ function end(e:PointerEvent<SVGSVGElement>){if(pointer.current===e.pointerId){pointer.current=null;if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}}
+ return <section style={{display:"grid",gap:8,borderTop:"1px solid #594568",paddingTop:10}}><strong>Mask selection · test preparation</strong><small>Choose an area for object removal or inpainting. The mask is not yet attached to a paid production quote.</small><button type="button" disabled={busy} onClick={()=>void run("load")}>Load reference for mask</button>{preview&&<><label>Brush radius <input type="range" min={.005} max={.12} step={.005} value={radius} disabled={busy} onChange={e=>setRadius(Number(e.target.value))}/></label><div style={{position:"relative",width:"100%",maxWidth:720,aspectRatio:preview.width+"/"+preview.height,background:"#222"}}><img src={preview.url} alt={reference.name} draggable={false} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"fill",pointerEvents:"none"}}/><svg viewBox={`0 0 ${preview.width} ${preview.height}`} aria-label="Paint mask with mouse or touch" style={{position:"absolute",inset:0,width:"100%",height:"100%",touchAction:"none",cursor:"crosshair"}} onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}><g opacity={.55}>{strokes.map((s,i)=>{const r=s.radius*Math.min(preview.width,preview.height);return s.points.length===1?<circle key={i} cx={s.points[0].x*preview.width} cy={s.points[0].y*preview.height} r={r} fill="#ff497c"/>:<polyline key={i} points={s.points.map(p=>p.x*preview.width+","+p.y*preview.height).join(" ")} stroke="#ff497c" strokeWidth={2*r} fill="none" strokeLinecap="round" strokeLinejoin="round"/>;})}</g></svg></div><div style={{display:"flex",flexWrap:"wrap",gap:8}}><button type="button" disabled={busy||!strokes.length} onClick={()=>{if(pointer.current!==null)return;current.current=current.current.slice(0,-1);setStrokes(current.current);setProof(null);}}>Undo brush stroke</button><button type="button" disabled={busy} onClick={reset}>Clear selection</button><button type="button" disabled={busy||!strokes.length} onClick={()=>void run("verify")}>Validate full-resolution mask</button></div><small>{strokes.length}/32 strokes · {strokes.reduce((n,s)=>n+s.points.length,0)}/1024 points</small>{proof&&<small>Selected area: {(100*proof.selectedPixels/proof.totalPixels).toFixed(2)}% · {preview.width} × {preview.height} mask verified</small>}</>}<small role="status">{message}</small></section>;
+}
