@@ -281,3 +281,31 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
  assert(editor.includes("Refresh masked job history")&&editor.includes("Check result and cost review")&&editor.includes("v.settlementReady!==false||v.deliveryEnabled!==false"));
  console.log("PASS masked held job review status owner scope and fail-closed UI wiring (source assertions)");
 }
+
+{
+ const {inspectStabilityBalance,rehearseMaskedStabilityResponse}=require("./studio-agent-test-loader.cjs").load("src/lib/studio-image-masked-transport.ts"),sharp=require("sharp"),{createHash}=require("node:crypto");
+ (async()=>{
+ let calls=0;
+ const balance=await inspectStabilityBalance("fixture",async(url,req)=>{calls++;assert.equal(url,"https://api.stability.ai/v1/user/balance");assert.equal(req.method,"GET");assert.equal(req.redirect,"error");return Response.json({credits:5});});
+ assert.equal(balance.state,"balance_read");assert.equal(balance.sufficientForOneEdit,true);assert.equal(balance.actualCostVerified,false);assert(!Object.hasOwn(balance,"credits"));
+ assert.equal((await inspectStabilityBalance("fixture",async()=>Response.json({credits:4.99}))).sufficientForOneEdit,false);
+ assert.equal((await inspectStabilityBalance("",async()=>{throw Error("unexpected");})).state,"key_missing");
+ assert.equal((await inspectStabilityBalance("fixture",async()=>Response.json({credits:"5"}))).state,"balance_unconfirmed");
+ assert.equal((await inspectStabilityBalance("fixture",async()=>new Response("x",{status:401}))).state,"http_401");
+ assert.equal(calls,1);
+ const w=128,h=96,raw=Buffer.alloc(w*h);raw.fill(255,0,w*48);
+ const mask=await sharp(raw,{raw:{width:w,height:h,channels:1}}).png().toBuffer();
+ const src=Buffer.alloc(w*h*3,20),dst=Buffer.from(src);dst.fill(200,0,w*48*3);
+ const png=x=>sharp(x,{raw:{width:w,height:h,channels:3}}).png().toBuffer(),source=await png(src),output=await png(dst);
+ const digest=x=>createHash("sha256").update(x).digest("hex");
+ const spec={owner:"11111111-1111-4111-8111-111111111111",jobId:"22222222-2222-4222-8222-222222222222",quoteHash:"a".repeat(64),operation:"erase_object",prompt:"",sourceSha256:digest(source),maskSha256:digest(mask),width:w,height:h,maximumProviderMicroUSD:50000};
+ const headers={"x-request-id":"fixture-response-123","finish-reason":"SUCCESS","content-type":"image/png"};
+ const result=await rehearseMaskedStabilityResponse(spec,source,mask,async(url,req)=>{assert.equal(url,"https://api.stability.ai/v2beta/stable-image/edit/erase");assert.equal(req.method,"POST");assert.equal(req.headers.Authorization,"Bearer synthetic-fixture-only");assert.deepEqual(Buffer.from(await req.body.get("mask").arrayBuffer()),mask);return new Response(output,{headers});});
+ assert.equal(result.state,"synthetic_artifact_review");assert.equal(result.review.changedInside,1);assert.equal(result.review.changedOutside,0);assert.equal(result.actualCostVerified,false);assert.equal(result.deliveryEnabled,false);
+ assert.equal((await rehearseMaskedStabilityResponse(spec,source,mask,async()=>new Response(output,{headers:{"content-type":"image/png"}}))).state,"response_review_required");
+ assert.equal((await rehearseMaskedStabilityResponse(spec,source,mask,async()=>new Response(output,{headers:{...headers,"content-length":"12582913"}}))).state,"response_review_required");
+ assert.equal((await rehearseMaskedStabilityResponse(spec,source,mask,async()=>{throw Error("timeout");})).state,"response_review_required");
+ await assert.rejects(()=>rehearseMaskedStabilityResponse(spec,source,mask,fetch));
+ console.log("PASS read-only provider balance and bounded synthetic masked response, exact bytes, quality, missing receipt and timeout gates");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
