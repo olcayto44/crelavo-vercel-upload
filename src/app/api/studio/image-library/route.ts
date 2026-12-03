@@ -192,6 +192,17 @@ async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>,quoteR
    }
   }
   if(proofOnly)return reply({ok:true,proof,...(maskProof?{maskProof}:{}),providerCompatible:false,dispatchEnabled:false});
+  if(url.searchParams.get("delivery")==="1"){
+   if(req.method!=="GET")return reply({ok:false,code:"invalid_delivery_method"},400);
+   const signed=await db.storage.from("model-original-quarantine").createSignedUrl(row.objectKey,60);
+   if(signed.error||!signed.data?.signedUrl)return reply({ok:false,code:"private_delivery_unavailable"},503);
+   const link=new URL(signed.data.signedUrl);
+   if(link.origin!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||link.pathname!=="/storage/v1/object/sign/model-original-quarantine/"+row.objectKey||!link.searchParams.get("token"))return reply({ok:false,code:"private_delivery_scope"},503);
+   const current=await resolve(),session=await db.auth.getUser(token);
+   if(session.error||session.data.user?.id!==owner||current.length!==1||JSON.stringify(current[0])!==JSON.stringify(row))return reply({ok:false,code:"library_permission_changed"},409);
+   return reply({ok:true,delivery:{url:link.href,mediaId:row.mediaId,bytes:row.bytes,mime:row.mime,sha256:row.sha256,expiresIn:60},dispatchEnabled:false});
+  }
+  if(bytes.length>4000000)return reply({ok:false,code:"signed_delivery_required"},413);
   return new Response(bytes,{headers:{...headers,"Content-Type":row.mime,"Content-Length":String(bytes.length),"Content-Disposition":"attachment; filename=library-image."+({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[row.mime])}});
  }catch{return reply({ok:false,code:"library_unavailable"},503);}
 }
