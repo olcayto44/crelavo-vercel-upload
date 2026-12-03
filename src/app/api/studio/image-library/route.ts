@@ -42,7 +42,38 @@ async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>){
   const rows=await resolve();
   if(!download)return reply({ok:true,items:rows.slice(0,60).map(({objectKey,sha256,...r})=>r),providerTransfer:false});
   if(rows.length!==1)return reply({ok:false,code:"library_reference_unavailable"},404);
-  const row=rows[0],bucket=await db.storage.getBucket("model-original-quarantine");
+  const row=rows[0];
+  const savedList=url.searchParams.get("saved")==="1",preparationId=url.searchParams.get("preparationId");
+  if(savedList||preparationId!==null){
+   if(maskRequest||process.env.CRELAVO_STUDIO_IMAGE_MASK_STORAGE_TEST_ENABLED!=="1")return reply({ok:false,code:"mask_storage_disabled"},503);
+   if(preparationId!==null&&!z.string().uuid().safeParse(preparationId).success)return reply({ok:false,code:"invalid_preparation"},400);
+   const query=db.from("studio_image_reference_preparations").select("id,state,width,height,selected_pixels,source_bytes,mask_bytes,source_sha256,prepared_sha256,mask_sha256,source_path,mask_path,strokes,created_at").eq("user_id",owner).eq("item_id",row.itemId).eq("reference_version",row.version).eq("media_id",row.mediaId).eq("source_sha256",row.sha256);
+   if(preparationId===null){
+    const list=await query.order("created_at",{ascending:false}).limit(4);
+    if(list.error)return reply({ok:false,code:"preparations_unavailable"},503);
+    const current=await resolve(),session=await db.auth.getUser(token);
+    if(session.error||session.data.user?.id!==owner||current.length!==1||JSON.stringify(current[0])!==JSON.stringify(row))return reply({ok:false,code:"library_permission_changed"},409);
+    return reply({ok:true,preparations:(list.data||[]).map(p=>({id:p.id,state:p.state,width:p.width,height:p.height,selectedPixels:p.selected_pixels,createdAt:p.created_at})),dispatchEnabled:false});
+   }
+   const found=await query.eq("id",preparationId).eq("state","prepared").maybeSingle(),p=found.data;
+   if(found.error||!p)return reply({ok:false,code:"preparation_unavailable"},404);
+   if(p.source_path!==owner+"/"+p.id+"/source.png"||p.mask_path!==owner+"/"+p.id+"/mask.png")return reply({ok:false,code:"preparation_integrity"},409);
+   const store="studio-image-reference-prepared",bucketCheck=await db.storage.getBucket(store);
+   if(bucketCheck.error||bucketCheck.data?.public!==false)return reply({ok:false,code:"private_preparation_bucket_required"},503);
+   for(const [path,size,hash] of [[p.source_path,p.source_bytes,p.prepared_sha256],[p.mask_path,p.mask_bytes,p.mask_sha256]] as const){
+    if(!Number.isSafeInteger(size)||size<16||size>12582912)return reply({ok:false,code:"preparation_integrity"},409);
+    const read=await db.storage.from(store).download(path);
+    if(read.error||!read.data||read.data.size!==size||createHash("sha256").update(Buffer.from(await read.data.arrayBuffer())).digest("hex")!==hash)return reply({ok:false,code:"preparation_integrity"},409);
+   }
+   const strokes=ImageMaskSelection.safeParse(p.strokes);
+   if(!strokes.success)return reply({ok:false,code:"saved_strokes_unavailable"},409);
+   const raster=await rasterizeImageMask(p.width,p.height,strokes.data);
+   if(raster.selectedPixels!==p.selected_pixels||createHash("sha256").update(raster.png).digest("hex")!==p.mask_sha256)return reply({ok:false,code:"preparation_raster_changed"},409);
+   const current=await resolve(),session=await db.auth.getUser(token);
+   if(session.error||session.data.user?.id!==owner||current.length!==1||JSON.stringify(current[0])!==JSON.stringify(row))return reply({ok:false,code:"library_permission_changed"},409);
+   return reply({ok:true,preparation:{id:p.id,width:p.width,height:p.height,sourceSha256:p.source_sha256,preparedSha256:p.prepared_sha256,maskSha256:p.mask_sha256,selectedPixels:p.selected_pixels,totalPixels:p.width*p.height,strokes:strokes.data},dispatchEnabled:false});
+  }
+  const bucket=await db.storage.getBucket("model-original-quarantine");
   if(bucket.error||bucket.data?.public!==false)return reply({ok:false,code:"private_bucket_required"},503);
   const blob=await db.storage.from("model-original-quarantine").download(row.objectKey);
   if(blob.error||!blob.data||blob.data.size!==row.bytes)return reply({ok:false,code:"library_bytes_unverified"},409);
