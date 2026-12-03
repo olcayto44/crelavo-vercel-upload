@@ -19,6 +19,9 @@ export async function stageStudioReferenceTransfer(raw:unknown){
  if(binding.error||!binding.data||binding.data.plan_hash!==p.planHash||binding.data.quote_hash!==p.quoteHash||binding.data.request_hash!==requestHash||binding.data.staged_until||binding.data.cleanup_started_at||binding.data.stage_token)throw Error("reference_binding_unverified");
  const [original,temporary]=await Promise.all([db.storage.getBucket(MODEL_MEDIA_BUCKET),db.storage.getBucket(studioReferenceTransferBucket)]);
  if(original.error||original.data?.public!==false||temporary.error||temporary.data?.public!==false||Number(temporary.data.file_size_limit)!==50000000)throw Error("reference_bucket_unverified");
+ const allowed=["image/jpeg","image/png","image/webp","video/mp4","video/quicktime","audio/mpeg","audio/wav"].sort();
+ const types=temporary.data?.allowed_mime_types;
+ if(!Array.isArray(types)||JSON.stringify([...types].sort())!==JSON.stringify(allowed))throw Error("reference_bucket_mime_policy_changed");
  const source=db.storage.from(MODEL_MEDIA_BUCKET),target=db.storage.from(studioReferenceTransferBucket),paths:string[]=[];
  async function rights(ref:typeof p.references[number]){
   const result=await db.rpc("studio_video_resolve_reference",{p_user:p.owner,p_item:ref.itemId,p_version:ref.version,p_media:ref.mediaId});
