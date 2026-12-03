@@ -110,3 +110,27 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
  assert(source.includes('libraryAction("source")')&&source.includes('libraryAction("layer")')&&source.includes("setLibraryRows([])"));
  console.log("PASS approved image library contract: current version, owner, archive, permission revocation, face consent and storage path");
 }
+
+{
+ const {prepareLibraryImageStage,publicLibraryImageQuote}=require("./studio-agent-test-loader.cjs").load("src/lib/studio-image-library-stage-plan.ts");
+ const {createHash}=require("node:crypto"),sharp=require("sharp");
+ (async()=>{
+ const owner="11111111-1111-4111-8111-111111111111",itemId="22222222-2222-4222-8222-222222222222",mediaId="33333333-3333-4333-8333-333333333333",jobId="44444444-4444-4444-8444-444444444444";
+ const bytes=await sharp({create:{width:32,height:32,channels:3,background:"#123456"}}).png().toBuffer();
+ const sha256=createHash("sha256").update(bytes).digest("hex");
+ const rows={item:{id:itemId,user_id:owner,kind:"character",name:"Fixture",latest_version:1,archived_at:null},link:{item_id:itemId,user_id:owner,version:1,media_id:mediaId},asset:{id:mediaId,user_id:owner,kind:"image",mime:"image/png",bytes:bytes.length,object_key:owner+"/"+mediaId+"/original",state:"verified",sha256,duration_ms:null},permission:{media_id:mediaId,user_id:owner,status:"verified",identity_kind:"original_or_licensed",face_allowed:true,reviewed_at:"2026-12-03T00:00:00Z",reviewer:owner,review_note:"Synthetic fixture permission"}};
+ const req={owner,provider:"minimax",reference:{itemId,version:1,mediaId},draft:{jobId,category:"visual_clone",title:"Fixture",brief:"Original character illustration",aspect:"1:1",count:1,autoResume:false}};
+ const tariff={version:"fixture",credits:10,maxMicroUSD:10000};
+ const resolve=async()=>rows,read=async()=>bytes;
+ const p=await prepareLibraryImageStage(req,tariff,resolve,read),pub=publicLibraryImageQuote(p);
+ assert.equal(p.binding.sourceSha256,sha256);assert.equal(pub.credits,10);assert.equal(pub.dispatchEnabled,false);assert(!JSON.stringify(pub).includes("referenceJpeg"));
+ assert.equal((await prepareLibraryImageStage(req,tariff,resolve,read)).quoteHash,p.quoteHash);
+ assert.notEqual((await prepareLibraryImageStage({...req,draft:{...req.draft,brief:"Different composition"}},tariff,resolve,read)).quoteHash,p.quoteHash);
+ await assert.rejects(()=>prepareLibraryImageStage({...req,provider:"stability"},tariff,resolve,read));
+ await assert.rejects(()=>prepareLibraryImageStage(req,tariff,resolve,async()=>Buffer.from("wrong")));
+ let checks=0;await assert.rejects(()=>prepareLibraryImageStage(req,tariff,async()=>++checks===1?rows:{...rows,permission:{...rows.permission,status:"revoked"}},read));
+ await assert.rejects(()=>prepareLibraryImageStage({...req,draft:{...req.draft,referenceConsent:true}},tariff,resolve,read));
+ await assert.rejects(()=>prepareLibraryImageStage(req,tariff,async()=>({...rows,item:{...rows.item,kind:"object"}}),read));
+ console.log("PASS library image stage quote: real synthetic JPEG normalization, hash binding, permissions recheck, provider and input gates");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
