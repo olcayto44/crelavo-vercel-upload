@@ -3,7 +3,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certi
 WORKDIR /app
 COPY worker-deps/package.json worker-deps/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm audit --omit=dev --audit-level=high
-COPY scripts/studio-subtitle-preparation-queue-once.mjs scripts/studio-subtitle-preparation-worker.mjs scripts/studio-video-edit-special-media.mjs scripts/studio-video-edit-source-proof.mjs ./scripts/
+COPY scripts/studio-subtitle-long-proof-once.mjs scripts/studio-subtitle-source-proof.mjs scripts/studio-subtitle-preparation-queue-once.mjs scripts/studio-subtitle-preparation-worker.mjs scripts/studio-video-edit-special-media.mjs scripts/studio-video-edit-source-proof.mjs ./scripts/
 USER node
 ENTRYPOINT ["/usr/bin/tini","-s","--"]
 CMD ["node","scripts/studio-subtitle-preparation-queue-once.mjs"]
