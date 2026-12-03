@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {supabaseBrowser} from "@/lib/supabase";
 import {encodeImageProject,decodeImageProject} from "@/lib/studio-local-image-project";
 import {retainedImageLayerIds,imageDecodeBudget} from "@/lib/studio-image-layer-budget";
+import ImageLibraryProductionPanel from "./ImageLibraryProductionPanel";
 import {listCloudImageProjects,saveCloudImageProject,openCloudImageProject,type CloudImageSnapshot} from "@/lib/studio-cloud-image-project";
 
 type ImageRatio = "original" | "1:1" | "16:9" | "9:16" | "4:5";
@@ -19,7 +20,7 @@ function adjustedCrop(sourceWidth:number,sourceHeight:number,ratio:ImageRatio,ro
  else height=width/sourceRatio;
  return {x:(sourceWidth-width)/2,y:(sourceHeight-height)/2,width,height};
 }
-export default function LocalImageEditor({cloudEnabled=false,libraryEnabled=false}:{cloudEnabled?:boolean;libraryEnabled?:boolean}={}){
+export default function LocalImageEditor({cloudEnabled=false,libraryEnabled=false,libraryQuoteEnabled=false}:{cloudEnabled?:boolean;libraryEnabled?:boolean;libraryQuoteEnabled?:boolean}={}){
   const [studioReturnCategory,setStudioReturnCategory]=useState("image");
   useEffect(()=>{
     const candidate=new URLSearchParams(window.location.search).get("studioCategory");
@@ -262,6 +263,7 @@ export default function LocalImageEditor({cloudEnabled=false,libraryEnabled=fals
   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}><input ref={projectPicker} hidden type="file" accept=".crelavoimg" aria-label="Open editable image project" onChange={e=>{void reopenEditableProject(e.target.files?.[0]||null);e.currentTarget.value="";}}/><button type="button" disabled={loading} onClick={()=>projectPicker.current?.click()}>Open project</button><button type="button" disabled={!ready||loading||compare} onClick={saveEditableProject}>Save editable project</button><small style={{alignSelf:"center"}}>Local project file · max 75 MB · includes original media</small></div>
   {cloudEnabled&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}><button type="button" disabled={loading||cloudBusy||!ready||compare} onClick={()=>void cloudAction("save")}>{cloudRevision===null?"Save private cloud copy (test)":"Save new cloud revision (test)"}</button><button type="button" disabled={loading||cloudBusy} onClick={()=>void cloudAction("list")}>Refresh cloud projects</button><select aria-label="Saved cloud projects" disabled={loading||cloudBusy} value={cloudSelection} onChange={e=>setCloudSelection(e.target.value)}><option value="">Select cloud copy</option>{cloudRows.map(r=><option key={r.id} value={r.id}>{r.title} · v{r.revision} · {new Date(r.created_at).toLocaleString()}</option>)}</select><button type="button" disabled={loading||cloudBusy||!cloudSelection} onClick={()=>void cloudAction("open")}>Open cloud copy</button>{cloudRevision!==null&&<small>Current cloud revision: {cloudRevision}</small>}</div>}
   {libraryEnabled&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}><button type="button" disabled={loading||libraryBusy||cloudBusy} onClick={()=>void libraryAction("list")}>Refresh approved image library</button><select aria-label="Approved library image" disabled={loading||libraryBusy} value={librarySelection} onChange={e=>setLibrarySelection(e.target.value)}><option value="">Select character, object or style</option>{libraryRows.map(r=><option key={r.itemId+":"+r.version+":"+r.mediaId} value={r.itemId+":"+r.version+":"+r.mediaId}>{r.name} · {r.kind} · v{r.version}</option>)}</select><button type="button" disabled={loading||libraryBusy||!librarySelection} onClick={()=>void libraryAction("source")}>Use as source</button><button type="button" disabled={loading||libraryBusy||!ready||layers.length>=8||!librarySelection} onClick={()=>void libraryAction("layer")}>Add as layer</button><small>Approved private images only · no AI call</small></div>}
+  {libraryEnabled&&libraryQuoteEnabled&&libraryRows.filter(r=>r.itemId+":"+r.version+":"+r.mediaId===librarySelection).map(r=><ImageLibraryProductionPanel key={studioReturnCategory+":"+librarySelection} reference={r} category={studioReturnCategory}/>)}
   <p role="status" style={{color:"#c2aadb",fontSize:12}}>{status}</p>
   <div className="image-editor-main">
    <div className={"image-editor-dropzone"+(dragOver?" dragging":"")} onDragOver={e=>{e.preventDefault();setDragOver(true)}} onDragLeave={e=>{e.preventDefault();setDragOver(false)}} onDrop={e=>{e.preventDefault();setDragOver(false);void loadFile(e.dataTransfer.files?.[0]||null)}} style={{background:"#0a0711",border:"1px solid #4b365d",borderRadius:11,padding:8,minHeight:195,display:"grid",placeItems:"center",minWidth:0}}>
