@@ -43,3 +43,25 @@ assert(source.includes("epoch!==sourceEpoch.current")&&source.includes("image?.c
 assert(source.includes("size>maxSourceBytes")&&source.includes("latest.data.user?.id!==owner"));
 assert(source.includes("!ready||loading||compare")&&source.includes("controller.abort()"));
 console.log("PASS image import concurrency, staged asset scope, byte cap and compare export guards (source assertions)");
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {encodeImageProject,decodeImageProject}=load("src/lib/studio-local-image-project.ts");
+ const sourceBlob=new Blob([Uint8Array.of(1,2,3)],{type:"image/png"}),layerBlob=new Blob([Uint8Array.of(4,5)],{type:"image/webp"});
+ const layer={id:"11111111-1111-4111-8111-111111111111",name:"Logo",x:50,y:40,size:25,opacity:75,visible:true,asset:{name:"logo.webp",mime:"image/webp",bytes:2}};
+ const m={version:1,source:{name:"source.png",mime:"image/png",bytes:3},settings:{rotation:90,flipped:true,brightness:120,contrast:110,saturation:90,ratio:"4:5",format:"webp",resolution:2048,overlay:"Fixture",overlayColor:"#ffffff",overlaySize:5,background:"transparent"},layers:[layer]};
+ (async()=>{
+  const file=encodeImageProject(m,sourceBlob,[layerBlob]),decoded=await decodeImageProject(file);
+  assert.deepEqual(decoded.manifest,m);
+  assert.deepEqual(new Uint8Array(await decoded.source.arrayBuffer()),Uint8Array.of(1,2,3));
+  assert.deepEqual(new Uint8Array(await decoded.layers[0].arrayBuffer()),Uint8Array.of(4,5));
+  await assert.rejects(()=>decodeImageProject(file.slice(0,file.size-1)));
+  await assert.rejects(()=>decodeImageProject(new Blob([file,"extra"])));
+  await assert.rejects(()=>decodeImageProject(new Blob(["not a project"])));
+  assert.throws(()=>encodeImageProject({...m,layers:[layer,layer]},sourceBlob,[layerBlob,layerBlob]));
+  assert.throws(()=>encodeImageProject({...m,settings:{...m.settings,rotation:45}},sourceBlob,[layerBlob]));
+  assert.throws(()=>encodeImageProject(m,sourceBlob,[sourceBlob]));
+  assert(source.includes("saveEditableProject")&&source.includes("reopenEditableProject")&&source.includes("Existing editor project kept."));
+  console.log("PASS portable editable image project manifest, asset byte roundtrip, duplicate layer, corrupt/truncated/trailing file rejection and save/open wiring");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
