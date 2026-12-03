@@ -48,6 +48,28 @@ async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>,quoteR
   if(!download)return reply({ok:true,items:rows.slice(0,60).map(({objectKey,sha256,...r})=>r),providerTransfer:false});
   if(rows.length!==1)return reply({ok:false,code:"library_reference_unavailable"},404);
   const row=rows[0];
+  const heldJobId=url.searchParams.get("heldJobId"),heldJobsList=url.searchParams.get("heldJobs")==="1";
+  if(heldJobId!==null||heldJobsList){
+   if(req.method!=="GET"||process.env.CRELAVO_STUDIO_IMAGE_MASK_HELD_JOB_TEST_ENABLED!=="1")return reply({ok:false,code:"masked_held_job_disabled"},503);
+   if(heldJobId!==null&&!z.string().uuid().safeParse(heldJobId).success)return reply({ok:false,code:"invalid_job"},400);
+   const prep=await db.from("studio_image_reference_preparations").select("id").eq("user_id",owner).eq("item_id",row.itemId).eq("reference_version",row.version).eq("media_id",row.mediaId).eq("source_sha256",row.sha256).eq("state","prepared").limit(4);
+   if(prep.error)return reply({ok:false,code:"held_jobs_unavailable"},503);
+   const ids=(prep.data||[]).map(p=>p.id);
+   if(!ids.length)return heldJobId!==null?reply({ok:false,code:"held_job_unavailable"},404):reply({ok:true,jobs:[],dispatchEnabled:false});
+   const query=db.from("studio_masked_image_jobs").select("id,category,operation,preparation_id,state,credits,created_at").eq("user_id",owner).in("preparation_id",ids);
+   if(heldJobId!==null){
+    const job=await query.eq("id",heldJobId).maybeSingle();
+    if(job.error||!job.data)return reply({ok:false,code:"held_job_unavailable"},404);
+    const status=await db.rpc("studio_masked_image_review_status",{p_user:owner,p_job:heldJobId});
+    if(status.error)return reply({ok:false,code:"review_unavailable"},503);
+    const session=await db.auth.getUser(token),current=await resolve();
+    if(session.error||session.data.user?.id!==owner||current.length!==1||JSON.stringify(current[0])!==JSON.stringify(row))return reply({ok:false,code:"library_permission_changed"},409);
+    return reply({ok:true,review:status.data});
+   }
+   const jobs=await query.order("created_at",{ascending:false}).limit(10),session=await db.auth.getUser(token),current=await resolve();
+   if(jobs.error||session.error||session.data.user?.id!==owner||current.length!==1||JSON.stringify(current[0])!==JSON.stringify(row))return reply({ok:false,code:"held_jobs_unavailable"},503);
+   return reply({ok:true,jobs:jobs.data||[],dispatchEnabled:false});
+  }
   const savedList=url.searchParams.get("saved")==="1",preparationId=quoteRequest?.preparationId??url.searchParams.get("preparationId");
   if(savedList||preparationId!==null){
    if(maskRequest||process.env.CRELAVO_STUDIO_IMAGE_MASK_STORAGE_TEST_ENABLED!=="1")return reply({ok:false,code:"mask_storage_disabled"},503);
