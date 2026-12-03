@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import {supabaseBrowser} from "@/lib/supabase";
+import {encodeImageProject,decodeImageProject} from "@/lib/studio-local-image-project";
 
 type ImageRatio = "original" | "1:1" | "16:9" | "9:16" | "4:5";
 type ImageLayer={id:string;name:string;x:number;y:number;size:number;opacity:number;visible:boolean};
@@ -23,7 +24,8 @@ export default function LocalImageEditor(){
     if(candidate&&["image","brand_kit","visual_clone","virtual_model_studio"].includes(candidate))setStudioReturnCategory(candidate);
   },[]);
  const canvas=useRef<HTMLCanvasElement>(null);
- const picker=useRef<HTMLInputElement>(null);
+ const picker=useRef<HTMLInputElement>(null),projectPicker=useRef<HTMLInputElement>(null);
+ const originalFile=useRef<File|null>(null),layerFiles=useRef(new Map<string,File>());
  const bitmap=useRef<ImageBitmap|null>(null);
  const alive=useRef(true),sourceEpoch=useRef(0),layerLock=useRef(false),sourcePending=useRef(false);
  const [loading,setLoading]=useState(false);
@@ -41,8 +43,8 @@ export default function LocalImageEditor(){
  const [sourceVersion,setSourceVersion]=useState(0),[format,setFormat]=useState<"png"|"jpeg"|"webp">("png"),[resolution,setResolution]=useState(2048),[overlay,setOverlay]=useState(""),[overlayColor,setOverlayColor]=useState("#ffffff"),[overlaySize,setOverlaySize]=useState(5);
  const layerImages=useRef(new Map<string,ImageBitmap>()),layerHistory=useRef<ImageLayer[][]>([]),layerFuture=useRef<ImageLayer[][]>([]);
  const [layers,setLayers]=useState<ImageLayer[]>([]),[background,setBackground]=useState("transparent"),[layerHistoryTick,setLayerHistoryTick]=useState(0);
- useEffect(()=>{alive.current=true;return()=>{alive.current=false;sourceEpoch.current++;bitmap.current?.close();bitmap.current=null;for(const image of layerImages.current.values())image.close();layerImages.current.clear();};},[]);
- function clearLayers(){for(const image of layerImages.current.values())image.close();layerImages.current.clear();layerHistory.current=[];layerFuture.current=[];setLayers([]);setLayerHistoryTick(v=>v+1);}
+ useEffect(()=>{alive.current=true;return()=>{alive.current=false;sourceEpoch.current++;bitmap.current?.close();bitmap.current=null;for(const image of layerImages.current.values())image.close();layerImages.current.clear();layerFiles.current.clear();originalFile.current=null;};},[]);
+ function clearLayers(){for(const image of layerImages.current.values())image.close();layerImages.current.clear();layerFiles.current.clear();layerHistory.current=[];layerFuture.current=[];setLayers([]);setLayerHistoryTick(v=>v+1);}
  function updateLayers(next:ImageLayer[]){layerHistory.current.push(layers.map(l=>({...l})));if(layerHistory.current.length>30)layerHistory.current.shift();layerFuture.current=[];setLayers(next);setLayerHistoryTick(v=>v+1);}
  function undoLayer(){const previous=layerHistory.current.pop();if(!previous)return;layerFuture.current.push(layers.map(l=>({...l})));setLayers(previous);setLayerHistoryTick(v=>v+1);}
  function redoLayer(){const next=layerFuture.current.pop();if(!next)return;layerHistory.current.push(layers.map(l=>({...l})));setLayers(next);setLayerHistoryTick(v=>v+1);}
@@ -58,7 +60,7 @@ export default function LocalImageEditor(){
    img=await createImageBitmap(file);
    if(!alive.current||epoch!==sourceEpoch.current||sourcePending.current||layerHistory.current.length!==historyAtStart)return;
    if(img.width*img.height>16000000)throw Error("large layer");
-   const id=crypto.randomUUID();layerImages.current.set(id,img);img=null;
+   const id=crypto.randomUUID();layerImages.current.set(id,img);layerFiles.current.set(id,file);img=null;
    updateLayers([...layerSnapshot,{id,name:file.name.slice(0,80),x:50,y:50,size:40,opacity:100,visible:true}]);setStatus("Image layer added.");
   }catch{if(alive.current&&epoch===sourceEpoch.current)setStatus("Layer could not be loaded.");}
   finally{img?.close();layerLock.current=false;if(alive.current&&!sourcePending.current)setLoading(false);}
@@ -72,7 +74,7 @@ export default function LocalImageEditor(){
    image=await createImageBitmap(file);
    if(!alive.current||epoch!==sourceEpoch.current)return;
    if(image.width*image.height>70_000_000){setStatus("Image dimensions are too large.");return;}
-   bitmap.current?.close();bitmap.current=image;image=null;clearLayers();setBackground("transparent");
+   bitmap.current?.close();bitmap.current=image;originalFile.current=file;image=null;clearLayers();setBackground("transparent");
    setFilename(file.name.slice(0,120));setSourceVersion(v=>v+1);setOverlay("");
    setRotation(0);setFlipped(false);setBrightness(100);setContrast(100);setSaturation(100);setRatio("original");setCompare(false);setReady(true);
    setStatus("Image loaded. All edits are local and do not spend AI credits.");
@@ -121,6 +123,43 @@ export default function LocalImageEditor(){
   })().catch(()=>{if(active&&epoch===sourceEpoch.current)setStatus("The saved production could not be loaded.");});
   return()=>{active=false;controller.abort();};
  },[]);
+ function saveEditableProject(){
+  if(!ready||loading||compare||!originalFile.current)return;
+  try{
+   const source=originalFile.current,files=layers.map(l=>{const f=layerFiles.current.get(l.id);if(!f)throw Error("Layer missing");return f;});
+   const asset=(f:File)=>({name:f.name.slice(0,120)||"image",mime:f.type,bytes:f.size});
+   const project=encodeImageProject({version:1,source:asset(source),settings:{rotation,flipped,brightness,contrast,saturation,ratio,format,resolution,overlay,overlayColor,overlaySize,background},layers:layers.map((l,i)=>({...l,asset:asset(files[i])}))},source,files);
+   const url=URL.createObjectURL(project),link=document.createElement("a");link.href=url;link.download="crelavo-"+(filename.replace(/\.[^.]+$/,"").replace(/[^a-z0-9_-]/gi,"-").slice(0,55)||"image")+".crelavoimg";document.body.append(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+   setStatus("Editable project downloaded. Keep it private; it includes the original images and layers.");
+  }catch{setStatus("Could not save project. The project must be under 75 MB.");}
+ }
+ async function reopenEditableProject(file:File|null){
+  if(!file||!alive.current||sourcePending.current||layerLock.current)return;
+  if(ready&&!window.confirm("Replace the current editor project? Save it first if needed."))return;
+  const epoch=++sourceEpoch.current;sourcePending.current=true;setLoading(true);
+  let sourceBitmap:ImageBitmap|null=null;const decodedLayers=new Map<string,ImageBitmap>();
+  try{
+   const p=await decodeImageProject(file),m=p.manifest;
+   if(!alive.current||epoch!==sourceEpoch.current)return;
+   sourceBitmap=await createImageBitmap(p.source);
+   let pixels=sourceBitmap.width*sourceBitmap.height;
+   if(pixels>70000000)throw Error("Source dimensions");
+   for(let i=0;i<m.layers.length;i++){
+    if(!alive.current||epoch!==sourceEpoch.current)return;
+    const image=await createImageBitmap(p.layers[i]);decodedLayers.set(m.layers[i].id,image);pixels+=image.width*image.height;
+    if(image.width*image.height>16000000||pixels>80000000)throw Error("Project dimensions");
+   }
+   if(!alive.current||epoch!==sourceEpoch.current)return;
+   bitmap.current?.close();bitmap.current=sourceBitmap;sourceBitmap=null;
+   originalFile.current=new File([p.source],m.source.name,{type:m.source.mime});
+   clearLayers();
+   for(let i=0;i<m.layers.length;i++){const l=m.layers[i];layerImages.current.set(l.id,decodedLayers.get(l.id)!);decodedLayers.delete(l.id);layerFiles.current.set(l.id,new File([p.layers[i]],l.asset.name,{type:l.asset.mime}));}
+   setLayers(m.layers.map(({asset,...l})=>l));setFilename(m.source.name);setSourceVersion(v=>v+1);const a=m.settings;
+   setRotation(a.rotation);setFlipped(a.flipped);setBrightness(a.brightness);setContrast(a.contrast);setSaturation(a.saturation);setRatio(a.ratio);setFormat(a.format);setResolution(a.resolution);setOverlay(a.overlay);setOverlayColor(a.overlayColor);setOverlaySize(a.overlaySize);setBackground(a.background);setCompare(false);setReady(true);
+   setStatus("Editable project reopened with original images and layers. Undo history starts fresh.");
+  }catch{if(alive.current&&epoch===sourceEpoch.current)setStatus("Invalid or oversized project. Existing editor project kept.");}
+  finally{sourceBitmap?.close();for(const image of decodedLayers.values())image.close();if(alive.current&&epoch===sourceEpoch.current){sourcePending.current=false;setLoading(layerLock.current);}}
+ }
  function exportImage(){
   const output=canvas.current;if(!output||!ready||loading||compare||sourcePending.current||layerLock.current)return;
   const exportCanvas=format==="jpeg"?document.createElement("canvas"):output;if(format==="jpeg"){exportCanvas.width=output.width;exportCanvas.height=output.height;const ctx=exportCanvas.getContext("2d");if(!ctx)return;ctx.fillStyle="#fff";ctx.fillRect(0,0,exportCanvas.width,exportCanvas.height);ctx.drawImage(output,0,0);}
@@ -145,6 +184,7 @@ export default function LocalImageEditor(){
     <input ref={picker} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden aria-label="Select local image" onChange={e=>{void loadFile(e.target.files?.[0]||null);e.currentTarget.value=""}}/>
    </label>
   </header>
+  <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}><input ref={projectPicker} hidden type="file" accept=".crelavoimg" aria-label="Open editable image project" onChange={e=>{void reopenEditableProject(e.target.files?.[0]||null);e.currentTarget.value="";}}/><button type="button" disabled={loading} onClick={()=>projectPicker.current?.click()}>Open project</button><button type="button" disabled={!ready||loading||compare} onClick={saveEditableProject}>Save editable project</button><small style={{alignSelf:"center"}}>Local project file · max 75 MB · includes original media</small></div>
   <p role="status" style={{color:"#c2aadb",fontSize:12}}>{status}</p>
   <div className="image-editor-main">
    <div className={"image-editor-dropzone"+(dragOver?" dragging":"")} onDragOver={e=>{e.preventDefault();setDragOver(true)}} onDragLeave={e=>{e.preventDefault();setDragOver(false)}} onDrop={e=>{e.preventDefault();setDragOver(false);void loadFile(e.dataTransfer.files?.[0]||null)}} style={{background:"#0a0711",border:"1px solid #4b365d",borderRadius:11,padding:8,minHeight:195,display:"grid",placeItems:"center",minWidth:0}}>
