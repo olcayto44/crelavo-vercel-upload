@@ -1,4 +1,5 @@
 "use client";
+import {fetchVerifiedLibraryBlob} from "@/lib/studio-image-library-download";
 import {useEffect,useRef,useState,type PointerEvent} from "react";
 import {supabaseBrowser} from "@/lib/supabase";
 type Ref={itemId:string;mediaId:string;version:number;name:string};
@@ -60,11 +61,7 @@ export default function ImageReferenceMaskEditor({reference,category}:{reference
     const query=new URLSearchParams({item:selection.item,media:selection.media,version:String(selection.version)});
     const check=await fetch("/api/studio/image-library?"+query+"&proof=1",options),data=await check.json();
     if(!check.ok||!data.ok||data.dispatchEnabled!==false||!Number.isInteger(data.proof?.width)||!Number.isInteger(data.proof?.height)||data.proof.width<1||data.proof.height<1||data.proof.width>4096||data.proof.height>4096)throw Error("Source preparation unavailable.");
-    const res=await fetch("/api/studio/image-library?"+query,options),mime=res.headers.get("content-type")||"";
-    if(!res.ok||!res.body||!["image/png","image/jpeg","image/webp"].includes(mime))throw Error("Source unavailable.");
-    const reader=res.body.getReader(),parts:Uint8Array<ArrayBuffer>[]=[];let bytes=0;
-    try{for(;;){const p=await reader.read();if(p.done)break;bytes+=p.value.length;if(bytes>25000000)throw Error("Source too large");parts.push(new Uint8Array(p.value));}}finally{await reader.cancel().catch(()=>{});}
-    const blob=new Blob(parts,{type:mime}),hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer())),v=>v.toString(16).padStart(2,"0")).join("");
+    const download=await fetchVerifiedLibraryBlob(query,uid,reference.mediaId,options,{sha256:data.proof.sourceSha256}),blob=download.blob,hash=download.sha256;
     if(hash!==data.proof.sourceSha256)throw Error("Source bytes changed.");
     const bitmap=await createImageBitmap(blob);
     try{if(bitmap.width!==data.proof.width||bitmap.height!==data.proof.height)throw Error("Source geometry changed.");}finally{bitmap.close();}
