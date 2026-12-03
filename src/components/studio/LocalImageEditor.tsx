@@ -127,11 +127,13 @@ export default function LocalImageEditor(){
   if(!ready||loading||compare||!originalFile.current)return;
   try{
    const source=originalFile.current,files=layers.map(l=>{const f=layerFiles.current.get(l.id);if(!f)throw Error("Layer missing");return f;});
+   const pixels=(bitmap.current?bitmap.current.width*bitmap.current.height:0)+layers.reduce((n,l)=>{const img=layerImages.current.get(l.id);if(!img)throw Error("Layer missing");return n+img.width*img.height;},0);
+   if(pixels>80000000)throw Error("Project dimensions");
    const asset=(f:File)=>({name:f.name.slice(0,120)||"image",mime:f.type,bytes:f.size});
    const project=encodeImageProject({version:1,source:asset(source),settings:{rotation,flipped,brightness,contrast,saturation,ratio,format,resolution,overlay,overlayColor,overlaySize,background},layers:layers.map((l,i)=>({...l,asset:asset(files[i])}))},source,files);
    const url=URL.createObjectURL(project),link=document.createElement("a");link.href=url;link.download="crelavo-"+(filename.replace(/\.[^.]+$/,"").replace(/[^a-z0-9_-]/gi,"-").slice(0,55)||"image")+".crelavoimg";document.body.append(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
    setStatus("Editable project downloaded. Keep it private; it includes the original images and layers.");
-  }catch{setStatus("Could not save project. The project must be under 75 MB.");}
+  }catch{setStatus("Could not save project. Limit: 75 MB and 80 million total pixels.");}
  }
  async function reopenEditableProject(file:File|null){
   if(!file||!alive.current||sourcePending.current||layerLock.current)return;
