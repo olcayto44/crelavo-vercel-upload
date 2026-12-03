@@ -1,0 +1,7 @@
+FROM node:24-trixie-slim
+WORKDIR /app
+COPY --chown=node:node scripts/studio-image-worker-provider-preflight.cjs scripts/studio-image-worker-provider-preflight-smoke.cjs ./scripts/
+USER node
+RUN node scripts/studio-image-worker-provider-preflight-smoke.cjs
+ENV STUDIO_IMAGE_WORKER_READ_PREFLIGHT=0
+CMD ["node", "scripts/studio-image-worker-provider-preflight.cjs", "--read-only-preflight"]
