@@ -3,13 +3,13 @@ import {rateLimit,rateLimitResponse} from "@/lib/security";
 import {verifiedEditorLibraryImage} from "@/lib/studio-image-library-contract";
 import {prepareFullResolutionReference} from "@/lib/studio-image-reference-delivery-review";
 import {ImageMaskSelection,rasterizeImageMask} from "@/lib/studio-image-mask-raster";
-import {createHash} from "node:crypto";
+import {createHash,randomUUID} from "node:crypto";
 import {z} from "zod";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store","X-Robots-Tag":"noindex,nofollow","X-Content-Type-Options":"nosniff"};
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers});
-const MaskRequest=z.strictObject({item:z.string().uuid(),media:z.string().uuid(),version:z.number().int().positive().max(999999999),strokes:ImageMaskSelection});
+const MaskRequest=z.strictObject({item:z.string().uuid(),media:z.string().uuid(),version:z.number().int().positive().max(999999999),strokes:ImageMaskSelection,save:z.strictObject({confirmed:z.literal(true),sourceSha256:z.string().regex(/^[a-f0-9]{64}$/),maskSha256:z.string().regex(/^[a-f0-9]{64}$/)}).optional()});
 async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>){
  if(process.env.VERCEL_ENV==="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||process.env.CRELAVO_STUDIO_IMAGE_LIBRARY_TEST_ENABLED!=="1")return reply({ok:false,code:"image_library_disabled"},503);
  const token=bearerTokenFromRequest(req);if(!token)return reply({ok:false,code:"sign_in"},401);
@@ -48,12 +48,39 @@ async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>){
   if(blob.error||!blob.data||blob.data.size!==row.bytes)return reply({ok:false,code:"library_bytes_unverified"},409);
   const bytes=Buffer.from(await blob.data.arrayBuffer());
   if(createHash("sha256").update(bytes).digest("hex")!==row.sha256)return reply({ok:false,code:"library_hash_mismatch"},409);
+  let preparedBytes:Buffer|undefined,maskBytes:Buffer|undefined;
   let proof:null|{width:number;height:number;hasAlpha:boolean;preparedBytes:number;sourceSha256:string}=null;
-  if(proofOnly){try{const p=await prepareFullResolutionReference(bytes,row.sha256);proof={width:p.proof.width,height:p.proof.height,hasAlpha:p.proof.hasAlpha,preparedBytes:p.bytes.length,sourceSha256:p.proof.sourceSha256};}catch{return reply({ok:false,code:"full_resolution_preparation_unavailable"},409);}}
+  if(proofOnly){try{const p=await prepareFullResolutionReference(bytes,row.sha256);preparedBytes=p.bytes;proof={width:p.proof.width,height:p.proof.height,hasAlpha:p.proof.hasAlpha,preparedBytes:p.bytes.length,sourceSha256:p.proof.sourceSha256};}catch{return reply({ok:false,code:"full_resolution_preparation_unavailable"},409);}}
   let maskProof:null|{width:number;height:number;selectedPixels:number;totalPixels:number;maskSha256:string}=null;
-  if(maskRequest&&proof){try{const mask=await rasterizeImageMask(proof.width,proof.height,maskRequest.strokes);maskProof={width:proof.width,height:proof.height,selectedPixels:mask.selectedPixels,totalPixels:mask.totalPixels,maskSha256:createHash("sha256").update(mask.png).digest("hex")};}catch{return reply({ok:false,code:"invalid_mask_selection"},400);}}
+  if(maskRequest&&proof){try{const mask=await rasterizeImageMask(proof.width,proof.height,maskRequest.strokes);maskBytes=mask.png;maskProof={width:proof.width,height:proof.height,selectedPixels:mask.selectedPixels,totalPixels:mask.totalPixels,maskSha256:createHash("sha256").update(mask.png).digest("hex")};}catch{return reply({ok:false,code:"invalid_mask_selection"},400);}}
   const fresh=await resolve(),latest=await db.auth.getUser(token);
   if(latest.error||latest.data.user?.id!==owner||fresh.length!==1||JSON.stringify(fresh[0])!==JSON.stringify(row))return reply({ok:false,code:"library_permission_changed"},409);
+  if(maskRequest?.save){
+   if(process.env.CRELAVO_STUDIO_IMAGE_MASK_STORAGE_TEST_ENABLED!=="1")return reply({ok:false,code:"mask_storage_disabled"},503);
+   if(!proof||!maskProof||!preparedBytes||!maskBytes||maskRequest.save.sourceSha256!==row.sha256||maskRequest.save.maskSha256!==maskProof.maskSha256)return reply({ok:false,code:"mask_proof_changed"},409);
+   const store="studio-image-reference-prepared",bucketCheck=await db.storage.getBucket(store);
+   if(bucketCheck.error||bucketCheck.data?.public!==false)return reply({ok:false,code:"private_preparation_bucket_required"},503);
+   const id=randomUUID(),sourceHash=createHash("sha256").update(preparedBytes).digest("hex"),sourcePath=owner+"/"+id+"/source.png",maskPath=owner+"/"+id+"/mask.png";
+   const reserved=await db.from("studio_image_reference_preparations").insert({id,user_id:owner,item_id:row.itemId,reference_version:row.version,media_id:row.mediaId,source_sha256:row.sha256,prepared_sha256:sourceHash,mask_sha256:maskProof.maskSha256,width:proof.width,height:proof.height,has_alpha:proof.hasAlpha,selected_pixels:maskProof.selectedPixels,source_bytes:preparedBytes.length,mask_bytes:maskBytes.length}).select("id").single();
+   if(reserved.error||reserved.data?.id!==id)return reply({ok:false,code:"preparation_quota_or_permission_denied"},409);
+   try{
+    for(const [path,data] of [[sourcePath,preparedBytes],[maskPath,maskBytes]] as const){
+     const saved=await db.storage.from(store).upload(path,data,{contentType:"image/png",upsert:false,cacheControl:"0"});
+     if(saved.error)throw Error("upload_unconfirmed");
+     const check=await db.storage.from(store).download(path);
+     if(check.error||!check.data||check.data.size!==data.length||createHash("sha256").update(Buffer.from(await check.data.arrayBuffer())).digest("hex")!==createHash("sha256").update(data).digest("hex"))throw Error("readback_unconfirmed");
+    }
+    const again=await resolve(),session=await db.auth.getUser(token);
+    if(session.error||session.data.user?.id!==owner||again.length!==1||JSON.stringify(again[0])!==JSON.stringify(row))throw Error("permission_changed");
+    const finished=await db.rpc("studio_image_reference_preparation_finish",{p_user:owner,p_id:id,p_source_hash:sourceHash,p_mask_hash:maskProof.maskSha256});
+    if(finished.error||finished.data!==true)throw Error("finish_unconfirmed");
+    return reply({ok:true,preparation:{id,state:"prepared",width:proof.width,height:proof.height},dispatchEnabled:false,providerCompatible:false});
+   }catch{
+    // Ambiguous writes remain quota-accounted; never delete an object after an uncertain finalize.
+    await db.from("studio_image_reference_preparations").update({state:"review_required"}).eq("id",id).eq("user_id",owner).eq("state","uploading");
+    return reply({ok:false,code:"preparation_review_required",preparationId:id},409);
+   }
+  }
   if(proofOnly)return reply({ok:true,proof,...(maskProof?{maskProof}:{}),providerCompatible:false,dispatchEnabled:false});
   return new Response(bytes,{headers:{...headers,"Content-Type":row.mime,"Content-Length":String(bytes.length),"Content-Disposition":"attachment; filename=library-image."+({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[row.mime])}});
  }catch{return reply({ok:false,code:"library_unavailable"},503);}
