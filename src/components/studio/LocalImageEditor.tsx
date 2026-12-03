@@ -94,7 +94,7 @@ export default function LocalImageEditor({cloudEnabled=false,libraryEnabled=fals
    image=await createImageBitmap(file);
    if(!alive.current||epoch!==sourceEpoch.current)return;
    if(image.width*image.height>70_000_000){setStatus("Image dimensions are too large.");return;}
-   if(verifiedOwner){const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==verifiedOwner||!alive.current||epoch!==sourceEpoch.current)return;}
+   if(verifiedOwner){const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==verifiedOwner||authOwner.current!==verifiedOwner||!alive.current||epoch!==sourceEpoch.current)return;}
    cloudOwner.current=verifiedOwner||null;cloudProject.current=null;setCloudRevision(null);
    bitmap.current?.close();bitmap.current=image;originalFile.current=file;image=null;clearLayers();setBackground("transparent");
    setFilename(file.name.slice(0,120));setSourceVersion(v=>v+1);setOverlay("");
@@ -267,7 +267,7 @@ export default function LocalImageEditor({cloudEnabled=false,libraryEnabled=fals
    <div className={"image-editor-dropzone"+(dragOver?" dragging":"")} onDragOver={e=>{e.preventDefault();setDragOver(true)}} onDragLeave={e=>{e.preventDefault();setDragOver(false)}} onDrop={e=>{e.preventDefault();setDragOver(false);void loadFile(e.dataTransfer.files?.[0]||null)}} style={{background:"#0a0711",border:"1px solid #4b365d",borderRadius:11,padding:8,minHeight:195,display:"grid",placeItems:"center",minWidth:0}}>
     {ready?<canvas ref={canvas} style={{maxWidth:"100%",maxHeight:"55vh",objectFit:"contain"}} aria-label="Image preview"/>:<div className="image-editor-empty"><p>Choose an image to edit</p><button type="button" onClick={()=>picker.current?.click()}>+ Select image</button><small>PNG, JPEG, WebP, GIF or AVIF · up to 25 MB</small></div>}
    </div>
-   <aside aria-busy={loading} inert={loading} style={{border:"1px solid #443354",borderRadius:11,padding:12,background:"#20182a",display:"grid",gap:11}}>
+   <aside aria-busy={loading||libraryBusy} inert={loading||libraryBusy} style={{border:"1px solid #443354",borderRadius:11,padding:12,background:"#20182a",display:"grid",gap:11}}>
     <strong style={{fontSize:13}}>Image controls</strong>
     {!ready&&<div className="image-editor-controls-prompt" role="status"><p>Upload a picture to activate crop, rotate, sliders and export.</p><button type="button" onClick={()=>picker.current?.click()}>+ Add image to enable controls</button></div>}
     {ready&&<p className="image-editor-active-note" role="status">Editing {filename}. Every adjustment updates the preview.</p>}
