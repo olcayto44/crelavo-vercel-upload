@@ -218,7 +218,7 @@ assert.match(cloudTimelineSource,/downloadedBytes>MAX_TOTAL/,"Cloud restore boun
 assert.match(source,/setCloudProjects\(await listCloudProjects\(scope.owner,scope.category\)\)/,"Cloud project list uses active category");
 assert.match(source,/await reopenTimelineCloud\(\{\.\.\.scope,projectId:id\}\)/,"Selected cloud project opened explicitly");
 assert.match(source,/if\(selectedScope\)selectedLocalProject.current=localVideoDraftKey\(projectOwner,selectedScope.category,selectedScope.projectId,true,null\)/,"Restored cloud project retains exact local identity");
-assert.match(source,/\{cloudSyncEnabled&&<>[\s\S]*?My cloud projects/,"Cloud project picker remains feature gated");
+assert.match(source,/\{cloudSyncEnabled&&studioReturnCategory!=="music_video"&&<>[\s\S]*?My cloud projects/,"Cloud project picker remains feature gated and excludes local music projects");
 
 {
  const {load}=require("./studio-agent-test-loader.cjs");
