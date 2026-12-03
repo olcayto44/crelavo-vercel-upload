@@ -8,6 +8,7 @@ on:
       - 'scripts/studio-mp4-runtime-test.mjs'
       - 'scripts/studio-video-edit-source-proof*.mjs'
       - 'scripts/studio-video-edit-special-media*.mjs'
+      - 'scripts/studio-subtitle-source-proof*.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,3 +37,6 @@ jobs:
         run: node scripts/studio-mp4-runtime-test.mjs
       - name: Actual alpha audio and timestamp verification
         run: node scripts/studio-video-edit-special-media-test.mjs
+
+      - name: Actual long subtitle source and chunk coverage
+        run: node scripts/studio-subtitle-source-proof-test.mjs
