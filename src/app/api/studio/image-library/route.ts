@@ -61,8 +61,23 @@ async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>){
    const store="studio-image-reference-prepared",bucketCheck=await db.storage.getBucket(store);
    if(bucketCheck.error||bucketCheck.data?.public!==false)return reply({ok:false,code:"private_preparation_bucket_required"},503);
    const id=randomUUID(),sourceHash=createHash("sha256").update(preparedBytes).digest("hex"),sourcePath=owner+"/"+id+"/source.png",maskPath=owner+"/"+id+"/mask.png";
-   const reserved=await db.from("studio_image_reference_preparations").insert({id,user_id:owner,item_id:row.itemId,reference_version:row.version,media_id:row.mediaId,source_sha256:row.sha256,prepared_sha256:sourceHash,mask_sha256:maskProof.maskSha256,width:proof.width,height:proof.height,has_alpha:proof.hasAlpha,selected_pixels:maskProof.selectedPixels,source_bytes:preparedBytes.length,mask_bytes:maskBytes.length}).select("id").single();
-   if(reserved.error||reserved.data?.id!==id)return reply({ok:false,code:"preparation_quota_or_permission_denied"},409);
+   async function existingPreparation(){
+    const existing=await db.from("studio_image_reference_preparations").select("id,state,width,height,source_bytes,mask_bytes,source_path,mask_path").eq("user_id",owner).eq("item_id",row.itemId).eq("reference_version",row.version).eq("media_id",row.mediaId).eq("source_sha256",row.sha256).eq("prepared_sha256",sourceHash).eq("mask_sha256",maskProof!.maskSha256).maybeSingle();
+    if(existing.error)throw Error("preparation_lookup_unconfirmed");
+    const old=existing.data;if(!old)return null;
+    if(old.state!=="prepared")return reply({ok:false,code:"existing_preparation_review_required",preparationId:old.id},409);
+    if(old.source_path!==owner+"/"+old.id+"/source.png"||old.mask_path!==owner+"/"+old.id+"/mask.png"||old.width!==proof!.width||old.height!==proof!.height)return reply({ok:false,code:"preparation_integrity"},409);
+    for(const [path,size,hash] of [[old.source_path,old.source_bytes,sourceHash],[old.mask_path,old.mask_bytes,maskProof!.maskSha256]] as const){
+     const read=await db.storage.from(store).download(path);
+     if(read.error||!read.data||read.data.size!==size||createHash("sha256").update(Buffer.from(await read.data.arrayBuffer())).digest("hex")!==hash)return reply({ok:false,code:"preparation_integrity"},409);
+    }
+    const current=await resolve(),session=await db.auth.getUser(token);
+    if(session.error||session.data.user?.id!==owner||current.length!==1||JSON.stringify(current[0])!==JSON.stringify(row))return reply({ok:false,code:"library_permission_changed"},409);
+    return reply({ok:true,preparation:{id:old.id,state:"prepared",width:old.width,height:old.height},idempotent:true,dispatchEnabled:false,providerCompatible:false});
+   }
+   const previous=await existingPreparation();if(previous)return previous;
+   const reserved=await db.from("studio_image_reference_preparations").insert({id,user_id:owner,item_id:row.itemId,reference_version:row.version,media_id:row.mediaId,source_sha256:row.sha256,prepared_sha256:sourceHash,mask_sha256:maskProof.maskSha256,width:proof.width,height:proof.height,has_alpha:proof.hasAlpha,selected_pixels:maskProof.selectedPixels,source_bytes:preparedBytes.length,mask_bytes:maskBytes.length,strokes:maskRequest.strokes}).select("id").single();
+   if(reserved.error||reserved.data?.id!==id){const repeated=await existingPreparation();if(repeated)return repeated;return reply({ok:false,code:"preparation_quota_or_permission_denied"},409);}
    try{
     for(const [path,data] of [[sourcePath,preparedBytes],[maskPath,maskBytes]] as const){
      const saved=await db.storage.from(store).upload(path,data,{contentType:"image/png",upsert:false,cacheControl:"0"});
