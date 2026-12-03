@@ -19,3 +19,9 @@ Recorded 2 December 2026. Owner asked to defer manual steps until after developm
 - [ ] Approve final release only after security, commerce and real customer acceptance. No production promotion inferred.
 
 Engineering evidence: actual synthetic MP4 cloud delivery verified (ec4e66b), special media and rollback credit tests passed. Paid inference, tariff activation and customer browser acceptance remain pending. See docs/category-final-connection-checklist.md and docs/business-final-release-checklist.md.
+
+## Additional findings — 3 December
+- [ ] Confirm approved ElevenLabs voices, commercial usage and actual per-request costs; no live voice cloning or personal identity without verified consent.
+- [ ] Stability approved access and independent billing receipt; Fal inference and billing keys remain deferred.
+- [ ] Search Console reports blocked by inactive GSC Wizard subscription; use an authorized available connection or direct GSC access later. Sitemap preview evidence passes; do not infer indexing. No subscription purchase needed for independent code work.
+- [ ] Verify local Music Video Create/Edit and private account/project draft isolation; offline music master still needs trusted server/job/delivery binding. Review legacy public assets and migrate customer-sensitive outputs before activation. Verify configured public asset bucket deliberately public; new code refuses private/missing bucket instead of changing policy.
