@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import {supabaseBrowser} from "@/lib/supabase";
 import {encodeImageProject,decodeImageProject} from "@/lib/studio-local-image-project";
+import {retainedImageLayerIds,imageDecodeBudget} from "@/lib/studio-image-layer-budget";
 import {listCloudImageProjects,saveCloudImageProject,openCloudImageProject,type CloudImageSnapshot} from "@/lib/studio-cloud-image-project";
 
 type ImageRatio = "original" | "1:1" | "16:9" | "9:16" | "4:5";
@@ -48,9 +49,11 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
  const [sourceVersion,setSourceVersion]=useState(0),[format,setFormat]=useState<"png"|"jpeg"|"webp">("png"),[resolution,setResolution]=useState(2048),[overlay,setOverlay]=useState(""),[overlayColor,setOverlayColor]=useState("#ffffff"),[overlaySize,setOverlaySize]=useState(5);
  const layerImages=useRef(new Map<string,ImageBitmap>()),layerHistory=useRef<ImageLayer[][]>([]),layerFuture=useRef<ImageLayer[][]>([]);
  const [layers,setLayers]=useState<ImageLayer[]>([]),[background,setBackground]=useState("transparent"),[layerHistoryTick,setLayerHistoryTick]=useState(0);
+ const [mediaTray,setMediaTray]=useState<{id:string;name:string;url:string}[]>([]);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;sourceEpoch.current++;bitmap.current?.close();bitmap.current=null;for(const image of layerImages.current.values())image.close();layerImages.current.clear();layerFiles.current.clear();originalFile.current=null;};},[]);
  function clearLayers(){for(const image of layerImages.current.values())image.close();layerImages.current.clear();layerFiles.current.clear();layerHistory.current=[];layerFuture.current=[];setLayers([]);setLayerHistoryTick(v=>v+1);}
- function updateLayers(next:ImageLayer[]){layerHistory.current.push(layers.map(l=>({...l})));if(layerHistory.current.length>30)layerHistory.current.shift();layerFuture.current=[];setLayers(next);setLayerHistoryTick(v=>v+1);}
+ function releaseUnusedLayers(next:ImageLayer[]){const retained=retainedImageLayerIds(next,layerHistory.current,layerFuture.current);for(const [id,image] of layerImages.current)if(!retained.has(id)){image.close();layerImages.current.delete(id);layerFiles.current.delete(id);}}
+ function updateLayers(next:ImageLayer[]){layerHistory.current.push(layers.map(l=>({...l})));if(layerHistory.current.length>30)layerHistory.current.shift();layerFuture.current=[];releaseUnusedLayers(next);setLayers(next);setLayerHistoryTick(v=>v+1);}
  function undoLayer(){const previous=layerHistory.current.pop();if(!previous)return;layerFuture.current.push(layers.map(l=>({...l})));setLayers(previous);setLayerHistoryTick(v=>v+1);}
  function redoLayer(){const next=layerFuture.current.pop();if(!next)return;layerHistory.current.push(layers.map(l=>({...l})));setLayers(next);setLayerHistoryTick(v=>v+1);}
  function updateLayer(id:string,patch:Partial<ImageLayer>){updateLayers(layers.map(l=>l.id===id?{...l,...patch}:l));}
@@ -64,13 +67,21 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
   try{
    img=await createImageBitmap(file);
    if(!alive.current||epoch!==sourceEpoch.current||sourcePending.current||layerHistory.current.length!==historyAtStart)return;
-   if(img.width*img.height>16000000)throw Error("large layer");
+   const retainedPixels=Array.from(layerImages.current.values()).reduce((n,asset)=>n+asset.width*asset.height,0);
+   const sourcePixels=bitmap.current?bitmap.current.width*bitmap.current.height:0;
+   if(!imageDecodeBudget(sourcePixels,retainedPixels,img.width*img.height))throw Error("Layer memory limit");
    const id=crypto.randomUUID();layerImages.current.set(id,img);layerFiles.current.set(id,file);img=null;
    updateLayers([...layerSnapshot,{id,name:file.name.slice(0,80),x:50,y:50,size:40,opacity:100,visible:true}]);setStatus("Image layer added.");
-  }catch{if(alive.current&&epoch===sourceEpoch.current)setStatus("Layer could not be loaded.");}
+  }catch{if(alive.current&&epoch===sourceEpoch.current)setStatus("Layer could not be loaded. Image or editor memory limit may be exceeded.");}
   finally{img?.close();layerLock.current=false;if(alive.current&&!sourcePending.current)setLoading(false);}
  }
- async function loadFile(file:File|null,expectedEpoch?:number){
+ useEffect(()=>{
+  if(!ready){setMediaTray([]);return;}
+  const entries=[...(originalFile.current?[{id:"source",file:originalFile.current}]:[]),...Array.from(layerFiles.current,([id,file])=>({id,file}))];
+  const seen=new Set<File>();const rows=entries.filter(e=>{if(seen.has(e.file))return false;seen.add(e.file);return true;}).map(e=>({id:e.id,name:e.file.name.slice(0,80)||"Image",url:URL.createObjectURL(e.file)}));
+  setMediaTray(rows);return()=>{for(const row of rows)URL.revokeObjectURL(row.url);};
+ },[ready,sourceVersion,layerHistoryTick]);
+ async function loadFile(file:File|null,expectedEpoch?:number,verifiedOwner?:string){
   if(!file||!alive.current||expectedEpoch!==undefined&&sourceEpoch.current!==expectedEpoch)return;
   if(!["image/png","image/jpeg","image/webp","image/gif","image/avif"].includes(file.type)||file.size<1||file.size>maxSourceBytes){setStatus("Use a supported image file smaller than 25 MB.");return;}
   const epoch=++sourceEpoch.current;sourcePending.current=true;setLoading(true);
@@ -79,7 +90,8 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
    image=await createImageBitmap(file);
    if(!alive.current||epoch!==sourceEpoch.current)return;
    if(image.width*image.height>70_000_000){setStatus("Image dimensions are too large.");return;}
-   cloudOwner.current=null;cloudProject.current=null;setCloudRevision(null);
+   if(verifiedOwner){const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==verifiedOwner||!alive.current||epoch!==sourceEpoch.current)return;}
+   cloudOwner.current=verifiedOwner||null;cloudProject.current=null;setCloudRevision(null);
    bitmap.current?.close();bitmap.current=image;originalFile.current=file;image=null;clearLayers();setBackground("transparent");
    setFilename(file.name.slice(0,120));setSourceVersion(v=>v+1);setOverlay("");
    setRotation(0);setFlipped(false);setBrightness(100);setContrast(100);setSaturation(100);setRatio("original");setCompare(false);setReady(true);
@@ -125,7 +137,7 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
    try{for(;;){const next=await reader.read();if(next.done)break;size+=next.value.length;if(size>maxSourceBytes)throw Error("Stage image too large");chunks.push(new Uint8Array(next.value));}}finally{await reader.cancel().catch(()=>{});}
    const latest=await sb.auth.getUser();
    if(!active||latest.error||latest.data.user?.id!==owner||epoch!==sourceEpoch.current)return;
-   await loadFile(new File(chunks,"crelavo-stage-"+step+"."+(mime==="image/jpeg"?"jpg":mime.split("/")[1]),{type:mime}),epoch);
+   await loadFile(new File(chunks,"crelavo-stage-"+step+"."+(mime==="image/jpeg"?"jpg":mime.split("/")[1]),{type:mime}),epoch,owner);
   })().catch(()=>{if(active&&epoch===sourceEpoch.current)setStatus("The saved production could not be loaded.");});
   return()=>{active=false;controller.abort();};
  },[]);
@@ -175,10 +187,10 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
   finally{sourceBitmap?.close();for(const image of decodedLayers.values())image.close();if(alive.current&&epoch===sourceEpoch.current){sourcePending.current=false;setLoading(layerLock.current);}}
  }
  useEffect(()=>{
-  if(!cloudEnabled)return;
+  if(!cloudEnabled&&!new URLSearchParams(location.search).has("stageJob"))return;
   const sb=supabaseBrowser();const {data:{subscription}}=sb.auth.onAuthStateChange((_event,session)=>{
    const next=session?.user.id||null;
-   if(authOwner.current!==next){authOwner.current=next;setCloudRows([]);setCloudSelection("");if(cloudOwner.current&&cloudOwner.current!==next){sourceEpoch.current++;cloudOwner.current=null;cloudProject.current=null;setCloudRevision(null);sourcePending.current=false;bitmap.current?.close();bitmap.current=null;originalFile.current=null;clearLayers();setReady(false);setLoading(false);setFilename("");setOverlay("");setStatus("Cloud project closed because the account changed.");}}
+   if(authOwner.current!==next){authOwner.current=next;setCloudRows([]);setCloudSelection("");if(cloudOwner.current&&cloudOwner.current!==next){sourceEpoch.current++;cloudOwner.current=null;cloudProject.current=null;setCloudRevision(null);sourcePending.current=false;bitmap.current?.close();bitmap.current=null;originalFile.current=null;clearLayers();setReady(false);setMediaTray([]);setLoading(false);setFilename("");setOverlay("");setStatus("Cloud project closed because the account changed.");}}
   });return()=>subscription.unsubscribe();
  },[cloudEnabled]);
  async function cloudAction(mode:"list"|"save"|"open"){
@@ -201,7 +213,9 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
  function exportImage(){
   const output=canvas.current;if(!output||!ready||loading||compare||sourcePending.current||layerLock.current)return;
   const exportCanvas=format==="jpeg"?document.createElement("canvas"):output;if(format==="jpeg"){exportCanvas.width=output.width;exportCanvas.height=output.height;const ctx=exportCanvas.getContext("2d");if(!ctx)return;ctx.fillStyle="#fff";ctx.fillRect(0,0,exportCanvas.width,exportCanvas.height);ctx.drawImage(output,0,0);}
+  const epoch=sourceEpoch.current;
   exportCanvas.toBlob(blob=>{
+   if(!alive.current||epoch!==sourceEpoch.current)return;
    if(!blob){setStatus("Could not export this image.");return;}
    const url=URL.createObjectURL(blob);
    const link=document.createElement("a");link.href=url;
@@ -251,6 +265,7 @@ export default function LocalImageEditor({cloudEnabled=false}:{cloudEnabled?:boo
     </div>
     <label>Background<select disabled={!ready} value={background} onChange={e=>setBackground(e.target.value)}><option value="transparent">Transparent</option><option value="#ffffff">White</option><option value="#111827">Dark</option><option value="#64748b">Gray</option></select></label>
     <strong>Image layers</strong><label>Add layer<input type="file" accept="image/png,image/jpeg,image/webp" disabled={!ready||loading||layers.length>=8} onChange={e=>{void addLayer(e.target.files?.[0]??null);e.currentTarget.value="";}}/></label>
+    {ready&&mediaTray.length>0&&<section style={{display:"grid",gap:6}}><strong style={{fontSize:12}}>Project media · reuse as layer</strong><small>Current project only. No new upload or AI charge.</small><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(86px,1fr))",gap:6}}>{mediaTray.map(asset=><button type="button" key={asset.id} disabled={loading||layers.length>=8} onClick={()=>void addLayer(asset.id==="source"?originalFile.current:layerFiles.current.get(asset.id)||null)} title={asset.name} style={{display:"grid",gap:4,minWidth:0,padding:5,textAlign:"left"}}><img src={asset.url} alt="" style={{width:"100%",height:54,objectFit:"contain"}}/><span style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",fontSize:11}}>{asset.name}</span><small>+ Layer</small></button>)}</div></section>}
     <div style={{display:"flex",gap:8}} data-history={layerHistoryTick}><button type="button" disabled={!ready||!layerHistory.current.length} onClick={undoLayer}>Undo layer edit</button><button type="button" disabled={!ready||!layerFuture.current.length} onClick={redoLayer}>Redo layer edit</button></div>
     {layers.map((layer,i)=><div key={layer.id} style={{border:"1px solid #594568",padding:8,borderRadius:8,display:"grid",gap:5}}><strong>{layer.name}</strong><label><input type="checkbox" checked={layer.visible} onChange={e=>updateLayer(layer.id,{visible:e.target.checked})}/> Visible</label>{(["x","y","size","opacity"] as const).map(k=><label key={k}>{k} {layer[k]}%<input type="range" min={k==="size"?5:0} max={100} value={layer[k]} onChange={e=>updateLayer(layer.id,{[k]:Number(e.target.value)})}/></label>)}<div style={{display:"flex",gap:5}}><button type="button" disabled={i===0} onClick={()=>moveLayer(layer.id,-1)}>Back</button><button type="button" disabled={i===layers.length-1} onClick={()=>moveLayer(layer.id,1)}>Front</button><button type="button" onClick={()=>updateLayers(layers.filter(l=>l.id!==layer.id))}>Remove</button></div></div>)}
     <label>Text overlay<input disabled={!ready} maxLength={100} value={overlay} onChange={e=>setOverlay(e.target.value)}/></label>
