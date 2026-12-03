@@ -145,3 +145,11 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
  console.log("PASS library image stage quote: real synthetic JPEG normalization, hash binding, permissions recheck, provider and input gates");
  })().catch(e=>{console.error(e);process.exitCode=1});
 }
+
+{
+ const api=fs.readFileSync("src/app/api/studio/image-library-quote/route.ts","utf8"),panel=fs.readFileSync("src/components/studio/ImageLibraryProductionPanel.tsx","utf8"),service=fs.readFileSync("src/lib/studio-agent/stage-service.ts","utf8");
+ assert(api.includes("prepareQueue:z.literal(true)")&&api.includes("v.prepareQueue&&!v.approval")&&api.includes("studio_image_reference_prepare_queue"));
+ assert(panel.includes("Prepare production record")&&panel.includes("No provider call or credit reservation."));
+ assert(service.includes('e.scope==="isolated"')&&service.includes('code:"reference_billing_release_required",dispatched:false'));
+ console.log("PASS held image reference queue UI and runner fail-closed wiring (source assertions)");
+}
