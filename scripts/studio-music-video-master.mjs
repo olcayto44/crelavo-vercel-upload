@@ -21,7 +21,8 @@ export async function masterMusicVideo(video,audio,approved,{ffmpeg="ffmpeg",ffp
   // Explicitly replace audio, never synthesize, loop, speed up, or silently shorten the song.
   await exec(ffmpeg,["-hide_banner","-nostdin","-v","error","-xerror","-threads","1","-max_pixels","2073600","-protocol_whitelist","file,pipe","-f","mov","-i",v,"-protocol_whitelist","file,pipe","-f",wav?"wav":"mp3","-i",a,"-map","0:V:0","-map","1:a:0","-c:v","libx264","-threads","1","-pix_fmt","yuv420p","-preset","fast","-c:a","aac","-b:a","192k","-movflags","+faststart","-y",o],{timeout:240000,maxBuffer:500000});
   const oi=await probe(o,"mov"),ov=oi.streams.find(s=>s.codec_type==="video"),oa=oi.streams.filter(s=>s.codec_type==="audio"),actual=Number(ov?.duration??oi.format?.duration);
-  if(!ov||ov.width!==width||ov.height!==height||oa.length!==1||Math.abs(actual-duration)>.15||Math.abs(Number(oa[0].duration??oi.format?.duration)-soundDuration)>.15)throw Error("MUSIC_MASTER_OUTPUT_REVIEW");
+  const actualAudio=Number(oa[0]?.duration??oi.format?.duration);
+  if(!ov||ov.width!==width||ov.height!==height||oa.length!==1||!Number.isFinite(actual)||!Number.isFinite(actualAudio)||Math.abs(actual-duration)>.15||Math.abs(actualAudio-soundDuration)>.15)throw Error("MUSIC_MASTER_OUTPUT_REVIEW");
   const bytes=await readFile(o);if(bytes.length>50000000||bytes.length<32)throw Error("MUSIC_MASTER_SIZE");
   return {bytes,sha256:hash(bytes),mime:"video/mp4",durationMs:Math.round(actual*1000),audioReplaced:true,qualityReviewRequired:true,settlementReady:false};
  }finally{await rm(dir,{recursive:true,force:true});}
