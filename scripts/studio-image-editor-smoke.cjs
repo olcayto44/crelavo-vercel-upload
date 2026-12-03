@@ -77,3 +77,16 @@ assert(cloud.includes('select("id,revision")')&&cloud.includes('saved.error?.cod
 assert(source.includes("cloudProject.current")&&source.includes("saved.projectId")&&source.includes("file.projectId,file.revision"));
 assert(source.includes("Save new cloud revision (test)")&&source.includes("Current cloud revision:"));
 console.log("PASS image cloud revision identity, quota preflight and history wiring (source assertions)");
+
+{
+ const {retainedImageLayerIds,imageDecodeBudget}=require("./studio-agent-test-loader.cjs").load("src/lib/studio-image-layer-budget.ts");
+ assert.deepEqual([...retainedImageLayerIds([{id:"a"}],[[{id:"b"},{id:"a"}]],[[{id:"c"}]])].sort(),["a","b","c"]);
+ assert.equal(retainedImageLayerIds([],[],[]).size,0);
+ assert.equal(imageDecodeBudget(40000000,24000000,16000000),true);
+ assert.equal(imageDecodeBudget(40000000,24000000,16000001),false);
+ assert.equal(imageDecodeBudget(70000000,10000000,1),false);
+ assert.equal(imageDecodeBudget(NaN,0,1),false);
+ assert(source.includes("releaseUnusedLayers")&&source.includes("Project media · reuse as layer"));
+ assert(source.includes("verifiedOwner")&&source.includes("epoch,owner)")&&source.includes("setMediaTray([])"));
+ console.log("PASS image history retention, pixel limits, reusable media and authenticated source cleanup wiring");
+}
