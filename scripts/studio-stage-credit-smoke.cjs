@@ -23,6 +23,25 @@ const draft={jobId,category:"image",title:"Test visuals",brief:"Professional blu
  assert.equal(selectImageStagePlan(draft,routingTariff,{...opts,readiness:{minimax:false,stability:false,stabilityEdit:false}}).state,"no_eligible_provider");
  assert.throws(()=>selectImageStagePlan(draft,routingTariff,{...opts,availableCredits:-1}));
  console.log("PASS advisory image provider routing, reference restrictions, budgets and credit pause");
+ const fs=require("node:fs");
+ const api=fs.readFileSync("src/app/api/studio/stage-jobs/route.ts","utf8");
+ const ui=fs.readFileSync("src/components/studio/StageProductionWorkspace.tsx","utf8");
+ const recommendStart=api.indexOf('if(v.action==="recommend")');
+ const recommendEnd=api.indexOf('if(!stageEnabled(e,user))',recommendStart);
+ assert(recommendStart>=0&&recommendEnd>recommendStart);
+ const advisory=api.slice(recommendStart,recommendEnd);
+ for(const token of ['e.scope!=="isolated"','e.canary!==user','CRELAVO_STAGE_IMAGE_RECOMMENDATION_TEST_ENABLED','recommendation_text_only','.eq("user_id",user)','balance-reserved','estimateOnly:true','dispatchEnabled:false'])assert(advisory.includes(token),token);
+ assert(!/\.rpc\(|runNextStage\(|generateStage|studio_stage_create/.test(advisory));
+ assert(api.indexOf('v.planHash!==plan.planHash')<api.indexOf('e.db.rpc("studio_stage_create"'));
+ assert(api.includes('v.approvedCredits!==plan.totalCredits'));
+ const uiStart=ui.indexOf("async function recommend()"),uiEnd=ui.indexOf("async function prepare()",uiStart);
+ assert(uiStart>=0&&uiEnd>uiStart);
+ const uiAdvisory=ui.slice(uiStart,uiEnd);
+ for(const token of ['action:"recommend"','epoch!==recommendationEpoch.current','uid!==owner.current','d.dispatchEnabled!==false','d.estimateOnly!==true'])assert(uiAdvisory.includes(token),token);
+ assert(!/action:"create"|confirmProduction:true|setQuote\(/.test(uiAdvisory));
+ assert(ui.includes('recommendationEnabled&&!operation&&!reference&&!source'));
+ console.log("PASS isolated recommendation API and UI separation from production (source wiring guards)");
+
  const plan=buildImageStagePlan(draft,tariff);
  assert.equal(plan.totalCredits,200);assert.equal(plan.steps.length,2);
  assert.equal(buildImageStagePlan({...draft,category:"brand_kit"},tariff).steps.length,2);
