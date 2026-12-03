@@ -216,3 +216,22 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
  assert(editor.includes("Save verified source + mask (test)")&&editor.includes("maskSha256:proof.maskSha256")&&editor.includes("sourceSha256:preview.sourceSha256"));
  console.log("PASS private mask preparation explicit confirmation, exact proof and immutable upload wiring (source assertions)");
 }
+
+{
+ const {buildPreparedMaskDraftQuote}=require("./studio-agent-test-loader.cjs").load("src/lib/studio-image-prepared-mask-quote.ts");
+ const owner="11111111-1111-4111-8111-111111111111",preparationId="22222222-2222-4222-8222-222222222222",itemId="33333333-3333-4333-8333-333333333333",mediaId="44444444-4444-4444-8444-444444444444";
+ const p={owner,preparationId,itemId,mediaId,version:1,sourceSha256:"a".repeat(64),preparedSha256:"b".repeat(64),maskSha256:"c".repeat(64),width:1200,height:800,selectedPixels:5000};
+ const t={version:"fixture",credits:10,maxMicroUSD:10000,editCredits:20,editMaxMicroUSD:50000},d={category:"image",operation:"erase_object",brief:""};
+ const q=buildPreparedMaskDraftQuote(p,d,t);
+ assert.equal(q.model,"edit/erase");assert.equal(q.credits,20);assert.equal(q.approvalEnabled,false);assert.equal(q.dispatchEnabled,false);assert.equal(q.settlementReady,false);
+ assert.equal(buildPreparedMaskDraftQuote(p,d,t).quoteHash,q.quoteHash);
+ assert.notEqual(buildPreparedMaskDraftQuote({...p,maskSha256:"d".repeat(64)},d,t).quoteHash,q.quoteHash);
+ assert.notEqual(buildPreparedMaskDraftQuote(p,{...d,operation:"inpaint",brief:"A new original object"},t).quoteHash,q.quoteHash);
+ assert.throws(()=>buildPreparedMaskDraftQuote(p,{...d,operation:"inpaint"},t));
+ assert.throws(()=>buildPreparedMaskDraftQuote({...p,selectedPixels:960000},d,t));
+ assert.throws(()=>buildPreparedMaskDraftQuote(p,d,{version:"fixture",credits:10,maxMicroUSD:10000}));
+ const api=fs.readFileSync("src/app/api/studio/image-library/route.ts","utf8"),editor=fs.readFileSync("src/components/studio/ImageReferenceMaskEditor.tsx","utf8");
+ assert(api.includes("existingPreparation")&&api.includes("preparation_raster_changed")&&api.includes("buildPreparedMaskDraftQuote"));
+ assert(editor.includes("Reopen mask")&&editor.includes("Review masked draft quote"));
+ console.log("PASS stored mask replay and exact masked operation draft quote binding (offline only)");
+}
