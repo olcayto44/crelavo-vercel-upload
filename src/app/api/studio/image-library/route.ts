@@ -3,6 +3,7 @@ import {rateLimit,rateLimitResponse,rejectSuspiciousText} from "@/lib/security";
 import {validateProductionSafety} from "@/lib/content-safety";
 import {stageTariff} from "@/lib/studio-agent/stage-environment";
 import {MaskedReferenceDraft,buildPreparedMaskDraftQuote} from "@/lib/studio-image-prepared-mask-quote";
+import {prepareExactMaskedStabilityForm} from "@/lib/studio-image-full-resolution-stability";
 import {verifiedEditorLibraryImage} from "@/lib/studio-image-library-contract";
 import {prepareFullResolutionReference} from "@/lib/studio-image-reference-delivery-review";
 import {ImageMaskSelection,rasterizeImageMask} from "@/lib/studio-image-mask-raster";
@@ -64,10 +65,12 @@ async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>,quoteR
    if(p.source_path!==owner+"/"+p.id+"/source.png"||p.mask_path!==owner+"/"+p.id+"/mask.png")return reply({ok:false,code:"preparation_integrity"},409);
    const store="studio-image-reference-prepared",bucketCheck=await db.storage.getBucket(store);
    if(bucketCheck.error||bucketCheck.data?.public!==false)return reply({ok:false,code:"private_preparation_bucket_required"},503);
+   const verifiedFiles:Buffer[]=[];
    for(const [path,size,hash] of [[p.source_path,p.source_bytes,p.prepared_sha256],[p.mask_path,p.mask_bytes,p.mask_sha256]] as const){
     if(!Number.isSafeInteger(size)||size<16||size>12582912)return reply({ok:false,code:"preparation_integrity"},409);
     const read=await db.storage.from(store).download(path);
-    if(read.error||!read.data||read.data.size!==size||createHash("sha256").update(Buffer.from(await read.data.arrayBuffer())).digest("hex")!==hash)return reply({ok:false,code:"preparation_integrity"},409);
+    if(read.error||!read.data||read.data.size!==size)return reply({ok:false,code:"preparation_integrity"},409);
+    const bytes=Buffer.from(await read.data.arrayBuffer());if(createHash("sha256").update(bytes).digest("hex")!==hash)return reply({ok:false,code:"preparation_integrity"},409);verifiedFiles.push(bytes);
    }
    const strokes=ImageMaskSelection.safeParse(p.strokes);
    if(!strokes.success)return reply({ok:false,code:"saved_strokes_unavailable"},409);
@@ -80,7 +83,9 @@ async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>,quoteR
     if(!validateProductionSafety([quoteRequest.draft.brief]).ok||!rejectSuspiciousText([quoteRequest.draft.brief]).ok)return reply({ok:false,code:"invalid_brief"},400);
     const tariff=stageTariff();if(!tariff)return reply({ok:false,code:"draft_tariff_required"},503);
     const quote=buildPreparedMaskDraftQuote({owner,preparationId:p.id,itemId:row.itemId,version:row.version,mediaId:row.mediaId,sourceSha256:p.source_sha256,preparedSha256:p.prepared_sha256,maskSha256:p.mask_sha256,width:p.width,height:p.height,selectedPixels:p.selected_pixels},quoteRequest.draft,tariff);
-    return reply({ok:true,quote});
+    const form=await prepareExactMaskedStabilityForm({operation:quoteRequest.draft.operation,prompt:quoteRequest.draft.brief,sourceSha256:p.prepared_sha256,maskSha256:p.mask_sha256,width:p.width,height:p.height},verifiedFiles[0],verifiedFiles[1]);
+    if(form.model!==quote.model)return reply({ok:false,code:"masked_model_mismatch"},409);
+    return reply({ok:true,quote:{...quote,offlineMultipartPrepared:true,publishedEstimateMicroUSD:form.publishedEstimateMicroUSD,actualCostVerified:false}});
    }
    return reply({ok:true,preparation:{id:p.id,width:p.width,height:p.height,sourceSha256:p.source_sha256,preparedSha256:p.prepared_sha256,maskSha256:p.mask_sha256,selectedPixels:p.selected_pixels,totalPixels:p.width*p.height,strokes:strokes.data},dispatchEnabled:false});
   }
