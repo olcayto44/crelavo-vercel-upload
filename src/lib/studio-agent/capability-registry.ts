@@ -44,7 +44,7 @@ export function getProductionCapability(categoryId: string) {
   ...(category.id==="website" ? [{id:"website_existing_builder", evidence:"existing_api_unbound" as const, executionReady:false as const, customerAvailableInSeparateEditor:false}] : []),
   ...(category.id==="image" ? imageOperations : []),
   ...(["video_tools","video_clipping"].includes(category.id)?videoEditingOperations:[]),
-  ...(["video","video_tools","video_clipping"].includes(category.id)?localVideoOperations.map(id=>({id,evidence:"local_editor_implemented" as const,executionReady:false as const,customerAvailableInSeparateEditor:true})):[]),
+  ...(["video","video_tools","video_clipping","music_video"].includes(category.id)?localVideoOperations.map(id=>({id,evidence:"local_editor_implemented" as const,executionReady:false as const,customerAvailableInSeparateEditor:true})):[]),
  ];
  return structuredClone({
   id: category.id, label: category.label, group: category.group, billing:category.billing,
