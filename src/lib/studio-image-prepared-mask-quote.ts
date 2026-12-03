@@ -10,5 +10,5 @@ export function buildPreparedMaskDraftQuote(rawPreparation:unknown,rawDraft:unkn
  const plan={contract:"prepared-mask-draft-v1",...p,...draft,provider:"stability",model:draft.operation==="erase_object"?"edit/erase":"edit/inpaint",tariffVersion:tariff.version,credits:tariff.editCredits,maximumProviderMicroUSD:tariff.editMaxMicroUSD};
  const quoteHash=createHash("sha256").update(JSON.stringify(plan)).digest("hex");
  // Draft estimate only; no verified provider input limits or operation-specific actual billing evidence.
- return {quoteHash,preparationId:p.preparationId,category:draft.category,operation:draft.operation,provider:plan.provider,model:plan.model,credits:plan.credits,maximumProviderMicroUSD:plan.maximumProviderMicroUSD,width:p.width,height:p.height,draftTariffOnly:true,providerCompatible:false,approvalEnabled:false,dispatchEnabled:false,settlementReady:false};
+ return {quoteHash,preparationId:p.preparationId,category:draft.category,operation:draft.operation,provider:plan.provider,model:plan.model,tariffVersion:plan.tariffVersion,credits:plan.credits,maximumProviderMicroUSD:plan.maximumProviderMicroUSD,width:p.width,height:p.height,draftTariffOnly:true,providerCompatible:false,approvalEnabled:false,dispatchEnabled:false,settlementReady:false};
 }
