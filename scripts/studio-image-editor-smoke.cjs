@@ -255,3 +255,22 @@ console.log("PASS image cloud revision identity, quota preflight and history wir
  console.log("PASS exact full-resolution mask multipart bytes, fixed provider routes, hash and geometry guards (no provider call)");
  })().catch(e=>{console.error(e);process.exitCode=1});
 }
+
+{
+ const {inspectMaskedImageChange}=require("./studio-agent-test-loader.cjs").load("src/lib/studio-image-masked-quality.ts"),sharp=require("sharp"),{createHash}=require("node:crypto");
+ (async()=>{
+ const width=128,height=96,maskRaw=Buffer.alloc(width*height);maskRaw.fill(255,0,width*48);
+ const mask=await sharp(maskRaw,{raw:{width,height,channels:1}}).png().toBuffer();
+ const original=Buffer.alloc(width*height*3,40),local=Buffer.from(original);local.fill(180,0,width*48*3);
+ const png=raw=>sharp(raw,{raw:{width,height,channels:3}}).png().toBuffer(),source=await png(original),result=await png(local),global=await png(Buffer.alloc(original.length,180));
+ const h=b=>createHash("sha256").update(b).digest("hex"),v={sourceSha256:h(source),maskSha256:h(mask),outputSha256:h(result),width,height};
+ const review=await inspectMaskedImageChange(v,source,mask,result);assert.equal(review.state,"technical_review_candidate");assert.equal(review.changedInside,1);assert.equal(review.changedOutside,0);assert.equal(review.deliveryEnabled,false);assert.equal(review.settlementReady,false);
+ assert.equal((await inspectMaskedImageChange({...v,outputSha256:h(source)},source,mask,source)).state,"no_visible_mask_change");
+ assert.equal((await inspectMaskedImageChange({...v,outputSha256:h(global)},source,mask,global)).state,"outside_mask_change_review");
+ await assert.rejects(()=>inspectMaskedImageChange({...v,outputSha256:"a".repeat(64)},source,mask,result));
+ console.log("PASS masked result comparison, unchanged and excessive outside-change flags; no semantic or billing approval");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+ const api=fs.readFileSync("src/app/api/studio/image-library/route.ts","utf8"),editor=fs.readFileSync("src/components/studio/ImageReferenceMaskEditor.tsx","utf8");
+ assert(api.includes("studio_masked_image_jobs")&&api.includes("masked_quote_changed_or_underbudget")&&api.includes('creditsReserved:false,charged:false'));
+ assert(editor.includes("Record draft job for review")&&editor.includes('data.job?.quoteHash!==maskQuote?.quoteHash'));
+}
