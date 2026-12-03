@@ -4,7 +4,7 @@ import {supabaseBrowser} from "@/lib/supabase";
 type Ref={itemId:string;mediaId:string;version:number;name:string};
 type Point={x:number;y:number};
 type Stroke={radius:number;points:Point[]};
-type Preview={url:string;width:number;height:number};
+type Preview={url:string;width:number;height:number;sourceSha256:string};
 export default function ImageReferenceMaskEditor({reference}:{reference:Ref}){
  const [preview,setPreview]=useState<Preview|null>(null),[strokes,setStrokes]=useState<Stroke[]>([]),[radius,setRadius]=useState(.025),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[proof,setProof]=useState<{selectedPixels:number;totalPixels:number;maskSha256:string}|null>(null);
  const owner=useRef<string|null>(null),generation=useRef(0),active=useRef(true),lock=useRef(false),url=useRef<string|null>(null),current=useRef<Stroke[]>([]),pointer=useRef<number|null>(null);
@@ -27,15 +27,17 @@ export default function ImageReferenceMaskEditor({reference}:{reference:Ref}){
     if(!res.ok||!res.body||!["image/png","image/jpeg","image/webp"].includes(mime))throw Error("Source unavailable.");
     const reader=res.body.getReader(),parts:Uint8Array<ArrayBuffer>[]=[];let bytes=0;
     try{for(;;){const p=await reader.read();if(p.done)break;bytes+=p.value.length;if(bytes>25000000)throw Error("Source too large");parts.push(new Uint8Array(p.value));}}finally{await reader.cancel().catch(()=>{});}
-    const blob=new Blob(parts,{type:mime}),bitmap=await createImageBitmap(blob);
+    const blob=new Blob(parts,{type:mime}),hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer())),v=>v.toString(16).padStart(2,"0")).join("");
+    if(hash!==data.proof.sourceSha256)throw Error("Source bytes changed.");
+    const bitmap=await createImageBitmap(blob);
     try{if(bitmap.width!==data.proof.width||bitmap.height!==data.proof.height)throw Error("Source geometry changed.");}finally{bitmap.close();}
-    if(!await valid())return;clearPreview();const src=URL.createObjectURL(blob);url.current=src;setPreview({url:src,width:data.proof.width,height:data.proof.height});setMessage("Paint the area to edit. Selection only; no AI production.");
+    if(!await valid())return;clearPreview();const src=URL.createObjectURL(blob);url.current=src;setPreview({url:src,width:data.proof.width,height:data.proof.height,sourceSha256:hash});setMessage("Paint the area to edit. Selection only; no AI production.");
    }else{
     if(!preview||!current.current.length)throw Error("Paint a selection first.");
     setProof(null);
     const res=await fetch("/api/studio/image-library",{...options,method:"POST",body:JSON.stringify({...selection,strokes:current.current})}),data=await res.json();
     if(!await valid())return;
-    if(!res.ok||!data.ok||data.dispatchEnabled!==false||data.providerCompatible!==false||data.maskProof?.width!==preview.width||data.maskProof?.height!==preview.height)throw Error("Mask could not be verified.");
+    if(!res.ok||!data.ok||data.dispatchEnabled!==false||data.providerCompatible!==false||data.maskProof?.width!==preview.width||data.maskProof?.height!==preview.height||data.proof?.sourceSha256!==preview.sourceSha256)throw Error("Mask could not be verified.");
     setProof(data.maskProof);setMessage("Full-resolution mask validated. No production, charge or upload to a provider.");
    }
   }catch(e){if(active.current&&generation.current===epoch)setMessage(e instanceof Error?e.message:"Mask unavailable.");}finally{lock.current=false;if(active.current)setBusy(false);}
