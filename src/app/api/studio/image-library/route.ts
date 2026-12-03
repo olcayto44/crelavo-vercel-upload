@@ -1,5 +1,8 @@
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
-import {rateLimit,rateLimitResponse} from "@/lib/security";
+import {rateLimit,rateLimitResponse,rejectSuspiciousText} from "@/lib/security";
+import {validateProductionSafety} from "@/lib/content-safety";
+import {stageTariff} from "@/lib/studio-agent/stage-environment";
+import {MaskedReferenceDraft,buildPreparedMaskDraftQuote} from "@/lib/studio-image-prepared-mask-quote";
 import {verifiedEditorLibraryImage} from "@/lib/studio-image-library-contract";
 import {prepareFullResolutionReference} from "@/lib/studio-image-reference-delivery-review";
 import {ImageMaskSelection,rasterizeImageMask} from "@/lib/studio-image-mask-raster";
@@ -10,10 +13,11 @@ export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store","X-Robots-Tag":"noindex,nofollow","X-Content-Type-Options":"nosniff"};
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers});
 const MaskRequest=z.strictObject({item:z.string().uuid(),media:z.string().uuid(),version:z.number().int().positive().max(999999999),strokes:ImageMaskSelection,save:z.strictObject({confirmed:z.literal(true),sourceSha256:z.string().regex(/^[a-f0-9]{64}$/),maskSha256:z.string().regex(/^[a-f0-9]{64}$/)}).optional()});
-async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>){
+const MaskQuoteRequest=z.strictObject({item:z.string().uuid(),media:z.string().uuid(),version:z.number().int().positive().max(999999999),preparationId:z.string().uuid(),draft:MaskedReferenceDraft});
+async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>,quoteRequest?:z.infer<typeof MaskQuoteRequest>){
  if(process.env.VERCEL_ENV==="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||process.env.CRELAVO_STUDIO_IMAGE_LIBRARY_TEST_ENABLED!=="1")return reply({ok:false,code:"image_library_disabled"},503);
  const token=bearerTokenFromRequest(req);if(!token)return reply({ok:false,code:"sign_in"},401);
- const url=new URL(req.url),selected=maskRequest?.item??url.searchParams.get("item"),media=maskRequest?.media??url.searchParams.get("media"),version=maskRequest?String(maskRequest.version):url.searchParams.get("version");
+ const url=new URL(req.url),selected=maskRequest?.item??quoteRequest?.item??url.searchParams.get("item"),media=maskRequest?.media??quoteRequest?.media??url.searchParams.get("media"),version=maskRequest?String(maskRequest.version):quoteRequest?String(quoteRequest.version):url.searchParams.get("version");
  const proofOnly=!!maskRequest||url.searchParams.get("proof")==="1";
  const download=selected!==null||media!==null||version!==null||proofOnly;
  if(download&&(!z.string().uuid().safeParse(selected).success||!z.string().uuid().safeParse(media).success||!version||!/^\d{1,9}$/.test(version)||Number(version)<1))return reply({ok:false,code:"invalid_selection"},400);
@@ -43,7 +47,7 @@ async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>){
   if(!download)return reply({ok:true,items:rows.slice(0,60).map(({objectKey,sha256,...r})=>r),providerTransfer:false});
   if(rows.length!==1)return reply({ok:false,code:"library_reference_unavailable"},404);
   const row=rows[0];
-  const savedList=url.searchParams.get("saved")==="1",preparationId=url.searchParams.get("preparationId");
+  const savedList=url.searchParams.get("saved")==="1",preparationId=quoteRequest?.preparationId??url.searchParams.get("preparationId");
   if(savedList||preparationId!==null){
    if(maskRequest||process.env.CRELAVO_STUDIO_IMAGE_MASK_STORAGE_TEST_ENABLED!=="1")return reply({ok:false,code:"mask_storage_disabled"},503);
    if(preparationId!==null&&!z.string().uuid().safeParse(preparationId).success)return reply({ok:false,code:"invalid_preparation"},400);
@@ -71,6 +75,13 @@ async function serve(req:Request,maskRequest?:z.infer<typeof MaskRequest>){
    if(raster.selectedPixels!==p.selected_pixels||createHash("sha256").update(raster.png).digest("hex")!==p.mask_sha256)return reply({ok:false,code:"preparation_raster_changed"},409);
    const current=await resolve(),session=await db.auth.getUser(token);
    if(session.error||session.data.user?.id!==owner||current.length!==1||JSON.stringify(current[0])!==JSON.stringify(row))return reply({ok:false,code:"library_permission_changed"},409);
+   if(quoteRequest){
+    if(process.env.CRELAVO_STUDIO_IMAGE_LIBRARY_QUOTE_TEST_ENABLED!=="1")return reply({ok:false,code:"library_quote_disabled"},503);
+    if(!validateProductionSafety([quoteRequest.draft.brief]).ok||!rejectSuspiciousText([quoteRequest.draft.brief]).ok)return reply({ok:false,code:"invalid_brief"},400);
+    const tariff=stageTariff();if(!tariff)return reply({ok:false,code:"draft_tariff_required"},503);
+    const quote=buildPreparedMaskDraftQuote({owner,preparationId:p.id,itemId:row.itemId,version:row.version,mediaId:row.mediaId,sourceSha256:p.source_sha256,preparedSha256:p.prepared_sha256,maskSha256:p.mask_sha256,width:p.width,height:p.height,selectedPixels:p.selected_pixels},quoteRequest.draft,tariff);
+    return reply({ok:true,quote});
+   }
    return reply({ok:true,preparation:{id:p.id,width:p.width,height:p.height,sourceSha256:p.source_sha256,preparedSha256:p.prepared_sha256,maskSha256:p.mask_sha256,selectedPixels:p.selected_pixels,totalPixels:p.width*p.height,strokes:strokes.data},dispatchEnabled:false});
   }
   const bucket=await db.storage.getBucket("model-original-quarantine");
@@ -139,5 +150,5 @@ export async function POST(req:Request){
  if(!bearerTokenFromRequest(req))return reply({ok:false,code:"sign_in"},401);
  const reader=req.body?.getReader();if(!reader)return reply({ok:false,code:"invalid_mask"},400);
  let size=0;const chunks:Uint8Array[]=[];
- try{for(;;){const part=await reader.read();if(part.done)break;size+=part.value.length;if(size>65536)return reply({ok:false,code:"mask_body_limit"},413);chunks.push(part.value);}const parsed=MaskRequest.safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));if(!parsed.success)return reply({ok:false,code:"invalid_mask"},400);return await serve(req,parsed.data);}catch{return reply({ok:false,code:"invalid_mask"},400);}finally{await reader.cancel().catch(()=>{});}
+ try{for(;;){const part=await reader.read();if(part.done)break;size+=part.value.length;if(size>65536)return reply({ok:false,code:"mask_body_limit"},413);chunks.push(part.value);}const body=JSON.parse(Buffer.concat(chunks).toString("utf8")),quote=MaskQuoteRequest.safeParse(body);if(quote.success)return await serve(req,undefined,quote.data);const parsed=MaskRequest.safeParse(body);if(!parsed.success)return reply({ok:false,code:"invalid_mask"},400);return await serve(req,parsed.data);}catch{return reply({ok:false,code:"invalid_mask"},400);}finally{await reader.cancel().catch(()=>{});}
 }
