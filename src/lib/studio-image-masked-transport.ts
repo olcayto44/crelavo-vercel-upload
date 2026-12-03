@@ -16,9 +16,11 @@ async function boundedBody(r:Response,max:number){
 }
 // Read-only provider connectivity; account balance is not request-specific billing evidence.
 export async function inspectStabilityBalance(key:string,transport:typeof fetch=fetch){
- if(!key.trim())return {state:"key_missing",sufficientForOneEdit:false,actualCostVerified:false as const};
+ const credential=key.trim();
+ if(!credential)return {state:"key_missing",sufficientForOneEdit:false,actualCostVerified:false as const};
+ if(credential.length>4096||/[^\x21-\x7e]/.test(credential))return {state:"key_invalid",sufficientForOneEdit:false,actualCostVerified:false as const};
  try{
- const r=await transport("https://api.stability.ai/v1/user/balance",{method:"GET",headers:{Authorization:"Bearer "+key,Accept:"application/json"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000)});
+ const r=await transport("https://api.stability.ai/v1/user/balance",{method:"GET",headers:{Authorization:"Bearer "+credential,Accept:"application/json"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000)});
  if(!r.ok){await r.body?.cancel().catch(()=>{});return {state:"http_"+r.status,sufficientForOneEdit:false,actualCostVerified:false as const};}
  const p=z.object({credits:z.number().finite().nonnegative()}).parse(JSON.parse((await boundedBody(r,16384)).toString("utf8")));
  return {state:"balance_read",sufficientForOneEdit:p.credits>=5,actualCostVerified:false as const};
