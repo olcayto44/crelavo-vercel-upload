@@ -76,7 +76,8 @@
     "test:category-provider-readonly": "node scripts/studio-category-provider-readonly.cjs --check",
     "test:elevenlabs-isolated-once": "node scripts/studio-elevenlabs-real-once.cjs",
     "test:media-delivery-auth-isolated-once": "node scripts/studio-media-delivery-auth-once.cjs",
-    "test:heygen-existing-avatar-readonly": "node scripts/studio-heygen-existing-avatar-readonly.cjs"
+    "test:heygen-existing-avatar-readonly": "node scripts/studio-heygen-existing-avatar-readonly.cjs",
+    "prebuild": "node scripts/business-storage-edge-acceptance.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.24",
