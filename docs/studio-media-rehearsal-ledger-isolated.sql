@@ -70,6 +70,6 @@ begin
  update public.credit_balances set balance=balance-j.credits,reserved=reserved-j.credits,rolled_over_credits=rr,current_subscription_credits=cc,bonus_credits=bb,topup_credits=tt,updated_at=now() where user_id=p_user;
  update public.studio_media_rehearsal_jobs set state='settled' where id=j.id;
  insert into public.credit_events(user_id,type,amount,note) values(p_user,'spend',j.credits,'studio-media-rehearsal:'||j.id::text);return 'settled';
-end; $;
+end; $$;
 revoke all on function public.studio_media_rehearsal_transition(uuid,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.studio_media_rehearsal_transition(uuid,uuid,text,text) to service_role;
