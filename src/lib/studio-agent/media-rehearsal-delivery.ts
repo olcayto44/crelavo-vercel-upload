@@ -10,7 +10,7 @@ export function mediaDeliveryBinding(raw:unknown,owner:string,job:string){
 }
 export function validateMediaSignedURL(raw:string,path:string){
  const u=new URL(raw);
- if(u.origin!==origin||u.pathname!=="/storage/v1/object/sign/studio-private/"+path||u.username||u.password||u.hash||u.searchParams.getAll("token").length!==1||!u.searchParams.get("token")||[...u.searchParams.keys()].some(x=>x!=="token"))throw Error("signed_scope_invalid");
+ if(u.origin!==origin||u.pathname!=="/storage/v1/object/sign/studio-media-results-private/"+path||u.username||u.password||u.hash||u.searchParams.getAll("token").length!==1||!u.searchParams.get("token")||[...u.searchParams.keys()].some(x=>x!=="token"))throw Error("signed_scope_invalid");
  return u.href;
 }
 export async function verifyMediaSignedRead(raw:string,p:ReturnType<typeof mediaDeliveryBinding>,send:typeof fetch=fetch){
