@@ -110,3 +110,5 @@ Hiçbir iş yalnızca kodlandı diye tamamlanmış sayılmaz. Gerçek ödeme, ü
 - Yönetilen revizyon: Starter 1, Growth/Premium 2 aylık tur; orijinal siparişin açık hak dönemi, aktif abonelik ve ödeme journal doğrulanır. Tek açık revizyon, reddedilirse hak iade; ayrı revize ZIP ve orijinal teslimat korunur. Admin ve müşteri ekranları test-only. Gerçek dosya yükleme ve müşteri kabulü henüz yok.
 
 - Siparişe bağlı müşteri/ekip mesajları ve yalnızca owner erişimli gerçekleşen USD maliyet kaydı (AI, işçilik, medya, diğer). Net gelir/Whop kesinti uzlaştırması ve günlük/haftalık/aylık raporlama henüz yok. Mesajlar panelde, e-posta bildirimi henüz yok.
+
+- Müşteri referansları: siparişe bağlı 20 dosya, JPEG/PNG/WebP/PDF 10 MiB, hak onayı, ayrı private bucket, imzalı upload, metadata onayı ve owner indirme. Depo henüz kurulmadı; gerçek dosya ve içerik güvenliği testi gerekiyor. Kaynak dosyaları final teslimattan ayrı tutulur.
