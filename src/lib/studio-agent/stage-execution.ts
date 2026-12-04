@@ -46,7 +46,9 @@ export async function executeStage(job:StageJob,d:Dependencies){
   }
  }catch{return {result:await finish("not_dispatched",null,null,"pre_dispatch_validation_failed"),dispatched:false};}
  try{
-  const result=edit?await d.generateEdit!(edit,source!):await d.generate(input!,reference);
+  // Recheck mutable authorization after asynchronous source preparation and immediately before dispatch.
+  if(!d.enabled()||(edit&&!d.editEnabled?.()))return {result:await finish("not_dispatched",null,null,"authorization_changed_before_dispatch"),dispatched:false};
+ const result=edit?await d.generateEdit!(edit,source!):await d.generate(input!,reference);
   if(result.state!=="artifact_validated"){
    const rejected=/^(minimax|stability)_http_(400|401|402|403|413|422)$/.test(result.code);
    return {result:await finish(rejected?"rejected_no_output":"uncertain",null,null,result.code),dispatched:true};
