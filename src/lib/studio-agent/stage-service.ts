@@ -50,8 +50,10 @@ export async function workerStageTick(e:StageEnvironment){
   if(!e.canary||!stageEnabled(e,e.canary))return {processed:0,reason:"disabled"};
   const view=await stageView(e,e.canary,String(row.id));
   if(!view||!view.enabled||!view.autoResume||!["queued","paused_credits"].includes(view.state)||view.notice.nextCost<=0||view.notice.available<view.notice.nextCost)continue;
+  // A failed or ambiguous attempt must stop this tick; never dispatch another paid job on an unknown outcome.
   const result=await runNextStage(e,e.canary,String(row.id));
   if("dispatched" in result&&result.dispatched===false)continue;
+  if(result.state==="running"||result.state==="reconciliation_required"||result.state==="uncertain")return {processed:1,reason:"review_required",result};
   return {processed:1,result};
  }
  return {processed:0,stale:stale.data??0};
