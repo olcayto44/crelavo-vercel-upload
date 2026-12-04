@@ -7,6 +7,15 @@ const draft={jobId,category:"image",title:"Test visuals",brief:"Professional blu
 (async()=>{
  assert.equal(activeStageCategories.length,28);
  const {selectImageStagePlan}=load("src/lib/studio-agent/stage-image-provider-selection.ts");
+ const {estimatedStageUnitMicroUSD}=load("src/lib/studio-agent/stage-commercial-policy.ts");
+ assert.equal(estimatedStageUnitMicroUSD("minimax"),3500);
+ assert.equal(estimatedStageUnitMicroUSD("stability"),30000);
+ assert.equal(estimatedStageUnitMicroUSD("stability","upscale"),20000);
+ assert.equal(estimatedStageUnitMicroUSD("stability","outpaint"),40000);
+ assert.equal(estimatedStageUnitMicroUSD("stability","remove_background"),50000);
+ assert.throws(()=>estimatedStageUnitMicroUSD("minimax","upscale"));
+ assert.throws(()=>estimatedStageUnitMicroUSD("stability","unknown"));
+
  const routingTariff={version:"routing-fixture",credits:10000,maxMicroUSD:40000,editCredits:10000,editMaxMicroUSD:50000};
  const opts={readiness:{minimax:true,stability:true,stabilityEdit:true},availableCredits:20000,maximumTotalMicroUSD:80000};
  const pick=selectImageStagePlan(draft,routingTariff,opts);
