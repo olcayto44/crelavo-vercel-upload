@@ -115,6 +115,26 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),{PGlite}=requir
  assert.equal((await db.query("select count(*)::int as n from credit_events where type='spend'")).rows[0].n,1);
  assert.equal((await db.query("select count(*)::int as n from credit_events where type='refund'")).rows[0].n,1);
  console.log("PASS image ambiguous dispatch: one provider attempt, no automatic debit/refund, no cross-owner finalization");
+ // The no-charge release is never callable by clients and is not enabled on the live DB.
+ await db.exec("reset role");
+ await db.exec(fs.readFileSync("docs/studio-image-reviewed-failure-release-isolated.sql","utf8"));
+ const releaseArgs={p_user:owner,p_request:uncertainRequest,p_hash:unknownHash,p_plan:unknown};
+ await db.exec("set role authenticated");
+ await assert.rejects(()=>db.query("select studio_image_release_reviewed_failure($1,$2,$3,$4)",[owner,uncertainRequest,unknownHash,JSON.stringify(unknown)]));
+ await db.exec("reset role;set role service_role");
+ assert.equal((await rpc("studio_image_release_reviewed_failure",releaseArgs)).data,"cost_evidence_required");
+ assert.equal((await rpc("studio_image_release_reviewed_failure",{...releaseArgs,p_user:other})).data,"denied");
+ assert.deepEqual(await wallet(),{balance:100,reserved:100});
+ await db.query("insert into studio_image_no_charge_evidence(request_id,provider_request_id,evidence_ref,evidence_sha256,source,outcome,actual_micro_usd) values($1,'offline_uncertain_3','offline_zero_charge_3',$2,'reviewed_provider_usage','terminal_no_output_no_charge',0)",[uncertainRequest,"a".repeat(64)]);
+ await assert.rejects(()=>db.query("update studio_image_no_charge_evidence set evidence_ref='tampered' where request_id=$1",[uncertainRequest]));
+ assert.equal((await rpc("studio_image_release_reviewed_failure",releaseArgs)).data,"released");
+ assert.equal((await rpc("studio_image_release_reviewed_failure",releaseArgs)).data,"already_released");
+ assert.deepEqual(await wallet(),{balance:100,reserved:50});
+ assert.equal((await store.finalize(unknown,unknownHash,"settle")),"denied");
+ await db.exec("reset role");
+ assert.equal((await db.query("select count(*)::int as n from credit_events where type='refund'")).rows[0].n,2);
+ assert.equal((await db.query("select count(*)::int as n from credit_events where type='spend'")).rows[0].n,1);
+ console.log("PASS reviewed failure release: missing evidence and foreign owner denied, immutable zero-charge evidence, one release, no debit");
  console.log("studio-image-ledger-smoke ok: isolated PostgreSQL reserve/claim/artifact, reviewed cost, single spend, unclaimed release, over-budget hold, restricted roles; no paid request or live DB");
  }finally{await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
