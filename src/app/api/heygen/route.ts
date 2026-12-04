@@ -1,5 +1,6 @@
-import { listHeyGenAvatarLooks, listHeyGenVideoAgentStyles, searchHeyGenSounds } from "@/lib/providers/heygen";
+import { getHeyGenVoicesV3, listHeyGenAvatarLooks, listHeyGenVideoAgentStyles, searchHeyGenSounds } from "@/lib/providers/heygen";
 import { bearerTokenFromRequest, supabaseAdmin } from "@/lib/supabase";
+import {publicHeyGenVoices} from "@/lib/heygen-public-catalogue";
 
 async function requireSession(request: Request) {
   const token = bearerTokenFromRequest(request);
@@ -33,8 +34,12 @@ if (action === "brand_avatar_proxy") {
   });
 }
     if(action==="voices"){
-      // Only expose the public catalogue, never the account's cloned voices.
-      return Response.json({error:"Public voice catalogue requires verified v3 filtering.",code:"heygen_voice_catalog_review"},{status:503,headers:{"Cache-Control":"no-store"}});
+      if(url.searchParams.has("type")&&url.searchParams.get("type")!=="public")return Response.json({error:"Private voices require owner-bound permission."},{status:403});
+      const limit=Math.min(50,Math.max(1,Math.floor(Number(url.searchParams.get("limit"))||50)));
+      const token=url.searchParams.get("token")||undefined;
+      if(token&&token.length>512)return Response.json({error:"Invalid pagination token."},{status:400});
+      const result=publicHeyGenVoices(await getHeyGenVoicesV3({type:"public",limit,token}));
+      return Response.json({action:"voices",result},{headers:{"Cache-Control":"no-store"}});
     }
     if(action==="avatar_looks"||action==="looks"||action==="avatars"){
       const limit=Math.min(50,Math.max(1,Math.floor(Number(url.searchParams.get("limit"))||50)));
