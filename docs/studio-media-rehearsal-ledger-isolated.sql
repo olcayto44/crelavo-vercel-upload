@@ -30,7 +30,7 @@ grant select,insert on public.studio_media_rehearsal_costs to service_role;
 create function public.studio_media_rehearsal_transition(p_user uuid,p_job uuid,p_approval text,p_action text)
 returns text language plpgsql security invoker set search_path='' as $$
 declare j public.studio_media_rehearsal_jobs%rowtype; t public.studio_media_rehearsal_tariffs%rowtype; w public.credit_balances%rowtype; e public.studio_media_rehearsal_costs%rowtype;
- n integer; k integer; rr integer; cc integer; bb integer; tt integer; period jsonb;
+ n integer; k integer; rr integer; cc integer; bb integer; tt integer; period jsonb; expected_path text;
 begin
  if p_action is null or p_action not in ('reserve','claim','settle','release') then return 'denied';end if;
  select * into j from public.studio_media_rehearsal_jobs where id=p_job and user_id=p_user and approval_hash=p_approval for update;
@@ -42,7 +42,8 @@ begin
  select * into t from public.studio_media_rehearsal_tariffs where version=j.tariff_version and operation=j.operation for share;
  if not found or not t.enabled or t.credits<>j.credits or t.max_micro_usd<>j.max_micro_usd then return 'tariff_disabled';end if;end if;
  if p_action='settle' then
- if j.provider_request_id is null or j.artifact_sha is null or j.artifact_bytes is null or j.artifact_path is distinct from p_user::text||'/'||j.project_id::text||'/'||j.id::text||'/'||j.artifact_sha||case when j.operation='narration' then '.mp3' else '.mp4' end then return 'artifact_review_required';end if;
+ expected_path:=p_user::text||'/'||j.project_id::text||'/'||j.id::text||'/'||j.artifact_sha||(case when j.operation='narration' then '.mp3' else '.mp4' end);
+ if j.provider_request_id is null or j.artifact_sha is null or j.artifact_bytes is null or j.artifact_path is distinct from expected_path then return 'artifact_review_required';end if;
  select * into e from public.studio_media_rehearsal_costs where job_id=j.id;
  if not found or e.provider_request_id is distinct from j.provider_request_id or e.artifact_sha is distinct from j.artifact_sha then return 'cost_review_required';end if;
  if e.actual_micro_usd>j.max_micro_usd then update public.studio_media_rehearsal_jobs set state='reconcile_required' where id=j.id;return 'reconcile_required';end if;
@@ -69,6 +70,6 @@ begin
  update public.credit_balances set balance=balance-j.credits,reserved=reserved-j.credits,rolled_over_credits=rr,current_subscription_credits=cc,bonus_credits=bb,topup_credits=tt,updated_at=now() where user_id=p_user;
  update public.studio_media_rehearsal_jobs set state='settled' where id=j.id;
  insert into public.credit_events(user_id,type,amount,note) values(p_user,'spend',j.credits,'studio-media-rehearsal:'||j.id::text);return 'settled';
-end $$;
+end; $;
 revoke all on function public.studio_media_rehearsal_transition(uuid,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.studio_media_rehearsal_transition(uuid,uuid,text,text) to service_role;
