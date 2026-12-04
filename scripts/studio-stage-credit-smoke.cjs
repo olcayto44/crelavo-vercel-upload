@@ -33,6 +33,10 @@ const draft={jobId,category:"image",title:"Test visuals",brief:"Professional blu
  assert.throws(()=>selectImageStagePlan(draft,routingTariff,{...opts,availableCredits:-1}));
  console.log("PASS advisory image provider routing, reference restrictions, budgets and credit pause");
  const fs=require("node:fs");
+ const envSource=fs.readFileSync("src/lib/studio-agent/stage-environment.ts","utf8");
+ assert(envSource.includes('return Boolean(e.scope==="isolated"&&tariff&&stageCommercialReview'));
+ console.log("PASS legacy estimate settlement isolated-environment release guard (source check)");
+
  const api=fs.readFileSync("src/app/api/studio/stage-jobs/route.ts","utf8");
  const ui=fs.readFileSync("src/components/studio/StageProductionWorkspace.tsx","utf8");
  const recommendStart=api.indexOf('if(v.action==="recommend")');
