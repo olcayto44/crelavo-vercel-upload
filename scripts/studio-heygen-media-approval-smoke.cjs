@@ -12,7 +12,7 @@ const env={VERCEL_ENV:"preview",VERCEL_GIT_COMMIT_REF:"feat/studio-live-video-se
 (async()=>{
  const a=prepareHeyGenMedia(av,reserved,ref);assert.equal(a.endpoint,"/v3/videos");assert.equal(a.input.avatar_id,av.lookId);assert.equal(a.input.output_format,"mp4");
  const l=prepareHeyGenMedia(ls,reserved,src);assert.equal(l.endpoint,"/v3/lipsyncs");assert.equal(l.input.mode,"speed");assert.equal(l.input.audio.url,src.audio.url);assert.notEqual(l.requestHash,a.requestHash);
- assert.throws(()=>prepareHeyGenMedia(av,{...reserved,credits:11},ref));assert.throws(()=>prepareHeyGenMedia(av,reserved,{...ref,supportedEngines:["avatar_v"]}));assert.throws(()=>prepareHeyGenMedia(av,reserved,{...ref,voiceScope:"private"}));
+ assert.throws(()=>prepareHeyGenMedia({...av,engine:"avatar_iii"},reserved,{...ref,supportedEngines:["avatar_iii"]}));assert.throws(()=>prepareHeyGenMedia(av,{...reserved,credits:11},ref));assert.throws(()=>prepareHeyGenMedia(av,reserved,{...ref,supportedEngines:["avatar_v"]}));assert.throws(()=>prepareHeyGenMedia(av,reserved,{...ref,voiceScope:"private"}));
  for(const patch of [{url:src.audio.url.replace(am,vm)},{url:src.audio.url+"&token=duplicate"},{permissionVersion:3},{temporaryProviderTransferConsent:false},{owner:vm}])assert.throws(()=>prepareHeyGenMedia(ls,reserved,{...src,audio:{...src.audio,...patch}}));
  let calls=0,claimed=new Set();const claim=async h=>{if(claimed.has(h))return false;claimed.add(h);return true;};
  const send=async(url,init)=>{calls++;assert.equal(init.method,"POST");assert.equal(init.redirect,"error");assert.equal(init.headers["X-Api-Key"],"fixture");return Response.json({data:url.endsWith("/videos")?{video_id:"video_fixture"}:{lipsync_id:"lipsync_fixture"}})};
