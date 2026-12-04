@@ -1,5 +1,5 @@
 import {StageDraft,StageTariff,buildImageStagePlan} from "./stage-plan";
-import {stageCommercialReview,imageCosts} from "./stage-commercial-policy";
+import {stageCommercialReview,estimatedStageUnitMicroUSD} from "./stage-commercial-policy";
 type Provider="minimax"|"stability";
 type Readiness={minimax:boolean;stability:boolean;stabilityEdit:boolean};
 type Options={readiness:Readiness;availableCredits:number;maximumTotalMicroUSD:number;preferredProvider?:Provider};
@@ -16,7 +16,7 @@ export function selectImageStagePlan(raw:unknown,rawTariff:unknown,options:Optio
   if(draft.operation?!commercial.editReady:!commercial.imageReady)continue;
   const plan=buildImageStagePlan(draft,tariff,provider);
   if(plan.maximumProviderMicroUSD>options.maximumTotalMicroUSD)continue;
-  const estimatedUnit=draft.operation?imageCosts.stabilityEdit:provider==="minimax"?imageCosts.minimax:imageCosts.stabilityCore;
+  const estimatedUnit=estimatedStageUnitMicroUSD(provider,draft.operation);
   return {state:plan.totalCredits>options.availableCredits?"paused_credits" as const:"candidate" as const,plan,estimatedMicroUSD:estimatedUnit*plan.steps.length,shortfall:Math.max(0,plan.totalCredits-options.availableCredits),estimateOnly:true as const,dispatchEnabled:false as const};
  }
  return {state:"no_eligible_provider" as const,estimateOnly:true as const,dispatchEnabled:false as const};
