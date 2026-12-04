@@ -8,14 +8,16 @@ export async function GET(request:Request){
  if(!token)return noStoreJson({error:"Sign in required."},{status:401});
  const db=supabaseAdmin(),auth=await db.auth.getUser(token);
  const user=auth.data.user;
- if(auth.error||!user)return noStoreJson({error:"Session verification failed."},{status:401});
+ if(auth.error||!user||!user.email_confirmed_at)return noStoreJson({error:"Session verification failed."},{status:401});
  if(process.env.CRELAVO_BUSINESS_ENTITLEMENTS_READ_ENABLED!=="1")return noStoreJson({status:"not_enabled",productionEnabled:false});
  const now=new Date().toISOString();
- const terms=await db.from("business_creative_terms").select("id,package_id,billing,status,starts_at,ends_at,images_limit,videos_limit,seconds_limit").eq("user_id",user.id).eq("status","active").lte("starts_at",now).gt("ends_at",now).limit(2);
+ const terms=await db.from("business_creative_terms").select("id,package_id,billing,status,payment_id,membership_id,starts_at,ends_at,images_limit,videos_limit,seconds_limit").eq("user_id",user.id).eq("status","active").lte("starts_at",now).gt("ends_at",now).limit(2);
  if(terms.error)return noStoreJson({error:"Creative subscription data unavailable."},{status:503});
  if(!terms.data?.length)return noStoreJson({status:"no_active_subscription",productionEnabled:false});
  if(terms.data.length!==1)return noStoreJson({error:"Multiple active terms require review."},{status:409});
  const t=terms.data[0],billing=t.billing;
+ const payment=await db.rpc("business_payment_journal_clear",{p_payment:t.payment_id,p_membership:t.membership_id});
+ if(payment.error||payment.data!==true)return noStoreJson({status:"payment_review",productionEnabled:false});
  if(billing!=="annual"&&billing!=="monthly")return noStoreJson({error:"Invalid subscription period."},{status:409});
  const w=businessAllowanceWindow(t.starts_at,t.ends_at,now,billing);
  if(!w)return noStoreJson({error:"Invalid subscription period."},{status:409});
