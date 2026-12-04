@@ -23,11 +23,22 @@ async function checkConnection(env,transport=fetch){
  if(env.RAILWAY_ENVIRONMENT_NAME!=="staging"||env.CRELAVO_STAGE_CONNECTION_CHECK!=="1"||env.CRELAVO_STAGE_RAILWAY_WORKER_ENABLED!=="0")throw Error("connection_check_disabled");
  const origin=String(env.CRELAVO_STAGE_WORKER_ORIGIN||""),url=new URL(origin),secret=String(env.CRELAVO_STAGE_WORKER_SECRET||"");
  if(url.origin!==origin||url.protocol!=="https:"||!/^crelavo-[a-z0-9]+-olcaytoo44\.vercel\.app$/.test(url.hostname)||!/^[a-f0-9]{64}$/.test(secret))throw Error("connection_configuration_invalid");
- const target=new URL(origin+"/api/studio/stage-worker?check=connection");
+ const targetUrl=origin+"/api/studio/stage-worker?check=connection";
  const share=String(env.CRELAVO_STAGE_CONNECTION_SHARE_TOKEN||"");
- if(share){if(share.length>512||!/^[A-Za-z0-9_-]+$/.test(share))throw Error("connection_share_invalid");target.searchParams.set("x-vercel-protection-bypass",share);}
- const targetUrl=target.toString();
  const headers={Accept:"application/json","x-crelavo-worker":"railway-staging"};
+ // Vercel scoped share links use _vercel_share and establish a cookie through a redirect.
+ // Exchange the token only on this exact preview, without sending the worker secret.
+ if(share){
+  if(share.length>512||!/^[A-Za-z0-9_-]+$/.test(share))throw Error("connection_share_invalid");
+  const entry=new URL(origin+"/");entry.searchParams.set("_vercel_share",share);
+  const exchanged=await transport(entry.toString(),{method:"GET",redirect:"manual",signal:AbortSignal.timeout(15000)});
+  const cookies=exchanged.headers.getSetCookie?.()??[];
+  const authCookies=cookies.map(c=>c.split(";")[0]).filter(c=>/^_vercel_jwt=[A-Za-z0-9._~-]+$/.test(c));
+  const location=exchanged.headers.get("location");
+  await exchanged.body?.cancel().catch(()=>{});
+  if(![301,302,303,307,308].includes(exchanged.status)||!location||new URL(location,origin).origin!==origin||authCookies.length!==1)throw Error("share_exchange_http_"+exchanged.status);
+  headers.Cookie=authCookies[0];
+ }
  const call=auth=>transport(targetUrl,{method:"GET",headers:{...headers,Authorization:"Bearer "+auth},redirect:"error",signal:AbortSignal.timeout(15000)});
  const denied=await call("invalid-connection-fixture");
  await denied.body?.cancel().catch(()=>{});
@@ -54,6 +65,11 @@ async function selfTest(){
  assert.equal((await checkConnection(ce,checkSend)).invalidSecretDenied,true);assert.equal(checks,2);
  await assert.rejects(()=>checkConnection({...ce,CRELAVO_STAGE_RAILWAY_WORKER_ENABLED:"1"},checkSend));assert.equal(checks,2);
  await assert.rejects(()=>checkConnection(ce,async()=>new Response(null,{status:403})));
+ const se={...ce,CRELAVO_STAGE_CONNECTION_SHARE_TOKEN:"fixture_share_token"};
+ let shareCalls=0;
+ const shareSend=async(u,o)=>{shareCalls++;if(shareCalls===1){assert.equal(new URL(u).searchParams.get("_vercel_share"),se.CRELAVO_STAGE_CONNECTION_SHARE_TOKEN);assert.equal(o.redirect,"manual");assert.equal(o.headers,undefined);return new Response(null,{status:302,headers:{Location:"/","Set-Cookie":"_vercel_jwt=fixture.jwt; Secure; HttpOnly"}});}assert.equal(o.headers.Cookie,"_vercel_jwt=fixture.jwt");assert(!u.includes("fixture_share_token"));return checkSend(u,o);};
+ assert.equal((await checkConnection(se,shareSend)).state,"connection_verified");assert.equal(shareCalls,3);
+
  console.log("PASS central stage worker: disabled by default, staging only, no retry, strict response");
 }
 module.exports={tick,checkConnection};
