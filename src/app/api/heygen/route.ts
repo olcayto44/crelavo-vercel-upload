@@ -1,4 +1,4 @@
-import { createHeyGenTalkingVideo, createHeyGenVideoAgentSession, getHeyGenAvatars, getHeyGenV3Video, getHeyGenVideoAgentSession, getHeyGenVideoStatus, getHeyGenVoices, getHeyGenVoicesV3, listHeyGenAvatarLooks, listHeyGenAvatarLooksExpanded, listHeyGenVideoAgentStyles, searchHeyGenSounds } from "@/lib/providers/heygen";
+import { listHeyGenAvatarLooks, listHeyGenVideoAgentStyles, searchHeyGenSounds } from "@/lib/providers/heygen";
 import { bearerTokenFromRequest, supabaseAdmin } from "@/lib/supabase";
 
 async function requireSession(request: Request) {
@@ -6,6 +6,7 @@ async function requireSession(request: Request) {
   if (!token) return Response.json({ error: "Authenticated session is required." }, { status: 401 });
   const { data, error } = await supabaseAdmin().auth.getUser(token);
   if (error || !data.user) return Response.json({ error: "Authenticated session is required." }, { status: 401 });
+  if(!(data.user.email_confirmed_at||data.user.confirmed_at))return Response.json({error:"Verified email required."},{status:403});
   return null;
 }
 
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
 
   try {
     if (action === "readiness") return Response.json({ ok: true });
-    const publicStatusActions = new Set(["brand_avatar_proxy", "status", "v3_video_status", "video_agent_status"]);
+    const publicStatusActions = new Set(["brand_avatar_proxy"]);
     if (!publicStatusActions.has(action)) {
       const denied = await requireSession(request);
       if (denied) return denied;
@@ -31,44 +32,20 @@ if (action === "brand_avatar_proxy") {
     }
   });
 }
-    if (action === "voices") {
-      const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || 50) || 50));
-      const token = url.searchParams.get("token") || undefined;
-      const [v2, v3] = await Promise.allSettled([getHeyGenVoices(), getHeyGenVoicesV3({ limit, token })]);
-      return Response.json({
-        action,
-        result: {
-          sources: {
-            v2: v2.status === "fulfilled" ? v2.value : { error: v2.reason instanceof Error ? v2.reason.message : "v2 voices failed" },
-            v3: v3.status === "fulfilled" ? v3.value : { error: v3.reason instanceof Error ? v3.reason.message : "v3 voices failed" }
-          }
-        }
-      });
+    if(action==="voices"){
+      // Only expose the public catalogue, never the account's cloned voices.
+      return Response.json({error:"Public voice catalogue requires verified v3 filtering.",code:"heygen_voice_catalog_review"},{status:503,headers:{"Cache-Control":"no-store"}});
     }
-  if (action === "avatar_looks" || action === "looks") {
-    const publicTab = String(url.searchParams.get("publicTab") || url.searchParams.get("category") || "").trim().toUpperCase();
-    const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || 50) || 50));
-    const expanded = url.searchParams.get("expanded") !== "false";
-    const looksRequest = expanded ? listHeyGenAvatarLooksExpanded({ limit }) : listHeyGenAvatarLooks({
-      ownership: url.searchParams.get("ownership") as "public" | "private" | null || undefined,
-      avatar_type: url.searchParams.get("avatar_type") as "studio_avatar" | "digital_twin" | "photo_avatar" | null || undefined,
-      group_id: url.searchParams.get("group_id") || undefined,
-      limit,
-      token: url.searchParams.get("token") || undefined
-    });
-    const [looks, avatars] = await Promise.allSettled([looksRequest, getHeyGenAvatars()]);
-    return Response.json({
-      action: "avatar_looks",
-      publicTab: publicTab || null,
-      note: publicTab ? "HeyGen does not expose publicTab as an official API filter; use tags/name/avatar_type from this response for UI-side category filtering." : undefined,
-      result: {
-        sources: {
-          looks: looks.status === "fulfilled" ? looks.value : { error: looks.reason instanceof Error ? looks.reason.message : "avatar looks failed" },
-          avatars: avatars.status === "fulfilled" ? avatars.value : { error: avatars.reason instanceof Error ? avatars.reason.message : "avatars failed" }
-        }
-      }
-    });
-  }
+    if(action==="avatar_looks"||action==="looks"||action==="avatars"){
+      const limit=Math.min(50,Math.max(1,Math.floor(Number(url.searchParams.get("limit"))||50)));
+      const token=url.searchParams.get("token")||undefined;
+      if(token&&token.length>512)return Response.json({error:"Invalid pagination token."},{status:400});
+      const avatar_type=url.searchParams.get("avatar_type");
+      if(avatar_type&&!["studio_avatar","digital_twin","photo_avatar"].includes(avatar_type))return Response.json({error:"Invalid avatar type."},{status:400});
+      if(url.searchParams.get("ownership")==="private"||url.searchParams.has("group_id"))return Response.json({error:"Private account avatars require an owner-bound project."},{status:403});
+      const looks=await listHeyGenAvatarLooks({ownership:"public",limit,token,avatar_type:avatar_type as "studio_avatar"|"digital_twin"|"photo_avatar"|null||undefined});
+      return Response.json({action:"avatar_looks",result:{sources:{looks}}},{headers:{"Cache-Control":"no-store"}});
+    }
     if (action === "sounds" || action === "music") {
       const query = String(url.searchParams.get("query") || "upbeat electronic").trim() || "upbeat electronic";
       const type = url.searchParams.get("type") === "sound_effects" ? "sound_effects" : "music";
@@ -78,53 +55,17 @@ if (action === "brand_avatar_proxy") {
     if (action === "video_agent_styles" || action === "styles") {
       return Response.json({ action: "video_agent_styles", result: await listHeyGenVideoAgentStyles({ tag: url.searchParams.get("tag") || undefined, limit: Number(url.searchParams.get("limit") || 50) || 50, token: url.searchParams.get("token") || undefined }) });
     }
-    if (action === "video_agent_status") {
-      const sessionId = url.searchParams.get("session_id") || "";
-      if (!sessionId) return Response.json({ error: "session_id is required." }, { status: 400 });
-      return Response.json({ action, result: await getHeyGenVideoAgentSession(sessionId) });
-    }
-    if (action === "v3_video_status") {
-      const videoId = url.searchParams.get("video_id") || "";
-      if (!videoId) return Response.json({ error: "video_id is required." }, { status: 400 });
-      return Response.json({ action, result: await getHeyGenV3Video(videoId) });
-    }
-    if (action === "status") {
-      const videoId = url.searchParams.get("video_id") || "";
-      if (!videoId) return Response.json({ error: "video_id is required." }, { status: 400 });
-      return Response.json({ action, result: await getHeyGenVideoStatus(videoId) });
-    }
-    if (action === "avatars") return Response.json({ action: "avatars", result: await getHeyGenAvatars() });
+    if(["video_agent_status","v3_video_status","status"].includes(action))return Response.json({error:"Use the owner-verified central production status route.",code:"heygen_owner_status_required"},{status:403,headers:{"Cache-Control":"no-store"}});
     return Response.json({ error: `Unsupported HeyGen action: ${action}` }, { status: 400 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "HeyGen request failed.";
-    return Response.json({ error: message }, { status: 500 });
+    return Response.json({error:"HeyGen catalogue request could not be verified."},{status:503,headers:{"Cache-Control":"no-store"}});
   }
 }
 
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const action = String(body.action ?? body.mode_action ?? "video_agent").trim();
-    if (action === "video_agent" || action === "v3_video_agent") {
-      const result = await createHeyGenVideoAgentSession({
-        prompt: String(body.prompt ?? "Create a short product demo video."),
-        mode: "generate",
-        avatar_id: body.avatar_id ?? body.heygen_avatar_id ?? undefined,
-        voice_id: body.voice_id ?? body.heygen_voice_id ?? undefined,
-        style_id: body.style_id ?? body.heygen_style_id ?? undefined,
-        brand_kit_id: body.brand_kit_id ?? body.heygen_brand_kit_id ?? undefined,
-        orientation: body.orientation === "landscape" ? "landscape" : "portrait",
-        files: Array.isArray(body.files) ? body.files : undefined,
-        callback_id: body.callback_id ?? undefined,
-        callback_url: body.callback_url ?? undefined,
-        incognito_mode: body.incognito_mode !== false
-      });
-      return Response.json({ action: "video_agent", result });
-    }
-    const result = await createHeyGenTalkingVideo(body);
-    return Response.json({ action: "generate", result });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "HeyGen video generation failed.";
-    return Response.json({ error: message }, { status: 500 });
-  }
+// The legacy direct bridge bypassed credit reservation and ownership.
+export async function POST(request:Request){
+ try{
+  const denied=await requireSession(request);if(denied)return denied;
+  return Response.json({error:"Central production approval and reservation required.",code:"heygen_central_approval_required",chargedCredits:0,dispatchEnabled:false},{status:503,headers:{"Cache-Control":"no-store"}});
+ }catch{return Response.json({error:"Session verification unavailable."},{status:503});}
 }
