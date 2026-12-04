@@ -1,4 +1,5 @@
 import {createHash} from "node:crypto";
+import {estimatedStageUnitMicroUSD} from "./stage-commercial-policy";
 import {z} from "zod";
 import {StageImageInput,StageCategory} from "./stage-plan";
 import {generateSingleMinimaxImage,generateStageStabilityImage,type ImageProviderResult} from "./image-provider";
@@ -59,7 +60,7 @@ export async function executeStage(job:StageJob,d:Dependencies){
   const metadata=await img.metadata();if(metadata.format!=="png"||metadata.width!==receipt.width||metadata.height!==receipt.height)throw Error("artifact_invalid");
   let bytes=await img.webp({quality:90}).toBuffer();if(bytes.length>2100000)bytes=await img.webp({quality:75}).toBuffer();
   if(bytes.length>2100000||bytes.length<16)throw Error("delivery_artifact_size");
-  const estimatedProviderMicroUSD=edit?(edit.operation==="upscale"?20000:edit.operation==="outpaint"?40000:50000):input?.imageProvider==="stability"?30000:3500;
+  const estimatedProviderMicroUSD=estimatedStageUnitMicroUSD(edit?"stability":input?.imageProvider??"minimax",edit?.operation);
   const outputReceipt={...receipt,estimatedProviderMicroUSD,tariffVersion:job.tariff_version,costState:"pending_reconciliation",deliveryMime:"image/webp",deliverySha256:createHash("sha256").update(bytes).digest("hex"),deliveryBytes:bytes.length};
   return {result:await finish("ready",outputReceipt,bytes.toString("base64"),null),dispatched:true};
  }catch{try{await finish("uncertain",null,null,"provider_or_settlement_unconfirmed");}catch{/* durable claim stays held; never replay a provider call */}return {state:"reconcile_required",dispatched:true};}
