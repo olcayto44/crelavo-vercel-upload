@@ -38,7 +38,7 @@ if (action === "brand_avatar_proxy") {
       const limit=Math.min(50,Math.max(1,Math.floor(Number(url.searchParams.get("limit"))||50)));
       const token=url.searchParams.get("token")||undefined;
       if(token&&token.length>512)return Response.json({error:"Invalid pagination token."},{status:400});
-      const result=publicHeyGenVoices(await getHeyGenVoicesV3({type:"public",limit,token}));
+      const result=publicHeyGenVoices(await getHeyGenVoicesV3({type:"public",limit,token}),"public");
       return Response.json({action:"voices",result},{headers:{"Cache-Control":"no-store"}});
     }
     if(action==="avatar_looks"||action==="looks"||action==="avatars"){
