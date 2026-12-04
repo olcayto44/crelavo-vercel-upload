@@ -291,8 +291,56 @@ function drawVideoSettings(){
  const lower=$('#workspace-lower');lower.parentNode.insertBefore(section,lower);
 }
 
+function drawMediaRehearsal(){
+ const old=$('#studio-media-rehearsal');
+ const categories=['avatar','talking_video','virtual_model_studio','lip_sync','voice_clone'];
+ if(!window.__studioB2?.mediaDeliveryPilot||!categories.includes(current.id)||!session){old?.remove();return;}
+ const scope=[session.userId,current.id,epoch,language].join('|');
+ if(old?.dataset.scope===scope)return;
+ old?.remove();
+ const section=node('section');section.id='studio-media-rehearsal';section.dataset.scope=scope;
+ section.style.cssText='display:grid;gap:6px;flex-shrink:0;padding:8px;border:1px solid #453151;border-radius:8px;background:#181224;max-height:220px;overflow:auto';
+ const tr=language==='tr',owner=session.userId,category=current.id,sequence=epoch;
+ const same=()=>section.isConnected&&session?.userId===owner&&current.id===category&&epoch===sequence;
+ const header=node('strong',tr?'Üretim takibi ve teslimat · test':'Production tracking and delivery · pilot');
+ const note=node('small',tr?'Salt okunur test işlemleri. Üretim başlatılmaz.':'Read-only pilot jobs. Generation is not started.');
+ const list=node('div'),refresh=node('button',tr?'Üretimleri getir':'Load jobs');refresh.type='button';
+ const stateNames={approved:tr?'Onaylı':'Approved',reserved:tr?'Kredi ayrıldı':'Credits reserved',claimed:tr?'Üretim takibi':'Production tracking',artifact_review:tr?'Dosya ve maliyet incelemesi':'File and cost review',reconcile_required:tr?'İnceleme gerekli; tekrar üretmeyin':'Review required; do not resubmit',settled:tr?'Teslimata hazır':'Ready for delivery',released:tr?'Rezervasyon kaldırıldı':'Hold released'};
+ refresh.onclick=async()=>{
+  if(!same())return;refresh.disabled=true;
+  try{
+   const data=await request('/api/studio/media-rehearsal-status?category='+encodeURIComponent(category));if(!same())return;
+   if(data.fixtureOnly!==true||data.dispatchEnabled!==false||!Array.isArray(data.entries))throw Error('Media status unverified');
+   list.replaceChildren();note.textContent=tr?'Test üretim kayıtları':'Pilot production records';
+   if(!data.entries.length)list.append(node('small',tr?'Kayıt bulunamadı.':'No jobs found.'));
+   for(const row of data.entries){
+    const id=String(row.id||''),projectId=String(row.projectId||'');
+    if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[0-9a-f-]{36}$/i.test(projectId)||!stateNames[row.state])continue;
+    const item=node('div');item.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 0';
+    const audio=row.operation==='narration';item.append(node('small',(audio?'MP3':'MP4')+' · '+stateNames[row.state]+' · '+Number(row.credits)+' credits'));
+    if(row.identityBound)item.append(node('small',tr?'Karakter/ses bağlı':'Character/voice linked'));
+    if(row.downloadEnabled===true&&row.state==='settled'){
+     const button=node('button',tr?'İndir':'Download');button.type='button';
+     button.onclick=async()=>{
+      if(!same())return;button.disabled=true;
+      try{const d=await request('/api/studio/media-rehearsal-delivery?job='+encodeURIComponent(id));if(!same())return;
+       const u=new URL(d.downloadUrl),ext=audio?'mp3':'mp4',expected='/storage/v1/object/sign/studio-private/'+owner+'/'+projectId+'/'+id+'/'+d.sha256+'.'+ext;
+       if(d.fixtureOnly!==true||d.expiresIn!==60||d.mime!==(audio?'audio/mpeg':'video/mp4')||!(/^[a-f0-9]{64}$/).test(d.sha256)||u.origin!=='https://bwzxdxqgrgbsvndinmrv.supabase.co'||u.pathname!==expected||u.searchParams.getAll('token').length!==1||!u.searchParams.get('token')||Array.from(u.searchParams.keys()).some(k=>k!=='token'))throw Error('Download verification failed');
+       const link=node('a');link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';link.click();
+      }catch(error){if(same())note.textContent=tr?'Teslimat doğrulanamadı.':'Delivery could not be verified.'}finally{if(same())button.disabled=false}
+     };item.append(button);
+    }
+    list.append(item);
+   }
+  }catch(error){if(same()){list.replaceChildren();note.textContent=tr?'Test kayıtları alınamadı.':'Pilot records unavailable.'}}
+  finally{if(same())refresh.disabled=false}
+ };
+ section.append(header,note,refresh,list);const lower=$('#workspace-lower');if(lower?.parentNode)lower.parentNode.insertBefore(section,lower);
+}
+
 function draw(wallets){
  drawVideoSettings();
+ drawMediaRehearsal();
  if(wallets)walletCache=wallets;if($('#advanced-open-plan'))$('#advanced-open-plan').disabled=busy||!project;
  const messages=$('#messages');messages.replaceChildren();(project?.messages||[]).forEach(message=>{const item=node('div',message.content,'message'+(message.role==='user'?' user':''));item.dataset.userContent='true';item.dataset.b2Role=message.role;messages.appendChild(item)});
  if(!project?.messages.length)messages.appendChild(node('div',session?t(16):t(5),'message'));
