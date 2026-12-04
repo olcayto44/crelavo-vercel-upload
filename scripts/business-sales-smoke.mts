@@ -102,3 +102,8 @@ for(const change of [{status:"trialing"},{status:"past_due"},{cancel_at_period_e
 assert.equal(verifyBusinessMembership(membership,{...paidEvidence,paid_at:"2025-12-01T00:00:00Z"},paidProof,binding.email,now).ok,false);
 assert.equal(verifyBusinessMembership(membership,paidEvidence,paidProof,binding.email,"2026-01-31T00:00:00Z").ok,false);
 console.log("PASS: Whop membership proof fixture checks, paid period, cancellation, identity and stale payment rejection. No activation.");
+
+import {businessServiceCopy,businessServiceSchema} from "../src/lib/business-service-content.ts";
+for(const locale of businessLocales){const copy=businessServiceCopy[locale];assert.equal(copy.items.length,4);assert.equal(new Set(copy.items.map(x=>x[0])).size,4);const schema=businessServiceSchema(locale);assert.equal(schema.url,"https://www.crelavo.com"+businessPath(locale));assert.equal(schema.mainEntity["@type"],"Service");assert.equal(schema.mainEntity.hasOfferCatalog.itemListElement.length,4);assert.equal(JSON.stringify(schema).includes('"price"'),false);}
+assert.match(english,/<BusinessServiceOverview\/>/);assert.match(localized,/<BusinessServiceOverview locale=\{locale\}\/>/);
+console.log("PASS: five-language commercial service content and inquiry-only semantic markup (no offers or payment activation).");

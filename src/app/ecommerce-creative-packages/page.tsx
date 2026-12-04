@@ -1,3 +1,4 @@
+import {BusinessServiceOverview} from "@/components/BusinessServiceOverview";
 import Link from "next/link";
 import {BusinessPhotoPortfolio} from "@/components/BusinessPhotoPortfolio";
 import {selectBusinessExamples} from "@/lib/business-gallery";
@@ -14,7 +15,7 @@ export async function generateMetadata(){const config=await publicBusinessConfig
  title:config.seoTitle,
  description:config.seoDescription,
  alternates:{canonical:"/ecommerce-creative-packages",languages:businessLanguageLinks},
- openGraph:{title:"Crelavo AI Marketing Studio",description:"Compare creative packages for your brand, products and social channels.",type:"website",url:"/ecommerce-creative-packages"},
+ openGraph:{title:config.seoTitle,description:config.seoDescription,type:"website",url:"/ecommerce-creative-packages"},
  robots:{index:false,follow:true}
 };}
 const audiences=[
@@ -57,6 +58,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{billing
  <BusinessVideoGallery examples={examples}/>
  <section id="business-solutions" style={{marginTop:48,scrollMarginTop:90}}><h2>Creative solutions for your business</h2><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,250px),1fr))",gap:24}}>{audiences.map(([title,body],i)=><article key={title} id={["marketplaces","websites","creators","agencies"][i]} style={{borderTop:"1px solid var(--cr-line)",paddingTop:16,scrollMarginTop:90}}><h3>{title}</h3><p>{body}</p><Link href="/contact?business=1">Discuss your creative brief →</Link></article>)}</div><div style={{display:"flex",flexWrap:"wrap",gap:12,marginTop:18}}><Link className="btn secondary" href="/tools/amazon-product-video-tool-ai">Amazon product videos</Link><Link className="btn secondary" href="/blog/how-to-generate-shopify-product-videos-with-ai">Shopify video guide</Link><Link className="btn secondary" href="/tools/ai-video-generator-for-ecommerce">Marketplace video tools</Link></div></section>
  <BusinessPhotoPortfolio photos={config.photos}/>
+ <BusinessServiceOverview/>
  {config.photos.length===0&&stills.length>0&&<section id="product-photography" style={{marginBlock:56}}><h2>Product advertising visual inspiration</h2><p>Selected stills and covers from Crelavo's published video concepts. These are not standalone commissioned product photographs or verified before / after transformations.</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,220px),1fr))",gap:18}}>{stills.map(v=><article key={v.id}><Link href={"/showcase/videos/"+v.id}><img src={v.imageUrl} alt={v.title+" — showcase cover"} loading="lazy" style={{display:"block",width:"100%",aspectRatio:"4/3",objectFit:"contain",background:"var(--cr-surface)",borderRadius:10}}/><h3>{v.title}</h3></Link><p>{v.sector}</p></article>)}</div><Link className="btn secondary" href="/contact?business=1">Request product photography</Link></section>}
  <section id="brand-identity" style={{marginTop:48,scrollMarginTop:90}}><h2>More than individual images and videos</h2><p>Discuss these options in your brief. Availability and included scope are confirmed individually.</p><div className="grid">{features.map(([title,body])=><article className="card" key={title}><h3>{title}</h3><p>{body}</p></article>)}</div></section>
 
