@@ -1,3 +1,4 @@
+import {reconcileManagedPayment,holdManagedAdverseEvent} from "@/lib/business-managed-billing";
 import {classifyBusinessEvent} from "@/lib/business-whop-event";
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
 import {findWhopLegacyPurchase} from "@/lib/whop-legacy-purchase";
@@ -755,6 +756,14 @@ export async function POST(request: Request) {
       },{onConflict:"provider,event_id",ignoreDuplicates:true});
       if(entry.error)return Response.json({error:"Creative payment review could not be recorded."},{status:503});
       if(event==="refund.created"||event==="dispute.created")await recordWhopReversalNotice(webhookId,event,originalBusinessPayment);
+      if(["refund.created","dispute.created","payment.failed","membership.deactivated"].includes(event))await holdManagedAdverseEvent(webhookId,event,originalBusinessPayment||"",businessMembership);
+      if(event==="payment.succeeded"){
+        try{
+          const activation=await reconcileManagedPayment(originalBusinessPayment||"",businessMembership);
+          if(activation.activated)return Response.json({received:true,creativeService:true,reviewStatus:"verified",entitlementsGranted:true});
+          return Response.json({received:true,creativeService:true,reviewStatus:"pending_review",reason:activation.reason,entitlementsGranted:false});
+        }catch{return Response.json({error:"Creative payment activation requires reconciliation."},{status:503});}
+      }
       return Response.json({received:true,creativeService:true,reviewStatus:"pending_review",entitlementsGranted:false});
     }
 
