@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 const uuid=z.string().uuid(),sha=z.string().regex(/^[a-f0-9]{64}$/),id=z.string().regex(/^[A-Za-z0-9_-]{1,160}$/);
 const origin="https://bwzxdxqgrgbsvndinmrv.supabase.co",branch="feat/studio-live-video-settings-20261129";
 const base=z.strictObject({owner:uuid,projectId:uuid,jobId:uuid,planHash:sha,quoteHash:sha,tariffVersion:z.string().regex(/^[A-Za-z0-9._-]{1,64}$/),credits:z.number().int().positive(),maximumMicroUSD:z.number().int().positive()});
-const avatar=base.extend({operation:z.literal("avatar_video"),lookId:id,voiceId:id,engine:z.enum(["avatar_iii","avatar_iv","avatar_v"]),script:z.string().trim().min(1).max(240),aspect:z.enum(["16:9","9:16","1:1"]),resolution:z.enum(["720p","1080p"]),identityEvidence:sha});
+const avatar=base.extend({operation:z.literal("avatar_video"),lookId:id,voiceId:id,engine:z.enum(["avatar_iv","avatar_v"]),script:z.string().trim().min(1).max(240),aspect:z.enum(["16:9","9:16","1:1"]),resolution:z.enum(["720p","1080p"]),identityEvidence:sha});
 const lipsync=base.extend({operation:z.literal("audio_lipsync"),videoAsset:uuid,audioAsset:uuid,videoSha:sha,audioSha:sha,videoPermissionVersion:z.number().int().positive(),audioPermissionVersion:z.number().int().positive()});
 const approval=z.discriminatedUnion("operation",[avatar,lipsync]);
 const reservation=base.extend({state:z.literal("reserved")});
