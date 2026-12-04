@@ -7,7 +7,7 @@ import { createShotstackRender } from "@/lib/providers/shotstack";
 import { uploadProviderAsset } from "@/lib/providers/storage";
 import { createSubtitleFile } from "@/lib/providers/subtitles";
 import type { ProviderJob } from "@/lib/providers/types";
-import {sceneProbeFilter,parseClipProbe,planClipWindows} from "@/lib/studio-clipping-scene-plan";
+import {sceneProbeFilter,parseClipProbe,planClipWindows,clippingVerticalRequested,clippingVideoArgs} from "@/lib/studio-clipping-scene-plan";
 
 function runFfmpeg(args: string[], timeoutMs = 120000) {
   return new Promise<{ stderr: string }>((resolve, reject) => {
@@ -45,7 +45,7 @@ async function probeSourceVideo(input: { sourcePath: string }) {
   return parseClipProbe(probe.stderr);
 }
 
-async function extractClip(input: { sourcePath: string; outputPath: string; startSeconds: number; durationSeconds: number }) {
+async function extractClip(input: { sourcePath: string; outputPath: string; startSeconds: number; durationSeconds: number; vertical:boolean }) {
   const safeStart = Math.max(0, Number(input.startSeconds.toFixed(2)));
   const safeDuration = Math.max(0.01, Math.floor(input.durationSeconds*100)/100);
   await runFfmpeg([
@@ -56,6 +56,7 @@ async function extractClip(input: { sourcePath: string; outputPath: string; star
     input.sourcePath,
     "-t",
     String(safeDuration),
+    ...clippingVideoArgs(input.vertical),
     "-c:v",
     "libx264",
     "-preset",
@@ -130,6 +131,7 @@ export async function runVideoClippingPipeline(input: {
   const requestedClipCount = Math.max(1, Math.min(10, Math.floor(Number(input.requestedClipCount ?? requestMetadata.requestedClipCount ?? requestMetadata.outputCount ?? inputJson.requestedClipCount ?? inputJson.outputCount ?? 3) || 3)));
   const targetDurationSeconds = Math.max(5, Number(input.targetDurationSeconds ?? requestMetadata.outputDurationSeconds ?? inputJson.outputDurationSeconds ?? requestedClipCount * 6) || requestedClipCount * 6);
 
+  const vertical=clippingVerticalRequested(requestMetadata.aspect ?? requestMetadata.aspectRatio ?? inputJson.aspect ?? inputJson.aspectRatio);
   const workingDir = await mkdtemp(join(tmpdir(), "crelavo-clipping-"));
   const sourcePath = join(workingDir, "source.mp4");
 
@@ -149,7 +151,7 @@ export async function runVideoClippingPipeline(input: {
     for (let index=0;index<windows.length;index++){
       const window=windows[index],timestampSeconds=window.timestamp,startSeconds=window.start,actualDuration=window.duration;
       const clipPath = join(workingDir, `clip-${index + 1}.mp4`);
-      await extractClip({ sourcePath, outputPath: clipPath, startSeconds, durationSeconds: actualDuration });
+      await extractClip({ sourcePath, outputPath: clipPath, startSeconds, durationSeconds: actualDuration,vertical });
       const clipBytes = await readFile(clipPath);
       const clipUrl = await uploadProviderAsset(`${input.productionId}/clip-${index + 1}.mp4`, clipBytes, "video/mp4");
       const label = (window.selection==="scene_change"?"Scene change ":"Timed excerpt ")+(index+1);
