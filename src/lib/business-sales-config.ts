@@ -1,5 +1,5 @@
 import {supabaseAdmin} from "@/lib/supabase";
-import {creativePackages, type CreativeBilling} from "@/lib/ecommerce-creative-packages";
+import {creativePackages, creativeBudget, type CreativePricePackage, type CreativeBilling} from "@/lib/ecommerce-creative-packages";
 import {businessCopy,businessLocales,type BusinessLocale} from "@/lib/business-locales";
 export type BusinessSeoLocale=Exclude<BusinessLocale,"en">;
 export type BusinessLocaleSeo=Record<BusinessSeoLocale,{title:string;description:string}>;
@@ -26,4 +26,4 @@ export function normalizeBusiness(v:unknown):BusinessConfig{
 }
 export async function readBusinessConfig(){const r=await supabaseAdmin().from("platform_configs").select("value,updated_at").eq("key",BUSINESS_KEY).maybeSingle();if(r.error)throw r.error;return {config:r.data?normalizeBusiness(r.data.value):defaults,revision:r.data?String(r.data.updated_at):""}}
 export async function publicBusinessConfig(){try{return (await readBusinessConfig()).config}catch{return defaults}}
-export function businessBudget(price:number,billing:CreativeBilling,discount:number){const cents=Math.round(price*100);const total=billing==="annual"?Math.round(cents*12*(100-discount)/100):cents;return {totalUSD:total/100,monthlyUSD:total/(billing==="annual"?1200:100)}}
+export function businessBudget(pack:CreativePricePackage,billing:CreativeBilling,discount:number){return creativeBudget(pack,billing,discount)}

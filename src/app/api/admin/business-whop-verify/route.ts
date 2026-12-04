@@ -14,10 +14,10 @@ export async function POST(request:Request){
  const companyId="biz_NzUNLBa0iKX4KW";
  const key=process.env.WHOP_API_KEY?.trim();if(!key)return noStoreJson({error:"WHOP_API_KEY is not configured."},{status:503});
  const existing=new Set(Object.values(whopPlanIds).flatMap(p=>Object.values(p)));
- const targets=config.packages.flatMap(p=>(["monthly","annual"] as const).map(billing=>({key:p.id+"_"+billing,packageId:p.id,billing,expectedUSD:businessBudget(p.price,billing,config.annualDiscount).totalUSD,period:billing==="monthly"?30:365,productId:businessWhopPlan(p.id+"_"+billing)?.productId??""})));
+ const targets=config.packages.flatMap(p=>(["monthly","annual"] as const).map(billing=>({key:p.id+"_"+billing,packageId:p.id,billing,expectedUSD:businessBudget(p,billing,config.annualDiscount).totalUSD,period:billing==="monthly"?30:365,productId:businessWhopPlan(p.id+"_"+billing)?.productId??""})));
  const ids=targets.map(t=>body.plans[t.key]??"");
  const supplied=ids.filter(id=>id!=="");
- if(supplied.some(id=>typeof id!=="string"||!/^plan_[A-Za-z0-9]{5,100}$/.test(id)||existing.has(id))||new Set(supplied).size!==supplied.length||targets.some((t,i)=>t.key!=="premium_annual"&&!ids[i]))return noStoreJson({error:"Five distinct new plan IDs are required. Premium annual is optional until approved; existing credit plans cannot be reused."},{status:400});
+ if(supplied.some(id=>typeof id!=="string"||!/^plan_[A-Za-z0-9]{5,100}$/.test(id)||existing.has(id))||new Set(supplied).size!==supplied.length||targets.some((t,i)=>!ids[i]||ids[i]!==businessWhopPlan(t.key)?.planId))return noStoreJson({error:"All six configured Business plan IDs are required; existing credit plans cannot be reused."},{status:400});
  const rows=await Promise.all(targets.map(async(t,i)=>{
  const planId=ids[i] as string;const issues:string[]=[];
  if(!planId)return {...t,planId,ok:false,issues:["Not configured — provider limit"],productId:"",accountId:""};

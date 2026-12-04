@@ -28,7 +28,7 @@ export async function POST(request:Request){
  if(!proof.ok)return noStoreJson({verified:false,reason:proof.reason,activated:false});
  const {config}=await readBusinessConfig();
  const current=config.packages.find(p=>p.id===proof.packageId);
- if(!current||businessBudget(current.price,proof.billing,config.annualDiscount).totalUSD!==proof.subtotalUSD||current.images!==proof.limits.images||current.videos!==proof.limits.videos||current.videos*current.maxSeconds!==proof.limits.seconds)return noStoreJson({verified:false,reason:"package_version_mismatch",activated:false});
+ if(!current||businessBudget(current,proof.billing,config.annualDiscount).totalUSD!==proof.subtotalUSD||current.images!==proof.limits.images||current.videos!==proof.limits.videos||current.videos*current.maxSeconds!==proof.limits.seconds)return noStoreJson({verified:false,reason:"package_version_mismatch",activated:false});
  const membershipResponse=await fetch("https://api.whop.com/api/v1/memberships/"+encodeURIComponent(membershipId),{headers:{Authorization:"Bearer "+key,Accept:"application/json","Api-Version-Date":"2026-11-25"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
  if(!membershipResponse.ok)return noStoreJson({verified:false,paymentVerified:true,reason:"membership_lookup_failed",activated:false});
  const membership=verifyBusinessMembership(await membershipResponse.json(),payment,proof,user.data.user.email,new Date().toISOString());

@@ -1,9 +1,11 @@
 import {z} from "zod";
 import {businessWhopPlanById,businessWhopPlans,BUSINESS_WHOP_COMPANY_ID} from "./business-whop-plans";
-const prices={starter_monthly:99,starter_annual:950.4,growth_monthly:199,growth_annual:1910.4,premium_monthly:349,premium_annual:3350.4} as const;
+import {creativePackages,creativeBudget} from "./ecommerce-creative-packages";
 export function prepareBusinessCheckout(planId:string,bindingId:string){
  const key=businessWhopPlanById(planId);if(!key||!businessWhopPlans[key].planId||!z.string().uuid().safeParse(bindingId).success)throw Error("checkout_plan_unmapped");
- return {planId,bindingId,price:prices[key],days:key.endsWith("_annual")?365:30,body:{mode:"payment",plan_id:planId,metadata:{crelavo_business_binding_id:bindingId},redirect_url:"https://www.crelavo.com/dashboard/business"}};
+ const [packageId,billing]=key.split("_") as [typeof creativePackages[number]["id"],"monthly"|"annual"];
+ const pack=creativePackages.find(p=>p.id===packageId)!;
+ return {planId,bindingId,price:creativeBudget(pack,billing).totalUSD,days:key.endsWith("_annual")?365:30,body:{mode:"payment",plan_id:planId,metadata:{crelavo_business_binding_id:bindingId},redirect_url:"https://www.crelavo.com/dashboard/business"}};
 }
 export function verifyBusinessCheckoutResponse(raw:unknown,expected:ReturnType<typeof prepareBusinessCheckout>){
  const c=z.object({id:z.string().regex(/^ch_[A-Za-z0-9_-]{5,157}$/),company_id:z.literal(BUSINESS_WHOP_COMPANY_ID),metadata:z.object({crelavo_business_binding_id:z.string()}),plan:z.object({id:z.string(),billing_period:z.number(),initial_price:z.number(),renewal_price:z.number(),trial_period_days:z.number().nullable()}),purchase_url:z.string().max(2048)}).parse(raw);

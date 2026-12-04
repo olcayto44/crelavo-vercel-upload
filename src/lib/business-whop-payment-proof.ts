@@ -14,7 +14,7 @@ export function verifyCreativePayment(raw:unknown,expected:{paymentId:string;ema
  const mapped=businessWhopPlan(key)!;
  const [packageId,billing]=key.split("_") as ["starter"|"growth"|"premium","monthly"|"annual"];
  const pack=creativePackages.find(x=>x.id===packageId)!;
- const price=creativeBudget(pack.price,billing).totalUSD;
+ const price=creativeBudget(pack,billing).totalUSD;
  const ids=[company.id,account.id].filter(x=>typeof x==="string"&&x);
  if(!/^pay_[A-Za-z0-9_-]{3,156}$/.test(expected.paymentId)||!/^mem_[A-Za-z0-9_-]{3,156}$/.test(expected.membershipId)||!expected.email.trim()||p.id!==expected.paymentId||membership.id!==expected.membershipId||product.id!==mapped.productId||ids.length===0||ids.some(id=>id!==BUSINESS_WHOP_COMPANY_ID))return {ok:false as const,reason:"identity_mismatch"};
  if(String(obj(p.user).email??"").trim().toLowerCase()!==expected.email.trim().toLowerCase())return {ok:false as const,reason:"customer_mismatch"};

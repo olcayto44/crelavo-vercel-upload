@@ -7,7 +7,7 @@ export function creativeCostEnvelope(input:{packageId:PackageId;billing:Billing;
  const p=creativePackages.find(p=>p.id===input.packageId);
  const bps=[input.paymentFeeBps,input.affiliateBps,input.targetMarginBps];
  if(!p||!["monthly","annual"].includes(input.billing)||bps.some(n=>!Number.isInteger(n)||n<0||n>10000)||bps.reduce((a,b)=>a+b,0)>10000||!Number.isSafeInteger(input.fixedCostMicroUSD)||input.fixedCostMicroUSD<0)throw Error("invalid_cost_policy");
- const grossMicro=Math.round(creativeBudget(p.price,input.billing).monthlyUSD*1000000);
+ const grossMicro=Math.round(creativeBudget(p,input.billing).monthlyUSD*1000000);
  const overhead=Math.ceil(grossMicro*(input.paymentFeeBps+input.affiliateBps+input.targetMarginBps)/10000)+input.fixedCostMicroUSD;
  const costCap=Math.max(0,grossMicro-overhead);
  const quantities=[p.images,p.videos*p.maxSeconds,p.revisions,p.ambassadors,p.brands];
