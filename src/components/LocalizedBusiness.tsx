@@ -18,7 +18,7 @@ zh:{compare:"比较套餐",allowance:"每月内容额度",totalSeconds:"每月�
 } as const;
 const annualUnavailable={tr:"Premium yıllık ödeme planı henüz kullanılamıyor.",de:"Der Premium-Jahreszahlungsplan ist noch nicht verfügbar.",fr:"Le paiement annuel Premium n’est pas encore disponible.",zh:"Premium 年度付款方案暂不可用。"} as const;
 
-export function localizedBusinessMetadata(locale:Locale){const t=businessCopy[locale];return {title:t.title,description:t.description,alternates:{canonical:businessPath(locale),languages:businessLanguageLinks},robots:{index:false,follow:true},openGraph:{title:t.title,description:t.description,url:businessPath(locale),type:"website" as const}}}
+export async function localizedBusinessMetadata(locale:Locale){const config=await publicBusinessConfig();const t=config.localeSeo[locale];return {title:t.title,description:t.description,alternates:{canonical:businessPath(locale),languages:businessLanguageLinks},robots:{index:false,follow:true},openGraph:{title:t.title,description:t.description,url:businessPath(locale),type:"website" as const}}}
 export async function LocalizedBusiness({locale,searchParams}:{locale:Locale;searchParams:Promise<{billing?:string|string[]}>}){
  const t=businessCopy[locale],d=detailCopy[locale],billing=(await searchParams).billing==="annual"?"annual":"monthly";
  const [site,config,videos]=await Promise.all([getConfiguredSiteContentConfig(),publicBusinessConfig(),getConfiguredShowcaseVideos()]);
