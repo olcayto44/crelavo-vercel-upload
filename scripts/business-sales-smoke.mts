@@ -50,9 +50,9 @@ console.log("Creative payment proof fixture checks passed. No provider call or p
 import {creativeCostEnvelope} from "../src/lib/business-cost-policy.ts";
 const costInput={packageId:"premium" as const,billing:"annual" as const,paymentFeeBps:500,affiliateBps:3000,targetMarginBps:3000,fixedCostMicroUSD:10000000,imageCostMicroUSD:null,videoSecondCostMicroUSD:80000,revisionCostMicroUSD:null,characterCostMicroUSD:null,brandCostMicroUSD:null};
 const cost=creativeCostEnvelope(costInput);
-assert.equal(cost.grossMicroUSD,279200000);
+assert.equal(cost.grossMicroUSD,208333333);
 assert.equal(cost.knownCostMicroUSD,48000000);
-assert.equal(cost.providerAndServiceCostCapMicroUSD,87720000);
+assert.equal(cost.providerAndServiceCostCapMicroUSD,62916666);
 assert.equal(cost.estimatedTotalCostMicroUSD,null);
 assert.equal(cost.assessment,"incomplete_cost_evidence");
 assert.equal(cost.dispatchEnabled,false);
@@ -67,14 +67,14 @@ const localized=readFileSync("src/components/LocalizedBusiness.tsx","utf8"),engl
 assert.match(localized,/BusinessVideoGallery examples=\{examples\} locale=\{locale\}/);
 assert.match(english,/selectBusinessExamples\(videos,config\)/);
 assert.match(selection,/publishStatus==="published"/);
-assert.match(localized,/annualUnavailable\[locale\]/);
-assert.match(english,/annual payment plan not yet available/);
+assert.match(localized,/annualOffer\[locale\]/);
+assert.match(english,/Special annual offer/);
 assert.match(localized,/id="package-comparison"/);
 assert.match(localized,/robots:\{index:false,follow:true\}/);
 assert.match(english,/robots:\{index:false,follow:true\}/);
 assert.match(gallery,/business=1&creativeExample=/);
 assert.deepEqual(normalizeBusinessRequest({...valid,channels:["Pinterest"]})?.channels,["Pinterest"]);
-console.log("PASS: shared published portfolio, locale comparison, unavailable annual plan disclosure and inquiry-only release guard (source checks).");
+console.log("PASS: shared published portfolio, locale comparison, annual campaign disclosure and inquiry-only release guard (source checks).");
 
 assert.equal(classifyBusinessEvent({variant:{id:evidence.plan.id}}).isBusiness,true);
 assert.equal(classifyBusinessEvent({payment:{membership:{variant_id:evidence.plan.id}}}).isBusiness,true);
@@ -107,3 +107,16 @@ import {businessServiceCopy,businessServiceSchema} from "../src/lib/business-ser
 for(const locale of businessLocales){const copy=businessServiceCopy[locale];assert.equal(copy.items.length,4);assert.equal(new Set(copy.items.map(x=>x[0])).size,4);const schema=businessServiceSchema(locale);assert.equal(schema.url,"https://www.crelavo.com"+businessPath(locale));assert.equal(schema.mainEntity["@type"],"Service");assert.equal(schema.mainEntity.hasOfferCatalog.itemListElement.length,4);assert.equal(JSON.stringify(schema).includes('"price"'),false);}
 assert.match(english,/<BusinessServiceOverview\/>/);assert.match(localized,/<BusinessServiceOverview locale=\{locale\}\/>/);
 console.log("PASS: five-language commercial service content and inquiry-only semantic markup (no offers or payment activation).");
+
+import {creativePackages,creativeBudget} from "../src/lib/ecommerce-creative-packages.ts";
+import {businessWhopPlans} from "../src/lib/business-whop-plans.ts";
+assert.equal(new Set(Object.values(businessWhopPlans).map(p=>p.planId)).size,6);
+assert.ok(Object.values(businessWhopPlans).every(p=>p.planId));
+assert.deepEqual(creativePackages.map(p=>creativeBudget(p,"annual").totalUSD),[950.4,1910.4,2500]);
+assert.equal(creativeBudget(creativePackages[2],"annual",10).totalUSD,2500);
+assert.equal(creativeBudget(creativePackages[2],"annual").discountPercent,40.31);
+const premiumEvidence={...evidence,plan:{id:"plan_3Dnq4mZwKxMqP"},product:{id:"prod_YYfWWkuq4Yb2W"},subtotal:2500,total:2500};
+assert.equal(classifyBusinessEvent(premiumEvidence).isBusiness,true);
+assert.equal(verifyCreativePayment(premiumEvidence,binding).ok,true);
+assert.equal(verifyCreativePayment({...premiumEvidence,subtotal:3350.4,total:3350.4},binding).ok,false);
+console.log("PASS: six distinct Business plans; Premium annual 2500 fixed price, 40.31% savings, strict payment evidence; no real checkout.");

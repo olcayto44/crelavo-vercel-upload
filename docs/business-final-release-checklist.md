@@ -97,3 +97,8 @@ Hiçbir iş yalnızca kodlandı diye tamamlanmış sayılmaz. Gerçek ödeme, ü
 - Müşteriye final dosyası teslimi, revizyon, maliyet kaydı, bildirim ve gerçek abonelik aktivasyonu ayrı tamamlanmalıdır. Bu aşamada delivered durumuna geçiş yok. Üretim pilotu ve canlı satış kapalı.
 
 - Yönetilen teslimat: test-only ayrı private ZIP bucket (admin setup düğmesi), signed upload (50 MiB, no upsert), kalite onayı, ödeme journal, aktif dönem, rezervasyon tüketimi ve dosya metadata kontrolü tek final RPC. Müşteri sadece kendi teslimatını 60 sn signed URL ile alır. ZIP dosya içeriği otomatik doğrulanmaz; ekip onayı zorunlu. İptal/başarısız upload orphan temizliği, abonelik sonrası geçmiş teslimat politikası, revizyon ve bildirim henüz tamamlanmadı. Gerçek upload/download testi yapılmadan canlıya açılmaz.
+
+## Premium Annual kampanyası — 5 Aralık 2026
+- Kullanıcının Whop teyidi: plan_3Dnq4mZwKxMqP, prod_YYfWWkuq4Yb2W, USD 2500/365 gün recurring, hidden, tax exclusive, başlangıç ücreti sıfır. Diğer beş plan değişmedi.
+- Altı plan eşlendi; Premium sabit 2500 yıllık, %40.31 indirim (349 aylık), 208.33 aylık karşılık. Fiyat kaynağı teklif, checkout, ödeme kanıtı, maliyet zarfı, admin ve beş dilde satış ekranına ortak bağlandı. Önceki 3350.40/limit notları tarihsel ve geçersiz.
+- Whop işlem limiti 2500: vergi dahil toplam limiti aşabilir. Gerçek ödeme denenmedi; affiliate %30 ve negatif bakiye kontrolü, signed webhook ve aktivasyon doğrulaması bekliyor. Canlı satış açılmadı.

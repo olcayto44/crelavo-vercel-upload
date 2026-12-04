@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   if(body.creativePackage!==undefined&&!selectedPackage)return Response.json({error:"Invalid creative package."},{status:400});
   const billing=getCreativeBilling(body.creativeBilling??"monthly");
   if((body.creativeBilling!==undefined&&!selectedPackage)||!billing)return Response.json({error:"Invalid creative billing period."},{status:400});
-  const budget=selectedPackage?businessBudget(selectedPackage.price,billing,config!.config.annualDiscount):null;
+  const budget=selectedPackage?businessBudget(selectedPackage,billing,config!.config.annualDiscount):null;
   const quoteSummary=selectedPackage&&budget?`${selectedPackage.name} | ${billing} | USD ${budget.totalUSD.toFixed(2)} proposed payment | ${selectedPackage.images} images and ${selectedPackage.videos} videos/month | ${selectedPackage.minSeconds}–${selectedPackage.maxSeconds}s per video`:"";
   const fullName = cleanText(body.fullName, 120);
   const email = cleanText(body.email, 180).toLowerCase();

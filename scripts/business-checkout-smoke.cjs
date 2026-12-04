@@ -2,6 +2,7 @@ const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-l
 const {prepareBusinessCheckout,verifyBusinessCheckoutResponse,createBusinessCheckoutOnce}=load("src/lib/business-whop-checkout.ts");
 (async()=>{
  const planId="plan_bJ3pFDg6K49hY",bindingId="11111111-1111-4111-8111-111111111111",expected=prepareBusinessCheckout(planId,bindingId);
+ const premium=prepareBusinessCheckout("plan_3Dnq4mZwKxMqP",bindingId);assert.equal(premium.price,2500);assert.equal(premium.days,365);
  assert.equal(expected.body.plan_id,planId);assert.equal(expected.body.plan,undefined);assert.equal(expected.body.metadata.crelavo_business_binding_id,bindingId);
  const fixture={id:"ch_fixture12345",company_id:"biz_NzUNLBa0iKX4KW",metadata:expected.body.metadata,plan:{id:planId,billing_period:30,initial_price:0,renewal_price:99,trial_period_days:null},purchase_url:"/checkout/"+planId+"?session=ch_fixture12345"};
  assert.equal(verifyBusinessCheckoutResponse(fixture,expected).checkoutId,fixture.id);

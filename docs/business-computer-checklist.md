@@ -111,3 +111,7 @@ Not: Bu belge yapılacakları saklar; bilgisayar kullanımını otomatik algıla
 - [ ] Yalnızca test veritabanı + preview + doğrulanmış canary hesap ile CRELAVO_BUSINESS_HELD_QUEUE_TEST_ENABLED=1 ve CRELAVO_BUSINESS_HELD_QUEUE_CANARY_ID ayarları. Gerçek onaylı test abonelik/bütçe ve tarife gereklidir. Üretim kuyruğu sadece metin briefleri için; ürün referansı henüz dahil değil.
 - [ ] Onaylı teklifte Confirm reservation, aynı istek tekrarı, held queue Refresh, iptal, kalan hak kontrolü; gerçek tarayıcıda doğrula. İptal edilmiş iş genel medya geçmişinde failed olarak görülebilir; held queue doğru cancelled durumunu gösterir.
 - [ ] Held queue DB seviyesinde provider claim engeller; otomatik worker polling/paid dispatch bağlanmadı. Gerçek sağlayıcı çağrısı için ayrı release ve maliyet/teslimat kabulü gerekir. Canlıya geçmeden önce kuyruğun retry/expiry/iptal kullanıcı deneyimi ve paralel talepler test edilmeli.
+
+## Güncelleme — 5 Aralık 2026
+- [x] Premium Annual 2500 USD / 365 gün oluşturuldu (Whop kullanıcı teyidi): plan_3Dnq4mZwKxMqP. Eski 3350.40 oluşturma talebi iptal.
+- [ ] Vergi dahil toplamın 2500 limitini aşıp aşmadığını Whop destek ile doğrula; limit artışı şimdilik zorunlu değil. Altı planı admin üzerinden GET doğrula, affiliate ve negatif bakiye kontrolü, ödeme/üyelik/webhook kabulü. Satış kapalı.

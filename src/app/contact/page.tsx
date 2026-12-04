@@ -39,7 +39,7 @@ export default async function ContactPage({searchParams}:{searchParams:Promise<{
   const config=await publicBusinessConfig();
   const selected=config.packages.find(p=>p.id===params.creativePackage);
   const billing=getCreativeBilling(params.billing)??"monthly";
-  const budget=selected?businessBudget(selected.price,billing,config.annualDiscount):null;
+  const budget=selected?businessBudget(selected,billing,config.annualDiscount):null;
   const siteContent = await getConfiguredSiteContentConfig();
   let brandUrl="";
   if(typeof params.brandUrl==="string"&&params.brandUrl.length<=500){try{const u=new URL(params.brandUrl);if(["http:","https:"].includes(u.protocol)&&!u.username&&!u.password)brandUrl=u.href}catch{}}
