@@ -1,8 +1,9 @@
 const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs"),fs=require("node:fs"),{execFileSync}=require("node:child_process"),os=require("node:os"),path=require("node:path");
-const {sceneProbeFilter,parseClipProbe,planClipWindows}=load("src/lib/studio-clipping-scene-plan.ts");
+const {sceneProbeFilter,parseClipProbe,planClipWindows,clippingVerticalRequested,clippingVideoArgs}=load("src/lib/studio-clipping-scene-plan.ts");
 const {prepareLipSyncTranslation,submitIsolatedLipSyncOnce}=load("src/lib/studio-agent/lip-sync-approval-transport.ts");
 (async()=>{
  assert.throws(()=>parseClipProbe("Duration: N/A"));
+ for(const v of ["9:16","9x16","vertical"])assert(clippingVerticalRequested(v));for(const v of ["16:9","1:1",undefined,null,"invalid"])assert(!clippingVerticalRequested(v));assert.deepEqual(clippingVideoArgs(false),["-map","0:v:0","-map","0:a?"]);
  const p=parseClipProbe("Duration: 00:00:12.00\n[showinfo] pts_time:4\n[showinfo] pts_time:8\n[other] pts_time:10\n[showinfo] pts_time:50");
  assert.deepEqual(p,{duration:12,candidates:[4,8]});
  for(const d of [.25,1,4,5,12,120])for(const n of [1,3,10]){
@@ -19,6 +20,11 @@ const {prepareLipSyncTranslation,submitIsolatedLipSyncOnce}=load("src/lib/studio
    execFileSync("ffmpeg",["-v","error","-y","-f","lavfi","-i","color=c=red:s=320x180:d=3:r=10","-f","lavfi","-i","color=c=blue:s=320x180:d=3:r=10","-f","lavfi","-i","color=c=green:s=320x180:d=3:r=10","-filter_complex","[0:v][1:v][2:v]concat=n=3:v=1:a=0","-c:v","libx264","-pix_fmt","yuv420p",file],{timeout:30000});
    const {spawnSync}=require("node:child_process"),probe=spawnSync("ffmpeg",["-hide_banner","-nostdin","-i",file,"-map","0:v:0","-an","-sn","-dn","-vf",sceneProbeFilter,"-f","null","-"],{encoding:"utf8",timeout:30000});
    assert.equal(probe.status,0);const real=parseClipProbe(probe.stderr);assert.equal(real.duration,9);assert(real.candidates.some(x=>Math.abs(x-3)<.3));assert(real.candidates.some(x=>Math.abs(x-6)<.3));assert(planClipWindows(real.duration,2,10,real.candidates).some(x=>x.selection==="scene_change"));
+   const output=path.join(dir,"short.mp4");
+   execFileSync("ffmpeg",["-v","error","-y","-ss","2","-i",file,"-t","1",...clippingVideoArgs(true),"-c:v","libx264","-pix_fmt","yuv420p",output],{timeout:30000});
+   const meta=JSON.parse(execFileSync("ffprobe",["-v","error","-select_streams","v:0","-show_entries","stream=width,height,sample_aspect_ratio","-of","json",output],{encoding:"utf8",timeout:10000}));
+   assert.equal(meta.streams[0].width,720);assert.equal(meta.streams[0].height,1280);assert.equal(meta.streams[0].sample_aspect_ratio,"1:1");
+   console.log("PASS real FFmpeg explicit Shorts conversion 720x1280, square pixels");
    console.log("PASS real FFmpeg scene changes at 3s/6s, actual duration and bounded windows");
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
  }
