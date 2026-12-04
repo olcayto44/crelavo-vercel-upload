@@ -1,0 +1,41 @@
+name: Isolated cross-spawn security candidate
+on:
+  push:
+    branches: [feat/studio-live-video-settings-20261129]
+    paths: ['.github/workflows/studio-cross-spawn-security.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/feat/studio-live-video-settings-20261129'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Resolve exact patched version from registry
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm view cross-spawn@7.1.0 version dist.integrity dist.tarball dependencies engines license --json > /tmp/cross-spawn-meta.json
+          node <<'NODE'
+          const fs=require("node:fs"),assert=require("node:assert/strict");
+          const m=require("/tmp/cross-spawn-meta.json"),l=require("./package-lock.json"),p=l.packages["node_modules/cross-spawn"];
+          assert.equal(m.version,"7.1.0");
+          assert.equal(m["dist.tarball"],"https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.0.tgz");
+          assert(/^sha512-[A-Za-z0-9+/]+=*$/.test(m["dist.integrity"]));
+          assert.deepEqual(m.dependencies,p.dependencies,"Dependency graph changed; review manually");
+          const candidate={...p,version:m.version,resolved:m["dist.tarball"],integrity:m["dist.integrity"],engines:m.engines,license:m.license};
+          l.packages["node_modules/cross-spawn"]=candidate;
+          console.log("CROSS_SPAWN_LOCK_CANDIDATE "+JSON.stringify(candidate));
+          fs.writeFileSync("package-lock.json",JSON.stringify(l,null,2)+"\n");
+          NODE
+          npm ci
+          npm audit --audit-level=high
+          npm ls cross-spawn
+          echo "PASS candidate security upgrade in disposable runner; repository lockfile unchanged"
