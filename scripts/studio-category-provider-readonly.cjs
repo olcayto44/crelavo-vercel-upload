@@ -1,11 +1,13 @@
 "use strict";
 // Existing Preview credentials only. Read-only GETs; never create jobs or print account data.
 const assert=require("node:assert/strict");
+const {publicHeyGenVoices}=require("./studio-agent-test-loader.cjs").load("src/lib/heygen-public-catalogue.ts");
 const branch="feat/studio-live-video-settings-20261129",origin="https://bwzxdxqgrgbsvndinmrv.supabase.co";
 const specs=[
  {id:"elevenlabs",keys:["ELEVENLABS_API_KEY","ELEVENLABS_KEY"],url:"https://api.elevenlabs.io/v1/models",header:"xi-api-key",shape:d=>Array.isArray(d)&&d.some(m=>m?.model_id==="eleven_multilingual_v2"&&m.can_do_text_to_speech===true)},
  {id:"heygen",keys:["HEYGEN_API_KEY","HEYGEN_KEY"],url:"https://api.heygen.com/v3/users/me",header:"X-Api-Key",shape:d=>typeof d?.data?.username==="string"&&d.data.username.length>0},
  {id:"heygen_public_avatar_catalog",keys:["HEYGEN_API_KEY","HEYGEN_KEY"],url:"https://api.heygen.com/v3/avatars/looks?ownership=public&limit=1",header:"X-Api-Key",shape:d=>Array.isArray(d?.data?.looks)||Array.isArray(d?.data?.avatar_looks)||Array.isArray(d?.data)},
+ {id:"heygen_public_voice_catalog",keys:["HEYGEN_API_KEY","HEYGEN_KEY"],url:"https://api.heygen.com/v3/voices?type=public&limit=10",header:"X-Api-Key",shape:d=>publicHeyGenVoices(d,"public").data.length>0},
  {id:"poyo",keys:["POYO_API_KEY"],url:"https://api.poyo.ai/api/user/balance",header:"Authorization",prefix:"Bearer ",shape:d=>d?.code===200&&typeof d?.data?.credits_amount==="number"&&Number.isFinite(d.data.credits_amount)&&d.data.credits_amount>=0}
 ];
 async function probe(env,send=fetch){
@@ -31,10 +33,10 @@ async function probe(env,send=fetch){
 async function selfTest(){
  const env={VERCEL_ENV:"preview",VERCEL_GIT_COMMIT_REF:branch,STUDIO_AGENT_ISOLATED_PREVIEW:"true",STUDIO_AGENT_TEST_DATABASE_URL:origin,STUDIO_CATEGORY_READONLY_PROBE:"1",ELEVENLABS_API_KEY:"fixture",HEYGEN_API_KEY:"fixture",POYO_API_KEY:"fixture"};
  let calls=0;
- const send=async(url,init)=>{calls++;assert.equal(init.method,"GET");assert.equal(init.redirect,"error");const p=specs.find(x=>x.url===url);assert(p);assert.equal(init.headers[p.header],(p.prefix||"")+"fixture");return Response.json(p.id==="elevenlabs"?[{model_id:"eleven_multilingual_v2",can_do_text_to_speech:true}]:p.id==="heygen"?{data:{username:"fixture"}}:p.id==="heygen_public_avatar_catalog"?{data:{looks:[]}}:{code:200,data:{credits_amount:0}});};
+ const send=async(url,init)=>{calls++;assert.equal(init.method,"GET");assert.equal(init.redirect,"error");const p=specs.find(x=>x.url===url);assert(p);assert.equal(init.headers[p.header],(p.prefix||"")+"fixture");return Response.json(p.id==="elevenlabs"?[{model_id:"eleven_multilingual_v2",can_do_text_to_speech:true}]:p.id==="heygen"?{data:{username:"fixture"}}:p.id==="heygen_public_avatar_catalog"?{data:{looks:[]}}:p.id==="heygen_public_voice_catalog"?{data:[{voice_id:"fixture",name:"Public fixture"}]}:{code:200,data:{credits_amount:0}});};
  for(const bad of [{...env,VERCEL_ENV:"production"},{...env,STUDIO_AGENT_ISOLATED_PREVIEW:"false"},{...env,VERCEL_GIT_COMMIT_REF:"main"},{...env,STUDIO_AGENT_TEST_DATABASE_URL:"https://example.test"},{...env,STUDIO_CATEGORY_READONLY_PROBE:"0"}])assert.equal((await probe(bad,send)).state,"disabled");
  assert.equal(calls,0);
- const ok=await probe(env,send);assert.equal(calls,4);assert(ok.providers.every(x=>x.state==="read_access_verified"));assert.equal(ok.generationVerified,false);
+ const ok=await probe(env,send);assert.equal(calls,5);assert(ok.providers.every(x=>x.state==="read_access_verified"));assert.equal(ok.generationVerified,false);
  const denied=await probe(env,async()=>new Response("",{status:403}));assert(denied.providers.every(x=>x.state==="http_403"));
  console.log("PASS read-only provider gate: GET only, exact preview scope, no generation or account disclosure");
 }
