@@ -31,8 +31,10 @@ jobs:
       - name: Install locked project dependencies and pinned browser tooling
         run: |
           npm ci
-          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
-          npx --no-install playwright install --with-deps chromium
+          mkdir -p "$RUNNER_TEMP/crelavo-browser-tools"
+          npm install --prefix "$RUNNER_TEMP/crelavo-browser-tools" --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          ln -s "$RUNNER_TEMP/crelavo-browser-tools/node_modules/playwright" node_modules/playwright
+          "$RUNNER_TEMP/crelavo-browser-tools/node_modules/.bin/playwright" install --with-deps chromium
       - name: Run actual repository editor in local-only temporary fixture route
         shell: bash
         run: |
@@ -51,5 +53,10 @@ jobs:
             sleep 1
           done
           node scripts/studio-image-browser-local-acceptance.mjs
+      - name: Read-only dependency advisory check
+        if: always()
+        run: |
+          npm audit --json > /tmp/crelavo-audit.json || true
+          node -e 'const a=require("/tmp/crelavo-audit.json");for(const [name,v] of Object.entries(a.vulnerabilities||{})){if(v.severity==="critical"||v.severity==="high") console.log(JSON.stringify({name,severity:v.severity,direct:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range})}));}console.log("Audit severity counts: "+JSON.stringify(a.metadata?.vulnerabilities??null))'
       - name: Boundary
         run: echo "Actual Chromium local image-editor test only. Not authenticated cloud, commercial, or live customer acceptance."
