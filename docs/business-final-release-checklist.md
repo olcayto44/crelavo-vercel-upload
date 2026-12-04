@@ -106,3 +106,5 @@ Hiçbir iş yalnızca kodlandı diye tamamlanmış sayılmaz. Gerçek ödeme, ü
 ## Yönetilen abonelik yaşam döngüsü
 - Test SQL: altı plan, tek aktif checkout claim, ilk ödeme bağlama, dönem ardışıklığıyla yenileme, iade/itiraz/deaktivasyon durumunda hold. Test transaction rollback PASS: premium 40/20/600, idempotency, foreign owner, renewal, refund suspension. Gerçek Whop çağrısı yapılmadı.
 - Test-only müşteri checkout ve imzalı webhook aktivasyonu, owner-only yeniden uzlaştırma. Exact canary/payment/plan + test DB ve opt-in flag zorunlu. Canlı ödeme kapalı; gerçek imzalı event ve sağlayıcı GET kanıtı henüz yok. Whop affiliate/bakiye/vergi-limiti kullanıcıda.
+
+- Yönetilen revizyon: Starter 1, Growth/Premium 2 aylık tur; orijinal siparişin açık hak dönemi, aktif abonelik ve ödeme journal doğrulanır. Tek açık revizyon, reddedilirse hak iade; ayrı revize ZIP ve orijinal teslimat korunur. Admin ve müşteri ekranları test-only. Gerçek dosya yükleme ve müşteri kabulü henüz yok.
