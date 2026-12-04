@@ -84,5 +84,20 @@ const draft={jobId,category:"image",title:"Test visuals",brief:"Professional blu
  await executeStage(job,{...guardDeps,generate:async()=>{paidCalls++;return {...generated,receipt:{...generated.receipt,provider:"stability",model:"core"}};}});
  assert.equal(paidCalls,2);assert.equal(outcomes.length,1);assert.equal(outcomes[0].p_outcome,"uncertain");
  console.log("PASS execution provider lock, changed tariff, uncertain outcomes and receipt mismatch (mock transport)");
+ outcomes.length=0;
+ let checks=0;
+ const callsBeforeRevocation=paidCalls;
+ const revoked=await executeStage(job,{...guardDeps,enabled:()=>++checks<3});
+ assert.equal(revoked.dispatched,false);assert.equal(paidCalls,callsBeforeRevocation);
+ assert.equal(outcomes.length,1);assert.equal(outcomes[0].p_outcome,"not_dispatched");
+ assert.equal(outcomes[0].p_code,"authorization_changed_before_dispatch");
+ let finishAttempts=0;checks=0;
+ await assert.rejects(()=>executeStage(job,{...guardDeps,enabled:()=>++checks<3,rpc:async(name,args)=>{
+  if(name==="studio_stage_finish"){finishAttempts++;assert.equal(args.p_outcome,"not_dispatched");return {data:null,error:"fixture settlement unavailable"};}
+  return guardDeps.rpc(name,args);
+ }}),/stage_settlement_unconfirmed/);
+ assert.equal(finishAttempts,1);assert.equal(paidCalls,callsBeforeRevocation);
+ console.log("PASS revoked authorization before dispatch and failed release never reported as paid dispatch");
+
  console.log("Studio stage smoke: 28 active categories; four image scopes; verified WebP fixture, low-credit pause, resume without duplicate dispatch (mock transport)");
 })().catch(e=>{console.error(e);process.exitCode=1;});
