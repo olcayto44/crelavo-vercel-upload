@@ -66,5 +66,23 @@ const draft={jobId,category:"image",title:"Test visuals",brief:"Professional blu
  await executeStage(job,deps);assert.equal(generations,1);
  available+=50;await executeStage(job,deps);assert.equal(state,"ready");assert.equal(generations,2);assert.equal(settles,2);
  await executeStage(job,deps);assert.equal(generations,2);assert.equal(available,0);
+ // Exercise actual execution boundary with isolated RPC fixtures, not a paid provider.
+ const outcomes=[];
+ let paidCalls=0;
+ const guardDeps={...deps,rpc:async(name,args)=>{
+  if(name==="studio_stage_claim")return {data:{claimed:true,state:"running",ordinal:0,token,operation:"image_generate",input:plan.steps[0].input,credits:100},error:null};
+  assert.equal(name,"studio_stage_finish");outcomes.push(args);return {data:{state:"failed"},error:null};
+ },generate:async()=>{paidCalls++;throw Error("unexpected provider call");}};
+ const wrongProvider=await executeStage(job,{...guardDeps,imageProvider:"stability"});
+ assert.equal(wrongProvider.dispatched,false);assert.equal(paidCalls,0);assert.equal(outcomes.length,1);assert.equal(outcomes[0].p_outcome,"not_dispatched");assert.equal(outcomes[0].p_artifact,null);
+ outcomes.length=0;
+ const wrongTariff=await executeStage(job,{...guardDeps,tariffVersion:"changed"});
+ assert.equal(wrongTariff.dispatched,false);assert.equal(paidCalls,0);assert.equal(outcomes.length,0);
+ const uncertain=await executeStage(job,{...guardDeps,generate:async()=>{paidCalls++;return {state:"reconciliation_required",code:"image_provider_outcome_unconfirmed"};}});
+ assert.equal(uncertain.dispatched,true);assert.equal(paidCalls,1);assert.equal(outcomes.length,1);assert.equal(outcomes[0].p_outcome,"uncertain");assert.equal(outcomes[0].p_artifact,null);
+ outcomes.length=0;
+ await executeStage(job,{...guardDeps,generate:async()=>{paidCalls++;return {...generated,receipt:{...generated.receipt,provider:"stability",model:"core"}};}});
+ assert.equal(paidCalls,2);assert.equal(outcomes.length,1);assert.equal(outcomes[0].p_outcome,"uncertain");
+ console.log("PASS execution provider lock, changed tariff, uncertain outcomes and receipt mismatch (mock transport)");
  console.log("Studio stage smoke: 28 active categories; four image scopes; verified WebP fixture, low-credit pause, resume without duplicate dispatch (mock transport)");
 })().catch(e=>{console.error(e);process.exitCode=1;});
