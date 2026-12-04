@@ -95,6 +95,26 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),{PGlite}=requir
  assert.equal(await store.finalize(over.next,over.digest,"release_unclaimed"),"reconcile_required");
  assert.deepEqual(await wallet(),{balance:50,reserved:50});
  assert.equal((await db.query("select count(*)::int as n from credit_events where type='spend'")).rows[0].n,1);
+ // A timeout after a paid request is not proof of failure or non-billing.
+ // Use another isolated project; restore the synthetic wallet by adding a fixture top-up.
+ const uncertainProject="77777777-7777-4777-8777-777777777777",uncertainRequest="88888888-8888-4888-8888-888888888888";
+ await db.query("update credit_balances set balance=balance+50,topup_credits=topup_credits+50 where user_id=$1",[owner]);
+ await db.query("insert into production_requests values($1,$2,'image')",[uncertainProject,owner]);
+ const unknown={...plan,projectId:uncertainProject,requestId:uncertainRequest},unknownHash=imagePlanDigest(unknown);
+ await db.query("insert into studio_image_operations(request_id,user_id,project_id,plan_hash,plan,tariff_version,credits,max_micro_usd,approved_at) values($1,$2,$3,$4,$5,'offline',50,10000,now())",[uncertainRequest,owner,uncertainProject,unknownHash,JSON.stringify(unknown)]);
+ assert.equal(await store.reserve(unknown,unknownHash),"reserved");
+ const uncertainApproval={...approved,plan:unknown,planHash:unknownHash};
+ let unknownCalls=0;
+ const uncertainDeps={...deps,generate:async()=>{unknownCalls++;return {state:"reconciliation_required",code:"provider_outcome_unconfirmed",providerRequestId:"offline_uncertain_3"};}};
+ assert.equal((await orchestrateSingleImage(uncertainApproval,owner,uncertainDeps)).state,"reconciliation_required");
+ assert.equal((await orchestrateSingleImage(uncertainApproval,owner,uncertainDeps)).state,"already_claimed");assert.equal(unknownCalls,1);
+ assert.equal(await store.finalize(unknown,unknownHash,"settle"),"reconcile_required");
+ assert.equal(await store.finalize(unknown,unknownHash,"release_unclaimed"),"reconcile_required");
+ assert.equal((await rpc("studio_image_finalize",{p_user:other,p_request:uncertainRequest,p_hash:unknownHash,p_plan:unknown,p_outcome:"settle"})).data,"denied");
+ assert.deepEqual(await wallet(),{balance:100,reserved:100});
+ assert.equal((await db.query("select count(*)::int as n from credit_events where type='spend'")).rows[0].n,1);
+ assert.equal((await db.query("select count(*)::int as n from credit_events where type='refund'")).rows[0].n,1);
+ console.log("PASS image ambiguous dispatch: one provider attempt, no automatic debit/refund, no cross-owner finalization");
  console.log("studio-image-ledger-smoke ok: isolated PostgreSQL reserve/claim/artifact, reviewed cost, single spend, unclaimed release, over-budget hold, restricted roles; no paid request or live DB");
  }finally{await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
