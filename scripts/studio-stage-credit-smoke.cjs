@@ -107,6 +107,22 @@ const draft={jobId,category:"image",title:"Test visuals",brief:"Professional blu
  }}),/stage_settlement_unconfirmed/);
  assert.equal(finishAttempts,1);assert.equal(paidCalls,callsBeforeRevocation);
  console.log("PASS revoked authorization before dispatch and failed release never reported as paid dispatch");
+ outcomes.length=0;
+ const callsBeforeBudget=paidCalls;
+ for(const maximum of [3499,0,-1,NaN,3500.5]){
+  outcomes.length=0;
+  const denied=await executeStage(job,{...guardDeps,maxMicroUSD:maximum});
+  assert.equal(denied.dispatched,false);assert.equal(paidCalls,callsBeforeBudget);
+  assert.equal(outcomes.length,1);assert.equal(outcomes[0].p_outcome,"not_dispatched");
+  assert.equal(outcomes[0].p_code,"provider_estimate_exceeds_budget");
+ }
+ outcomes.length=0;
+ const exactBudget=await executeStage(job,{...guardDeps,maxMicroUSD:3500,generate:async()=>{paidCalls++;return generated;}});
+ assert.equal(exactBudget.dispatched,true);assert.equal(paidCalls,callsBeforeBudget+1);
+ assert.equal(outcomes[0].p_receipt.estimatedProviderMicroUSD,3500);
+ assert.equal(outcomes[0].p_receipt.costState,"pending_reconciliation");
+ console.log("PASS actual execution budget boundary, no provider call on invalid budget, estimate remains unverified");
+
 
  console.log("Studio stage smoke: 28 active categories; four image scopes; verified WebP fixture, low-credit pause, resume without duplicate dispatch (mock transport)");
 })().catch(e=>{console.error(e);process.exitCode=1;});
