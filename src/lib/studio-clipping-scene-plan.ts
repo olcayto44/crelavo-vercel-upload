@@ -24,3 +24,9 @@ export function planClipWindows(duration:number,requested:number,target:number,c
  }
  return result.sort((a,b)=>a.start-b.start);
 }
+
+// Explicit Shorts framing: preserve all foreground pixels, fill the vertical
+// canvas with a blurred copy. This is not face tracking or semantic cropping.
+export function clippingVerticalRequested(value:unknown){return typeof value==="string"&&["9:16","9x16","vertical","vertical_9_16"].includes(value.trim().toLowerCase());}
+export const clippingVerticalFilter="[0:v]split=2[bg][fg];[bg]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,boxblur=20:2[back];[fg]scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2[front];[back][front]overlay=(W-w)/2:(H-h)/2,setsar=1[out]";
+export function clippingVideoArgs(vertical:boolean){return vertical?["-filter_complex_threads","1","-filter_complex",clippingVerticalFilter,"-map","[out]","-map","0:a?"]:["-map","0:v:0","-map","0:a?"];}
