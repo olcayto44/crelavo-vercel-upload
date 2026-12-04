@@ -1,6 +1,7 @@
 import "server-only";
 import {createClient} from "@supabase/supabase-js";
 import {z} from "zod";
+import {requireCurrentHeyGenPublicIdentity} from "./heygen-current-identity";
 import {prepareHeyGenMedia,submitHeyGenMediaOnce} from "./heygen-media-approval-transport";
 const origin="https://bwzxdxqgrgbsvndinmrv.supabase.co";
 const scope=z.object({owner:z.string().uuid(),projectId:z.string().uuid(),jobId:z.string().uuid(),planHash:z.string().regex(/^[a-f0-9]{64}$/),quoteHash:z.string().regex(/^[a-f0-9]{64}$/),tariffVersion:z.string(),credits:z.number().int().positive(),maximumMicroUSD:z.number().int().positive(),operation:z.enum(["avatar_video","audio_lipsync"])});
@@ -21,6 +22,7 @@ export async function executeReviewedHeyGenMedia(raw:unknown,reference:unknown){
  const prepared=prepareHeyGenMedia(raw,reserved,reference);
  const journal=await db.from("studio_media_dispatch_attempts").select("request_hash,provider,state").eq("job_id",a.jobId).maybeSingle();
  if(journal.error||journal.data?.state!=="prepared"||journal.data.provider!=="heygen"||journal.data.request_hash!==prepared.requestHash)throw Error("dispatch_review_unverified");
+ if(a.operation==="avatar_video")await requireCurrentHeyGenPublicIdentity(raw,e.HEYGEN_API_KEY);
  const claim=async(hash:string)=>{
   if(hash!==prepared.requestHash)return false;
   const r=await db.rpc("studio_media_claim_dispatch",{p_user:a.owner,p_job:a.jobId,p_approval:a.planHash,p_hash:hash,p_provider:"heygen"});
