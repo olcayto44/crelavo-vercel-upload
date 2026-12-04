@@ -324,7 +324,7 @@ function drawMediaRehearsal(){
      button.onclick=async()=>{
       if(!same())return;button.disabled=true;
       try{const d=await request('/api/studio/media-rehearsal-delivery?job='+encodeURIComponent(id));if(!same())return;
-       const u=new URL(d.downloadUrl),ext=audio?'mp3':'mp4',expected='/storage/v1/object/sign/studio-private/'+owner+'/'+projectId+'/'+id+'/'+d.sha256+'.'+ext;
+       const u=new URL(d.downloadUrl),ext=audio?'mp3':'mp4',expected='/storage/v1/object/sign/studio-media-results-private/'+owner+'/'+projectId+'/'+id+'/'+d.sha256+'.'+ext;
        if(d.fixtureOnly!==true||d.expiresIn!==60||d.mime!==(audio?'audio/mpeg':'video/mp4')||!(/^[a-f0-9]{64}$/).test(d.sha256)||u.origin!=='https://bwzxdxqgrgbsvndinmrv.supabase.co'||u.pathname!==expected||u.searchParams.getAll('token').length!==1||!u.searchParams.get('token')||Array.from(u.searchParams.keys()).some(k=>k!=='token'))throw Error('Download verification failed');
        const link=node('a');link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';link.click();
       }catch(error){if(same())note.textContent=tr?'Teslimat doğrulanamadı.':'Delivery could not be verified.'}finally{if(same())button.disabled=false}
