@@ -5,7 +5,7 @@ const probes:Probe[]=[
 {id:"openai",names:providerEnvAliases.openai,url:"https://api.openai.com/v1/models",shape:d=>Array.isArray(d?.data)},
 {id:"gemini",names:providerEnvAliases.gemini,url:"https://generativelanguage.googleapis.com/v1beta/models",header:"x-goog-api-key",prefix:"",shape:d=>Array.isArray(d?.models)},
 {id:"replicate",names:providerEnvAliases.replicate,url:"https://api.replicate.com/v1/account",shape:d=>typeof d?.username==="string"||typeof d?.type==="string"},
-{id:"heygen",names:providerEnvAliases.heygen,url:"https://api.heygen.com/v2/avatars",header:"X-Api-Key",prefix:"",shape:d=>Array.isArray(d?.data?.avatars)},
+{id:"heygen",names:providerEnvAliases.heygen,url:"https://api.heygen.com/v3/users/me",header:"X-Api-Key",prefix:"",shape:d=>typeof d?.data?.username==="string"&&d.data.username.length>0},
 {id:"elevenlabs",names:providerEnvAliases.elevenlabs,url:"https://api.elevenlabs.io/v1/models",header:"xi-api-key",prefix:"",successStatus:"MODEL_ENDPOINT_OK",shape:d=>Array.isArray(d)&&d.some(m=>typeof m?.model_id==="string")},
 {id:"stability",names:providerEnvAliases.stability,url:"https://api.stability.ai/v1/user/balance",shape:d=>typeof d?.credits==="number"&&Number.isFinite(d.credits)},
 {id:"kie",names:["KIE_API_KEY"],url:"https://api.kie.ai/api/v1/chat/credit",shape:d=>d?.code===200&&typeof d?.data==="number"&&Number.isFinite(d.data)},
