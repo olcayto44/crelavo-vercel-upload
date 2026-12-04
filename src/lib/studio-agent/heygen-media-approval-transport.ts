@@ -36,7 +36,7 @@ export async function submitHeyGenMediaOnce(raw:unknown,reserved:unknown,ref:unk
  if(e.VERCEL_ENV!=="preview"||e.VERCEL_GIT_COMMIT_REF!==branch||e.STUDIO_AGENT_ISOLATED_PREVIEW!=="true"||e.STUDIO_AGENT_TEST_DATABASE_URL!==origin||e.STUDIO_HEYGEN_MEDIA_TEST_ENABLED!=="1"||!key.trim())throw Error("isolated_heygen_disabled");
  const p=prepareHeyGenMedia(raw,reserved,ref);
  if(!await claim(p.requestHash))throw Error("durable_claim_denied");
- const unknown={state:"reconciliation_required",mayRetry:false,settlementReady:false};
+ const unknown={state:"reconciliation_required" as const,mayRetry:false as const,settlementReady:false as const};
  try{
   const res=await send("https://api.heygen.com"+p.endpoint,{method:"POST",redirect:"error",signal:AbortSignal.timeout(20000),headers:{"X-Api-Key":key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(p.input)});
   const rd=res.body?.getReader();if(!rd)return unknown;
@@ -44,6 +44,6 @@ export async function submitHeyGenMediaOnce(raw:unknown,reserved:unknown,ref:unk
   if(!res.ok)return unknown;
   const d=JSON.parse(Buffer.concat(chunks).toString("utf8"));const parsed=id.safeParse(p.operation==="avatar_video"?d?.data?.video_id:d?.data?.lipsync_id);
   if(!parsed.success)return unknown;
-  return {state:"provider_accepted",providerRequestId:parsed.data,requestHash:p.requestHash,mayRetry:false,settlementReady:false};
+  return {state:"provider_accepted" as const,providerRequestId:parsed.data,requestHash:p.requestHash,mayRetry:false as const,settlementReady:false as const};
  }catch{return unknown;}
 }
