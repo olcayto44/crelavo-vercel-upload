@@ -37,12 +37,10 @@ export async function reconcileManagedPayment(paymentId:string,membershipId:stri
  if(await whopReversalNoticeExists(paymentId))return {activated:false,reason:"payment_reversal_requires_review"};
  await assertBusinessPaymentJournalClear(paymentId,membershipId);
  const params={p_user:owner,p_payment:paymentId,p_membership:membershipId,p_plan:proof.planId,p_starts:m.startsAt,p_ends:m.endsAt,p_paid:m.paidAt};
- let result;
- if(renewal){result=await db.rpc("business_activate_renewed_term",params);}
- else{const checked=await checkBoundBusinessActivation(owner,payment,proof,m);if(!checked)return {activated:false,reason:"checkout_binding_unverified"};result=await db.rpc("business_activate_bound_term",{...params,p_binding:checked.bindingId,p_checkout:checked.checkout});}
+ let binding:{bindingId:string;checkout:string}|null=null;
+ if(!renewal){binding=await checkBoundBusinessActivation(owner,payment,proof,m);if(!binding)return {activated:false,reason:"checkout_binding_unverified"};}
+ const result=await db.rpc("business_activate_managed_receipted",{...params,p_binding:binding?.bindingId??null,p_checkout:binding?.checkout??null,p_subtotal:Math.round(proof.subtotalUSD*100),p_total:Math.round(Number(payment.total)*100),p_renewal:renewal});
  if(result.error||!z.string().uuid().safeParse(result.data).success)throw Error("activation_outcome_unconfirmed");
- const receipt=await db.rpc("business_record_service_receipt",{p_term:result.data,p_user:owner,p_payment:paymentId,p_paid:m.paidAt,p_subtotal:Math.round(proof.subtotalUSD*100),p_total:Math.round(Number(payment.total)*100)});
- if(receipt.error||receipt.data!==result.data)throw Error("payment_receipt_unconfirmed");
  return {activated:true,reason:"verified_paid_term",termId:result.data};
 }
 export async function holdManagedAdverseEvent(eventId:string,event:string,paymentId:string,membershipId:string){
