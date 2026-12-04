@@ -25,8 +25,8 @@ export async function GET(request:Request){
  const cost=await db.from("studio_media_rehearsal_costs").select("provider_request_id,artifact_sha").eq("job_id",id).maybeSingle();if(cost.error||cost.data?.provider_request_id!==p.provider_request_id||cost.data.artifact_sha!==p.artifact_sha)throw Error("cost_changed");
  };
  await rights();
- const bucket=await db.storage.getBucket("studio-private");if(bucket.error||bucket.data?.public!==false)throw Error("bucket_unverified");
- const store=db.storage.from("studio-private");
+ const bucket=await db.storage.getBucket("studio-media-results-private");if(bucket.error||bucket.data?.public!==false)throw Error("bucket_unverified");
+ const store=db.storage.from("studio-media-results-private");
  const proof=await store.createSignedUrl(p.path,60);if(proof.error||!proof.data?.signedUrl)throw Error("signature_failed");
  await verifyMediaSignedRead(proof.data.signedUrl,p);
  const after=await read();if(after.error||!after.data||JSON.stringify(mediaDeliveryBinding(after.data,user.id,id))!==JSON.stringify(p))throw Error("delivery_changed");
