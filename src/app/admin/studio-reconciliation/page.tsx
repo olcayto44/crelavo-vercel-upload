@@ -6,7 +6,7 @@ import {AdminShell} from "@/components/AdminShell";
 import {supabaseAdmin} from "@/lib/supabase";
 import {isOwnerMonitorAllowed,readReconciliationMetrics} from "@/lib/studio-agent/reconciliation-monitor";
 import {stageEnvironment} from "@/lib/studio-agent/stage-environment";
-import {summarizeStabilityPilot} from "@/lib/studio-stability-pilot-cost-report";
+import {summarizeStabilityPilot,normalizeStabilityEnhanceRow} from "@/lib/studio-stability-pilot-cost-report";
 
 export const dynamic="force-dynamic";
 export default async function StudioReconciliationPage(){
@@ -20,7 +20,7 @@ export default async function StudioReconciliationPage(){
  // Never query the pilot journal through the production database.
  let pilot:ReturnType<typeof summarizeStabilityPilot>=null;
  if(process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="feat/studio-live-video-settings-20261129"){
-  try{const e=stageEnvironment();if(e?.scope==="isolated"){const result=await e.db.from("studio_stability_pilot_receipts").select("operation,state,expected_provider_credits,evidence").eq("suite","stability-acceptance-20261204-v1").limit(4).abortSignal(AbortSignal.timeout(5000));if(!result.error)pilot=summarizeStabilityPilot(result.data);}}catch{/* unavailable is not zero */}
+  try{const e=stageEnvironment();if(e?.scope==="isolated"){const result=await e.db.from("studio_stability_pilot_receipts").select("operation,state,expected_provider_credits,evidence").eq("suite","stability-acceptance-20261204-v1").limit(4).abortSignal(AbortSignal.timeout(5000));const enhance=await e.db.from("studio_stability_enhance_pilot").select("state,expected_provider_credits,evidence").eq("id","conservative-20261204-v1").maybeSingle().abortSignal(AbortSignal.timeout(5000));if(!result.error){const row=enhance.error?null:normalizeStabilityEnhanceRow(enhance.data);pilot=summarizeStabilityPilot([...(result.data??[]),...(row?[row]:[])]);}}}catch{/* unavailable is not zero */}
  }
  const observedAt=new Date().toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"});
  return <AdminShell title="Studio ödeme ve üretim mutabakatı" description="Salt okunur, site sahibine özel işlem durumları.">
