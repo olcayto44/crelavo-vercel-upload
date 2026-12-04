@@ -41,8 +41,9 @@ export async function getHeyGenVoices() {
   return heygenJson("/v2/voices");
 }
 
-export async function getHeyGenVoicesV3(input?: { limit?: number; token?: string }) {
+export async function getHeyGenVoicesV3(input?: { limit?: number; token?: string; type?: "public" | "private" }) {
   const params = new URLSearchParams();
+  if(input?.type)params.set("type",input.type);
   if (input?.limit) params.set("limit", String(input.limit));
   if (input?.token) params.set("token", input.token);
   const query = params.toString();
