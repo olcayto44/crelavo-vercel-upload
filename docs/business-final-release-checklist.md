@@ -112,3 +112,5 @@ Hiçbir iş yalnızca kodlandı diye tamamlanmış sayılmaz. Gerçek ödeme, ü
 - Siparişe bağlı müşteri/ekip mesajları ve yalnızca owner erişimli gerçekleşen USD maliyet kaydı (AI, işçilik, medya, diğer). Net gelir/Whop kesinti uzlaştırması ve günlük/haftalık/aylık raporlama henüz yok. Mesajlar panelde, e-posta bildirimi henüz yok.
 
 - Müşteri referansları: siparişe bağlı 20 dosya, JPEG/PNG/WebP/PDF 10 MiB, hak onayı, ayrı private bucket, imzalı upload, metadata onayı ve owner indirme. Depo henüz kurulmadı; gerçek dosya ve içerik güvenliği testi gerekiyor. Kaynak dosyaları final teslimattan ayrı tutulur.
+
+- Ödeme kanıtına bağlı brüt/vergi ve gerçek gider raporu: bugün/7/30 gün, müşteri bazlı tutarlar, inceleme gereken ödeme; net kâr iddiası yok. Aktivasyon sonrası makbuz kaydı ve idempotency. Bildirim outbox (abonelik, sipariş, revizyon, mesaj) DB tetikleyicileri ve admin görünümü; test opt-in/canary ile Resend, gerçek e-posta gönderilmedi. Belirsiz gönderim tekrar edilmez. Whop net settlement ve ek üretim checkout henüz bağlı değil.

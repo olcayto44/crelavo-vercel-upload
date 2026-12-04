@@ -1,3 +1,4 @@
+import {flushManagedNotice} from "@/lib/business-managed-notices";
 import {z} from "zod";
 import {randomUUID} from "node:crypto";
 import {requireAdminPermission} from "@/lib/admin-guard";
@@ -13,5 +14,5 @@ export async function POST(request:Request){const a=await requireAdminPermission
  if(b.error||!b.data||b.data.public||b.data.file_size_limit!==maxBytes||b.data.allowed_mime_types?.length!==1||b.data.allowed_mime_types[0]!=="application/zip")return noStoreJson({error:"Private ZIP bucket missing or misconfigured. Existing buckets are not modified."},{status:409});
  if(v.action==="setup")return noStoreJson({status:"ready"});
  if(v.action==="prepare"){const o=await db.from("business_service_orders").select("id,state,revision").eq("id",v.id).maybeSingle();if(o.error||!o.data||o.data.state!=="quality_review"||o.data.revision!==v.revision)return noStoreJson({error:"Order must be in quality review."},{status:409});const path=v.id+"/"+randomUUID()+".zip";const token=await db.storage.from(bucket).createSignedUploadUrl(path,{upsert:false});if(token.error||!token.data)return noStoreJson({error:"Upload authorization unavailable."},{status:409});return noStoreJson({bucket,path,token:token.data.token});}
- const r=await db.rpc("business_finalize_service_delivery",{p_id:v.id,p_revision:v.revision,p_path:v.path,p_bytes:v.bytes,p_note:v.note});if(r.error)return noStoreJson({error:/^service_[a-z_]{1,70}$/.test(r.error.message)?r.error.message:"Delivery not confirmed."},{status:409});return noStoreJson({state:r.data});
+ const r=await db.rpc("business_finalize_service_delivery",{p_id:v.id,p_revision:v.revision,p_path:v.path,p_bytes:v.bytes,p_note:v.note});if(r.error)return noStoreJson({error:/^service_[a-z_]{1,70}$/.test(r.error.message)?r.error.message:"Delivery not confirmed."},{status:409});await flushManagedNotice("order:"+v.id+":"+(v.revision+1));return noStoreJson({state:r.data});
  }catch{return noStoreJson({error:"Delivery unavailable."},{status:503})}}

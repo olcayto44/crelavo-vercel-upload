@@ -41,6 +41,8 @@ export async function reconcileManagedPayment(paymentId:string,membershipId:stri
  if(renewal){result=await db.rpc("business_activate_renewed_term",params);}
  else{const checked=await checkBoundBusinessActivation(owner,payment,proof,m);if(!checked)return {activated:false,reason:"checkout_binding_unverified"};result=await db.rpc("business_activate_bound_term",{...params,p_binding:checked.bindingId,p_checkout:checked.checkout});}
  if(result.error||!z.string().uuid().safeParse(result.data).success)throw Error("activation_outcome_unconfirmed");
+ const receipt=await db.rpc("business_record_service_receipt",{p_term:result.data,p_user:owner,p_payment:paymentId,p_paid:m.paidAt,p_subtotal:Math.round(proof.subtotalUSD*100),p_total:Math.round(Number(payment.total)*100)});
+ if(receipt.error||receipt.data!==result.data)throw Error("payment_receipt_unconfirmed");
  return {activated:true,reason:"verified_paid_term",termId:result.data};
 }
 export async function holdManagedAdverseEvent(eventId:string,event:string,paymentId:string,membershipId:string){

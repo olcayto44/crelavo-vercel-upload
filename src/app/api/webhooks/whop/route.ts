@@ -1,3 +1,4 @@
+import {flushManagedNotice} from "@/lib/business-managed-notices";
 import {reconcileManagedPayment,holdManagedAdverseEvent} from "@/lib/business-managed-billing";
 import {classifyBusinessEvent} from "@/lib/business-whop-event";
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
@@ -760,7 +761,7 @@ export async function POST(request: Request) {
       if(event==="payment.succeeded"){
         try{
           const activation=await reconcileManagedPayment(originalBusinessPayment||"",businessMembership);
-          if(activation.activated)return Response.json({received:true,creativeService:true,reviewStatus:"verified",entitlementsGranted:true});
+          if(activation.activated){await flushManagedNotice("term:"+activation.termId+":active");return Response.json({received:true,creativeService:true,reviewStatus:"verified",entitlementsGranted:true});}
           return Response.json({received:true,creativeService:true,reviewStatus:"pending_review",reason:activation.reason,entitlementsGranted:false});
         }catch{return Response.json({error:"Creative payment activation requires reconciliation."},{status:503});}
       }
