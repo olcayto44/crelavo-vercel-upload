@@ -23,14 +23,17 @@ async function checkConnection(env,transport=fetch){
  if(env.RAILWAY_ENVIRONMENT_NAME!=="staging"||env.CRELAVO_STAGE_CONNECTION_CHECK!=="1"||env.CRELAVO_STAGE_RAILWAY_WORKER_ENABLED!=="0")throw Error("connection_check_disabled");
  const origin=String(env.CRELAVO_STAGE_WORKER_ORIGIN||""),url=new URL(origin),secret=String(env.CRELAVO_STAGE_WORKER_SECRET||"");
  if(url.origin!==origin||url.protocol!=="https:"||!/^crelavo-[a-z0-9]+-olcaytoo44\.vercel\.app$/.test(url.hostname)||!/^[a-f0-9]{64}$/.test(secret))throw Error("connection_configuration_invalid");
- const target=origin+"/api/studio/stage-worker?check=connection";
+ const target=new URL(origin+"/api/studio/stage-worker?check=connection");
+ const share=String(env.CRELAVO_STAGE_CONNECTION_SHARE_TOKEN||"");
+ if(share){if(share.length>512||!/^[A-Za-z0-9_-]+$/.test(share))throw Error("connection_share_invalid");target.searchParams.set("x-vercel-protection-bypass",share);}
+ const targetUrl=target.toString();
  const headers={Accept:"application/json","x-crelavo-worker":"railway-staging"};
- const call=auth=>transport(target,{method:"GET",headers:{...headers,Authorization:"Bearer "+auth},redirect:"error",signal:AbortSignal.timeout(15000)});
+ const call=auth=>transport(targetUrl,{method:"GET",headers:{...headers,Authorization:"Bearer "+auth},redirect:"error",signal:AbortSignal.timeout(15000)});
  const denied=await call("invalid-connection-fixture");
  await denied.body?.cancel().catch(()=>{});
- if(denied.status!==401)throw Error("negative_auth_unconfirmed");
+ if(denied.status!==401)throw Error("negative_auth_http_"+denied.status);
  const ok=await call(secret);
- if(!ok.ok||!ok.body||!ok.headers.get("content-type")?.startsWith("application/json")){await ok.body?.cancel().catch(()=>{});throw Error("positive_auth_unconfirmed");}
+ if(!ok.ok||!ok.body||!ok.headers.get("content-type")?.startsWith("application/json")){await ok.body?.cancel().catch(()=>{});throw Error("positive_auth_http_"+ok.status);}
  const reader=ok.body.getReader();let size=0;const chunks=[];
  try{for(;;){const x=await reader.read();if(x.done)break;size+=x.value.length;if(size>4096)throw Error("response_limit");chunks.push(x.value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
  const data=JSON.parse(Buffer.concat(chunks,size).toString("utf8"));
@@ -54,4 +57,4 @@ async function selfTest(){
  console.log("PASS central stage worker: disabled by default, staging only, no retry, strict response");
 }
 module.exports={tick,checkConnection};
-if(require.main===module)(process.argv.includes("--self-test")?selfTest():process.argv.includes("--check-connection")?checkConnection(process.env).then(x=>console.log(JSON.stringify(x))):tick(process.env).then(x=>console.log(JSON.stringify(x)))).catch(()=>{console.error("central_stage_worker_unconfirmed");process.exitCode=1;});
+if(require.main===module)(process.argv.includes("--self-test")?selfTest():process.argv.includes("--check-connection")?checkConnection(process.env).then(x=>console.log(JSON.stringify(x))):tick(process.env).then(x=>console.log(JSON.stringify(x)))).catch(e=>{const code=e instanceof Error?e.message:"unknown";console.error("central_stage_worker_unconfirmed",/^(?:connection_(?:check_disabled|configuration_invalid|share_invalid|result_unconfirmed)|negative_auth_http_\d{3}|positive_auth_http_\d{3}|response_limit)$/.test(code)?code:"unconfirmed");process.exitCode=1;});
