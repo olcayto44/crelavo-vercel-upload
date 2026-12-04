@@ -23,6 +23,14 @@ export async function executeReviewedHeyGenMedia(raw:unknown,reference:unknown){
  const journal=await db.from("studio_media_dispatch_attempts").select("request_hash,provider,state").eq("job_id",a.jobId).maybeSingle();
  if(journal.error||journal.data?.state!=="prepared"||journal.data.provider!=="heygen"||journal.data.request_hash!==prepared.requestHash)throw Error("dispatch_review_unverified");
  if(a.operation==="avatar_video")await requireCurrentHeyGenPublicIdentity(raw,e.HEYGEN_API_KEY);
+ // Recheck spending controls before the durable claim; a flag is not billing evidence.
+ const walletResponse=await fetch("https://api.heygen.com/v3/users/me",{method:"GET",headers:{"X-Api-Key":e.HEYGEN_API_KEY,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(10000),cache:"no-store"});
+ if(!walletResponse.ok){await walletResponse.body?.cancel();throw Error("wallet_read_unverified");}
+ const reader=walletResponse.body?.getReader();if(!reader)throw Error("wallet_body_missing");
+ let size=0;const chunks:Uint8Array[]=[];
+ try{for(;;){const x=await reader.read();if(x.done)break;size+=x.value.length;if(size>65536)throw Error("wallet_response_limit");chunks.push(x.value)}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+ const account=JSON.parse(Buffer.concat(chunks).toString("utf8"))?.data,w=account?.wallet;
+ if(account?.billing_type!=="wallet"||w?.currency!=="usd"||w?.auto_reload?.enabled!==false||typeof w.remaining_balance!=="number"||!Number.isFinite(w.remaining_balance)||w.remaining_balance<a.maximumMicroUSD/1000000)throw Error("prepaid_wallet_guard_denied");
  const claim=async(hash:string)=>{
   if(hash!==prepared.requestHash)return false;
   const r=await db.rpc("studio_media_claim_dispatch",{p_user:a.owner,p_job:a.jobId,p_approval:a.planHash,p_hash:hash,p_provider:"heygen"});
