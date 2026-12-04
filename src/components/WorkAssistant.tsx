@@ -2039,7 +2039,9 @@ const totalEstimatedCredits = draftBaseCredits + setupCredits + cardCredits;
     try {
       const action = mode === "avatar" ? "avatar_looks" : mode === "voice" ? "voices" : "sounds";
       const url = mode === "music" ? `/api/heygen?action=${action}&type=music&limit=20&query=${encodeURIComponent(query || "upbeat electronic ad music")}` : `/api/heygen?action=${action}&limit=50`;
-      const response = await fetch(url);
+      const auth=await requireVerifiedBrowserUser();
+      if(!auth.ok)throw new Error(auth.message);
+      const response = await fetch(url,{headers:authHeaders(auth.accessToken),cache:"no-store"});
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(String(data.error ?? "Galeri yüklenemedi."));
       if (mode === "avatar") setAvatarGallery(normalizeAvatarGallery(data.result ?? data));
