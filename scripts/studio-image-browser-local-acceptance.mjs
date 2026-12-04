@@ -14,6 +14,7 @@ try{
   // This acceptance deliberately never accesses cloud, provider or payment APIs.
   await context.route("**/*",route=>{const url=new URL(route.request().url());return url.origin===origin&&!url.pathname.startsWith("/api/")?route.continue():route.abort();});
   const page=await context.newPage();page.setDefaultTimeout(30000);
+  page.on("pageerror",e=>console.log("Browser fixture error:",e.message.slice(0,300)));
   const res=await page.goto(origin+"/studio-browser-local-fixture",{waitUntil:"domcontentloaded"});assert.equal(res?.status(),200);
   const file=page.getByLabel("Select local image");
   await file.waitFor({state:"attached"});await file.setInputFiles({name:"source.png",mimeType:"image/png",buffer:fixture});
@@ -33,9 +34,12 @@ try{
   await page.getByRole("button",{name:"Redo layer edit",exact:true}).click();
   const projectDownload=page.waitForEvent("download");await page.getByRole("button",{name:"Save editable project",exact:true}).click();
   const project=await projectDownload,projectPath=join(tmpdir(),"crelavo-browser-"+size.width+".crelavoimg");await project.saveAs(projectPath);assert((await readFile(projectPath)).length>fixture.length);
-  await page.reload({waitUntil:"domcontentloaded"});
-  await page.getByLabel("Open editable image project").setInputFiles(projectPath);
-  await page.getByText("Editable project reopened with original images and layers.",{exact:false}).waitFor({state:"visible"});
+  const savedBytes=await readFile(projectPath);const manifestLength=savedBytes.readUInt32BE(8);assert.equal(savedBytes.subarray(0,8).toString(),"CRLVIMG1");const savedManifest=JSON.parse(savedBytes.subarray(12,12+manifestLength).toString());assert.equal(savedManifest.settings.brightness,150);assert.equal(savedManifest.layers.length,1);
+  console.log("PASS desktop/mobile fixture saved valid project manifest "+size.width);
+  await page.reload({waitUntil:"networkidle"});
+  await page.getByRole("button",{name:"Open project",exact:true}).waitFor({state:"visible"});
+  const chooser=page.waitForEvent("filechooser");await page.getByRole("button",{name:"Open project",exact:true}).click();await (await chooser).setFiles(projectPath);
+  try{await page.getByText("Editable project reopened with original images and layers.",{exact:false}).waitFor({state:"visible"});}catch(e){console.log("Reopen status:",await page.locator(".studio-compact-image-editor [role=status]").allTextContents());throw e;}
   assert.equal(await page.getByLabel("Brightness",{exact:true}).inputValue(),"150");
   const imageDownload=page.waitForEvent("download");await page.getByRole("button",{name:"Download PNG",exact:true}).click();
   const exported=await imageDownload,exportPath=join(tmpdir(),"crelavo-browser-"+size.width+".png");await exported.saveAs(exportPath);
