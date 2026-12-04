@@ -26,7 +26,7 @@ export default function StageProductionWorkspace(){
  const working=useRef(false),active=useRef(""),owner=useRef(""),tokenRef=useRef("");
  useEffect(()=>{const c=new URLSearchParams(window.location.search).get("category");if(validCategory(c))setCategory(c);
   const sb=supabaseBrowser();let alive=true;
-  const setSession=(session:any)=>{if(!alive)return;const uid=String(session?.user?.id??"");if(owner.current!==uid){owner.current=uid;active.current="";recommendationEpoch.current++;setRecommendation(null);setRecommendationEnabled(false);setJobs([]);setJob(null);setQuote(null);setBrief("");setReference("");setConsent(false);setSource(null);setSourcePreview("");setMask("");setOperation("");}
+  const setSession=(session:any)=>{if(!alive)return;const uid=String(session?.user?.id??"");if(owner.current!==uid){owner.current=uid;active.current="";recommendationEpoch.current++;setRecommendation(null);setRecommendationEnabled(false);setJobs([]);setJob(null);setQuote(null);setTitle("");setBrief("");setSearch("");setExpand(128);setEnabled(false);setEditEnabled(false);setReference("");setConsent(false);setSource(null);setSourcePreview("");setMask("");setOperation("");}
    const next=String(session?.access_token??"");tokenRef.current=next;setToken(next);
    if(!next){setRecommendationEnabled(false);setRecommendation(null);setMessage("Üretim projelerinizi görmek için giriş yapın.");return;}
    try{const key="crelavo-stage-draft:"+uid+":"+c;const draft=sessionStorage.getItem(key);if(draft&&validCategory(c)){setBrief(draft.slice(0,1000));sessionStorage.removeItem(key);}}catch{}
@@ -53,10 +53,11 @@ export default function StageProductionWorkspace(){
  },[token]);
  useEffect(()=>{setQuote(null);recommendationEpoch.current++;setRecommendation(null)},[category,title,brief,aspect,count,autoResume,reference,consent,operation,source,mask,search,expand]);
  async function importReference(file:File|null){
+  const uid=owner.current,t=tokenRef.current;if(!uid||!t)return;
   if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>5000000){setMessage("En fazla 5 MB PNG, JPG veya WebP seçin.");return;}
   try{const img=await createImageBitmap(file);try{
     const scale=Math.min(1,480/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext("2d");if(!ctx)throw Error("canvas");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    let value=canvas.toDataURL("image/jpeg",.55).split(",")[1];if(value.length>40000)value=canvas.toDataURL("image/jpeg",.35).split(",")[1];if(value.length>40000)throw Error("size");setReference(value);setSource(null);setSourcePreview("");setMask("");setConsent(false);setMessage("Referans hazır. Kullanım iznini onaylayın.");
+    let value=canvas.toDataURL("image/jpeg",.55).split(",")[1];if(value.length>40000)value=canvas.toDataURL("image/jpeg",.35).split(",")[1];if(value.length>40000)throw Error("size");if(uid!==owner.current||t!==tokenRef.current)return;setReference(value);setSource(null);setSourcePreview("");setMask("");setConsent(false);setMessage("Referans hazır. Kullanım iznini onaylayın.");
   }finally{img.close()}}catch{setMessage("Referans işlenemedi. Daha küçük bir görsel seçin.");}
  }
  async function recommend(){
@@ -73,15 +74,15 @@ export default function StageProductionWorkspace(){
   }catch(e){if(epoch===recommendationEpoch.current&&uid===owner.current)setMessage(e instanceof Error?e.message:"Öneri alınamadı");}
   finally{working.current=false;setBusy(false);}
  }
- async function prepare(){if(working.current)return;working.current=true;setBusy(true);try{
+ async function prepare(){if(working.current||!canQuote)return;const epoch=recommendationEpoch.current,uid=owner.current;working.current=true;setBusy(true);try{
   const draft:Draft={jobId:crypto.randomUUID(),category,title:title.trim(),brief:brief.trim()||"Image edit",aspect,count:operation?1:count,autoResume,...(reference?{referenceJpeg:reference,referenceConsent:true as const}:{}),...(operation?{operation,...(source?{source,referenceConsent:true as const}:{}),...(mask?{mask}:{}),...(search?{search}:{}),...(operation==="outpaint"?{expand}:{})}:{})};
-  const d=await request(endpoint,{action:"quote",draft});setQuote({...d,draft});setMessage("Üretim planı hazır. Toplam kredi ve adım başına ücret onayınızı bekliyor.");
+  const d=await request(endpoint,{action:"quote",draft});if(epoch!==recommendationEpoch.current||uid!==owner.current)return;setQuote({...d,draft});setMessage("Üretim planı hazır. Toplam kredi ve adım başına ücret onayınızı bekliyor.");
  }catch(e){setMessage(e instanceof Error?e.message:"Teklif alınamadı");}finally{working.current=false;setBusy(false);}}
  async function start(){if(!quote||working.current)return;working.current=true;setBusy(true);try{
   active.current=quote.draft.jobId;const d=await request(endpoint,{action:"create",draft:quote.draft,planHash:quote.planHash,approvedCredits:quote.totalCredits,confirmProduction:true});setJob(d.job);setQuote(null);await refreshList();setMessage("Proje kaydedildi.");
  }catch(e){setMessage(e instanceof Error?e.message:"İşlem doğrulanamadı. Yeniden üretim yerine projeyi kontrol edin.");}finally{working.current=false;setBusy(false);}}
  async function download(id:string,n:number){try{const r=await fetch(endpoint+"?jobId="+encodeURIComponent(id)+"&download="+n,{headers:{Authorization:"Bearer "+tokenRef.current},cache:"no-store"});if(!r.ok)throw Error("Dosya hazır değil");const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="crelavo-"+id+"-"+n+".webp";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}catch(e){setMessage(e instanceof Error?e.message:"İndirme başarısız");}}
- async function editSaved(id:string,n:number){try{const r=await fetch(endpoint+"?jobId="+encodeURIComponent(id)+"&download="+n,{headers:{Authorization:"Bearer "+tokenRef.current},cache:"no-store"});if(!r.ok)throw Error("Source not ready");const blob=await r.blob();setSource({jobId:id,ordinal:n});setSourcePreview(URL.createObjectURL(blob));setReference("");setMask("");setConsent(false);setOperation("inpaint");setCategory("image");setTitle("Image edit "+(n+1));setBrief("");window.scrollTo({top:0,behavior:"smooth"});}catch(e){setMessage(String(e));}}
+ async function editSaved(id:string,n:number){const uid=owner.current,t=tokenRef.current;if(!uid||!t)return;try{const r=await fetch(endpoint+"?jobId="+encodeURIComponent(id)+"&download="+n,{headers:{Authorization:"Bearer "+tokenRef.current},cache:"no-store"});if(!r.ok)throw Error("Source not ready");const blob=await r.blob();if(uid!==owner.current||t!==tokenRef.current)return;setSource({jobId:id,ordinal:n});setSourcePreview(URL.createObjectURL(blob));setReference("");setMask("");setConsent(false);setOperation("inpaint");setCategory("image");setTitle("Image edit "+(n+1));setBrief("");window.scrollTo({top:0,behavior:"smooth"});}catch(e){setMessage(String(e));}}
  async function brandDownload(id:string){try{const r=await fetch(endpoint+"?jobId="+encodeURIComponent(id)+"&bundle=brand",{headers:{Authorization:"Bearer "+tokenRef.current},cache:"no-store"});if(!r.ok)throw Error("Brand pack not ready");const url=URL.createObjectURL(await r.blob()),a=document.createElement("a");a.href=url;a.download="crelavo-brand-"+id+".zip";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}catch(e){setMessage(String(e));}}
  const notice=job?.notice,warningKey=job?job.id+":"+job.state+":"+notice?.level:"",showWarning=Boolean(job&&notice&&notice.level!=="none"&&dismissed!==warningKey);
  const editBriefOptional=operation==="remove_background"||operation==="upscale"||operation==="erase_object";
