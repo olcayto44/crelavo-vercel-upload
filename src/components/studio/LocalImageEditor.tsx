@@ -1,5 +1,6 @@
 "use client";
 import {fetchVerifiedLibraryBlob} from "@/lib/studio-image-library-download";
+import {fetchStabilityPilotBlob,stabilityPilotOps,type StabilityPilotOp} from "@/lib/studio-stability-pilot-download";
 import { useEffect, useRef, useState } from "react";
 import {supabaseBrowser} from "@/lib/supabase";
 import {encodeImageProject,decodeImageProject} from "@/lib/studio-local-image-project";
@@ -130,7 +131,7 @@ export default function LocalImageEditor({cloudEnabled=false,libraryEnabled=fals
  },[rotation,flipped,brightness,contrast,saturation,ratio,compare,ready,sourceVersion,resolution,overlay,overlayColor,overlaySize,layers,background]);
  useEffect(()=>{
   const params=new URLSearchParams(location.search),job=params.get("stageJob"),step=params.get("stageStep");
-  if(!job||!step)return;let active=true;const epoch=sourceEpoch.current,controller=new AbortController(),sb=supabaseBrowser();
+  if(params.has("stabilityPilot")||!job||!step)return;let active=true;const epoch=sourceEpoch.current,controller=new AbortController(),sb=supabaseBrowser();
   void (async()=>{
    const auth=await sb.auth.getUser(),owner=auth.data.user?.id;
    if(!active||auth.error||!owner)return;
@@ -145,6 +146,20 @@ export default function LocalImageEditor({cloudEnabled=false,libraryEnabled=fals
    if(!active||latest.error||latest.data.user?.id!==owner||epoch!==sourceEpoch.current)return;
    await loadFile(new File(chunks,"crelavo-stage-"+step+"."+(mime==="image/jpeg"?"jpg":mime.split("/")[1]),{type:mime}),epoch,owner);
   })().catch(()=>{if(active&&epoch===sourceEpoch.current)setStatus("The saved production could not be loaded.");});
+  return()=>{active=false;controller.abort();};
+ },[]);
+ useEffect(()=>{
+  const params=new URLSearchParams(location.search),op=params.get("stabilityPilot") as StabilityPilotOp|null;
+  if(!op||!stabilityPilotOps.includes(op)||params.has("stageJob"))return;
+  let active=true;const epoch=sourceEpoch.current,controller=new AbortController(),sb=supabaseBrowser();
+  void(async()=>{
+   const auth=await sb.auth.getUser(),owner=auth.data.user?.id;if(!active||auth.error||!owner)throw Error("Test sign-in required");
+   const session=await sb.auth.getSession();if(!active||session.data.session?.user.id!==owner)throw Error("Test session changed");
+   const result=await fetchStabilityPilotBlob(op,session.data.session.access_token,controller.signal);
+   const decoded=await createImageBitmap(result.blob);try{if(decoded.width!==result.width||decoded.height!==result.height)throw Error("Pilot geometry mismatch");}finally{decoded.close();}
+   const latest=await sb.auth.getUser();if(!active||latest.error||latest.data.user?.id!==owner||authOwner.current!==owner||epoch!==sourceEpoch.current)return;
+   await loadFile(new File([result.blob],"stability-test-"+op+".png",{type:"image/png"}),epoch,owner);
+  })().catch(()=>{if(active&&epoch===sourceEpoch.current)setStatus("Isolated Stability test output unavailable. No AI or credit operation was started.");});
   return()=>{active=false;controller.abort();};
  },[]);
  function editableProjectBlob(){
@@ -193,7 +208,7 @@ export default function LocalImageEditor({cloudEnabled=false,libraryEnabled=fals
   finally{sourceBitmap?.close();for(const image of decodedLayers.values())image.close();if(alive.current&&epoch===sourceEpoch.current){sourcePending.current=false;setLoading(layerLock.current);}}
  }
  useEffect(()=>{
-  if(!cloudEnabled&&!libraryEnabled&&!new URLSearchParams(location.search).has("stageJob"))return;
+  if(!cloudEnabled&&!libraryEnabled&&!new URLSearchParams(location.search).has("stageJob")&&!new URLSearchParams(location.search).has("stabilityPilot"))return;
   const sb=supabaseBrowser();const {data:{subscription}}=sb.auth.onAuthStateChange((_event,session)=>{
    const next=session?.user.id||null;
    if(authOwner.current!==next){authOwner.current=next;setCloudRows([]);setCloudSelection("");setLibraryRows([]);setLibrarySelection("");if(cloudOwner.current&&cloudOwner.current!==next){sourceEpoch.current++;cloudOwner.current=null;cloudProject.current=null;setCloudRevision(null);sourcePending.current=false;bitmap.current?.close();bitmap.current=null;originalFile.current=null;clearLayers();setReady(false);setMediaTray([]);setLoading(false);setFilename("");setOverlay("");setStatus("Cloud project closed because the account changed.");}}
