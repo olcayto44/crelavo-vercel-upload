@@ -13,7 +13,9 @@ export async function stageView(e:StageEnvironment,user:string,id:string){
  const j=await stageJob(e,user,id);if(!j)return null;
  const [steps,wallet]=await Promise.all([e.db.from("studio_stage_steps").select("ordinal,operation,credits,state,error_code,completed_at").eq("job_id",id).order("ordinal"),e.db.from("credit_balances").select("balance,reserved").eq("user_id",user).maybeSingle()]);
  if(steps.error||wallet.error)throw Error("stage_storage_unavailable");
- const remaining=Number(j.total_credits)-Number(j.spent_credits),next=steps.data?.find(s=>s.state==="pending"),notice=stageCreditNotice(Number(wallet.data?.balance??0)-Number(wallet.data?.reserved??0),Number(next?.credits??0),remaining,j.state,Number(steps.data?.find(s=>s.state==="claimed")?.credits??0));
+ const balance=Number(wallet.data?.balance??0),reserved=Number(wallet.data?.reserved??0),total=Number(j.total_credits),spent=Number(j.spent_credits);
+ if(![balance,reserved,total,spent].every(n=>Number.isSafeInteger(n)&&n>=0)||reserved>balance||spent>total)throw Error("stage_wallet_integrity");
+ const remaining=total-spent,next=steps.data?.find(s=>s.state==="pending"),notice=stageCreditNotice(balance-reserved,Number(next?.credits??0),remaining,j.state,Number(steps.data?.find(s=>s.state==="claimed")?.credits??0));
  return {id:j.id,title:j.title,category:j.category,state:j.state,totalCredits:j.total_credits,spentCredits:j.spent_credits,autoResume:j.auto_resume,steps:steps.data??[],notice,stale:j.state==="running"&&Date.now()-Date.parse(j.updated_at)>180000,enabled:stageEnabled(e,user)};
 }
 export async function loadStageEditSource(e:StageEnvironment,user:string,raw:unknown){
@@ -44,6 +46,13 @@ export async function workerStageTick(e:StageEnvironment){
  const stale=await e.db.rpc("studio_stage_mark_stale",{p_user:e.canary});if(stale.error)throw Error("stage_recovery_unavailable");
  const {data,error}=await e.db.rpc("studio_stage_funded_queue",{p_user:e.canary,p_limit:20});
  if(error)throw Error("stage_queue_unavailable");
- for(const row of data??[]){const view=await stageView(e,e.canary,String(row.id));if(!view||view.notice.nextCost<=0||view.notice.available<view.notice.nextCost)continue;const result=await runNextStage(e,e.canary,String(row.id));return {processed:1,result};}
+ for(const row of data??[]){
+  if(!e.canary||!stageEnabled(e,e.canary))return {processed:0,reason:"disabled"};
+  const view=await stageView(e,e.canary,String(row.id));
+  if(!view||!view.enabled||!view.autoResume||!["queued","paused_credits"].includes(view.state)||view.notice.nextCost<=0||view.notice.available<view.notice.nextCost)continue;
+  const result=await runNextStage(e,e.canary,String(row.id));
+  if("dispatched" in result&&result.dispatched===false)continue;
+  return {processed:1,result};
+ }
  return {processed:0,stale:stale.data??0};
 }
