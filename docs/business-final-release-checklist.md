@@ -90,3 +90,8 @@ Hiçbir iş yalnızca kodlandı diye tamamlanmış sayılmaz. Gerçek ödeme, ü
 - Paket 1: beş dilde dört ticari hizmet içeriği, WebPage/Service semantik işaretleme, İngilizce Open Graph ve meta uyumu; noindex ve teklif-only güvenlik kuralı korunuyor. Bunlar ücretli üretim veya ödeme kabulü değildir.
 - Paket 2: admin Business dil bazlı SEO meta alanları (EN mevcut; TR/DE/FR/ZH yeni), eski ayarlara geri uyumlu varsayılanlar, salt okunur operasyon merkezi (marka/ürün/karakter/dönem/kuyruk/artifact sayıları, private bucket durumu, altı plan eşlemesi). Kayıt sayıları gelir veya gerçek teslimat sayılmaz. Build ve oturumlu kabul ayrıca gereklidir.
 - Test DB salt okunur kontrolünde 21 Business tablosunda RLS açık; iki final bucket eksik. Premium Annual plan eşlemesi hâlâ eksik. Gerçek Whop aktivasyonu, referanslı üretim, otomatik worker, gerçek teslimat ve finans raporları kabul edilmeden canlı açılmaz.
+
+## Yönetilen hizmet modeli — 5 Aralık
+- Business müşteri ekranında self-service video/görsel teklif ve AI worker akışları yerine ekibe yaratıcı brief gönderme ve sipariş takibi. Normal Studio değişmedi.
+- Test ortamı için yeni sipariş tablosu/RPC, doğrulanmış kullanıcı, hesap ayrımı, tek istek kimliği, admin kabul/üretim/kalite kontrol/iptal, aktif ücretli dönem ve ödeme journal kontrolü, mevcut hak rezervasyonu ve iptalde iade. Gerçek ücretli üretim çağrısı yok.
+- Müşteriye final dosyası teslimi, revizyon, maliyet kaydı, bildirim ve gerçek abonelik aktivasyonu ayrı tamamlanmalıdır. Bu aşamada delivered durumuna geçiş yok. Üretim pilotu ve canlı satış kapalı.
