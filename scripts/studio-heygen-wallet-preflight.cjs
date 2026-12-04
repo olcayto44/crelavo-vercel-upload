@@ -15,10 +15,12 @@ function walletState(raw){
 }
 function chooseIdentity(looks,voices){
  if(!Array.isArray(looks?.data)||!Array.isArray(voices?.data))return null;
- const allowed=new Set(voices.data.filter(x=>x&&id(x.id??x.voice_id)&&(!x.type||x.type==="public")&&(!x.ownership||x.ownership==="public")).map(x=>x.id??x.voice_id));
- const list=looks.data.filter(x=>x&&id(x.id)&&x.avatar_type==="photo_avatar"&&x.status==="completed"&&(!x.ownership||x.ownership==="public")&&Array.isArray(x.supported_api_engines)&&x.supported_api_engines.includes("avatar_iii")&&id(x.default_voice_id)&&allowed.has(x.default_voice_id));
- if(!list.length)return null;
- const x=list[0];return {lookId:x.id,voiceId:x.default_voice_id,engine:"avatar_iii",avatarType:"photo_avatar"};
+ const candidates=voices.data.filter(x=>x&&id(x.id??x.voice_id)&&(!x.type||x.type==="public")&&(!x.ownership||x.ownership==="public")&&(!x.status||String(x.status).toLowerCase()==="active"));
+ const list=looks.data.filter(x=>x&&id(x.id)&&x.avatar_type==="photo_avatar"&&x.status==="completed"&&(!x.ownership||x.ownership==="public")&&Array.isArray(x.supported_api_engines)&&x.supported_api_engines.includes("avatar_iii"));
+ if(!list.length||!candidates.length)return null;
+ const x=list.find(l=>candidates.some(v=>(v.id??v.voice_id)===l.default_voice_id))||list[0];
+ const v=candidates.find(v=>(v.id??v.voice_id)===x.default_voice_id)||candidates.find(v=>["en","english","en-us","en-gb"].includes(String(v.language).toLowerCase()))||candidates[0];
+ return {lookId:x.id,voiceId:v.id??v.voice_id,engine:"avatar_iii",avatarType:"photo_avatar",defaultVoiceMatched:(v.id??v.voice_id)===x.default_voice_id};
 }
 async function probe(e,send=fetch){
  const base={paidDispatch:false,customerCreditsChanged:false,actualCostVerified:false,providerCapVerified:false};
@@ -38,17 +40,17 @@ async function probe(e,send=fetch){
   seen.add(token);page=await get("/v3/voices?type=public&limit=50&token="+encodeURIComponent(token));
   if(!Array.isArray(page?.data))break;all.push(...page.data);chosen=chooseIdentity(looks,{data:all});
  }
- return {state:"checked",wallet,stockIdentity:chosen?"verified_pair":"pair_not_verified",lookCount:Array.isArray(looks?.data)?looks.data.length:0,voiceCount:all.length,avatarIIICompatible:Array.isArray(looks?.data)?looks.data.filter(x=>x?.status==="completed"&&x?.supported_api_engines?.includes?.("avatar_iii")).length:0,identityEvidence:chosen?sha(chosen):null,walletAutoReloadFieldPresent:typeof account?.data?.wallet?.auto_reload?.enabled==="boolean",walletAutoReloadObjectPresent:!!account?.data?.wallet?.auto_reload&&typeof account.data.wallet.auto_reload==="object",walletFieldNames:Object.keys(account?.data?.wallet??{}).filter(k=>/^[a-z_]{1,40}$/.test(k)).slice(0,20),autoReloadFieldNames:Object.keys(account?.data?.wallet?.auto_reload??{}).filter(k=>/^[a-z_]{1,40}$/.test(k)).slice(0,10),...base};
+ return {state:"checked",wallet,stockIdentity:chosen?"catalogue_candidate":"pair_not_verified",defaultVoiceMatched:chosen?.defaultVoiceMatched??null,renderCompatibilityVerified:false,lookCount:Array.isArray(looks?.data)?looks.data.length:0,voiceCount:all.length,avatarIIICompatible:Array.isArray(looks?.data)?looks.data.filter(x=>x?.status==="completed"&&x?.supported_api_engines?.includes?.("avatar_iii")).length:0,identityEvidence:chosen?sha(chosen):null,walletAutoReloadFieldPresent:typeof account?.data?.wallet?.auto_reload?.enabled==="boolean",walletAutoReloadObjectPresent:!!account?.data?.wallet?.auto_reload&&typeof account.data.wallet.auto_reload==="object",walletFieldNames:Object.keys(account?.data?.wallet??{}).filter(k=>/^[a-z_]{1,40}$/.test(k)).slice(0,20),autoReloadFieldNames:Object.keys(account?.data?.wallet?.auto_reload??{}).filter(k=>/^[a-z_]{1,40}$/.test(k)).slice(0,10),...base};
  }catch{return {state:"read_unverified",...base};}
 }
 async function test(){
  const account={data:{billing_type:"wallet",wallet:{currency:"usd",remaining_balance:2,auto_reload:{enabled:false}}}},looks={data:[{id:"look",avatar_type:"photo_avatar",status:"completed",default_voice_id:"voice",supported_api_engines:["avatar_iii"]}]},voices={data:[{id:"voice",type:"public"}]};
  assert.equal(walletState(account),"prepaid_available");assert.equal(walletState({data:{...account.data,wallet:{...account.data.wallet,auto_reload:{enabled:true}}}}),"automatic_reload_enabled");
  assert.equal(walletState({data:{...account.data,wallet:{...account.data.wallet,remaining_balance:0}}}),"prepaid_insufficient");
- assert.equal(chooseIdentity(looks,{data:[{id:"voice",type:"private"}]}),null);assert.equal(chooseIdentity({data:[{...looks.data[0],supported_api_engines:["avatar_iv"]}]},voices),null);assert(chooseIdentity(looks,voices));
+ assert.equal(chooseIdentity(looks,{data:[{id:"voice",type:"private"}]}),null);assert.equal(chooseIdentity({data:[{...looks.data[0],supported_api_engines:["avatar_iv"]}]},voices),null);assert(chooseIdentity(looks,voices));assert.equal(chooseIdentity(looks,{data:[{id:"alternate",type:"public",status:"ACTIVE",language:"en"}]}).defaultVoiceMatched,false);assert.equal(chooseIdentity(looks,{data:[{id:"alternate",type:"public",status:"PENDING"}]}),null);
  const e={VERCEL_ENV:"preview",VERCEL_GIT_COMMIT_REF:branch,STUDIO_AGENT_ISOLATED_PREVIEW:"true",STUDIO_AGENT_TEST_DATABASE_URL:origin,STUDIO_HEYGEN_WALLET_READONLY:"1",HEYGEN_API_KEY:"fixture"};let calls=0;
  const send=async(u,o)=>{calls++;assert.equal(o.method,"GET");assert.equal(o.redirect,"error");return Response.json(u.endsWith("/users/me")?account:u.includes("/avatars/")?looks:voices)};
- assert.equal((await probe({...e,VERCEL_ENV:"production"},send)).state,"disabled");assert.equal(calls,0);const out=await probe(e,send);assert.equal(out.stockIdentity,"verified_pair");assert.equal(out.wallet,"prepaid_available");assert.equal(calls,3);assert.equal(out.paidDispatch,false);
+ assert.equal((await probe({...e,VERCEL_ENV:"production"},send)).state,"disabled");assert.equal(calls,0);const out=await probe(e,send);assert.equal(out.stockIdentity,"catalogue_candidate");assert.equal(out.renderCompatibilityVerified,false);assert.equal(out.wallet,"prepaid_available");assert.equal(calls,3);assert.equal(out.paidDispatch,false);
  console.log("PASS HeyGen wallet and stock identity preflight, no dispatch");
 }
 if(require.main===module)(async()=>{await test();if(process.argv.includes("--check"))console.log("HEYGEN_WALLET_PREFLIGHT "+JSON.stringify(await probe(process.env)));})().catch(()=>{console.error("HeyGen preflight failed");process.exitCode=1;});
