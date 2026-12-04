@@ -108,3 +108,5 @@ Hiçbir iş yalnızca kodlandı diye tamamlanmış sayılmaz. Gerçek ödeme, ü
 - Test-only müşteri checkout ve imzalı webhook aktivasyonu, owner-only yeniden uzlaştırma. Exact canary/payment/plan + test DB ve opt-in flag zorunlu. Canlı ödeme kapalı; gerçek imzalı event ve sağlayıcı GET kanıtı henüz yok. Whop affiliate/bakiye/vergi-limiti kullanıcıda.
 
 - Yönetilen revizyon: Starter 1, Growth/Premium 2 aylık tur; orijinal siparişin açık hak dönemi, aktif abonelik ve ödeme journal doğrulanır. Tek açık revizyon, reddedilirse hak iade; ayrı revize ZIP ve orijinal teslimat korunur. Admin ve müşteri ekranları test-only. Gerçek dosya yükleme ve müşteri kabulü henüz yok.
+
+- Siparişe bağlı müşteri/ekip mesajları ve yalnızca owner erişimli gerçekleşen USD maliyet kaydı (AI, işçilik, medya, diğer). Net gelir/Whop kesinti uzlaştırması ve günlük/haftalık/aylık raporlama henüz yok. Mesajlar panelde, e-posta bildirimi henüz yok.
