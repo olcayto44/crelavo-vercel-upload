@@ -6,8 +6,11 @@ const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl
 function ok(r,code){if(r.error)throw Error(code);return r.data;}
 async function run(){
  if(e.VERCEL_ENV!=="preview"||e.VERCEL_GIT_COMMIT_REF!=="feat/studio-live-video-settings-20261129"||e.STUDIO_AGENT_ISOLATED_PREVIEW!=="true"||e.STUDIO_AGENT_TEST_DATABASE_URL!==origin||e.STUDIO_CLOUD_IMAGE_AUTH_ONCE!==suite)return "disabled";
- const key=e.STUDIO_AGENT_TEST_SERVICE_KEY,anon=e.NEXT_PUBLIC_SUPABASE_ANON_KEY||e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
- if(!key||!anon||e.NEXT_PUBLIC_SUPABASE_URL!==origin||key===anon)return "isolated_public_config_missing";
+ const key=e.STUDIO_AGENT_TEST_SERVICE_KEY,anon=e.STUDIO_CLOUD_IMAGE_TEST_PUBLIC_KEY;
+ if(!key||!anon?.startsWith("sb_publishable_")||key===anon)return "isolated_public_config_missing";
+ // Only this standalone child process uses the isolated browser-origin configuration.
+ // Normal Next.js preview/production settings are never modified.
+ e.NEXT_PUBLIC_SUPABASE_URL=origin;
  const admin=createClient(origin,key,opts),bucket="studio-private";
  if(ok(await admin.storage.getBucket(bucket),"bucket").public!==false)return "bucket_unverified";
  const claim=await admin.from(table).insert({suite}).select("suite").single();if(claim.error||claim.data?.suite!==suite)return "claim_denied";
