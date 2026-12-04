@@ -1,3 +1,4 @@
+import {addonOrderFromEvent,addonProduct,reconcileExtraPayment} from "@/lib/business-extra-billing";
 import {flushManagedNotice} from "@/lib/business-managed-notices";
 import {reconcileManagedPayment,holdManagedAdverseEvent} from "@/lib/business-managed-billing";
 import {classifyBusinessEvent} from "@/lib/business-whop-event";
@@ -738,7 +739,9 @@ export async function POST(request: Request) {
     const business=classifyBusinessEvent(businessData);
     const originalBusinessPayment=whopOriginalPaymentId(businessData);
     const businessMembership=firstString(membershipId(payment),event.startsWith("membership.")?businessData.id:"");
-    let businessRelated=business.isBusiness;
+    const extraOrder=addonOrderFromEvent(businessData),extraProduct=addonProduct();
+    const extraRelated=!!extraOrder||!!extraProduct&&business.productIds.includes(extraProduct);
+    let businessRelated=business.isBusiness||extraRelated;
     if(!businessRelated&&(originalBusinessPayment||businessMembership)&&["refund.created","dispute.created","payment.failed","membership.deactivated","membership.activated"].includes(event)){
       const db=supabaseAdmin();
       const matches=originalBusinessPayment?await db.from("payment_provider_events").select("event_id").eq("provider","whop").eq("payload->>creativeService","true").eq("payload->>paymentId",originalBusinessPayment).limit(1):null;
@@ -753,13 +756,15 @@ export async function POST(request: Request) {
     if(businessRelated){
       const entry=await supabaseAdmin().from("payment_provider_events").upsert({
         provider:"whop",event_id:webhookId,event_type:event,user_id:null,
-        payload:{creativeService:true,event,paymentId:originalBusinessPayment||"",membershipId:businessMembership,planIds:business.planIds,productIds:business.productIds,reviewStatus:"pending_review",entitlementsGranted:false}
+        payload:{creativeService:true,event,paymentId:originalBusinessPayment||"",membershipId:businessMembership,planIds:business.planIds,productIds:business.productIds,addonOrderId:extraOrder,reviewStatus:"pending_review",entitlementsGranted:false}
       },{onConflict:"provider,event_id",ignoreDuplicates:true});
       if(entry.error)return Response.json({error:"Creative payment review could not be recorded."},{status:503});
       if(event==="refund.created"||event==="dispute.created")await recordWhopReversalNotice(webhookId,event,originalBusinessPayment);
       if(["refund.created","dispute.created","payment.failed","membership.deactivated"].includes(event))await holdManagedAdverseEvent(webhookId,event,originalBusinessPayment||"",businessMembership);
+      if(["refund.created","dispute.created","payment.failed"].includes(event)&&originalBusinessPayment&&process.env.VERCEL_ENV!=="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://bwzxdxqgrgbsvndinmrv.supabase.co"){const hold=await supabaseAdmin().rpc("business_hold_extra_payment",{p_payment:originalBusinessPayment});if(hold.error)return Response.json({error:"Extra payment review unconfirmed."},{status:503});}
       if(event==="payment.succeeded"){
         try{
+          if(extraRelated){const extra=await reconcileExtraPayment(extraOrder,originalBusinessPayment||"");return Response.json({received:true,creativeService:true,extraOrder:true,reviewStatus:extra.reason,entitlementsGranted:false,extraPaid:extra.activated});}
           const activation=await reconcileManagedPayment(originalBusinessPayment||"",businessMembership);
           if(activation.activated){await flushManagedNotice("term:"+activation.termId+":active");return Response.json({received:true,creativeService:true,reviewStatus:"verified",entitlementsGranted:true});}
           return Response.json({received:true,creativeService:true,reviewStatus:"pending_review",reason:activation.reason,entitlementsGranted:false});
