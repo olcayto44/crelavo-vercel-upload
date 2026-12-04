@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/studio-twelve-category-acceptance.yml'
       - 'scripts/studio-clipping-lipsync-acceptance.cjs'
+      - 'scripts/heygen-routing-smoke.mts'
   workflow_dispatch:
 permissions:
   contents: read
