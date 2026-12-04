@@ -1,0 +1,5 @@
+import {z} from "zod";
+export const serviceOrderFields="id,user_id,brand_name,title,brief,reference_url,images,videos,seconds,state,due_at,customer_note,revision,created_at,updated_at";
+export const manualServiceEnabled=()=>process.env.VERCEL_ENV!=="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://bwzxdxqgrgbsvndinmrv.supabase.co";
+export const serviceOrderInput=z.strictObject({id:z.string().uuid(),brand:z.string().trim().min(1).max(120),title:z.string().trim().min(1).max(160),brief:z.string().trim().min(10).max(6000),reference:z.string().trim().max(500).refine(v=>!v||(/^https:\/\//i.test(v)&&URL.canParse(v)&&!new URL(v).username&&!new URL(v).password)),images:z.number().int().min(0).max(40),videos:z.number().int().min(0).max(20),seconds:z.number().int().min(0).max(600)}).refine(v=>v.images+v.videos>0&&(v.videos===0)===(v.seconds===0));
+export const serviceReviewInput=z.strictObject({id:z.string().uuid(),revision:z.number().int().positive(),action:z.enum(["accept","start","review","rework","cancel"]),due:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),note:z.string().trim().max(2000)});
