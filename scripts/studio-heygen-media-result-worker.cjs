@@ -31,18 +31,18 @@ async function run(e=process.env){
  if(!res.ok){await res.body?.cancel();return {state:"status_review_required"};}
  const status=readStatus(JSON.parse((await bounded(res,65536)).toString("utf8")),j.operation,j.provider_request_id);
  if(status.state!=="completed")return {state:status.state};
- const bucket=checked(await db.storage.getBucket("studio-private"));if(bucket.public!==false)throw Error("private_bucket_required");
+ const bucket=checked(await db.storage.getBucket("studio-media-results-private"));if(bucket.public!==false)throw Error("private_bucket_required");
  const bytes=await downloadApprovedVideo(status.url,host);
  const {verifyVideoEditSource}=await import("./studio-video-edit-source-proof.mjs");
  const proof=await verifyVideoEditSource(bytes,{ffmpeg:e.FFMPEG_PATH||"ffmpeg",ffprobe:e.FFPROBE_PATH||"ffprobe",requireAudio:true,includeMediaDetails:true});
  if(proof.sha256!==digest(bytes)||proof.bytes!==bytes.length||proof.duration_ms<250||proof.duration_ms>30000)throw Error("decode_unverified");
  await rights();
- const path=owner+"/"+j.project_id+"/"+job+"/"+proof.sha256+".mp4",store=db.storage.from("studio-private");
+ const path=owner+"/"+j.project_id+"/"+job+"/"+proof.sha256+".mp4",store=db.storage.from("studio-media-results-private");
  const put=await store.upload(path,bytes,{contentType:"video/mp4",cacheControl:"0",upsert:false});
  if(put.error)throw Error("upload_review_required");
  const saved=checked(await store.download(path));if(saved.size!==bytes.length||digest(Buffer.from(await saved.arrayBuffer()))!==proof.sha256)throw Error("readback_unverified");
  const signed=new URL(checked(await store.createSignedUrl(path,60)).signedUrl);
- if(signed.origin!==origin||signed.pathname!=="/storage/v1/object/sign/studio-private/"+path||signed.searchParams.getAll("token").length!==1||!signed.searchParams.get("token")||[...signed.searchParams.keys()].some(k=>k!=="token"))throw Error("signature_unverified");
+ if(signed.origin!==origin||signed.pathname!=="/storage/v1/object/sign/studio-media-results-private/"+path||signed.searchParams.getAll("token").length!==1||!signed.searchParams.get("token")||[...signed.searchParams.keys()].some(k=>k!=="token"))throw Error("signature_unverified");
  const fetched=await fetch(signed,{redirect:"error",signal:AbortSignal.timeout(15000)});if(!fetched.ok||digest(await bounded(fetched,bytes.length))!==proof.sha256)throw Error("signed_readback_unverified");
  await rights();
  const recorded=await db.rpc("studio_media_record_verified_artifact",{p_user:owner,p_job:job,p_approval:j.approval_hash,p_provider_id:j.provider_request_id,p_sha:proof.sha256,p_bytes:proof.bytes,p_mime:"video/mp4",p_duration_ms:proof.duration_ms});
