@@ -9,13 +9,14 @@ async function read(r){const rd=r.body?.getReader();if(!rd)throw Error("response
 function walletState(raw){
  const a=raw?.data,w=a?.wallet;
  if(a?.billing_type!=="wallet"||w?.currency!=="usd"||typeof w.remaining_balance!=="number"||!Number.isFinite(w.remaining_balance)||w.remaining_balance<0)return "wallet_unverified";
+ if(w.auto_reload?.enabled===true)return "automatic_reload_enabled";
  if(w.auto_reload?.enabled!==false)return "automatic_reload_not_confirmed_off";
  return w.remaining_balance>=1?"prepaid_available":"prepaid_insufficient";
 }
 function chooseIdentity(looks,voices){
  if(!Array.isArray(looks?.data)||!Array.isArray(voices?.data))return null;
  const allowed=new Set(voices.data.filter(x=>x&&id(x.id??x.voice_id)&&(!x.type||x.type==="public")&&(!x.ownership||x.ownership==="public")).map(x=>x.id??x.voice_id));
- const list=looks.data.filter(x=>x&&id(x.id)&&x.avatar_type==="photo_avatar"&&x.status==="completed"&&(!x.ownership||x.ownership==="public")&&Array.isArray(x.supported_api_engines)&&x.supported_api_engines.includes("avatar_iii")&&allowed.has(x.default_voice_id));
+ const list=looks.data.filter(x=>x&&id(x.id)&&x.avatar_type==="photo_avatar"&&x.status==="completed"&&(!x.ownership||x.ownership==="public")&&Array.isArray(x.supported_api_engines)&&x.supported_api_engines.includes("avatar_iii")&&id(x.default_voice_id)&&allowed.has(x.default_voice_id));
  if(!list.length)return null;
  const x=list[0];return {lookId:x.id,voiceId:x.default_voice_id,engine:"avatar_iii",avatarType:"photo_avatar"};
 }
@@ -27,13 +28,22 @@ async function probe(e,send=fetch){
  try{
  const account=await get("/v3/users/me"),wallet=walletState(account);
  const [looks,voices]=await Promise.all([get("/v3/avatars/looks?ownership=public&avatar_type=photo_avatar&limit=50"),get("/v3/voices?type=public&limit=50")]);
- const chosen=chooseIdentity(looks,voices);
- return {state:"checked",wallet,stockIdentity:chosen?"verified_pair":"pair_not_verified",lookCount:Array.isArray(looks?.data)?looks.data.length:0,voiceCount:Array.isArray(voices?.data)?voices.data.length:0,avatarIIICompatible:Array.isArray(looks?.data)?looks.data.filter(x=>x?.status==="completed"&&x?.supported_api_engines?.includes?.("avatar_iii")).length:0,identityEvidence:chosen?sha(chosen):null,...base};
+ // Public voice catalogue pagination: bounded and exact token, no private lookup.
+ const all=Array.isArray(voices?.data)?[...voices.data]:[];
+ let page=voices,chosen=chooseIdentity(looks,{data:all});
+ const seen=new Set();
+ for(let i=0;i<8&&!chosen;i++){
+  const token=page?.next_token??page?.pagination?.next_token;
+  if(typeof token!=="string"||!token||token.length>1024||seen.has(token))break;
+  seen.add(token);page=await get("/v3/voices?type=public&limit=50&token="+encodeURIComponent(token));
+  if(!Array.isArray(page?.data))break;all.push(...page.data);chosen=chooseIdentity(looks,{data:all});
+ }
+ return {state:"checked",wallet,stockIdentity:chosen?"verified_pair":"pair_not_verified",lookCount:Array.isArray(looks?.data)?looks.data.length:0,voiceCount:all.length,avatarIIICompatible:Array.isArray(looks?.data)?looks.data.filter(x=>x?.status==="completed"&&x?.supported_api_engines?.includes?.("avatar_iii")).length:0,identityEvidence:chosen?sha(chosen):null,walletAutoReloadFieldPresent:typeof account?.data?.wallet?.auto_reload?.enabled==="boolean",walletAutoReloadObjectPresent:!!account?.data?.wallet?.auto_reload&&typeof account.data.wallet.auto_reload==="object",walletFieldNames:Object.keys(account?.data?.wallet??{}).filter(k=>/^[a-z_]{1,40}$/.test(k)).slice(0,20),autoReloadFieldNames:Object.keys(account?.data?.wallet?.auto_reload??{}).filter(k=>/^[a-z_]{1,40}$/.test(k)).slice(0,10),...base};
  }catch{return {state:"read_unverified",...base};}
 }
 async function test(){
  const account={data:{billing_type:"wallet",wallet:{currency:"usd",remaining_balance:2,auto_reload:{enabled:false}}}},looks={data:[{id:"look",avatar_type:"photo_avatar",status:"completed",default_voice_id:"voice",supported_api_engines:["avatar_iii"]}]},voices={data:[{id:"voice",type:"public"}]};
- assert.equal(walletState(account),"prepaid_available");assert.equal(walletState({data:{...account.data,wallet:{...account.data.wallet,auto_reload:{enabled:true}}}}),"automatic_reload_not_confirmed_off");
+ assert.equal(walletState(account),"prepaid_available");assert.equal(walletState({data:{...account.data,wallet:{...account.data.wallet,auto_reload:{enabled:true}}}}),"automatic_reload_enabled");
  assert.equal(walletState({data:{...account.data,wallet:{...account.data.wallet,remaining_balance:0}}}),"prepaid_insufficient");
  assert.equal(chooseIdentity(looks,{data:[{id:"voice",type:"private"}]}),null);assert.equal(chooseIdentity({data:[{...looks.data[0],supported_api_engines:["avatar_iv"]}]},voices),null);assert(chooseIdentity(looks,voices));
  const e={VERCEL_ENV:"preview",VERCEL_GIT_COMMIT_REF:branch,STUDIO_AGENT_ISOLATED_PREVIEW:"true",STUDIO_AGENT_TEST_DATABASE_URL:origin,STUDIO_HEYGEN_WALLET_READONLY:"1",HEYGEN_API_KEY:"fixture"};let calls=0;
