@@ -3,7 +3,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
 RUN npm ci --include=dev --ignore-scripts --no-audit --no-fund
-COPY scripts/model-media-worker.cjs scripts/model-media-worker-smoke.cjs scripts/studio-agent-test-loader.cjs scripts/studio-video-isolated-customer-acceptance.cjs scripts/studio-video-isolated-delivery.cjs scripts/studio-video-isolated-api-acceptance.cjs scripts/studio-video-isolated-edit-source.cjs scripts/studio-video-edit-source-proof.mjs scripts/studio-video-isolated-enhance.cjs scripts/studio-video-edit-run-once.mjs scripts/studio-video-edit-media-worker.mjs scripts/studio-video-isolated-edit-diagnose.cjs scripts/studio-fal-isolated-transfer-check.cjs ./scripts/
+COPY scripts/model-media-worker.cjs scripts/model-media-worker-smoke.cjs scripts/studio-agent-test-loader.cjs scripts/studio-video-isolated-customer-acceptance.cjs scripts/studio-video-isolated-delivery.cjs scripts/studio-video-isolated-api-acceptance.cjs scripts/studio-video-isolated-edit-source.cjs scripts/studio-video-edit-source-proof.mjs scripts/studio-video-isolated-enhance.cjs scripts/studio-video-edit-run-once.mjs scripts/studio-video-edit-media-worker.mjs scripts/studio-video-isolated-edit-diagnose.cjs scripts/studio-fal-isolated-transfer-check.cjs scripts/studio-fal-isolated-enhance-v2.cjs ./scripts/
 COPY src ./src
 USER node
 RUN node scripts/model-media-worker-smoke.cjs && MODEL_MEDIA_WORKER_ENABLED=false node scripts/model-media-worker.cjs
