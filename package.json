@@ -68,7 +68,8 @@
     "smoke:website-brief-output": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/website-brief-output-smoke.mts",
     "smoke:studio-v2-wiring": "node scripts/studio-v2-wiring-smoke.cjs",
     "smoke:studio-video-editor": "node scripts/studio-video-editor-smoke.cjs",
-    "smoke:studio-image-editor": "node scripts/studio-image-editor-smoke.cjs"
+    "smoke:studio-image-editor": "node scripts/studio-image-editor-smoke.cjs",
+    "prebuild": "node scripts/business-release-storage-acceptance.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.24",
