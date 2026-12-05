@@ -135,3 +135,11 @@ export async function ga4Advanced(days:1|7|30,transport:Fetcher=fetch,range?:GA4
  return {updatedAt:observed(),selected,prior,previous:{totalUsers:p[0],activeUsers:p[1],sessions:p[2],pageViews:p[3],averageSessionDuration:p[4]},countries:read(1).map(r=>({code:r.labels[0],label:r.labels[1],...values(r.values)})),cities:read(2).map(r=>({label:r.labels[1]+" · "+r.labels[0],...values(r.values)})),campaigns:read(3).map(r=>({source:r.labels[0],campaign:r.labels[1],...values(r.values)})),thresholded:reports.some(x=>obj(obj(x).metadata).subjectToThresholding===true)};
  });
 }
+
+export async function ga4PaidSearchTerms(days:7|28|90,transport:Fetcher=fetch){
+ const c=config();return cached("paid-search:"+c.property+":"+c.email+":"+days,900000,async()=>{
+ const t=await token(c,transport),d=["sessionGoogleAdsQuery","sessionGoogleAdsCampaignName"],m=["sessions","activeUsers","screenPageViews"];
+ const report=await call(c,t,"runReport",{dateRanges:[{startDate:(days-1)+"daysAgo",endDate:"today"}],dimensions:d.map(dim),metrics:m.map(metric),limit:"250",orderBys:[{metric:{metricName:"sessions"},desc:true}]},transport);
+ return {source:"Google Analytics / Google Ads",updatedAt:observed(),terms:rows(report,m,d).filter(r=>r.labels[0]&&r.labels[0]!=="(not set)").map(r=>({query:r.labels[0],campaign:r.labels[1],sessions:r.values[0],activeUsers:r.values[1],pageViews:r.values[2]})),thresholded:obj(report.metadata).subjectToThresholding===true};
+ });
+}
