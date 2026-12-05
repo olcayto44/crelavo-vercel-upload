@@ -1,0 +1,62 @@
+name: Isolated image editor Chromium acceptance
+on:
+  push:
+    branches: [integration/crelavo-final-20261205]
+    paths:
+      - '.github/workflows/studio-image-browser-local.yml'
+      - 'scripts/studio-image-browser-local-acceptance.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-image-browser-local-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  local-browser:
+    if: github.ref == 'refs/heads/integration/crelavo-final-20261205'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:4177
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:4177
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: local-browser-fixture-not-a-real-key
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install locked project dependencies and pinned browser tooling
+        run: |
+          npm ci
+          mkdir -p "$RUNNER_TEMP/crelavo-browser-tools"
+          npm install --prefix "$RUNNER_TEMP/crelavo-browser-tools" --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          ln -s "$RUNNER_TEMP/crelavo-browser-tools/node_modules/playwright" node_modules/playwright
+          "$RUNNER_TEMP/crelavo-browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Run actual repository editor in local-only temporary fixture route
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p src/app/studio-browser-local-fixture
+          cat > src/app/studio-browser-local-fixture/page.tsx <<'EOF'
+          import "../dashboard/studio-tools.css";
+          import LocalImageEditor from "@/components/studio/LocalImageEditor";
+          export default function Fixture() { return <main className="studio-tool-page"><LocalImageEditor/></main>; }
+          EOF
+          ./node_modules/.bin/next dev --hostname 127.0.0.1 --port 4177 > /tmp/crelavo-browser-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; rm -rf src/app/studio-browser-local-fixture' EXIT
+          for i in $(seq 1 90); do
+            if curl --max-time 2 -fsS http://127.0.0.1:4177/studio-browser-local-fixture > /dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          node scripts/studio-image-browser-local-acceptance.mjs
+      - name: Read-only dependency advisory check
+        if: always()
+        run: |
+          npm audit --json > /tmp/crelavo-audit.json || true
+          node -e 'const a=require("/tmp/crelavo-audit.json");for(const [name,v] of Object.entries(a.vulnerabilities||{})){if(v.severity==="critical"||v.severity==="high") console.log(JSON.stringify({name,severity:v.severity,direct:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range})}));}console.log("Audit severity counts: "+JSON.stringify(a.metadata?.vulnerabilities??null))'
+      - name: Boundary
+        run: echo "Actual Chromium local image-editor test only. Not authenticated cloud, commercial, or live customer acceptance."

@@ -1,0 +1,50 @@
+name: Isolated video editor runtime
+on:
+  push:
+    branches: [integration/crelavo-final-20261205]
+    paths:
+      - '.github/workflows/studio-video-editor-runtime.yml'
+      - 'scripts/studio-ffmpeg-compose.mjs'
+      - 'scripts/studio-mp4-runtime-test.mjs'
+      - 'scripts/studio-video-edit-source-proof*.mjs'
+      - 'scripts/studio-video-edit-special-media*.mjs'
+      - 'scripts/studio-subtitle-source-proof*.mjs'
+      - 'scripts/studio-music-video-master*.mjs'
+      - 'scripts/studio-narration-audio-proof*.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-video-editor-runtime-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  offline-media:
+    if: github.ref == 'refs/heads/integration/crelavo-final-20261205'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install media binaries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+          ffmpeg -version
+          ffprobe -version
+          node --version
+      - name: Actual repository source proof
+        run: node scripts/studio-video-edit-source-proof-test.mjs
+      - name: Actual repository MP4 renderer
+        run: node scripts/studio-mp4-runtime-test.mjs
+      - name: Actual alpha audio and timestamp verification
+        run: node scripts/studio-video-edit-special-media-test.mjs
+
+      - name: Actual long subtitle source and chunk coverage
+        run: node scripts/studio-subtitle-source-proof-test.mjs
+
+      - name: Actual authorized music video master
+        run: node scripts/studio-music-video-master-test.mjs
+
+      - name: Actual narration MP3 decode verification
+        run: node scripts/studio-narration-audio-proof-test.mjs

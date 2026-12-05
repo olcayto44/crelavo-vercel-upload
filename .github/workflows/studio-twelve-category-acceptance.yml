@@ -1,0 +1,65 @@
+name: Twelve category shared acceptance
+on:
+  push:
+    branches: [integration/crelavo-final-20261205]
+    paths:
+      - '.github/workflows/studio-twelve-category-acceptance.yml'
+      - 'scripts/studio-clipping-lipsync-acceptance.cjs'
+      - 'scripts/heygen-routing-smoke.mts'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-twelve-category-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  acceptance:
+    if: github.ref == 'refs/heads/integration/crelavo-final-20261205'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+      - name: AI video, edit, clipping, MP4, subtitle and private delivery
+        run: |
+          node scripts/studio-clipping-lipsync-acceptance.cjs --ffmpeg
+          node scripts/central-video-quote-smoke.cjs
+          node scripts/studio-video-attempt-smoke.cjs
+          node scripts/studio-mp4-runtime-test.mjs
+          node scripts/studio-video-edit-special-media-test.mjs
+          node scripts/studio-subtitle-source-proof-test.mjs
+          node scripts/studio-video-storage-preflight-smoke.cjs
+      - name: Image generation and editing — verified ledger and migration contracts
+        run: |
+          node scripts/studio-image-ledger-smoke.cjs
+          node scripts/studio-stability-editor-pilot-smoke.cjs
+          node scripts/studio-comfy-stability-compatibility-smoke.cjs
+      - name: Voice, Avatar, Lip Sync, influencer and music-video foundations
+        run: |
+          node scripts/studio-narration-transport-smoke.cjs
+          node scripts/studio-narration-audio-proof-test.mjs
+          npm run smoke:heygen-routing
+          node scripts/studio-reference-transfer-smoke.cjs
+          node scripts/studio-reference-consent-wiring-smoke.cjs
+          node scripts/studio-music-video-master-test.mjs
+      - name: Website revision, ZIP and commerce product-reference foundations
+        run: |
+          node scripts/studio-website-revision-metered-smoke.cjs
+          node scripts/website-selfhost-runtime-smoke.cjs
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/business-product-reference-smoke.mts
+          node scripts/business-provider-transport-smoke.cjs
+          node scripts/business-image-plan-smoke.cjs
+      - name: Category registry and shared commercial safety
+        run: |
+          node scripts/studio-capability-registry-smoke.cjs
+          node scripts/studio-production-dispatch-smoke.cjs
+          node scripts/studio-production-credit-policy-smoke.cjs
+          echo "Offline/synthetic and local FFmpeg tests only. Not live provider or customer acceptance."
