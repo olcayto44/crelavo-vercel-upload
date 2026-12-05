@@ -1,4 +1,6 @@
 export const adminMenu = [
+  {label:"Anahtar kelimeler / SEO",href:"/admin/search-performance",group:"Overview"},
+  {label:"GEO / AI ve reklam raporları",href:"/admin/marketing-analytics",group:"Overview"},
   {label:"AI Model Manager",href:"/admin/ai-models",group:"Production"},
   {
     "label": "Genel bakış",
