@@ -16,6 +16,7 @@ export async function POST(request:Request){
  const origin=request.headers.get("origin");if(!origin||origin!==new URL(request.url).origin)return noStoreJson({error:"origin_denied"},{status:403});
  if(Number(request.headers.get("content-length")??0)>16000)return noStoreJson({error:"invalid_request"},{status:400});
  let b:any;try{const raw=await request.text();if(raw.length>16000)throw Error();b=JSON.parse(raw)}catch{return noStoreJson({error:"invalid_request"},{status:400})}
+ if(!b||typeof b!=="object"||Array.isArray(b))return noStoreJson({error:"invalid_request"},{status:400});
  const market=typeof b.market==="string"&&Object.hasOwn(markets,b.market)?markets[b.market]:null;
  if(!market||b.confirmPaid!==true||!Array.isArray(b.keywords)||b.keywords.length<1||b.keywords.length>50||b.keywords.some((v:unknown)=>typeof v!=="string"||!v.trim()||v.length>80||v.trim().split(/\s+/).length>10))return noStoreJson({error:"invalid_request"},{status:400});
  const keywords=Array.from(new Set<string>(b.keywords.map((v:string)=>v.trim().toLowerCase()))).sort(),key=b.market+":"+JSON.stringify(keywords);
