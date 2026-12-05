@@ -1,0 +1,8 @@
+FROM node:24-alpine
+RUN apk add --no-cache ffmpeg
+WORKDIR /app
+COPY scripts/studio-closure-audit.cjs ./studio-closure-audit.cjs
+RUN node --check studio-closure-audit.cjs
+USER node
+ENV CRELAVO_CLOSURE_AUDIT_ENABLED=0
+CMD ["node","studio-closure-audit.cjs"]
