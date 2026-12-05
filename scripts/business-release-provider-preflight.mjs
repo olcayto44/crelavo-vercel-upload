@@ -8,3 +8,14 @@ if(process.env.VERCEL_ENV==="production"){
  const mail=process.env.RESEND_API_KEY?.trim();if(!mail)console.log("BUSINESS RELEASE EMAIL: key unavailable");else{try{const r=await fetch("https://api.resend.com/domains",{headers:{Authorization:"Bearer "+mail},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000)});if(!r.ok)console.log("BUSINESS RELEASE EMAIL: domain lookup HTTP "+r.status+"; real sending unverified");else{const d=await r.json();const domain=(process.env.SUPPORT_FROM_EMAIL||"support@crelavo.com").match(/@([a-zA-Z0-9.-]+)/)?.[1]?.toLowerCase();const ok=Array.isArray(d.data)&&d.data.some(x=>typeof x.name==="string"&&(domain===x.name.toLowerCase()||domain?.endsWith("."+x.name.toLowerCase()))&&x.status==="verified");console.log("BUSINESS RELEASE EMAIL: "+(ok?"sender domain verified; actual sending unverified":"sender domain not verified"));}}catch{console.log("BUSINESS RELEASE EMAIL: request unconfirmed");}}
  console.log("BUSINESS RELEASE: read-only verification only; no payment, membership activation or email sent.");
 }
+
+if(process.env.VERCEL_ENV==="production"){
+ const id=process.env.CRELAVO_BUSINESS_ADDON_PRODUCT_ID, key=process.env.WHOP_API_KEY?.trim();
+ if(id==="prod_i5yjwjHEh7ZSw"&&key){
+ try{const r=await fetch("https://api.whop.com/api/v1/products/"+encodeURIComponent(id),{headers:{Authorization:"Bearer "+key,Accept:"application/json","Api-Version-Date":"2026-11-25"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ if(!r.ok)console.log("BUSINESS EXTRA PRODUCT: lookup HTTP "+r.status);
+ else{const p=await r.json();const identity=p.id===id&&p.title==="Crelavo Extra Creative Services"&&(p.company?.id??p.account?.id) === "biz_NzUNLBa0iKX4KW";console.log("BUSINESS EXTRA PRODUCT: "+JSON.stringify({identityVerified:identity,hidden:p.visibility==="hidden",globalAffiliateDisabled:p.global_affiliate_status==="disabled",memberAffiliateDisabled:p.member_affiliate_status==="disabled"}));}
+ }catch{console.log("BUSINESS EXTRA PRODUCT: lookup unconfirmed");}
+ }
+ console.log("BUSINESS EXTRA PRODUCT: separate one-time plans still required; no charge or product creation attempted.");
+}
