@@ -7,7 +7,7 @@ import ffmpeg from "ffmpeg-static";
 import {supabaseAdmin} from "@/lib/supabase";
 import {prepareStudioVideoAttempt} from "./studio-video-attempt";
 import {submitStudioVideoOnce,pollOriginalVideoResult} from "../business-provider-transport";
-import {verifyBusinessVideoQuality} from "../business-video-quality";
+import {verifyBusinessVideoQuality,remuxStudioUnspecifiedSar} from "../business-video-quality";
 import {liveVideoEnabled,liveVideoBucket} from "./video-live-config";
 const max=50*1024*1024;
 function publicIPv4(ip:string){if(isIP(ip)!==4)return false;const [a,b,c]=ip.split(".").map(Number);return !(a===0||a===10||a===127||a>=224||(a===100&&b>=64&&b<=127)||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&(b===0||b===168||(b===88&&c===99)))||(a===198&&(b===18||b===19||(b===51&&c===100)))||(a===203&&b===0&&c===113))}
@@ -43,12 +43,21 @@ export async function videoLiveTick(options:{recoveryOnly?:boolean}={}){
  await observe("finished_review",task,o.reportedCredits);
  const receiptHash=createHash("sha256").update(JSON.stringify({provider:"poyo",model:"magi-2",taskId:task,status:"finished",credits_amount:64})).digest("hex");
  await rpc("studio_video_live_record_usage",{p_user:owner,p_id:r.id,p_task:task,p_credits:64,p_sha:receiptHash});
- const bytes=await download(result.candidate.url,host);
- const proof=await verifyBusinessVideoQuality(bytes,ffmpeg,{owner,jobId:r.id,duration:4,aspect:r.aspect as "16:9"|"9:16"|"1:1"},4);
+ let bytes=await download(result.candidate.url,host);
+ const qualityInput={owner,jobId:r.id,duration:4,aspect:r.aspect as "16:9"|"9:16"|"1:1"};
+ let proof:Awaited<ReturnType<typeof verifyBusinessVideoQuality>>,normalizedSquarePixels=false;
+ try{proof=await verifyBusinessVideoQuality(bytes,ffmpeg,qualityInput,4);}
+ catch(error){
+  // Never repair a wrong resolution or explicit non-square pixel ratio.
+  if(!(error instanceof Error)||error.message!=="creative_video_unspecified_sar")throw error;
+  bytes=await remuxStudioUnspecifiedSar(bytes,ffmpeg,qualityInput.aspect);
+  proof=await verifyBusinessVideoQuality(bytes,ffmpeg,qualityInput,4);
+  normalizedSquarePixels=true;
+ }
  const bucket=await db.storage.getBucket(liveVideoBucket);if(bucket.error||bucket.data?.public!==false||Number(bucket.data.file_size_limit)!==max||bucket.data.allowed_mime_types?.join(",")!=="video/mp4")throw Error("storage");
  const store=db.storage.from(liveVideoBucket);await store.upload(proof.object,new Uint8Array(bytes),{contentType:"video/mp4",upsert:false,cacheControl:"0"});
  const read=await store.download(proof.object);if(read.error||!read.data||read.data.size!==proof.byteLength||createHash("sha256").update(Buffer.from(await read.data.arrayBuffer())).digest("hex")!==proof.sha256)throw Error("readback");
  await rpc("studio_video_live_record",{p_user:owner,p_id:r.id,p_task:task,p_sha:proof.sha256,p_bytes:proof.byteLength,p_width:proof.width,p_height:proof.height,p_video:proof.videoSeconds,p_audio:proof.audioSeconds});
  const settled=await rpc("studio_video_live_settle",{p_user:owner,p_id:r.id,p_task:task,p_sha:proof.sha256,p_actual:320000,p_evidence:"poyo-status:"+receiptHash});
- return {state:settled.state,processed:1};
+ return {state:settled.state,processed:1,normalizedSquarePixels};
 }
