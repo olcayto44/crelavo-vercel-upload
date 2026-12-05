@@ -19,7 +19,7 @@ async function billing(task,created){const url=new URL("https://api.fal.ai/v1/mo
  return {actualMicroUSD:Math.ceil(r.cost_estimate_nano_usd/1000),unit:r.unit,quantity:r.quantity,evidence:"fal-billing-event:"+sha(JSON.stringify(r))};
 }
 async function main(){
- const e=isolatedCustomerVideoEnvironment();if(!e||env.CRELAVO_VIDEO_ISOLATED_ACCEPTANCE_PAID!=="0"||env.CRELAVO_VIDEO_ISOLATED_ENHANCE!=="bria-v3-one-fixture"||!env.FAL_KEY||!env.FAL_BILLING_KEY)throw Error("GUARD");
+ const e=isolatedCustomerVideoEnvironment();if(!e||env.CRELAVO_VIDEO_ISOLATED_ACCEPTANCE_PAID!=="0"||env.CRELAVO_VIDEO_ISOLATED_ENHANCE!=="bria-v3-recover-only"||!env.FAL_KEY||!env.FAL_BILLING_KEY)throw Error("GUARD");
  const db=e.db,slots=await readIsolatedCustomerSlots(db);if(slots.length!==2||slots.some(s=>s.dispatch_approved||!s.user_id))throw Error("SLOTS");
  const s=slots[0],owner=s.user_id,u=check(await db.auth.admin.getUserById(owner),"IDENTITY").user;
  if(u?.email!=="magi2-customer-acceptance-1@example.com"||!u.email_confirmed_at||u.app_metadata?.crelavo_fixture!=="magi2-two-customer-v1"||u.app_metadata.fixture_slot!==1)throw Error("IDENTITY");
@@ -32,22 +32,7 @@ async function main(){
  const update=async(fields)=>check(await db.from(table).update({...fields,updated_at:new Date().toISOString()}).eq("id",id).eq("user_id",owner).select("*").single(),"LEDGER_UPDATE");
  if(row&&(row.user_id!==owner||row.asset_id!==p.asset_id||row.source_sha256!==p.sha256||row.model!==model||row.estimated_micro_usd!==limit))throw Error("LEDGER_SCOPE");
  if(row?.state==="verified_technical"){log("already_verified",{paidRequests:0});return;}
- if(!row){
-  const priceUrl=new URL("https://api.fal.ai/v1/models/pricing");priceUrl.searchParams.set("endpoint_id",model);
-  const price=await json(priceUrl,env.FAL_KEY);const rate=price.prices?.[0];if(price.prices?.length!==1||rate?.endpoint_id!==model||rate.currency!=="USD"||rate.unit!=="seconds"||rate.unit_price!==.05||price.has_more!==false||price.next_cursor!==null)throw Error("PRICE");
-  const signed=await signVerifiedStudioVideo(db,owner,s.reservation_id,"magi2-customer-v1","download",origin),original=await bytes(await fetch(signed.url,{redirect:"error",signal:AbortSignal.timeout(20000)}),2000000);
-  if(original.length!==p.bytes||sha(original)!==p.sha256)throw Error("SOURCE_HASH");
-  const lifecycle=JSON.stringify({expiration_duration_seconds:3600}),init=JSON.parse((await bytes(await fetch("https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3",{method:"POST",redirect:"error",signal:AbortSignal.timeout(20000),headers:{Authorization:"Key "+env.FAL_KEY,"Content-Type":"application/json","X-Fal-Object-Lifecycle":lifecycle},body:JSON.stringify({file_name:"crelavo-background-fixture.mp4",content_type:"video/mp4"})}),65536)).toString("utf8"));
-  const upload=cdn(init.upload_url,true),file=cdn(init.file_url);
-  const put=await fetch(upload,{method:"PUT",redirect:"error",signal:AbortSignal.timeout(60000),headers:{"Content-Type":"video/mp4"},body:original});if(!put.ok)throw Error("UPLOAD_HTTP_"+put.status);await put.body?.cancel();
-  const downloaded=await fetch(file,{redirect:"error",signal:AbortSignal.timeout(20000)}),mime=downloaded.headers.get("content-type")?.split(";")[0],copy=await bytes(downloaded,2000000);if(mime!=="video/mp4"||copy.length!==p.bytes||sha(copy)!==p.sha256)throw Error("TRANSFER");
-  const payload={video_url:file.href,background_color:"Transparent",output_container_and_codec:"webm_vp9",preserve_audio:true,auto_zoom:false};
-  const hash=sha(JSON.stringify({id,owner,asset:p.asset_id,source:p.sha256,model,payload,limit}));
-  row=check(await db.from(table).insert({id,user_id:owner,asset_id:p.asset_id,source_sha256:p.sha256,request_hash:hash,model,estimated_micro_usd:limit}).select("*").single(),"CLAIM");
-  let task=null;
-  try{const sent=await fetch("https://queue.fal.run/"+model,{method:"POST",redirect:"error",signal:AbortSignal.timeout(30000),headers:{Authorization:"Key "+env.FAL_KEY,"Content-Type":"application/json","X-Fal-Object-Lifecycle":lifecycle},body:JSON.stringify(payload)});const body=JSON.parse((await bytes(sent,262144)).toString("utf8"));if(uuid.test(body.request_id||""))task=body.request_id;}catch{}
-  row=await update({task_id:task,state:task?"submitted":"submission_unknown"});log(row.state,{estimatedMicroUSD:limit,sourceHashVerified:true});if(!task)throw Error("NO_RESUBMIT");
- }
+ if(!row)throw Error("EXISTING_TASK_REQUIRED");
  if(!uuid.test(row.task_id||"")||["claimed","submission_unknown"].includes(row.state))throw Error("ORIGINAL_TASK_REQUIRED");
  const task=row.task_id,queue="https://queue.fal.run/bria/video/requests/"+task;
  for(let i=0;i<30;i++){
@@ -59,6 +44,9 @@ async function main(){
   if(!receipt){row=await update({state:"billing_pending"});log("billing_pending");await new Promise(r=>setTimeout(r,12000));continue;}
   row=await update({receipt,state:"technical_review"});log("cost_verified",{actualMicroUSD:receipt.actualMicroUSD,quantity:receipt.quantity});
   if(receipt.actualMicroUSD<=0||receipt.actualMicroUSD>limit||receipt.quantity>5||result.warning||!result.video?.url)throw Error("RESULT_COST_REVIEW");
+  const link=new URL(result.video.url);
+  const knownMime=["video/webm","application/octet-stream"];
+  log("output_metadata",{host:/^[a-z0-9.-]{1,150}$/.test(link.hostname)?link.hostname:"review",https:link.protocol==="https:",hasCredentials:!!(link.username||link.password),hasQuery:!!link.search,hasFragment:!!link.hash,falPath:link.pathname.startsWith("/files/"),webmPath:/\.webm$/i.test(link.pathname),declaredMime:knownMime.includes(result.video.content_type)?result.video.content_type:"other",declaredBytes:Number.isSafeInteger(result.video.file_size)?result.video.file_size:null});
   const output=cdn(result.video.url,false,true),media=await fetch(output,{redirect:"error",signal:AbortSignal.timeout(60000)}),type=media.headers.get("content-type")?.split(";")[0];if(type!=="video/webm")throw Error("OUTPUT_MIME");
   const body=await bytes(media,50000000),{inspectTransparentWebm}=await import("./studio-video-edit-special-media.mjs"),proof=await inspectTransparentWebm(body);
   const g=proof.geometry;if(g.width!==p.width||g.height!==p.height||Math.abs(g.durationMs-p.duration_ms)>500||!g.hasAudio||proof.sha256!==sha(body))throw Error("QUALITY_REVIEW");
