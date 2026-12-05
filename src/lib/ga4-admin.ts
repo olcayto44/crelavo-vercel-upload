@@ -143,3 +143,19 @@ export async function ga4PaidSearchTerms(days:7|28|90,transport:Fetcher=fetch){
  return {source:"Google Analytics / Google Ads",updatedAt:observed(),terms:rows(report,m,d).filter(r=>r.labels[0]&&r.labels[0]!=="(not set)").map(r=>({query:r.labels[0],campaign:r.labels[1],sessions:r.values[0],activeUsers:r.values[1],pageViews:r.values[2]})),thresholded:obj(report.metadata).subjectToThresholding===true};
  });
 }
+
+export async function ga4Marketing(mode:"geo"|"cost",days:7|28|90,transport:Fetcher=fetch){
+ const c=config();return cached("marketing:"+c.property+":"+c.email+":"+mode+":"+days,300000,async()=>{
+ const t=await token(c,transport),dateRanges=[{startDate:(days-1)+"daysAgo",endDate:"today"}];
+ if(mode==="geo"){
+ const d=["sessionSource"],m=["sessions","activeUsers","screenPageViews"];
+ const report=await call(c,t,"runReport",{dateRanges,dimensions:d.map(dim),metrics:m.map(metric),dimensionFilter:{filter:{fieldName:"sessionSource",stringFilter:{matchType:"FULL_REGEXP",value:"(?i)(https?://)?([a-z0-9-]+[.])*(chatgpt[.]com|chat[.]openai[.]com|perplexity[.]ai|claude[.]ai|gemini[.]google[.]com|copilot[.]microsoft[.]com|grok[.]com|deepseek[.]com|poe[.]com|you[.]com)(/.*)?|(?i:chatgpt|perplexity|claude|gemini|copilot|grok|deepseek)",caseSensitive:false}}},limit:"100",orderBys:[{metric:{metricName:"sessions"},desc:true}]},transport);
+ return {mode,updatedAt:observed(),rows:rows(report,m,d).map(r=>({source:r.labels[0],sessions:r.values[0],activeUsers:r.values[1],pageViews:r.values[2]})),thresholded:obj(report.metadata).subjectToThresholding===true};
+ }
+ const d=["sessionGoogleAdsCampaignId","sessionGoogleAdsCampaignName"],m=["advertiserAdCost","advertiserAdClicks","advertiserAdImpressions"];
+ const report=await call(c,t,"runReport",{dateRanges,dimensions:d.map(dim),metrics:m.map(metric),limit:"250",orderBys:[{metric:{metricName:"advertiserAdCost"},desc:true}]},transport);
+ const metadata=obj(report.metadata),restrictions=asArray(obj(metadata.schemaRestrictionResponse).activeMetricRestrictions);
+ if(restrictions.length)throw new GA4Error("metric_access_restricted");
+ return {mode,updatedAt:observed(),currency:typeof metadata.currencyCode==="string"?metadata.currencyCode:null,rows:rows(report,m,d).filter(r=>r.labels[0]&&r.labels[0]!=="(not set)"&&r.labels[0]!=="(other)"&&(r.values[0]>0||r.values[1]>0||r.values[2]>0)).map(r=>({id:r.labels[0],campaign:r.labels[1],cost:r.values[0],clicks:r.values[1],impressions:r.values[2],cpc:r.values[1]>0?r.values[0]/r.values[1]:null})),thresholded:metadata.subjectToThresholding===true};
+ });
+}
