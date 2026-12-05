@@ -15,7 +15,7 @@ export async function POST(request:Request){
  const {videoModel,...input}=parsed.data;
  const {config}=await readBusinessConfig();
  const current=config.packages.find(p=>p.id===input.packageId),locked=creativePackages.find(p=>p.id===input.packageId)!;
- if(!current||businessBudget(current.price,input.billing,config.annualDiscount).totalUSD!==creativeBudget(locked.price,input.billing).totalUSD||(["images","videos","minSeconds","maxSeconds","brands","ambassadors","revisions"] as const).some(k=>current[k]!==locked[k]))return noStoreJson({error:"Package version mismatch; cost review required."},{status:409});
+ if(!current||businessBudget(current,input.billing,config.annualDiscount).totalUSD!==creativeBudget(locked,input.billing).totalUSD||(["images","videos","minSeconds","maxSeconds","brands","ambassadors","revisions"] as const).some(k=>current[k]!==locked[k]))return noStoreJson({error:"Package version mismatch; cost review required."},{status:409});
  const quote=centralVideoQuote({modelId:videoModel,packId:"controlled_1080p_video_test",prompt:"Cost review only",duration:locked.maxSeconds,aspect:"16:9"},"11111111-1111-4111-8111-111111111111",0);
  const videoSecondCostMicroUSD=quote.providerCostMicroUSD===null?null:Math.ceil(quote.providerCostMicroUSD/locked.maxSeconds);
  const envelope=creativeCostEnvelope({...input,videoSecondCostMicroUSD});

@@ -18,7 +18,7 @@ export async function POST(request:Request){
  const {planId,bindingId}=p.data,key=process.env.WHOP_API_KEY??"",expected=prepareBusinessCheckout(planId,bindingId);
  const mapped=businessWhopPlanById(planId)!;
  const {config}=await readBusinessConfig(),pack=config.packages.find(x=>mapped.startsWith(x.id+"_"));
- if(!pack||businessBudget(pack.price,mapped.endsWith("_annual")?"annual":"monthly",config.annualDiscount).totalUSD!==expected.price)return noStoreJson({error:"Package price changed."},{status:409});
+ if(!pack||businessBudget(pack,mapped.endsWith("_annual")?"annual":"monthly",config.annualDiscount).totalUSD!==expected.price)return noStoreJson({error:"Package price changed."},{status:409});
  const pending="pending_"+bindingId;
  const checkout=await createBusinessCheckoutOnce(planId,bindingId,key,async()=>{
  const created=new Date(),expires=new Date(created.getTime()+86400000);
