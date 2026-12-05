@@ -1,9 +1,56 @@
 const assert=require("node:assert/strict"),crypto=require("node:crypto"),{load}=require("./studio-agent-test-loader.cjs");
 const {ga4Realtime,ga4History,ga4MinuteTrend,ga4Advanced,ga4Paths,parseGA4Range,ga4PaidSearchTerms}=load("src/lib/ga4-admin.ts");
 const {searchConsoleReport,searchPeriods}=load("src/lib/search-console-admin.ts");
+
+async function trafficReadOnly(){
+ if(process.env.VERCEL_ENV!=="production"||process.env.VERCEL_GIT_COMMIT_REF!=="diagnostics/traffic-readonly-20261205")return;
+ const clean=(x)=>String(x??"").replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi,"[redacted]").replace(/https?:\/\/[^\s]+/gi,v=>{try{const u=new URL(v);return u.origin+u.pathname}catch{return "[url]"}}).slice(0,180);
+ const log=(kind,data)=>console.log("TRAFFIC_READONLY "+kind+" "+JSON.stringify(data));
+ const safe=async(kind,fn)=>{try{log(kind,await fn())}catch(e){log(kind,{error:/^[a-z0-9_]{1,64}$/.test(e?.message??"")?e.message:"read_unavailable"})}};
+ const c=JSON.parse(process.env.GA4_SERVICE_ACCOUNT_JSON??"{}"),prop=process.env.GA4_PROPERTY_ID;
+ if(c.type!=="service_account"||!c.client_email?.endsWith(".iam.gserviceaccount.com")||!c.private_key||!/^\d{1,20}$/.test(prop??"")){log("config",{error:"not_configured"});return}
+ async function auth(scope){
+ const now=Math.floor(Date.now()/1000),enc=o=>Buffer.from(JSON.stringify(o)).toString("base64url"),a=enc({alg:"RS256",typ:"JWT"})+"."+enc({iss:c.client_email,scope,aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600});
+ const jwt=a+"."+crypto.createSign("RSA-SHA256").update(a).end().sign(c.private_key.replace(/\\n/g,"\n")).toString("base64url");
+ const r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:jwt}),redirect:"error",signal:AbortSignal.timeout(10000)});
+ if(!r.ok)throw Error("google_auth_"+r.status);const d=await r.json();if(!d.access_token)throw Error("google_auth_failed");return d.access_token;
+ }
+ async function call(url,t,body){const r=await fetch(url,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{}),redirect:"error",signal:AbortSignal.timeout(15000)});
+ const d=await r.json();if(!r.ok){const e=JSON.stringify(d.error??{});throw Error(e.includes("SERVICE_DISABLED")||e.includes("accessNotConfigured")?"api_disabled":"google_http_"+r.status)}return d}
+ const runGsc=async()=>{const t=await auth("https://www.googleapis.com/auth/webmasters.readonly"),base="https://www.googleapis.com/webmasters/v3/sites",sites=await call(base,t),site=["sc-domain:crelavo.com","https://www.crelavo.com/","https://crelavo.com/"].find(v=>sites.siteEntry?.some(s=>s.siteUrl===v&&s.permissionLevel!=="siteUnverifiedUser"));
+ if(!site)throw Error("property_access_denied");
+ const p=searchPeriods(28),p7=searchPeriods(7);log("gsc_property",{site,period:p,period7:p7});
+ const endpoint=base+"/"+encodeURIComponent(site)+"/searchAnalytics/query";
+ const q=async(period,dimensions,country,limit=100)=>{const d=await call(endpoint,t,{startDate:period.start,endDate:period.end,type:"web",dataState:"final",dimensions,rowLimit:limit,...(country?{dimensionFilterGroups:[{filters:[{dimension:"country",operator:"equals",expression:country}]}]}:{})});
+ return (d.rows??[]).map(r=>({keys:(r.keys??[]).map(clean),clicks:r.clicks,impressions:r.impressions,ctr:r.ctr,position:r.position}))};
+ const tasks=[];for(const [id,country] of [["global",null],["sg","sgp"],["hk","hkg"]]){
+ tasks.push(safe("gsc_"+id,async()=>({total:(await q(p,[],country,1))[0]??null,terms:await q(p,["query"],country,30),pages:await q(p,["page"],country,15),total7:(await q(p7,[],country,1))[0]??null})));
+ }tasks.push(safe("gsc_countries",()=>q(p,["country"],null,25)));await Promise.all(tasks)};
+ const runGA=async()=>{const t=await auth("https://www.googleapis.com/auth/analytics.readonly"),base="https://analyticsdata.googleapis.com/v1beta/properties/"+prop+":runReport";
+ const q=async(dims,metrics,country,range="today",limit=30,filter)=>{const filters=[...(country?[{filter:{fieldName:"countryId",stringFilter:{matchType:"EXACT",value:country}}}]:[]),...(filter?[filter]:[])];const d=await call(base,t,{dateRanges:[{startDate:range,endDate:"today"}],dimensions:dims.map(name=>({name})),metrics:metrics.map(name=>({name})),limit:String(limit),...(filters.length?{dimensionFilter:filters.length===1?filters[0]:{andGroup:{expressions:filters}}}:{}),orderBys:[{metric:{metricName:metrics[0]},desc:true}]});
+ return {rows:(d.rows??[]).map(r=>({k:r.dimensionValues?.map(v=>clean(v.value))??[],v:r.metricValues?.map(v=>Number(v.value))??[]})),rowCount:d.rowCount??0,thresholded:!!d.metadata?.subjectToThresholding,timeZone:d.metadata?.timeZone??null}};
+ const m=["sessions","activeUsers","screenPageViews","engagedSessions","averageSessionDuration"],tasks=[];
+ tasks.push(safe("ga_country_today",()=>q(["countryId","country"],m,null,"today",30)));
+ for(const country of ["SG","HK"]){
+ tasks.push(safe("ga_"+country+"_source",()=>q(["sessionSourceMedium"],m,country,"today",20)));
+ tasks.push(safe("ga_"+country+"_landing",()=>q(["landingPage","sessionSourceMedium"],m,country,"today",25)));
+ tasks.push(safe("ga_"+country+"_device",()=>q(["deviceCategory","browser","operatingSystem"],m,country,"today",20)));
+ tasks.push(safe("ga_"+country+"_host",()=>q(["hostName"],["screenPageViews","activeUsers"],country,"today",20)));
+ tasks.push(safe("ga_"+country+"_events",()=>q(["eventName"],["eventCount","totalUsers"],country,"today",30)));
+ tasks.push(safe("ga_"+country+"_7d",()=>q(["date"],m,country,"6daysAgo",7)));
+ tasks.push(safe("ga_"+country+"_paid",()=>q(["sessionGoogleAdsQuery"],["sessions","activeUsers"],country,"6daysAgo",15)));
+ }
+ tasks.push(safe("ga_admin_paths",()=>q(["pagePath"],["screenPageViews","activeUsers"],null,"today",30,{filter:{fieldName:"pagePath",stringFilter:{matchType:"BEGINS_WITH",value:"/admin"}}})));
+ tasks.push(safe("ga_sources",()=>q(["sessionSourceMedium"],m,null,"today",25)));
+ await Promise.all(tasks)};
+ await Promise.all([safe("gsc_status",runGsc),safe("ga_status",runGA)]);
+ log("done",{readOnly:true,paidDispatch:false});
+}
+
 const report=(metrics,dimensions=[],values=[],labels=[])=>({metricHeaders:metrics.map(name=>({name})),dimensionHeaders:dimensions.map(name=>({name})),rows:[{metricValues:values.map(value=>({value:String(value)})),dimensionValues:labels.map(value=>({value}))}],rowCount:1});
 const {registrationReport}=load("src/lib/admin-registration-report.ts");
 (async()=>{
+ await trafficReadOnly();
  const account=(id,email,created_at,extra={})=>({id,email,created_at,...extra});
  const a=account("a","member@example.test","2026-12-04T21:01:00Z",{email_confirmed_at:"2026-12-04T21:02:00Z"}),b=account("b","other@example.test","2026-12-04T20:59:00Z");
  const registrations=registrationReport([a,a,b,account("c","owner@example.test","2026-12-05T00:00:00Z"),account("d","admin@example.test","2026-12-05T00:00:00Z"),account("e",null,"2026-12-05T00:00:00Z",{is_anonymous:true})],[{id:"d",role:"admin"}],["OWNER@example.test"],7,new Date("2026-12-05T10:00:00Z"));
