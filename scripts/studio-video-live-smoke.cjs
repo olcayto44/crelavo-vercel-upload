@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),{load}=require("./studio-agent-test-loader.cjs");
+const {liveVideoEnabled}=load("src/lib/studio-agent/video-live-config.ts");
+const env={VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://yahegfagwxvixjnybkaw.supabase.co",CRELAVO_VIDEO_LIVE_ENABLED:"1",POYO_API_KEY:"synthetic-only",CRELAVO_VIDEO_LIVE_TARIFF_VERSION:"test-v1",CRELAVO_VIDEO_LIVE_CANARY_ID:"11111111-1111-4111-8111-111111111111",CRELAVO_VIDEO_LIVE_RESULT_HOST:"media.example.test"};
+assert.equal(liveVideoEnabled(env),true);
+for(const k of Object.keys(env))assert.equal(liveVideoEnabled({...env,[k]:""}),false,k);
+assert.equal(liveVideoEnabled({...env,STUDIO_AGENT_ISOLATED_PREVIEW:"true"}),false);
+assert.equal(liveVideoEnabled({...env,CRELAVO_VIDEO_LIVE_RESULT_HOST:"https://example.test"}),false);
+const worker=fs.readFileSync("src/lib/studio-agent/video-live-worker.ts","utf8");
+assert(worker.indexOf("studio_video_live_record_usage")<worker.indexOf("studio_video_live_settle"));assert(worker.indexOf("store.download")<worker.indexOf("studio_video_live_settle"));assert(worker.includes('a.reported_credits===0'));assert(worker.includes("studio_video_live_claim"));
+const route=fs.readFileSync("src/app/api/studio/video-live-reservation/route.ts","utf8");assert(route.includes("user.id!==process.env.CRELAVO_VIDEO_LIVE_CANARY_ID"));assert(route.includes('duration:z.literal(4)'));assert(route.includes("studio_video_live_enqueue"));
+const dl=fs.readFileSync("src/app/api/studio/video-live-download/route.ts","utf8");assert(dl.includes('r.data?.state!=="settled"'));assert(dl.includes("createSignedUrl(a.object_path,60"));assert(dl.includes("readback_unverified"));
+console.log("PASS live MAGI-2 config and bounded pilot wiring, verified settlement order, owner-only download (offline contract)");

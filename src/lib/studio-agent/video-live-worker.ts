@@ -26,6 +26,7 @@ export async function videoLiveTick(){
  if(!a){
   const l=await db.from("studio_video_live_releases").select("expires_at").eq("reservation_id",r.id).eq("user_id",owner).maybeSingle();if(l.error||!l.data)throw Error("release");if(Date.parse(l.data.expires_at)<=Date.now()){await rpc("studio_video_live_cancel",{p_user:owner,p_id:r.id});return {state:"expired",processed:1}}
   if(!ffmpeg||!existsSync(ffmpeg))throw Error("ffmpeg_unavailable");
+  const balance=await fetch("https://api.poyo.ai/api/user/balance",{headers:{Authorization:"Bearer "+key,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(8000)});if(!balance.ok)return {state:"provider_balance_unconfirmed",processed:0};const bdata=await balance.json();if(bdata.code!==200||typeof bdata.data?.credits_amount!=="number"||bdata.data.credits_amount<64)return {state:"provider_balance_insufficient",processed:0};
   const b=await db.storage.getBucket(liveVideoBucket);if(b.error||b.data?.public!==false||Number(b.data.file_size_limit)!==max||b.data.allowed_mime_types?.join(",")!=="video/mp4")throw Error("storage_unverified");
   const result=await submitStudioVideoOnce(input,key,async hash=>hash===p.requestHash&&await rpc("studio_video_live_claim",{p_user:owner,p_id:r.id,p_quote:p.quoteHash,p_request:hash})===true,fetch);
   await observe(result.observation,result.taskId,null);return {state:result.observation,processed:1};

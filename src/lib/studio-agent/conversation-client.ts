@@ -132,7 +132,7 @@ function drawVideoSettings(){
  const info=node('small',tr?'Asistana bağlı taslak · Referanslar yalnızca plan notu.':'Assistant-linked draft · References are planning notes only.');info.style.cssText='font-size:10px;color:#bca9cc';section.append(info);
  const quotePanel=node('details');quotePanel.style.cssText='border-top:1px solid #453151;padding-top:5px;font-size:11px';
  const quoteSummary=node('summary',tr?'Kredi ve maliyet teklifini kontrol et':'Check credit and cost quote');quotePanel.append(quoteSummary);
- const explanation=node('small',tr?'Şimdilik yalnız metin tabanlı, 1080p, 16:9 / 9:16 / 1:1 taslak teklifi. Üretim ve kredi rezervasyonu yapılmaz.':'Text-only 1080p planning quote for 16:9 / 9:16 / 1:1. No production or credit reservation.');quotePanel.append(explanation);
+ const explanation=node('small',window.__studioB2?.videoLivePilot?(tr?'Sınırlı MAGI-2 pilotu: 4 saniye, 1080p, ses açık, metinden video. Yalnız yetkili test hesabı.':'Limited MAGI-2 pilot: 4 seconds, 1080p, audio on, text-to-video. Approved test account only.'):(tr?'Şimdilik yalnız metin tabanlı, 1080p, 16:9 / 9:16 / 1:1 taslak teklifi. Üretim ve kredi rezervasyonu yapılmaz.':'Text-only 1080p planning quote for 16:9 / 9:16 / 1:1. No production or credit reservation.'));quotePanel.append(explanation);
  const quoteInput=node('textarea');quoteInput.setAttribute('aria-label',tr?'Teklife esas üretim metni':'Production prompt for quote');quoteInput.placeholder=tr?'Üretilecek sahneyi buraya yazın…':'Describe the scene for the quote…';quoteInput.maxLength=1350;quoteInput.rows=2;quoteInput.value=d.quotePrompt||'';quoteInput.disabled=!session||busy;quoteInput.style.cssText='display:block;width:100%;min-width:0;margin:5px 0;padding:5px;background:#2b203c;border:1px solid #654780;border-radius:5px;color:inherit;resize:vertical';
  const quoteButton=node('button',tr?'Teklifi hesapla':'Calculate quote');quoteButton.type='button';
  const quoteStatus=node('div');quoteStatus.setAttribute('role','status');quoteStatus.style.cssText='font-size:11px;white-space:normal;padding:5px 0;color:#d6c7e8';
@@ -165,7 +165,7 @@ function drawVideoSettings(){
      finally{holdBusy=false;if(valid()){quoteInput.disabled=false;refreshQuoteButton();holdControls.replaceChildren();void refreshHolds()}}
     };holdControls.replaceChildren(hold);
    }
-   quoteStatus.textContent=q.modelId+' · '+q.packageCredits+' credits · '+cost+' · '+balance+' · '+(tr?'Üretim kapalı':'Dispatch disabled');
+   quoteStatus.textContent=q.modelId+' · '+q.packageCredits+' credits · '+cost+' · '+balance+' · '+(window.__studioB2?.videoLivePilot&&q.modelId==='magi-2'&&d.duration===4&&pack==='controlled_1080p_video_test'?(tr?'Onaylı pilot hesap gerekli':'Approved pilot account required'):(tr?'Üretim kapalı':'Dispatch disabled'));
   }catch(error){if(valid())quoteStatus.textContent=String(error?.message||error)}
   finally{quotePending=false;if(section.isConnected)refreshQuoteButton()}
  };
@@ -270,7 +270,7 @@ function drawVideoSettings(){
       root.style.padding='12px';root.style.overflow='auto';
       const bar=node('div');bar.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:8px';
       const back=node('button',tr?'← Canvas alanına dön':'← Back to Canvas');back.type='button';back.onclick=()=>{closePrivateVideoPreview();showAux('canvas')};
-      bar.append(back,node('strong',tr?'Doğrulanmış test videosu':'Verified test video'));
+      bar.append(back,node('strong',tr?'Doğrulanmış video':'Verified video'));
       const video=node('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.referrerPolicy='no-referrer';video.style.cssText='display:block;max-width:100%;width:100%;max-height:65vh;object-fit:contain;background:#000;border-radius:8px';
       const note=node('p',tr?'60 saniyelik güvenli bağlantı. Süresi dolduğunda önizlemeyi yeniden açın.':'60-second secure link. Reopen preview when it expires.');
       const close=()=>{video.pause();video.removeAttribute('src');video.load();bar.remove();video.remove();note.remove()};
@@ -325,7 +325,7 @@ function drawMediaRehearsal(){
       if(!same())return;button.disabled=true;
       try{const d=await request('/api/studio/media-rehearsal-delivery?job='+encodeURIComponent(id));if(!same())return;
        const u=new URL(d.downloadUrl),ext=audio?'mp3':'mp4',expected='/storage/v1/object/sign/studio-media-results-private/'+owner+'/'+projectId+'/'+id+'/'+d.sha256+'.'+ext;
-       if(d.fixtureOnly!==true||d.expiresIn!==60||d.mime!==(audio?'audio/mpeg':'video/mp4')||!(/^[a-f0-9]{64}$/).test(d.sha256)||u.origin!==(window.__studioB2?.videoLivePilot?'https://yahegfagwxvixjnybkaw.supabase.co':'https://bwzxdxqgrgbsvndinmrv.supabase.co')||u.pathname!==expected||u.searchParams.getAll('token').length!==1||!u.searchParams.get('token')||Array.from(u.searchParams.keys()).some(k=>k!=='token'))throw Error('Download verification failed');
+       if(d.fixtureOnly!==true||d.expiresIn!==60||d.mime!==(audio?'audio/mpeg':'video/mp4')||!(/^[a-f0-9]{64}$/).test(d.sha256)||u.origin!=='https://bwzxdxqgrgbsvndinmrv.supabase.co'||u.pathname!==expected||u.searchParams.getAll('token').length!==1||!u.searchParams.get('token')||Array.from(u.searchParams.keys()).some(k=>k!=='token'))throw Error('Download verification failed');
        const link=node('a');link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';link.click();
       }catch(error){if(same())note.textContent=tr?'Teslimat doğrulanamadı.':'Delivery could not be verified.'}finally{if(same())button.disabled=false}
      };item.append(button);
