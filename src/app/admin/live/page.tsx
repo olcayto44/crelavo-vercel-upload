@@ -1,3 +1,4 @@
+import {AdminTrafficReport} from "@/components/AdminTrafficReport";
 import { AdminLiveRefresh } from "@/components/AdminLiveRefresh";
 import { AdminShell } from "@/components/AdminShell";
 import { getPersistedLiveVisitorSnapshot } from "@/lib/live-visitors";
@@ -17,8 +18,8 @@ export default async function AdminLivePage() {
 
   return (
     <AdminShell title="Canlı ziyaretçiler" description="Son 60 saniyede heartbeat gönderen gerçek ziyaretçi oturumları; mobil ve masaüstü birlikte sayılır.">
-      <AdminLiveRefresh/><section className="card-grid">
-        <article className="card"><span className="badge">Active now</span><h3>{activeVisitors}</h3><p>Aktif oturum kaydı</p></article>
+      <AdminLiveRefresh/><AdminTrafficReport/><section className="card-grid">
+        <article className="card"><span className="badge">Active now</span><h3>{activeVisitors}</h3><p>Aktif ziyaretçi · yönetici hariç</p></article>
         <article className="card"><span className="badge">Pages</span><h3>{pages.length}</h3><p>Aktif sayfa</p></article>
         <article className="card"><span className="badge">Window</span><h3>{snapshot.activeWindowSeconds}s</h3><p>Son heartbeat aralığı</p></article>
       </section>

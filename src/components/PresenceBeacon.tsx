@@ -22,9 +22,10 @@ export function PresenceBeacon() {
   useEffect(() => {
     let active = true;
     const send = async () => {
-      if (!active) return;
+      if (!active || document.visibilityState === "hidden" || /^\/(admin|wp-admin|api)(\/|$)/i.test(pathname || "/")) return;
       let token: string | undefined;
       try { const { data } = await supabaseBrowser().auth.getSession(); token = data.session?.access_token; } catch { return; }
+      if (!token) return; // security/IP record for signed-in users only; not a traffic counter
       await fetch("/api/presence", {
         method: "POST",
         credentials: "include",

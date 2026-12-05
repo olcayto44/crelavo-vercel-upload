@@ -193,69 +193,28 @@ export function getLiveVisitorSnapshot() {
 }
 
 export async function getPersistedLiveVisitorSnapshot() {
-  const cutoff = new Date(Date.now() - ACTIVE_WINDOW_MS).toISOString();
-  const supabase = supabaseAdmin();
-  const [{ data, error }, { data: presenceRows }] = await Promise.all([
-    supabase.from("visitor_sessions")
-      .select("anonymous_id, first_seen_at, last_seen_at, current_path, current_title, first_touch_path, landing_path, referrer, utm_source, utm_medium, utm_campaign, utm_term, utm_content, source, country")
-      .gte("last_seen_at", cutoff)
-      .order("last_seen_at", { ascending: false })
-      .limit(MAX_RECORDS),
-    supabase.from("presence")
-      .select("id,guest_id,user_id,ip,country,path,seen_at,device")
-      .gte("seen_at", cutoff)
-      .order("seen_at", { ascending: false })
-      .limit(MAX_RECORDS)
-  ]);
-
-  if (error && !presenceRows?.length) return getLiveVisitorSnapshot();
-
-  const records: LiveVisitorRecord[] = (data ?? []).map((row) => ({
-    sessionId: sanitizeText(row.anonymous_id),
-    ip: "persisted",
-    country: normalizeCountry(row.country),
-    path: sanitizeText(row.current_path, "/") || "/",
-    url: sanitizeText(row.current_path, "/") || "/",
-    title: sanitizeText(row.current_title, "Untitled page") || "Untitled page",
-    referrer: sanitizeText(row.referrer),
-    userAgent: "",
-    utmSource: sanitizeText(row.utm_source),
-    utmMedium: sanitizeText(row.utm_medium),
-    utmCampaign: sanitizeText(row.utm_campaign),
-    utmTerm: sanitizeText(row.utm_term),
-    utmContent: sanitizeText(row.utm_content),
-    ref: sanitizeText(row.source === "direct" ? "" : row.source),
-    firstTouchAt: sanitizeText(row.first_seen_at),
-    firstTouchPath: sanitizeText(row.first_touch_path || row.landing_path || row.current_path, "/") || "/",
-    firstSeenAt: new Date(row.first_seen_at).getTime(),
-    lastSeenAt: new Date(row.last_seen_at).getTime()
-  }));
-
-  const presenceRecords: LiveVisitorRecord[] = (presenceRows ?? []).map((row) => ({
-    sessionId: sanitizeText(row.guest_id || row.user_id || row.ip || row.id),
-    ip: sanitizeText(row.ip, "unknown") || "unknown",
-    country: normalizeCountry(row.country),
-    path: sanitizeText(row.path, "/") || "/",
-    url: sanitizeText(row.path, "/") || "/",
-    title: "Live visitor",
-    referrer: "",
-    userAgent: "",
-    utmSource: "",
-    utmMedium: "",
-    utmCampaign: "",
-    utmTerm: "",
-    utmContent: "",
-    ref: "",
-    firstTouchAt: sanitizeText(row.seen_at),
-    firstTouchPath: sanitizeText(row.path, "/") || "/",
-    firstSeenAt: new Date(row.seen_at).getTime(),
-    lastSeenAt: new Date(row.seen_at).getTime()
-  }));
-  const combined = new Map<string, LiveVisitorRecord>();
-  for (const record of [...records, ...presenceRecords]) {
-    if (!record.sessionId || !Number.isFinite(record.lastSeenAt)) continue;
-    const existing = combined.get(record.sessionId);
-    if (!existing || record.lastSeenAt > existing.lastSeenAt) combined.set(record.sessionId, record);
+ const cutoff = new Date(Date.now()-ACTIVE_WINDOW_MS).toISOString(),db=supabaseAdmin();
+ const records:LiveVisitorRecord[]=[];let guest=0,member=0,admin=0;
+ const identities=new Map<string,{record:LiveVisitorRecord;kind:"admin"|"member"|"guest"}>();
+ // The browser tracker is authoritative; never add legacy heartbeat rows to these counts.
+ for(let offset=0;;offset+=1000){
+  const r=await db.from("visitor_sessions").select("anonymous_id,visitor_id,user_id,is_admin,first_seen_at,last_seen_at,current_path,current_title,first_touch_path,referrer,utm_source,utm_medium,utm_campaign,utm_term,utm_content,source,country,device").not("visitor_id","is",null).gte("last_seen_at",cutoff).order("last_seen_at",{ascending:false}).order("anonymous_id",{ascending:true}).range(offset,offset+999);
+  if(r.error)throw Error("Live visitor data unavailable");
+  for(const row of r.data??[]){
+   const kind=row.is_admin?"admin":row.user_id?"member":"guest";
+   const key=(kind==="admin"?"admin:":"visitor:")+String(row.user_id||row.visitor_id);
+   if(identities.has(key))continue;
+   const record:LiveVisitorRecord={sessionId:key,ip:"persisted",country:normalizeCountry(row.country),path:sanitizeText(row.current_path,"/"),url:sanitizeText(row.current_path,"/"),title:sanitizeText(row.current_title,"Untitled page"),referrer:sanitizeText(row.referrer),userAgent:row.device==="mobile"?"mobile":"desktop",maskedEmail:kind==="member"?"Registered member":kind==="admin"?"Admin":"",utmSource:sanitizeText(row.utm_source),utmMedium:sanitizeText(row.utm_medium),utmCampaign:sanitizeText(row.utm_campaign),utmTerm:sanitizeText(row.utm_term),utmContent:sanitizeText(row.utm_content),ref:sanitizeText(row.source==="affiliate"?"affiliate":""),firstTouchAt:sanitizeText(row.first_seen_at),firstTouchPath:sanitizeText(row.first_touch_path,"/"),firstSeenAt:Date.parse(row.first_seen_at),lastSeenAt:Date.parse(row.last_seen_at)};
+   identities.set(key,{record,kind});
   }
-  return snapshotFromRecords([...combined.values()]);
+  if((r.data?.length??0)<1000)break;
+  if(offset>=99000)throw Error("Live report exceeds safe bound");
+ }
+ const signedBrowsers=new Set<string>();
+ // A guest visit with a simultaneous signed-in visit on the same browser counts once.
+ const active=await db.from("visitor_sessions").select("visitor_id,user_id,is_admin").not("visitor_id","is",null).gte("last_seen_at",cutoff).not("user_id","is",null).limit(1000);
+ if(active.error)throw Error("Live visitor identities unavailable");
+ for(const r of active.data??[])if(!r.is_admin&&r.visitor_id)signedBrowsers.add(r.visitor_id);
+ for(const [key,{record,kind}] of identities){if(kind==="admin"){admin++;continue;}if(kind==="guest"&&signedBrowsers.has(key.slice("visitor:".length)))continue;if(kind==="member")member++;else guest++;records.push(record);}
+ return {...snapshotFromRecords(records),activeGuests:guest,activeMembers:member,activeAdmins:admin,available:true};
 }

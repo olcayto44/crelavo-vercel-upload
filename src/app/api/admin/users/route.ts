@@ -99,7 +99,7 @@ export async function GET(request: Request) {
     for (const userId of userIds) {
       if (latestCountryMap.has(userId)) continue;
       const ip = String(latestIpMap.get(userId)?.ip ?? latestPresenceMap.get(userId)?.ip ?? "");
-      const country = resolveCountry(ip);
+      const country = await resolveCountry(ip);
       if (country === "Unknown") continue;
       latestCountryMap.set(userId, country);
 

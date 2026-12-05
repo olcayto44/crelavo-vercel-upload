@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     const dayStart = startOfUtcDay();
     const supabase = supabaseAdmin();
     const [profilesResult, purchasesResult, dailyVisitors, totalVisitors, dailyCheckouts, totalCheckouts, transactions, subscriptions] = await Promise.all([
-      safeQuery(supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", dayStart)),
+      safeQuery(supabase.from("profiles").select("id", { count: "exact", head: true }).gte("registered_at", dayStart)),
       safeQuery(supabase.from("credit_events").select("amount, created_at, note").eq("type", "purchase").gte("created_at", dayStart)),
       safeQuery(supabase.from("visitor_sessions").select("anonymous_id", { count: "exact", head: true }).gte("first_seen_at", dayStart)),
       safeQuery(supabase.from("visitor_sessions").select("anonymous_id", { count: "exact", head: true })),
@@ -66,6 +66,7 @@ export async function GET(request: Request) {
       activeUsersNow: live.activeVisitors,
       activeUsersNowAvailable: true,
       activeUsersTrackingConfigured: true,
+      activeGuests:live.activeGuests,activeMembers:live.activeMembers,activeAdmins:live.activeAdmins,
       activeWindowSeconds: live.activeWindowSeconds,
       activeVisitorsNow: live.activeVisitors,
       dailyUniqueVisitors: dailyVisitors?.count ?? null,

@@ -1,3 +1,4 @@
+import {AdminTrafficReport} from "@/components/AdminTrafficReport";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminLiveVisitorsCard } from "@/components/AdminLiveVisitorsCard";
 import { analyticsEnvVariables, analyticsReadinessChecklist, buildTrackedUrl, paidTrafficChannelPlan, trackingEventDefinitions } from "@/lib/analytics-tracking";
@@ -28,7 +29,7 @@ export default function AdminAnalyticsPage() {
         </div>
       </section>
 
-      <section className="admin-panel-section"><AdminLiveVisitorsCard /></section>
+      <AdminTrafficReport/>
 
       <section className="card admin-wide-card" style={{ marginTop: 20 }}>
         <span className="badge">Event taxonomy</span>

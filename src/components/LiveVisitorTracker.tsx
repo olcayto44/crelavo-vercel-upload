@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase";
 
-const SESSION_KEY = "clipora_live_session_id";
+const SESSION_KEY = "crelavo_presence_guest";
+let volatileVisitorId = "";
 const ATTRIBUTION_KEY = "clipora_attribution";
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "ref", "fbclid", "gclid", "gbraid", "wbraid"] as const;
 
@@ -27,13 +28,13 @@ type AttributionPayload = {
 function getSessionId() {
   if (typeof window === "undefined") return "";
   try {
-    const existing = window.sessionStorage.getItem(SESSION_KEY);
-    if (existing) return existing;
+    const existing = window.localStorage.getItem(SESSION_KEY);
+    if (existing && /^[a-zA-Z0-9_-]{16,160}$/.test(existing)) return existing;
     const next = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    window.sessionStorage.setItem(SESSION_KEY, next);
+    window.localStorage.setItem(SESSION_KEY, next);
     return next;
   } catch {
-    return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    return volatileVisitorId ||= (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
   }
 }
 
@@ -49,7 +50,7 @@ function readStoredAttribution(): AttributionPayload | null {
 function captureAttribution(searchParams: URLSearchParams | null, path: string): AttributionPayload {
   const stored = readStoredAttribution();
   const hasCampaignParams = UTM_KEYS.some((key) => searchParams?.get(key));
-  if (stored && !hasCampaignParams) return stored;
+  if (stored && !hasCampaignParams && Date.now()-Date.parse(stored.firstTouchAt)<30*60*1000) return stored;
 
   const next: AttributionPayload = {
     utmSource: searchParams?.get("utm_source") || stored?.utmSource || "",
@@ -87,7 +88,7 @@ export function LiveVisitorTracker() {
     const sessionId = getSessionId();
 
     async function sendHeartbeat() {
-      if (cancelled || document.visibilityState === "hidden") return;
+      if (cancelled || document.visibilityState === "hidden" || navigator.doNotTrack === "1" || (navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl === true) return;
       const path = (pathname || "/").split("?")[0].slice(0, 500) || "/";
       const attribution = captureAttribution(searchParams, path);
       let accessToken = "";
@@ -104,7 +105,7 @@ export function LiveVisitorTracker() {
           ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {})
         },
         body: JSON.stringify({
-          sessionId,
+          visitorId: sessionId,
           path,
           title: document.title.slice(0, 200),
           referrer: document.referrer.slice(0, 500),
