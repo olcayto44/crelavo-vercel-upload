@@ -4,6 +4,7 @@ import {ReportExport} from "./AdminReportExport";
 type Live={active5Minutes:number;active30Minutes:number;updatedAt:string};
 type Row={label:string;activeUsers:number;sessions:number;pageViews:number};
 type History={updatedAt:string;timeZone:string|null;totals:{totalUsers:number;activeUsers:number;sessions:number;pageViews:number;averageSessionDuration:number};daily:{date:string;activeUsers:number;sessions:number;pageViews:number}[];pages:{label:string;pageViews:number;activeUsers:number}[];countries:Row[];sources:Row[];devices:Row[];thresholded:boolean};
+type PathReport={updatedAt:string;pages:{path:string;views:number;users:number}[]|null;entries:{path:string;source:string;sessions:number;users:number}[]|null;referrers:{url:string;views:number}[]|null;thresholded:boolean;truncated:boolean};
 type Minutes={updatedAt:string;minutes:{minutesAgo:number;activeUsers:number}[]};
 type Advanced={updatedAt:string;selected:{startDate:string;endDate:string};prior:{startDate:string;endDate:string};previous:History["totals"];countries:(Row&{code:string})[];cities:Row[];campaigns:{source:string;campaign:string;activeUsers:number;sessions:number;pageViews:number}[];thresholded:boolean};
 const messages:Record<string,string>={invalid_report_request:"Tarih aralığı geçersiz; en fazla 90 gün seç.",not_configured:"Google Analytics okuma erişimi henüz tanımlanmadı.",invalid_property:"GA4 mülk kimliği sayısal olmalıdır.",invalid_credentials:"Servis hesabı yapılandırması geçersiz.",google_auth_failed:"Google kimlik doğrulaması başarısız.",api_disabled:"Google Analytics Data API etkin değil.",property_access_denied:"Servis hesabının GA4 mülkünü okuma izni yok veya mülk kimliği yanlış.",quota_exceeded:"Google API kota sınırına ulaşıldı.",report_unavailable:"Google raporu şu anda alınamıyor.",invalid_report:"Google rapor biçimi doğrulanamadı."};
@@ -69,13 +70,14 @@ function Comparison({current,advanced}:{current:History["totals"];advanced:Advan
 }
 function Campaigns({rows}:{rows:Advanced["campaigns"]}){return <Panel title="Kampanya performansı" subtitle="GA4 oturum kampanyası ve kaynak/medium · Google, Meta, Instagram ve UTM trafiği"><div style={{overflowX:"auto"}}><table><thead><tr><th>Kampanya</th><th>Kaynak / medium</th><th>Aktif kullanıcı</th><th>Oturum</th><th>Görüntüleme</th></tr></thead><tbody>{rows.map(r=><tr key={r.campaign+"|"+r.source}><td>{r.campaign}</td><td>{r.source}</td><td>{fmt(r.activeUsers)}</td><td>{fmt(r.sessions)}</td><td>{fmt(r.pageViews)}</td></tr>)}</tbody></table></div>{!rows.length&&<p>Bu dönemde kampanya satırı yok.</p>}<p style={muted}>Reklam harcaması, TBM, ROAS ve doğrulanmış satışlar için ilgili reklam hesabı/maliyet verisi ve mutabakat gerekir. Bu rapor maliyet veya gelir tahmin etmez.</p></Panel>}
 
-export function AdminGoogleAnalytics({compact=false}:{compact?:boolean}){
- const [view,setView]=useState<"summary"|"audience"|"campaigns">("summary"),[days,setDays]=useState(7),[metric,setMetric]=useState<TrendKey>("activeUsers"),[start,setStart]=useState(""),[end,setEnd]=useState(""),[range,setRange]=useState<{start:string;end:string}|null>(null),[dateError,setDateError]=useState("");
+export function AdminGoogleAnalytics({compact=false,initialDays=7}:{compact?:boolean;initialDays?:number}){
+ const [view,setView]=useState<"summary"|"audience"|"campaigns">("summary"),[days,setDays]=useState(initialDays),[metric,setMetric]=useState<TrendKey>("activeUsers"),[start,setStart]=useState(""),[end,setEnd]=useState(""),[range,setRange]=useState<{start:string;end:string}|null>(null),[dateError,setDateError]=useState("");
  const query="&days="+days+(range?"&start="+encodeURIComponent(range.start)+"&end="+encodeURIComponent(range.end):"");
  const live=useReport<Live>("/api/admin/google-analytics?mode=live",30000);
  const history=useReport<History>("/api/admin/google-analytics?mode=history"+query,300000,!compact);
  const advanced=useReport<Advanced>("/api/admin/google-analytics?mode=advanced"+query,300000,!compact);
  const minute=useReport<Minutes>("/api/admin/google-analytics?mode=minute",60000,!!live.data&&!compact);
+ const paths=useReport<PathReport>("/api/admin/google-analytics?mode=paths"+query,300000);
  const h=history.data;
  return <section className="card admin-wide-card" style={{marginBlock:12,padding:16}}>
  <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:16}}><div><span style={{...muted,color:accent,fontWeight:700,letterSpacing:1}}>CRELAVO ANALYTICS · GA4</span><h2 style={{fontSize:22,margin:"5px 0"}}>{compact?"Gerçek zamanlı trafik":"Trafik ve etkileşim özeti"}</h2><p style={{...muted,margin:0}}>Google Analytics · Ana trafik kaynağı</p></div><nav aria-label="Analytics raporları" style={{display:"flex",gap:8,flexWrap:"wrap"}}><a className="btn secondary" href="/admin/live">Gerçek zamanlı</a><a className="btn secondary" href="/admin/analytics">Raporlar</a><a className="btn secondary" href="/admin/search-performance">Anahtar kelimeler</a><a className="btn secondary" href="/admin/marketing-analytics">GEO / reklam</a></nav></header>
@@ -95,6 +97,25 @@ export function AdminGoogleAnalytics({compact=false}:{compact?:boolean}){
  {advanced.data?<div style={{display:"grid",gap:14,marginTop:14}}>{view==="summary"&&<Comparison current={h.totals} advanced={advanced.data}/>}{view==="audience"&&<div style={grid}><WorldMap rows={advanced.data.countries}/><Breakdown title="Şehirlere göre kullanıcılar" rows={advanced.data.cities}/></div>}{view==="campaigns"&&<Campaigns rows={advanced.data.campaigns}/>}</div>:advanced.error?<p role="status">Gelişmiş rapor: {messages[advanced.error]??messages.report_unavailable}</p>:<p style={muted}>Gelişmiş raporlar yükleniyor…</p>}
  {(h.thresholded||advanced.data?.thresholded)&&<p style={muted}>Google gizlilik eşiklerini uygulamış olabilir. Alt satırlar toplamla birebir eşleşmeyebilir.</p>}
  </>}</>}
+ <section style={{...card,marginTop:16}}>
+ <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}><h3 style={{margin:0,fontSize:18}}>Sayfa ve kaynak URL analizi · Google</h3>{compact&&<div className="button-nav">{[[1,"Bugün"],[7,"7 gün"],[30,"30 gün"]].map(([n,label])=><button key={n} type="button" className={days===n?"btn":"btn secondary"} aria-pressed={days===n} onClick={()=>setDays(Number(n))}>{label}</button>)}</div>}</div>
+ <p style={muted}>En çok trafik alan sayfalar, ilk giriş URL’leri ve dış yönlendiren adresler ayrı ölçümlerdir. {paths.data?"Son ölçüm: "+time(paths.data.updatedAt)+" (İstanbul).":""}</p>
+ {paths.error&&<p role="status">{messages[paths.error]??messages.report_unavailable}{paths.data?" · Son başarılı rapor.":""}</p>}
+ {!paths.data&&!paths.error&&<p role="status">URL raporu yükleniyor…</p>}
+ {paths.data&&<div style={{display:"grid",gap:14}}>
+ <Panel title="En çok trafik alan sayfalar" subtitle="GA4 · görüntüleme sıralaması">
+ {paths.data.pages===null?<p style={muted}>Sayfa raporu alınamadı.</p>:paths.data.pages.length===0?<p style={muted}>Bu dönemde sayfa verisi yok.</p>:<><Bars rows={paths.data.pages.slice(0,10).map(r=>({label:r.path,value:r.views}))} unit="görüntüleme"/><details><summary>En fazla 100 sayfa · tablo ve CSV</summary><ReportExport name="ga4-populer-sayfalar" headers={["Sayfa URL","Görüntüleme","Aktif kullanıcı"]} rows={paths.data.pages.map(r=>[r.path,r.views,r.users])}/><div style={{overflowX:"auto"}}><table><thead><tr><th>Sayfa URL</th><th>Görüntüleme</th><th>Aktif kullanıcı</th></tr></thead><tbody>{paths.data.pages.map((r,i)=><tr key={i}><td style={{overflowWrap:"anywhere"}}>{r.path}</td><td>{fmt(r.views)}</td><td>{fmt(r.users)}</td></tr>)}</tbody></table></div></details></>}
+ </Panel>
+ <Panel title="Ziyaretçiler hangi sayfadan giriş yapıyor?" subtitle="İlk giriş sayfası · oturum kaynağı / medium">
+ {paths.data.entries===null?<p style={muted}>Giriş sayfası raporu alınamadı.</p>:paths.data.entries.length===0?<p style={muted}>Bu dönemde giriş verisi yok.</p>:<><ReportExport name="ga4-giris-sayfalari" headers={["Giriş URL","Kaynak / medium","Oturum","Aktif kullanıcı"]} rows={paths.data.entries.map(r=>[r.path,r.source,r.sessions,r.users])}/><div style={{overflowX:"auto",maxHeight:420}}><table><thead><tr><th>Giriş URL</th><th>Kaynak / medium</th><th>Oturum</th><th>Aktif kullanıcı</th></tr></thead><tbody>{paths.data.entries.map((r,i)=><tr key={i}><td style={{overflowWrap:"anywhere"}}>{r.path}</td><td>{r.source}</td><td>{fmt(r.sessions)}</td><td>{fmt(r.users)}</td></tr>)}</tbody></table></div></>}
+ </Panel>
+ <Panel title="Dış sitelerden yönlendiren URL’ler" subtitle="GA4 tarafından bildirilen önceki dış adres · görüntüleme, oturum sayısı değil">
+ {paths.data.referrers===null?<p style={muted}>Yönlendiren adres raporu alınamadı.</p>:paths.data.referrers.length===0?<p style={muted}>Bildirilen dış adres yok. Doğrudan trafik veya tarayıcı gizlilik kısıtları nedeniyle adres bilinmeyebilir.</p>:<><ReportExport name="ga4-dis-yonlendirmeler" headers={["Yönlendiren URL","Görüntüleme"]} rows={paths.data.referrers.map(r=>[r.url,r.views])}/><div style={{overflowX:"auto",maxHeight:420}}><table><thead><tr><th>Yönlendiren URL</th><th>Görüntüleme</th></tr></thead><tbody>{paths.data.referrers.map(r=><tr key={r.url}><td style={{overflowWrap:"anywhere"}}>{r.url}</td><td>{fmt(r.views)}</td></tr>)}</tbody></table></div></>}
+ <p style={muted}>Güvenlik için sorgu parametreleri ve URL fragmentleri gösterilmez; Google veya tarayıcı tarafından gönderilmeyen adresler tahmin edilmez.</p>
+ </Panel>
+ {(paths.data.thresholded||paths.data.truncated)&&<p style={muted}>Google gizlilik eşikleri veya ilk 100 satır sınırı nedeniyle rapor kısmi olabilir.</p>}
+ </div>}
+ </section>
  <p style={{...muted,marginBottom:0}}>Google trafik verileri ile Crelavo üyelik, ödeme ve dönüşüm kayıtları farklı ölçümlerdir; birbirine eklenmez.</p>
  </section>
 }
