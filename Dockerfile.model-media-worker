@@ -7,6 +7,7 @@ COPY scripts/model-media-worker.cjs scripts/model-media-worker-smoke.cjs scripts
 COPY scripts/studio-video-upscale-geometry-smoke.cjs scripts/studio-video-edit-isolated-delivery-acceptance.cjs ./scripts/
 COPY scripts/studio-video-special-preflight.cjs scripts/studio-video-edit-special-media-test.mjs scripts/studio-video-edit-special-media.mjs scripts/studio-video-isolated-bria-v3.cjs scripts/studio-video-isolated-scribe.cjs ./scripts/
 COPY scripts/studio-video-special-cost-smoke.cjs ./scripts/
+COPY scripts/studio-video-isolated-void.cjs ./scripts/
 COPY src ./src
 USER node
 RUN node scripts/studio-video-special-cost-smoke.cjs && node scripts/studio-video-upscale-geometry-smoke.cjs && node scripts/model-media-worker-smoke.cjs && MODEL_MEDIA_WORKER_ENABLED=false node scripts/model-media-worker.cjs
