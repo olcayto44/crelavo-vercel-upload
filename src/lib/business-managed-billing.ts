@@ -38,6 +38,7 @@ export async function reconcileManagedPayment(paymentId:string,membershipId:stri
  const owner=b?.data?.user_id;
  if(typeof owner!=="string"||(!managedBillingLiveEnabled()&&owner!==process.env.CRELAVO_BUSINESS_BOUND_ACTIVATION_CANARY_ID))return {activated:false,reason:"checkout_binding_unverified"};
  const u=await db.auth.admin.getUserById(owner);if(u.error||!u.data.user?.email_confirmed_at||!u.data.user.email)return {activated:false,reason:"verified_account_required"};
+ if(managedBillingLiveEnabled()&&process.env.CRELAVO_BUSINESS_PUBLIC_SALES_LIVE!=="1"&&!managedCheckoutPlans(owner,u.data.user.email).includes(b?.data?.plan_id??""))return {activated:false,reason:"owner_pilot_plan_not_approved"};
  const proof=verifyCreativePayment(payment,{paymentId,membershipId,email:u.data.user.email});
  if(!proof.ok)return {activated:false,reason:proof.reason};
  if(proof.planId!==b?.data?.plan_id||!businessWhopPlanById(proof.planId))return {activated:false,reason:"plan_binding_mismatch"};

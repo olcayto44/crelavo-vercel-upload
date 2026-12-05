@@ -40,21 +40,33 @@ if(process.env.VERCEL_ENV==="production"&&process.env.VERCEL_GIT_COMMIT_REF==="r
  console.log("BUSINESS WEBHOOK LIST: "+JSON.stringify({ok:true,enabled:h.enabled===true,events,missing,apiVersion:String(h.api_version??"unknown").slice(0,20)}));
  // Test only an explicitly harmless nonpayment event and only once via durable claim.
  const safeEvent="product.updated";
- if(h.enabled===true&&events.includes(safeEvent)&&/^hook_[a-zA-Z0-9_-]+$/.test(h.id)&&process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")==="https://yahegfagwxvixjnybkaw.supabase.co"&&process.env.SUPABASE_SERVICE_ROLE_KEY){
+ if(h.enabled===true&&missing.length===0&&/^hook_[a-zA-Z0-9_-]+$/.test(h.id)&&process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")==="https://yahegfagwxvixjnybkaw.supabase.co"&&process.env.SUPABASE_SERVICE_ROLE_KEY){
  const {createClient}=await import("@supabase/supabase-js");
  const db=createClient("https://yahegfagwxvixjnybkaw.supabase.co",process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
  const claim=await db.from("business_release_provider_acceptance").update({state:"claimed",claimed_at:new Date().toISOString()}).eq("purpose","webhook_test").eq("state","pending").gt("expires_at",new Date().toISOString()).select("purpose").maybeSingle();
  if(!claim.error&&claim.data){
  let evidence={ok:false,reason:"transport_unconfirmed"};
- try{const t=await fetch("https://api.whop.com/api/v1/webhooks/"+encodeURIComponent(h.id)+"/test",{method:"POST",headers,body:JSON.stringify({event:safeEvent}),redirect:"error",signal:AbortSignal.timeout(15000)});const p=await t.json().catch(()=>({}));const deliveryStatus=Number(p.status??p.status_code);evidence={ok:t.ok&&p.success===true&&deliveryStatus>=200&&deliveryStatus<300,requestStatus:t.status,deliveryStatus:Number.isFinite(deliveryStatus)?deliveryStatus:null,testEvent:safeEvent};}catch{}
+ try{const t=await fetch("https://api.whop.com/api/v1/webhooks/"+encodeURIComponent(h.id)+"/test",{method:"POST",headers,body:JSON.stringify({event:safeEvent}),redirect:"error",signal:AbortSignal.timeout(15000)});const p=await t.json().catch(()=>({}));const deliveryStatus=Number(p.status??p.status_code??p.response_status??p.response?.status);evidence={ok:t.ok&&p.success===true&&deliveryStatus>=200&&deliveryStatus<300,requestStatus:t.status,deliveryStatus:Number.isFinite(deliveryStatus)?deliveryStatus:null,testEvent:safeEvent,providerSuccess:p.success===true,responseKeys:Object.keys(p).filter(k=>/^[a-z_]{1,40}$/.test(k)).slice(0,12)};}catch{}
  await db.from("business_release_provider_acceptance").update({state:evidence.ok?"completed":"review",completed_at:new Date().toISOString(),result:evidence}).eq("purpose","webhook_test").eq("state","claimed");
  console.log("BUSINESS WEBHOOK TEST: "+JSON.stringify(evidence));
  }
- }else console.log("BUSINESS WEBHOOK TEST: no subscribed harmless event; no payment test sent");
+ }else console.log("BUSINESS WEBHOOK TEST: safe event test prerequisites missing; no payment test sent");
  break;
  }
  const next=p.page_info.end_cursor;if(typeof next!=="string"||!next||next===cursor)break;cursor=next;
  }
  }catch{console.log("BUSINESS WEBHOOK LIST: transport unconfirmed");}
  }
+}
+
+if(process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"&&process.env.SUPABASE_SERVICE_ROLE_KEY){
+ try{
+ const {createClient}=await import("@supabase/supabase-js");const db=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+ const email=process.env.ADMIN_EMAIL?.trim().toLowerCase();
+ let ownerVerified=false;
+ if(email){const p=await db.from("profiles").select("id").eq("email",email).limit(2);if(!p.error&&p.data?.length===1){const u=await db.auth.admin.getUserById(p.data[0].id);ownerVerified=!u.error&&!!u.data.user?.email_confirmed_at&&u.data.user.email?.trim().toLowerCase()===email;}}
+ const key=process.env.WHOP_API_KEY?.trim();let checkoutReadStatus=null;
+ if(key){const r=await fetch("https://api.whop.com/api/v1/checkout_configurations?account_id=biz_NzUNLBa0iKX4KW&first=1",{headers:{Authorization:"Bearer "+key,"Api-Version-Date":"2026-11-25"},redirect:"error",signal:AbortSignal.timeout(10000)});checkoutReadStatus=r.status;}
+ console.log("BUSINESS OWNER PILOT: "+JSON.stringify({ownerVerified,checkoutReadStatus,privateGate:process.env.CRELAVO_BUSINESS_OWNER_CHECKOUT_LIVE==="1",billingGate:process.env.CRELAVO_BUSINESS_MANAGED_BILLING_LIVE==="1",publicGate:process.env.CRELAVO_BUSINESS_PUBLIC_SALES_LIVE==="1",starterOnly:process.env.CRELAVO_BUSINESS_CHECKOUT_APPROVED_PLAN_ID==="plan_bJ3pFDg6K49hY"}));
+ }catch{console.log("BUSINESS OWNER PILOT: preflight unconfirmed");}
 }

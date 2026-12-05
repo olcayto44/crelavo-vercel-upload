@@ -739,7 +739,7 @@ export async function POST(request: Request) {
     const originalBusinessPayment=whopOriginalPaymentId(businessData);
     const businessMembership=firstString(membershipId(payment),event.startsWith("membership.")?businessData.id:"");
     const extraOrder=addonOrderFromEvent(businessData),extraProduct=addonProduct();
-    const extraRelated=!!extraOrder||!!extraProduct&&business.productIds.includes(extraProduct);
+    const extraRelated=!!extraProduct&&business.productIds.includes(extraProduct);
     let businessRelated=business.isBusiness||extraRelated;
     if(!businessRelated&&process.env.CRELAVO_BUSINESS_MANAGED_SERVICE_LIVE==="1"&&(originalBusinessPayment||businessMembership)&&["refund.created","dispute.created","payment.failed","membership.deactivated","membership.activated"].includes(event)){
       const db=supabaseAdmin();
