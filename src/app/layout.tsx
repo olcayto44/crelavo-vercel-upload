@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { ADMIN_SESSION_COOKIE, getAdminSessionPayload, getExpectedAdminEmail } from "@/lib/admin-session";
 import { pageLanguage } from "@/lib/page-language";
 import { DocumentLanguage } from "@/components/DocumentLanguage";
 import { AuthProvider } from "@/components/auth/AuthProvider";
@@ -119,6 +120,9 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const requestHeaders = await headers();
   const lang = pageLanguage(requestHeaders.get("x-crelavo-page-path") || "/");
+  const path=requestHeaders.get("x-crelavo-page-path") || "/";
+  const session=getAdminSessionPayload((await cookies()).get(ADMIN_SESSION_COOKIE)?.value);
+  const excludeAnalytics=path==="/admin"||path.startsWith("/admin/")||!!(session&&getExpectedAdminEmail()&&session.email===getExpectedAdminEmail());
   return (
     <html lang={lang}>
       <head>
@@ -129,8 +133,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <CrelavoSessionBridge />
         <Suspense fallback={null}><AdminFooterVisibility /></Suspense>
         <Suspense fallback={null}><LiveVisitorTracker /></Suspense>
-        <GoogleAdsTag />
-        <GoogleAnalytics />
+        <GoogleAdsTag excluded={excludeAnalytics}/>
+        <GoogleAnalytics excluded={excludeAnalytics}/>
         <Suspense fallback={null}><PartnerReferralTracker /></Suspense>
         <Suspense fallback={null}><YandexMetrica /></Suspense>
         <Suspense fallback={null}><PreviewSupportBoxRouteGate /></Suspense>
