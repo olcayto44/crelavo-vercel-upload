@@ -1,0 +1,15 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs");
+const {prepareTranscriptHighlights,validateTranscriptHighlights}=load("src/lib/studio-clipping-transcript-plan.ts");
+const fixture={sourceSha256:"a".repeat(64),transcriptSha256:"b".repeat(64),durationMs:30000,requested:2,minDurationMs:4000,maxDurationMs:12000,cues:[{startMs:0,endMs:5000,text:"Welcome to this tutorial."},{startMs:5000,endMs:11000,text:"The main finding is that the new setting saves time."},{startMs:13000,endMs:19000,text:"Here is how to use the setting."},{startMs:20000,endMs:27000,text:"Thank you for watching."}]};
+const p=prepareTranscriptHighlights(fixture),answer={requestHash:p.requestHash,highlights:[{firstCue:1,lastCue:1,relevance:.95,reason:"key_takeaway"},{firstCue:2,lastCue:2,relevance:.9,reason:"demonstration"}]};
+const v=validateTranscriptHighlights(fixture,answer);
+assert.deepEqual(v.windows.map(x=>[x.startMs,x.endMs]),[[5000,11000],[13000,19000]]);
+assert.equal(v.settlementReady,false);assert.equal(p.dispatchEnabled,false);
+assert.throws(()=>validateTranscriptHighlights(fixture,{...answer,requestHash:"c".repeat(64)}));
+assert.throws(()=>validateTranscriptHighlights(fixture,{...answer,highlights:[{...answer.highlights[0],lastCue:20}]}));
+assert.throws(()=>validateTranscriptHighlights(fixture,{...answer,highlights:[answer.highlights[0],answer.highlights[0]]}));
+assert.throws(()=>validateTranscriptHighlights(fixture,{...answer,highlights:[{...answer.highlights[0],startMs:0}]}));
+assert.throws(()=>prepareTranscriptHighlights({...fixture,cues:[{startMs:0,endMs:31000,text:"outside"}]}));
+assert.throws(()=>validateTranscriptHighlights({...fixture,sourceSha256:"d".repeat(64)},answer));
+assert.throws(()=>validateTranscriptHighlights(fixture,{...answer,highlights:[{firstCue:0,lastCue:3,relevance:1,reason:"story"}]}));
+console.log("PASS transcript highlight contract: bound source/indices, no overlap or invented timestamps, dispatch disabled");
