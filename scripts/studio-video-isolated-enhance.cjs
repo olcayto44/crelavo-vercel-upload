@@ -9,7 +9,7 @@ const check=(r,c)=>{if(r.error||r.data==null)throw Error(c);return r.data;};
 const env=process.env;
 async function main(){
  const e=isolatedCustomerVideoEnvironment();
- if(!e||env.CRELAVO_VIDEO_ISOLATED_ACCEPTANCE_PAID!=="0"||env.CRELAVO_VIDEO_ISOLATED_ENHANCE!=="one-1080p"||!env.FAL_KEY?.trim()||!env.FAL_BILLING_KEY?.trim())throw Error("isolated_enhance_guard");
+ if(!e||env.CRELAVO_VIDEO_ISOLATED_ACCEPTANCE_PAID!=="0"||env.CRELAVO_VIDEO_ISOLATED_ENHANCE!=="poll-existing-1080p"||!env.FAL_KEY?.trim()||!env.FAL_BILLING_KEY?.trim())throw Error("isolated_enhance_guard");
  const db=e.db,slots=await readIsolatedCustomerSlots(db);
  if(slots.some(s=>!s.user_id||s.dispatch_approved))throw Error("slots");
  const s=slots[0],owner=s.user_id,u=check(await db.auth.admin.getUserById(owner),"identity").user;
@@ -28,9 +28,10 @@ async function main(){
  const run=mode=>{
   const p=spawnSync(process.execPath,["scripts/studio-video-edit-run-once.mjs",mode],{env:runEnv,encoding:"utf8",timeout:180000,maxBuffer:1000000});
   const lines=(p.stdout||"").trim().split("\n");let v;try{v=JSON.parse(lines.at(-1));}catch{}
-  if(p.status!==0||!v||typeof v.state!=="string"){console.error("ISOLATED_ENHANCE "+mode+" "+((p.stderr||"").match(/Isolated edit worker: ([A-Z_]+)/)?.[1]||"REVIEW_REQUIRED"));throw Error("worker_review");}
+  if(p.status!==0||!v||typeof v.state!=="string"){console.error("ISOLATED_ENHANCE "+mode+" "+((p.stderr||"").match(/Isolated edit worker: ([A-Za-z_]+(?:_HTTP_[0-9]{3})?)/)?.[1]||"REVIEW_REQUIRED"));throw Error("worker_review");}
   return v;
  };
+ if(!rows.length||!attempts.length)throw Error("original_task_required");
  if(!rows.length){
   if(attempts.length)throw Error("attempt_exists");
   const {preflightFalVideoEdit}=load("src/lib/studio-video-edit-fal-preflight.ts");

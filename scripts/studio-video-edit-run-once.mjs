@@ -52,4 +52,4 @@ async function main(){
  const finished=checked(await db.rpc("studio_video_edit_test_finish",{p_user:owner,p_id:id,p_task:a.provider_task_id}),"FINISH_REVIEW_REQUIRED");
  console.log(JSON.stringify({state:finished.state}));
 }
-main().catch(e=>{console.error("Isolated edit worker: "+(/^[A-Z_]+$/.test(e.message)?e.message:"REVIEW_REQUIRED"));process.exitCode=1;});
+main().catch(e=>{console.error("Isolated edit worker: "+(/^[A-Za-z_]+(?:_HTTP_[0-9]{3})?$/.test(e.message)?e.message:"REVIEW_REQUIRED"));process.exitCode=1;});

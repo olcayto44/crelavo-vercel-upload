@@ -32,14 +32,14 @@ export async function pollVideoEditOriginal(taskId:string,key:string,send:Send=f
  const options={method:"GET",redirect:"error" as const,signal:AbortSignal.timeout(20000),headers:{Authorization:"Key "+key}};
  const url=endpoint+"/requests/"+taskId;
  const response=await send(url+"/status",options);
- if(!response.ok)throw Error("edit_status_unavailable");
- const data=z.object({request_id:id,status:z.enum(["IN_QUEUE","IN_PROGRESS","COMPLETED"]),error:z.string().nullable().optional()}).parse(await response.json());
+ if(!response.ok)throw Error("EDIT_STATUS_HTTP_"+response.status);
+ const parsed=z.object({request_id:id,status:z.enum(["IN_QUEUE","IN_PROGRESS","COMPLETED"]),error:z.string().nullable().optional()}).safeParse(await response.json());if(!parsed.success)throw Error("EDIT_STATUS_SCHEMA_REVIEW");const data=parsed.data;
  if(data.request_id!==taskId)throw Error("edit_task_mismatch");
  if(data.status!=="COMPLETED")return {state:"processing" as const,taskId,settlementVerified:false as const};
  if(data.error)return {state:"failed_review" as const,taskId,settlementVerified:false as const};
  const result=await send(url,options);
  // An unavailable result HTTP response is not a confirmed provider failure.
- if(!result.ok)throw Error("edit_result_unavailable");
+ if(!result.ok)throw Error("EDIT_RESULT_HTTP_"+result.status);
  const candidate=z.object({video:z.object({url:z.string().url()}),duration:z.number().positive().optional()}).safeParse(await result.json());
  if(!candidate.success)throw Error("edit_result_review_required");
  // Candidate URL is not trusted for download until worker validates the output host, bytes and media.
