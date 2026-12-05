@@ -22,6 +22,8 @@ export async function GET(req:Request){
   if(attempt.error)return reply({ok:false,code:"edit_status_unavailable"},503);
   let delivery=null;
   if(row.state==="settled"){
+   const receipt=await db.from("studio_video_edit_cost_receipts").select("actual_micro_usd,outcome").eq("reservation_id",row.id).maybeSingle();
+   if(attempt.data?.state!=="completed_review"||receipt.error||!receipt.data||receipt.data.outcome!=="delivered"||!Number.isSafeInteger(Number(receipt.data.actual_micro_usd))||Number(receipt.data.actual_micro_usd)<=0)return reply({ok:false,code:"delivery_cost_review_required"},409);
    const proof=await db.from("studio_video_edit_artifacts").select("object_path,sha256,bytes,width,height,duration_ms,mime").eq("reservation_id",row.id).maybeSingle();
    const expected=user.id+"/"+row.project_id+"/"+row.id+".mp4";
    if(proof.error||!proof.data||proof.data.object_path!==expected||proof.data.mime!=="video/mp4")return reply({ok:false,code:"delivery_review_required"},409);
