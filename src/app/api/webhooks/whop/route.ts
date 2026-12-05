@@ -741,7 +741,7 @@ export async function POST(request: Request) {
     const extraOrder=addonOrderFromEvent(businessData),extraProduct=addonProduct();
     const extraRelated=!!extraOrder||!!extraProduct&&business.productIds.includes(extraProduct);
     let businessRelated=business.isBusiness||extraRelated;
-    if(!businessRelated&&(originalBusinessPayment||businessMembership)&&["refund.created","dispute.created","payment.failed","membership.deactivated","membership.activated"].includes(event)){
+    if(!businessRelated&&process.env.CRELAVO_BUSINESS_MANAGED_SERVICE_LIVE==="1"&&(originalBusinessPayment||businessMembership)&&["refund.created","dispute.created","payment.failed","membership.deactivated","membership.activated"].includes(event)){
       const db=supabaseAdmin();
       const matches=originalBusinessPayment?await db.from("payment_provider_events").select("event_id").eq("provider","whop").eq("payload->>creativeService","true").eq("payload->>paymentId",originalBusinessPayment).limit(1):null;
       if(matches?.error)throw Error("Business payment reconciliation unavailable");
