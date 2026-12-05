@@ -1,15 +1,17 @@
 "use client";
 
+import {usePathname} from "next/navigation";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 
 const conversionId = "AW-18425668664";
 const conversionLabel = "X2QhCJeArfAcELjIhdJE";
 
-export function GoogleAdsTag() {
+export function GoogleAdsTag({excluded=false}:{excluded?:boolean}) {
+  const path=usePathname();if(excluded||path==="/admin"||path.startsWith("/admin/"))return null;
   return (
     <>
       <script async src={`https://www.googletagmanager.com/gtag/js?id=${conversionId}`} />
-      <script dangerouslySetInnerHTML={{ __html: `window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};window.gtag('js',new Date());window.gtag('config','${conversionId}');` }} />
+      <script dangerouslySetInnerHTML={{ __html: `window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};window.gtag('js',new Date());if(!location.pathname.match(/^\\/admin(?:\\/|$)/))window.gtag('config','${conversionId}');` }} />
     </>
   );
 }
