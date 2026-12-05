@@ -46,3 +46,5 @@ const ui=fs.readFileSync("src/lib/studio-agent/conversation-client.ts","utf8");
 assert(ui.includes("['owner','customer'].includes(q.liveMode)")&&ui.includes("list.liveMode==='owner'"));
 assert(fs.readFileSync("src/app/api/studio/stage-worker/route.ts","utf8").includes("videoLiveTick({customer:true})"));
 console.log("PASS customer Studio contract: verified quote access, bounded acceptance accounts, owner-only history and delivery, cron wiring, default-off dispatch");
+
+assert(worker.indexOf("customerVideoUserAllowed(owner)")<worker.indexOf("await submitStudioVideoOnce")&&worker.includes("customerVideoUserAllowed(owner)"));

@@ -9,7 +9,7 @@ import {prepareStudioVideoAttempt} from "./studio-video-attempt";
 import {submitStudioVideoOnce,pollOriginalVideoResult} from "../business-provider-transport";
 import {verifyBusinessVideoQuality,remuxStudioUnspecifiedSar} from "../business-video-quality";
 import {liveVideoEnabled,liveVideoBucket} from "./video-live-config";
-import {customerVideoWorkerEnabled,customerVideoDispatchEnabled,customerVideoTariff} from "./customer-video-config";
+import {customerVideoWorkerEnabled,customerVideoDispatchEnabled,customerVideoTariff,customerVideoUserAllowed} from "./customer-video-config";
 const max=50*1024*1024;
 function publicIPv4(ip:string){if(isIP(ip)!==4)return false;const [a,b,c]=ip.split(".").map(Number);return !(a===0||a===10||a===127||a>=224||(a===100&&b>=64&&b<=127)||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&(b===0||b===168||(b===88&&c===99)))||(a===198&&(b===18||b===19||(b===51&&c===100)))||(a===203&&b===0&&c===113))}
 async function download(raw:string,host:string){const u=new URL(raw);if(u.protocol!=="https:"||u.hostname!==host||u.port||u.username||u.password||u.hash||!/^([a-z0-9-]+\.)+[a-z0-9-]+$/.test(host)||isIP(host))throw Error("result_host");
@@ -37,7 +37,7 @@ export async function videoLiveTick(options:{recoveryOnly?:boolean;customer?:boo
   if(customer){
    // The runtime switch is independent from the database's budget policy. Existing
    // submitted jobs can still be polled when new dispatch is disabled.
-   if(!customerVideoDispatchEnabled())return {state:"customer_dispatch_disabled",processed:0};
+   if(!customerVideoDispatchEnabled()||!customerVideoUserAllowed(owner))return {state:"customer_dispatch_disabled",processed:0};
    const policy=await db.from("studio_video_customer_policy").select("enabled").eq("singleton",true).maybeSingle();
    if(policy.error||policy.data?.enabled!==true)return {state:"customer_policy_disabled",processed:0};
    const account=await db.auth.admin.getUserById(owner);
