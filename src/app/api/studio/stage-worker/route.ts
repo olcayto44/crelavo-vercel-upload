@@ -11,7 +11,7 @@ export async function GET(request:Request){
  if(!expected||Buffer.byteLength(actual)!==Buffer.byteLength(wanted)||!timingSafeEqual(Buffer.from(actual),Buffer.from(wanted)))return Response.json({ok:false},{status:401});
  // Auth-only handshake: never claim a job, touch a wallet or invoke an AI provider.
  if(new URL(request.url).searchParams.get("check")==="connection"){
-  if(!railway||process.env.VERCEL_GIT_COMMIT_REF!=="feat/studio-live-video-settings-20261129"||process.env.STUDIO_AGENT_TEST_DATABASE_URL!=="https://bwzxdxqgrgbsvndinmrv.supabase.co")return Response.json({ok:false},{status:403,headers:{"Cache-Control":"no-store"}});
+  if(!railway||!["feat/studio-live-video-settings-20261129","integration/crelavo-final-20261205"].includes(process.env.VERCEL_GIT_COMMIT_REF??"")||process.env.STUDIO_AGENT_TEST_DATABASE_URL!=="https://bwzxdxqgrgbsvndinmrv.supabase.co")return Response.json({ok:false},{status:403,headers:{"Cache-Control":"no-store"}});
   return Response.json({ok:true,state:"connection_verified",processed:0,paidDispatch:false,creditsChanged:false},{headers:{"Cache-Control":"no-store"}});
  }
  const e=stageEnvironment();if(!e)return Response.json({ok:false,code:"worker_disabled"},{status:503});
