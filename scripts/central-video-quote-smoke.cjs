@@ -7,4 +7,8 @@ const b=centralVideoQuote(input,owner,600,{});assert.equal(b.creditCheck.ok,true
 assert.notEqual(centralVideoQuote({...input,duration:9},owner,600,{}).planHash,a.planHash);
 assert.notEqual(centralVideoQuote({...input,modelId:"magi-2"},owner,600,{}).planHash,a.planHash);
 assert.throws(()=>centralVideoQuote({...input,credits:1},owner,600,{}));assert.throws(()=>centralVideoQuote({...input,modelId:"unknown"},owner,600,{}));assert.throws(()=>centralVideoQuote({...input,duration:99},owner,600,{}));
+const magi=centralVideoQuote({...input,modelId:"magi-2",duration:4},owner,600,{POYO_API_KEY:"fixture"});
+assert.equal(magi.provider,"poyo");assert.equal(magi.providerConfigured,true);assert.equal(magi.providerCostMicroUSD,320000);assert.equal(magi.dispatchEnabled,false);
+assert.equal(centralVideoQuote({...input,modelId:"magi-2",duration:30},owner,600,{}).providerCostMicroUSD,2400000);
+assert.equal(centralVideoQuote({...input,modelId:"magi-2"},owner,600,{}).providerConfigured,false);
 console.log("PASS central video quote: explicit model, server tariff, owner-bound hash, insufficient credit, no provider dispatch or fallback");

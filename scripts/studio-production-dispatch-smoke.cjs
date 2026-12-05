@@ -28,6 +28,8 @@ const run=(body=input,d=deps)=>handleProductionDispatch(new Request("https://exa
  [input,{...deps,loadStudio:async()=>{throw Error("offline")}},503]
  ]){const r=await run(body,d);assert.equal(r.status,status);assert.equal((await r.json()).ok,false);}
  assert.equal(calls,0);
+ const large=await handleProductionDispatch(new Request("https://example.test/api/studio/production",{method:"POST",body:JSON.stringify({padding:"x".repeat(5000)})}),deps);
+ assert.equal(large.status,413);assert.equal((await large.json()).code,"request_too_large");assert.equal(calls,0);
  const estimate=await run({categoryId:"website",projectId,planHash,action:"quote"},{...deps,adapter:{...deps.adapter,enabled:()=>false}});
  assert.equal(estimate.status,200);const priced=await estimate.json();assert.equal(priced.credits,500);assert.equal(priced.quoteHash,quote.quoteHash);assert.equal(priced.dispatchEnabled,false);assert.equal(priced.route.realAI,true);assert.equal(priced.platformOperatingCostMicroUSD,null);assert.equal(calls,0);
  assert.equal(selectProductionRoute("video","image_generate"),null);assert.equal(selectProductionRoute("image","image_generate").remoteProviderCostMicroUSD,null);

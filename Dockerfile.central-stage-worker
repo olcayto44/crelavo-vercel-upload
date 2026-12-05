@@ -1,0 +1,7 @@
+FROM node:24-alpine
+WORKDIR /app
+COPY scripts/central-stage-worker.cjs ./central-stage-worker.cjs
+RUN node central-stage-worker.cjs --self-test
+USER node
+ENV CRELAVO_STAGE_RAILWAY_WORKER_ENABLED=0
+CMD ["node","central-stage-worker.cjs"]

@@ -1,0 +1,17 @@
+FROM node:22-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates tini && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY video-edit-worker-deps/package.json video-edit-worker-deps/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && npm audit --omit=dev --audit-level=high
+COPY src/lib/studio-video-edit-fal-transport.ts src/lib/studio-video-edit-fal-billing.ts ./src/lib/
+COPY scripts/studio-video-edit-source-proof.mjs scripts/studio-video-edit-source-proof-test.mjs scripts/studio-video-edit-media-worker.mjs scripts/studio-video-edit-run-once.mjs ./scripts/
+COPY scripts/studio-video-edit-special-media.mjs scripts/studio-video-edit-special-media-test.mjs scripts/studio-subtitle-preparation-worker.mjs ./scripts/
+COPY src/lib/studio-video-edit-special-provider.ts src/lib/studio-video-edit-special-transport.ts src/lib/studio-video-edit-subtitle-transport.ts src/lib/studio-video-edit-subtitle-assembly.ts ./src/lib/
+COPY src/lib/studio-video-edit-fal-preflight.ts ./src/lib/
+COPY scripts/studio-video-edit-fal-preflight.mjs ./scripts/
+RUN node scripts/studio-video-edit-source-proof-test.mjs
+RUN node scripts/studio-video-edit-special-media-test.mjs
+USER node
+ENTRYPOINT ["/usr/bin/tini","-s","--"]
+# Safe default. Explicit isolated command is required for prepare, submit or poll.
+CMD ["node","scripts/studio-video-edit-source-proof-test.mjs"]

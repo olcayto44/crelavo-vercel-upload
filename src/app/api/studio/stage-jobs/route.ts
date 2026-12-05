@@ -5,13 +5,14 @@ import {bearerTokenFromRequest} from "@/lib/supabase";
 import {rateLimit,rateLimitResponse,rejectSuspiciousText} from "@/lib/security";
 import {validateProductionSafety} from "@/lib/content-safety";
 import {stageEnvironment,stageEnabled,stageEditEnabled,stageTariff,stageSelectedImageProvider} from "@/lib/studio-agent/stage-environment";
+import {selectImageStagePlan} from "@/lib/studio-agent/stage-image-provider-selection";
 import {StageDraft,buildImageStagePlan,stageLabels} from "@/lib/studio-agent/stage-plan";
 import {EditInput,prepareEditForm} from "@/lib/studio-agent/stage-image-edit";
 import {stageReferenceJpeg} from "@/lib/studio-agent/stage-execution";
 import {stageJob,stageView,listStageJobs,runNextStage,loadStageEditSource} from "@/lib/studio-agent/stage-service";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=120;
 const uuid=z.string().uuid(),hash=z.string().regex(/^[a-f0-9]{64}$/);
-const Input=z.discriminatedUnion("action",[z.strictObject({action:z.literal("quote"),draft:StageDraft}),z.strictObject({action:z.literal("create"),draft:StageDraft,planHash:hash,approvedCredits:z.number().int().positive(),confirmProduction:z.literal(true)}),z.strictObject({action:z.literal("resume"),jobId:uuid})]);
+const Input=z.discriminatedUnion("action",[z.strictObject({action:z.literal("quote"),draft:StageDraft}),z.strictObject({action:z.literal("recommend"),draft:StageDraft}),z.strictObject({action:z.literal("create"),draft:StageDraft,planHash:hash,approvedCredits:z.number().int().positive(),confirmProduction:z.literal(true)}),z.strictObject({action:z.literal("resume"),jobId:uuid})]);
 const out=(v:unknown,status=200)=>Response.json(v,{status,headers:{"Cache-Control":"no-store","X-Robots-Tag":"noindex,nofollow"}});
 async function auth(request:Request){
  const e=stageEnvironment();if(!e)return null;const token=bearerTokenFromRequest(request);if(!token)return null;
@@ -23,7 +24,7 @@ export async function GET(request:Request){
  try{
  const a=await auth(request);if(!a)return out({ok:false,code:"verified_session_or_environment_required"},401);
  const {e,user}=a,url=new URL(request.url),id=url.searchParams.get("jobId");
- if(!id)return out({ok:true,enabled:stageEnabled(e,user),editEnabled:stageEditEnabled(e,user),imageProvider:stageSelectedImageProvider(),jobs:await listStageJobs(e,user)});
+ if(!id)return out({ok:true,recommendationEnabled:e.scope==="isolated"&&e.canary===user&&process.env.CRELAVO_STAGE_IMAGE_RECOMMENDATION_TEST_ENABLED==="1",enabled:stageEnabled(e,user),editEnabled:stageEditEnabled(e,user),imageProvider:stageSelectedImageProvider(),jobs:await listStageJobs(e,user)});
  if(!uuid.safeParse(id).success)return out({ok:false,code:"invalid_job"},400);
  if(url.searchParams.get("bundle")==="brand"){
   const j=await stageJob(e,user,id);if(!j||j.category!=="brand_kit"||j.state!=="ready")return out({ok:false,code:"brand_not_ready"},404);
@@ -50,8 +51,22 @@ export async function POST(request:Request){
  const a=await auth(request);if(!a)return out({ok:false,code:"verified_session_or_environment_required"},401);
  const {e,user}=a,limit=rateLimit({key:"stage-jobs:"+user,limit:15,windowMs:15*60000});if(!limit.allowed)return rateLimitResponse(limit.resetAt);
  const p=Input.safeParse(await boundedJson(request));if(!p.success)return out({ok:false,code:"invalid_request"},400);
- const tariff=stageTariff();if(!tariff||!stageEnabled(e,user))return out({ok:false,code:"stage_production_disabled"},503);
- const v=p.data;if(v.action==="resume"){
+ const tariff=stageTariff();const v=p.data;
+ if(!tariff)return out({ok:false,code:"stage_production_disabled"},503);
+ if(v.action==="recommend"){
+  if(e.scope!=="isolated"||e.canary!==user||process.env.CRELAVO_STAGE_IMAGE_RECOMMENDATION_TEST_ENABLED!=="1")return out({ok:false,code:"recommendation_disabled"},503);
+  const safe=validateProductionSafety([v.draft.title,v.draft.brief]),suspicious=rejectSuspiciousText([v.draft.title,v.draft.brief]);
+  if(!safe.ok||!suspicious.ok)return out({ok:false,code:"invalid_brief"},400);
+  if(v.draft.operation||v.draft.referenceJpeg||v.draft.source||v.draft.category==="visual_clone"||v.draft.category==="virtual_model_studio")return out({ok:false,code:"recommendation_text_only"},409);
+  const wallet=await e.db.from("credit_balances").select("balance,reserved").eq("user_id",user).maybeSingle();
+  if(wallet.error||!wallet.data)return out({ok:false,code:"wallet_unavailable"},503);
+  const balance=Number(wallet.data.balance),reserved=Number(wallet.data.reserved);
+  if(!Number.isSafeInteger(balance)||!Number.isSafeInteger(reserved)||reserved<0||balance<reserved)return out({ok:false,code:"wallet_unavailable"},503);
+  const choice=selectImageStagePlan(v.draft,tariff,{readiness:{minimax:!!e.key&&process.env.CRELAVO_STAGE_MINIMAX_RECOMMENDATION_VERIFIED==="1",stability:!!e.editKey&&process.env.CRELAVO_STAGE_STABILITY_RECOMMENDATION_VERIFIED==="1",stabilityEdit:false},availableCredits:balance-reserved,maximumTotalMicroUSD:tariff.maxMicroUSD*v.draft.count,preferredProvider:stageSelectedImageProvider()});
+  if(!("plan" in choice)||!choice.plan)return out({ok:true,state:choice.state,estimateOnly:true,dispatchEnabled:false});
+  return out({ok:true,state:choice.state,provider:choice.plan.provider,model:choice.plan.model,totalCredits:choice.plan.totalCredits,estimatedMicroUSD:choice.estimatedMicroUSD,maximumProviderMicroUSD:choice.plan.maximumProviderMicroUSD,shortfall:choice.shortfall,estimateOnly:true,dispatchEnabled:false});
+ }
+ if(!stageEnabled(e,user))return out({ok:false,code:"stage_production_disabled"},503);if(v.action==="resume"){
   if(!await stageJob(e,user,v.jobId))return out({ok:false,code:"not_found"},404);
   await runNextStage(e,user,v.jobId);return out({ok:true,job:await stageView(e,user,v.jobId)});
  }

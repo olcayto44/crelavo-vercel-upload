@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs");
+const {businessImagePlan}=load("src/lib/business-image-plan.ts");
+const owner="11111111-1111-4111-8111-111111111111",raw={request:{prompt:"Studio product photography on a neutral backdrop",aspect:"1:1"},brandId:"22222222-2222-4222-8222-222222222222",purpose:"product_packshot"};
+const pilot={version:"website-image-01-pilot-v1",maxMicroUSD:10000,enabled:true,evidenceRef:"fixture review only"};
+assert.equal(businessImagePlan(raw,owner,3,pilot).maximumProviderMicroUSD,null);
+assert.deepEqual(businessImagePlan(raw,owner,0,null).blockers,["insufficient_allowance","business_image_tariff_unapproved"]);
+const tariff={...pilot,version:"business-image-01-fixture-v1"};
+const q=businessImagePlan(raw,owner,1,tariff);
+assert.equal(q.maximumProviderMicroUSD,10000);assert.equal(q.eligibleForReview,true);assert.equal(q.dispatchEnabled,false);assert.equal(q.deliveryEnabled,false);assert.equal(q.model,"image-01");
+assert.notEqual(q.planHash,businessImagePlan({...raw,purpose:"social_ad"},owner,1,tariff).planHash);
+assert.notEqual(q.planHash,businessImagePlan(raw,owner,1,{...tariff,maxMicroUSD:20000}).planHash);
+assert.throws(()=>businessImagePlan({...raw,request:{...raw.request,referenceUrl:"https://example.test"}},owner,1,tariff));
+console.log("PASS Business image plan: dedicated tariff, existing image contract, allowance and no automatic dispatch.");

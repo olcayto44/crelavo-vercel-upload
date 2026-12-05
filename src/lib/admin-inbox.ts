@@ -3,7 +3,8 @@ export type AdminInboxRow = {
   ip_address: string | null; page_url: string | null; landing_url: string | null; referrer: string | null;
   utm_source: string | null; utm_campaign: string | null; metadata: Record<string, unknown> | null; created_at: string | null;
 };
-export type InboxCategory = "all" | "contact" | "lead";
+export type InboxCategory = "all" | "contact" | "lead" | "creative";
+export function isCreativeInquiry(row:AdminInboxRow){return row.source==="contact_request"&&["starter","growth","premium"].includes(String(inboxMetadata(row).creativePackageId));}
 export const INBOX_PAGE_SIZE = 15;
 export function inboxText(value: unknown, fallback = "—"): string {
   if (value === null || value === undefined || value === "") return fallback;
@@ -24,6 +25,7 @@ function normalize(value: string) { return value.toLocaleLowerCase("tr-TR").repl
 export function filterInboxRows(rows: AdminInboxRow[], query: string, category: InboxCategory, status = "all") {
   const term = normalize(query.trim());
   return rows.filter(row => {
+    if (category === "creative" && !isCreativeInquiry(row)) return false;
     if (category === "contact" && row.source !== "contact_request") return false;
     if (category === "lead" && row.source === "contact_request") return false;
     if (status !== "all" && inboxText(row.status, "") !== status) return false;

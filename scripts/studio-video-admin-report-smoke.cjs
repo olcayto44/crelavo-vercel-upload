@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs");
+const {studioVideoReport}=load("src/lib/studio-agent/studio-video-admin-report.ts");
+const row=(id,state="reserved")=>({id,user_id:"fixture-owner",pack_id:"controlled_1080p_video_test",credits:600,duration:4,aspect:"16:9",estimated_micro_usd:320000,state,created_at:"2026-12-02T00:00:00Z"});
+const a=(id,state="finished_review")=>({reservation_id:id,user_id:"fixture-owner",state,task_id:"task-"+id,reported_credits:64,updated_at:"2026-12-02T00:00:00Z"});
+const file=id=>({reservation_id:id,user_id:"fixture-owner",task_id:"task-"+id,width:1920,height:1080,byte_length:1234});
+const cost=id=>({reservation_id:id,task_id:"task-"+id,actual_micro_usd:320000});
+const result=studioVideoReport([row("held"),row("unknown"),row("file"),row("cost"),row("ok","settled"),row("wrong","settled"),row("cancel","cancelled")],[a("unknown","submission_unknown"),a("file"),a("cost"),a("ok"),a("wrong")],[],[file("cost"),file("ok"),file("wrong")],[cost("ok"),{...cost("wrong"),task_id:"unrelated"}]);
+assert.deepEqual(result.entries.map(x=>x.phase),["held","review","artifact_review","cost_review","settled","inconsistent","cancelled"]);
+assert.equal(result.knownCostMicroUSD,320000);assert.equal(result.settledCredits,600);assert.equal(result.heldCredits,2400);assert.equal(result.missingCostCount,5);
+assert.equal(result.entries[5].actualMicroUSD,null);assert.equal(result.entries[5].delivery,false);
+assert(!JSON.stringify(result).includes("fixture-owner"));assert(!JSON.stringify(result).includes("task-ok"));
+console.log("PASS: report phases, exact task cost evidence, missing cost and held/settled credits; synthetic only.");

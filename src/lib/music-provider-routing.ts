@@ -4,6 +4,9 @@ export type MusicProviderRoute = {
   primary: "stable-audio" | "mubert" | "manual";
   fallback: "mubert" | "manual";
   ready: boolean;
+  credentialConfigured: boolean;
+  generationVerified: false;
+  automaticFallbackAllowed: false;
   costGuard: {
     estimatedCredits: number;
     maxCreditsBeforeReview: number;
@@ -26,20 +29,23 @@ export function buildMusicProviderRoute(): MusicProviderRoute {
   return {
     primary: stableReady ? "stable-audio" : mubertReady ? "mubert" : "manual",
     fallback: mubertReady ? "mubert" : "manual",
-    ready: stableReady || mubertReady,
+    ready: false,
+    credentialConfigured: stableReady || mubertReady,
+    generationVerified: false,
+    automaticFallbackAllowed: false,
     costGuard: {
       estimatedCredits,
       maxCreditsBeforeReview,
-      policy: "Stable Audio is primary, Mubert is secondary. If estimated music cost is above review limit or no API key is configured, use manual licensed music fallback."
+      policy: "Credential availability is not generation readiness. Generated instrumental audio requires an explicitly approved provider, tariff, rights, reservation and verified result. Never automatically retry on a second provider."
     },
     requiredEnv: {
       stableAudio: ["STABLE_AUDIO_API_KEY or STABILITY_API_KEY", ...providerEnvNames("stableAudio")],
       mubert: providerEnvNames("mubert")
     },
     nextSteps: stableReady
-      ? ["Use Stable Audio for generated BGM/song beds", "Measure duration/cost after generation", "Store provider response in production output_json"]
+      ? ["Verify Stable Audio instrumental generation in isolation; do not claim full vocal song generation", "Measure duration/cost after generation", "Store only reviewed provider receipt and private artifact metadata"]
       : mubertReady
-        ? ["Use Mubert as fallback music provider", "Keep Stable Audio marked as primary target", "Store provider response in production output_json"]
+        ? ["Verify Mubert separately before any explicitly approved routing", "Keep Stable Audio marked as primary target", "Store provider response in production output_json"]
         : ["Keep music as manual licensed fallback", "Do not promise generated music until one API provider is ready"]
   };
 }

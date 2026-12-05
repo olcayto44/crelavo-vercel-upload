@@ -1,0 +1,6 @@
+import {supabaseAdmin} from "@/lib/supabase";
+export async function BusinessPaymentReview(){
+ const result=await supabaseAdmin().from("payment_provider_events").select("event_id,event_type,payload").eq("provider","whop").eq("payload->>creativeService","true").limit(100).then(r=>r,()=>null);
+ const rows=result&&!result.error?result.data??[]:[];
+ return <section className="card" id="business-payment-review"><h2>Creative ödeme bildirimleri</h2><p>İmzalı Whop bildirimleri burada inceleme için gösterilir. Bir bildirim tek başına ödeme onayı, abonelik aktivasyonu veya üretim hakkı değildir. Standart kredi bakiyesi değiştirilmez.</p>{!result||result.error?<p role="alert">Ödeme bildirimleri okunamadı. Veritabanı erişimini kontrol edin.</p>:rows.length===0?<p>Henüz kayıtlı Creative bildirimi yok.</p>:<div style={{overflowX:"auto"}}><table style={{width:"100%",minWidth:580,textAlign:"left"}}><thead><tr><th>Olay</th><th>Ödeme</th><th>Üyelik</th><th>Durum</th></tr></thead><tbody>{rows.map(r=>{const p=r.payload&&typeof r.payload==="object"?r.payload:{};return <tr key={r.event_id}><td>{String(r.event_type)}</td><td>{String(p.paymentId||"—")}</td><td>{String(p.membershipId||"—")}</td><td>İnceleme bekliyor</td></tr>})}</tbody></table></div>}<small>En fazla 100 kayıt gösterilir. Otomatik hak tanımlama ve iade işlemleri henüz etkin değildir.</small></section>
+}

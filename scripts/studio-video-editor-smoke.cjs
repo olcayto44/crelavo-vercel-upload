@@ -183,7 +183,7 @@ assert.match(source,/window.devicePixelRatio/,'fullscreen must honor display pix
 
  // Persistence regression checks: source wiring, not an authenticated browser integration test.
  assert.match(source,/indexedDB\.open\(VIDEO_PROJECT_DB,1\)/,'local recovery uses IndexedDB');
- assert.match(source,/id:(?:embeddedDraftKey\.current\|\|)?projectOwner\+":recovery"[\s\S]*?includeAudio,layerFlags,captionCues,titleOverlay/,'autosave preserves layer flags and caption/title values');
+ assert.match(source,/id:key[\s\S]*?includeAudio,layerFlags,captionCues,titleOverlay/,'autosave preserves layer flags and caption/title values');
  assert.match(source,/setLayerFlags\(project\.layerFlags\|\|\{\}\)/,'local reopen restores layer flags and supports legacy projects');
  assert.match(source,/setLayerFlags\(saved\.layerFlags\|\|\{\}\)/,'cloud reopen restores layer flags');
  assert.match(cloudTimelineSource,/originalCaptionCues:settings\.captionCues\.slice\(0,500\)/,'hidden captions retain original cues');
@@ -195,4 +195,209 @@ assert.match(source,/window.devicePixelRatio/,'fullscreen must honor display pix
  console.log('studio-video-editor persistence wiring checks passed');
 
 assert.match(source,/if\(!mp4Enabled\|\|!cloudSyncEnabled\)return;/,"Disabled cloud render must not dispatch");
-assert.match(fs.readFileSync("src/app/dashboard/studio-video-editor/page.tsx","utf8"),/cloudSyncEnabled=\{false\} mp4Enabled=\{false\}/,"Production release keeps cloud render disabled");
+{const page=fs.readFileSync("src/app/dashboard/studio-video-editor/page.tsx","utf8");assert(page.includes('process.env.VERCEL_ENV!=="production"')&&page.includes('process.env.NEXT_PUBLIC_SUPABASE_URL==="https://bwzxdxqgrgbsvndinmrv.supabase.co"')&&page.includes('process.env.CRELAVO_STUDIO_VIDEO_EDIT_UI_TEST_ENABLED==="1"'));assert(page.includes("cloudSyncEnabled={isolatedEdit}")&&page.includes("videoEditTestEnabled={isolatedEdit}")&&page.includes("mp4Enabled={false}"));}
+
+
+assert.match(source,/async function saveTimeline\(draftKey\?:string\):Promise<boolean>/,"Local save reports success explicitly");
+assert.equal((source.match(/if\(clips\.length&&!\(await saveTimeline\(\)\)\)return;/g)||[]).length,2,"Both embedded close paths must stop on save failure");
+assert.match(source,/await saveProjectLocally\(project\);\s*setState\("Timeline saved[^"]*"\);return true;/,"Success only after persistent save");
+assert.match(source,/catch\{setState\("Could not save locally[^"]*"\);return false;\}/,"Storage errors must return failure");
+
+assert.match(cloudTimelineSource,/\.eq\("id",scope\.projectId\)\.eq\("user_id",uid\)\.eq\("category",scope\.category\)/,"Scoped cloud projects require exact owner, category and ID");
+assert.match(cloudTimelineSource,/if\(scope\.owner!==uid\|\|!projectUuid\.test\(scope\.projectId\)/,"Reject invalid or foreign cloud scope");
+assert.match(cloudTimelineSource,/if\(!create\)throw Error\("No cloud copy exists for this project\."\)/,"Cloud reopen never creates a project");
+assert.match(source,/loadCloudTimeline\(cloudProjectScope\(\)\)/,"Cloud reopen uses selected project");
+assert.match(source,/const scope=cloudProjectScope\(\);[\s\S]*?\},scope\);/,"Cloud snapshot uses selected project");
+assert.match(source,/await mp4Request\("\?preflight=1"\)[\s\S]*?const saved=await saveTimelineCloud\(\)/,"Worker readiness before upload");
+const renderPreflightSource=fs.readFileSync("src/app/api/studio/render-jobs/route.ts","utf8");
+assert.match(renderPreflightSource,/const user = await verifiedUser\(request\);[\s\S]*?url\.searchParams\.get\("preflight"\) === "1"/,"Preflight requires verified user");
+assert.match(renderPreflightSource,/url\.searchParams\.get\("preflight"\) === "1"[\s\S]*?await workerReady\(\)[\s\S]*?ready: true/,"Preflight verifies worker readiness");
+
+assert.match(cloudTimelineSource,/\.eq\("user_id",uid\)\.eq\("category",category\)\.eq\("studio_timeline_versions.user_id",uid\)/,"Cloud listing is scoped to account, category and saved timelines");
+assert.match(cloudTimelineSource,/downloadedBytes>MAX_TOTAL/,"Cloud restore bounds cumulative source bytes");
+assert.match(source,/setCloudProjects\(await listCloudProjects\(scope.owner,scope.category\)\)/,"Cloud project list uses active category");
+assert.match(source,/await reopenTimelineCloud\(\{\.\.\.scope,projectId:id\}\)/,"Selected cloud project opened explicitly");
+assert.match(source,/if\(selectedScope\)selectedLocalProject.current=localVideoDraftKey\(projectOwner,selectedScope.category,selectedScope.projectId,true,null\)/,"Restored cloud project retains exact local identity");
+assert.match(source,/\{cloudSyncEnabled&&studioReturnCategory!=="music_video"&&<>[\s\S]*?My cloud projects/,"Cloud project picker remains feature gated and excludes local music projects");
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {frameChange,rankSceneWindows}=load("src/lib/studio-local-scene-analysis.ts");
+ const {planVideoEdit,normalizeCaptionSegments}=load("src/lib/studio-video-edit-provider-plan.ts");
+ assert.equal(frameChange(new Uint8ClampedArray([0,0,0,255]),new Uint8ClampedArray([255,255,255,255])),1);
+ assert.equal(frameChange(new Uint8ClampedArray([10,20,30,255]),new Uint8ClampedArray([10,20,30,0])),0);
+ const windows=rankSceneWindows([{at:10,change:.1},{at:25,change:.9},{at:50,change:.5}],0,60,15);
+ assert(windows.length>0&&windows.length<=3);assert.equal(windows[0].end-windows[0].start,15);
+ assert(windows.every(w=>w.start>=0&&w.end<=60));
+ assert.equal(rankSceneWindows([{at:2,change:0}],0,10,5).length,0);
+ const media={owner:"test-owner",projectId:"test-project",duration:10,width:1280,height:720,bytes:1000};
+ for(const target of ["1080p","2k","4k"]){const p=planVideoEdit(media,{operation:"upscale",target});assert.equal(p.settings.target_resolution,target);assert.equal(p.executionReady,false);assert.equal(p.estimatedCostMicroUSD,null);}
+ assert.equal(planVideoEdit(media,{operation:"enhance"}).settings.enhancement_tier,"standard");
+ assert.equal(planVideoEdit(media,{operation:"background"}).settings.background_color,"Transparent");
+ assert.equal(planVideoEdit(media,{operation:"subtitles"}).settings.timing,"word");
+ assert.equal(planVideoEdit(media,{operation:"subtitles"}).model,"fal-ai/elevenlabs/speech-to-text/scribe-v2");
+ assert.throws(()=>planVideoEdit(media,{operation:"object"}));
+ assert.equal(planVideoEdit(media,{operation:"object",objectPrompt:"chair",backgroundPrompt:"empty room"}).settings.mask_prompt,"chair");
+ assert.throws(()=>planVideoEdit({...media,duration:31},{operation:"background"}));
+ assert.equal(normalizeCaptionSegments({segments:[{start:0,end:2,text:" test "}]},4)[0].text,"test");
+ assert.throws(()=>normalizeCaptionSegments({segments:[{start:2,end:1,text:"invalid"}]},4));
+ assert(source.includes("await analyzeLocalScenes(chosen.url,chosen.start,chosen.end,sceneSeconds,controller.signal)"));
+ assert(source.includes("clips.length!==1||captionCues.length||imageLayers.length"));
+ assert(source.includes('if(vertical){setRatio("9:16");setFraming("blur");}'));
+ console.log("video scene analysis and gated AI edit planning smoke passed");
+}
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {combineTimedTranscript,verifySpecialVideoEditResult}=load("src/lib/studio-video-edit-special-proof.ts");
+ const result=combineTimedTranscript([{start:0,duration:2,transcript:{segments:[{start:0,end:1,text:"First"}]}},{start:2,duration:2,transcript:{segments:[{start:0,end:1,text:"Second"}]}}],4);
+ assert.equal(result[1].start,2);
+ assert.throws(()=>combineTimedTranscript([{start:1,duration:2,transcript:{segments:[]}}],3));
+ const media={width:1280,height:720,durationMs:4000,hasAudio:true,decoded:true};
+ assert.equal(verifySpecialVideoEditResult("background",media,media,{codec:"vp9",mime:"video/webm",sampleCount:3,framesWithMixedAlpha:3,verifiedBy:"worker_decoded_alpha"}).settlementReady,false);
+ assert.throws(()=>verifySpecialVideoEditResult("background",media,media,{codec:"vp9",mime:"video/webm",sampleCount:3,framesWithMixedAlpha:0,verifiedBy:"worker_decoded_alpha"}));
+ assert.throws(()=>verifySpecialVideoEditResult("object",media,{...media,hasAudio:false},{reviewedFrames:3,targetAbsent:true,backgroundConsistent:true,reviewer:"authorized_human"}));
+ const panel=fs.readFileSync("src/components/studio/VideoEditTestPanel.tsx","utf8");
+ for(const part of ["/api/studio/video-edit-sources","/api/studio/video-edit-quote","/api/studio/video-edit-status","crypto.subtle.digest","Delivery hash mismatch"])assert(panel.includes(part),part);
+ console.log("PASS: transcript alignment, special output proof checks, and isolated UI delivery wiring.");
+}
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {readVideoEditBillingReceipt}=load("src/lib/studio-video-edit-fal-billing.ts");
+ const task="11111111-1111-4111-8111-111111111111",now=new Date().toISOString();
+ const env={SUPABASE_URL:"https://bwzxdxqgrgbsvndinmrv.supabase.co",STUDIO_VIDEO_EDIT_BILLING_TEST_ENABLED:"1"};
+ const model="fal-ai/bytedance-upscaler/upscale/video";
+ const item={request_id:task,endpoint_id:model,timestamp:now,cost_total:.0144,cost_estimate_nano_usd:14400000,quantity:2,unit:"second"};
+ const fixture=async rows=>await readVideoEditBillingReceipt(task,now,"fixture",async url=>{assert.equal(url.searchParams.get("request_id"),task);assert.equal(url.searchParams.get("endpoint_id"),model);return Response.json({billing_events:rows,has_more:false,next_cursor:null});},env);
+ (async()=>{
+  assert.equal((await fixture([])).state,"pending");
+  assert.equal((await fixture([item])).actualMicroUSD,14400);
+  await assert.rejects(()=>fixture([{...item,request_id:"different"}]));
+  await assert.rejects(()=>fixture([item,item]));
+  console.log("PASS: mocked Fal billing receipt, pending cost, task mismatch and duplicate event rejection.");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {scribeWordsToCaptions,candidateVideoEditCost}=load("src/lib/studio-video-edit-special-provider.ts");
+ const word=(text,start,end)=>({type:"word",text,start,end});
+ const cues=scribeWordsToCaptions({text:"Merhaba dünya.",words:[word("Merhaba",.1,.6),{type:"spacing",text:" "},word("dünya.",.7,1.2)]},2,60);
+ assert.deepEqual(JSON.parse(JSON.stringify(cues)),[{start:60.1,end:61.2,text:"Merhaba dünya."}]);
+ assert.throws(()=>scribeWordsToCaptions({text:"bad",words:[word("bad",.1,9)]},2));
+ assert.throws(()=>scribeWordsToCaptions({text:"missing",words:[]},2));
+ assert.equal(candidateVideoEditCost("upscale",10,"4k").estimatedMicroUSD,288000);
+ assert.equal(candidateVideoEditCost("object",10).estimatedMicroUSD,100000);
+ assert.equal(candidateVideoEditCost("subtitles",600).estimatedMicroUSD,80000);
+ assert.equal(candidateVideoEditCost("background",10).active,false);
+ console.log("PASS special provider candidate costs and word-timed captions");
+}
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {prepareSubtitleChunk,submitSubtitleChunkOnce,pollSubtitleChunk}=load("src/lib/studio-video-edit-subtitle-transport.ts");
+ const raw={owner:"11111111-1111-4111-8111-111111111111",projectId:"22222222-2222-4222-8222-222222222222",requestId:"33333333-3333-4333-8333-333333333333",sha256:"a".repeat(64),sourceSha256:"b".repeat(64),quoteHash:"c".repeat(64),chunkIndex:1,durationMs:2000,offsetMs:600000};
+ const task="44444444-4444-4444-8444-444444444444",origin="https://bwzxdxqgrgbsvndinmrv.supabase.co";
+ const env={SUPABASE_URL:origin,STUDIO_VIDEO_EDIT_SUBTITLE_TEST_ENABLED:"1"};
+ const signed=origin+"/storage/v1/object/sign/studio-video-edit-audio/"+raw.owner+"/"+raw.projectId+"/"+raw.requestId+"/1-"+raw.sha256+".wav?token=fixture";
+ const plan=prepareSubtitleChunk(raw,signed);
+ assert.equal(plan.input.audio_url,signed);
+ assert.throws(()=>prepareSubtitleChunk({...raw,chunkIndex:2},signed));
+ assert.notEqual(plan.requestHash,prepareSubtitleChunk({...raw,offsetMs:600001},signed).requestHash);
+ (async()=>{
+  let calls=0;
+  const send=async(url,opts)=>{calls++;assert.equal(url,"https://queue.fal.run/fal-ai/elevenlabs/speech-to-text/scribe-v2");assert.equal(opts.redirect,"error");return Response.json({request_id:task});};
+  await assert.rejects(()=>submitSubtitleChunkOnce(raw,signed,"fixture",async()=>false,send,env));assert.equal(calls,0);
+  assert.equal((await submitSubtitleChunkOnce(raw,signed,"fixture",async h=>h===plan.requestHash,send,env)).taskId,task);assert.equal(calls,1);
+  assert.equal((await submitSubtitleChunkOnce(raw,signed,"fixture",async()=>true,async()=>{throw Error("timeout");},env)).mayResubmit,false);
+  await assert.rejects(()=>submitSubtitleChunkOnce(raw,signed,"fixture",async()=>true,send,{...env,VERCEL_ENV:"production"}));assert.equal(calls,1);
+  const result=await pollSubtitleChunk(raw,task,"fixture",async url=>url.endsWith("/status")?Response.json({request_id:task,status:"COMPLETED"}):Response.json({text:"Merhaba.",language_code:"tur",language_probability:1,words:[{type:"word",text:"Merhaba.",start:0,end:1}]}),env);
+  assert.equal(result.state,"completed_review");assert.equal(result.cues[0].start,600);assert.equal(result.cues[0].end,601);assert.equal(result.settlementReady,false);
+  await assert.rejects(()=>pollSubtitleChunk(raw,task,"fixture",async()=>Response.json({request_id:raw.owner,status:"COMPLETED"}),env));
+  await assert.rejects(()=>pollSubtitleChunk(raw,task,"fixture",async url=>url.endsWith("/status")?Response.json({request_id:task,status:"COMPLETED"}):new Response("",{status:503}),env));
+  console.log("PASS: mocked Scribe chunk scope, one-claim transport, ambiguous submission, exact task polling and timeline offsets");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {assembleVerifiedSubtitleChunks}=load("src/lib/studio-video-edit-subtitle-assembly.ts");
+ const scope={durationMs:4000,sourceSha256:"a".repeat(64),quoteHash:"b".repeat(64)};
+ const base={sourceSha256:scope.sourceSha256,quoteHash:scope.quoteHash,resultHash:"c".repeat(64),state:"completed_review",durationMs:2000};
+ const a={...base,chunkIndex:0,offsetMs:0,taskId:"11111111-1111-4111-8111-111111111111",cues:[{start:.1,end:1.2,text:"Merhaba."}]};
+ const b={...base,chunkIndex:1,offsetMs:2000,taskId:"22222222-2222-4222-8222-222222222222",cues:[{start:2.1,end:3.2,text:"Dünya."}]};
+ const result=assembleVerifiedSubtitleChunks([b,a],scope);
+ assert.equal(result.chunkCount,2);assert.equal(result.editorImportEligible,true);assert.equal(result.settlementReady,false);
+ assert(result.srt.includes("00:00:02,100 --> 00:00:03,200"));
+ assert.throws(()=>assembleVerifiedSubtitleChunks([a],scope));
+ assert.throws(()=>assembleVerifiedSubtitleChunks([a,{...b,taskId:a.taskId}],scope));
+ assert.throws(()=>assembleVerifiedSubtitleChunks([a,{...b,offsetMs:1900}],scope));
+ assert.throws(()=>assembleVerifiedSubtitleChunks([a,{...b,cues:[{start:1,end:3,text:"Wrong chunk"}]}],scope));
+ assert.throws(()=>assembleVerifiedSubtitleChunks([a,{...b,quoteHash:"d".repeat(64)}],scope));
+ console.log("PASS: complete scoped subtitle chunk assembly, SRT timestamps and missing/duplicate/foreign chunk rejection");
+}
+
+{
+ const overflow=Array.from({length:501},(_,i)=>String(i+1)+"\n00:00:00,000 --> 00:00:01,000\nText "+i).join("\n\n");
+ assert.throws(()=>parser(overflow),/500-cue/);
+ assert.equal(parser("1\n00:00:60,000 --> 00:01:02,000\nInvalid seconds").length,0);
+ assert(source.includes("No valid SRT cues. Existing subtitles kept."));
+ assert(source.includes("Subtitle timing exceeds the current timeline. Existing subtitles kept."));
+ console.log("PASS: SRT overflow and invalid timestamps cannot silently replace existing captions");
+}
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {prepareSpecialEdit,submitSpecialEditOnce,pollSpecialEdit}=load("src/lib/studio-video-edit-special-transport.ts");
+ const origin="https://bwzxdxqgrgbsvndinmrv.supabase.co",env={SUPABASE_URL:origin,STUDIO_SPECIAL_EDIT_PROVIDER_TEST_ENABLED:"1"};
+ const task="44444444-4444-4444-8444-444444444444";
+ const p={owner:"11111111-1111-4111-8111-111111111111",projectId:"22222222-2222-4222-8222-222222222222",requestId:"33333333-3333-4333-8333-333333333333",sha256:"a".repeat(64),quoteHash:"b".repeat(64),durationMs:2000,width:1280,height:720,operation:"background"};
+ const signed=origin+"/storage/v1/object/sign/studio-video-edit-transfer/"+p.owner+"/"+p.projectId+"/"+p.requestId+"/"+p.sha256+".mp4?token=fixture";
+ const plan=prepareSpecialEdit(p,signed);assert.equal(plan.payload.input.background_color,"Transparent");assert.equal(plan.payload.input.preserve_audio,true);
+ assert.throws(()=>prepareSpecialEdit({...p,operation:"object"},signed));
+ assert.throws(()=>prepareSpecialEdit({...p,durationMs:30000},signed));
+ assert.throws(()=>prepareSpecialEdit({...p,projectId:task},signed));
+ const object={...p,operation:"object",mask:"chair",replacement:"empty room"};
+ assert.equal(prepareSpecialEdit(object,signed).payload.input.enable_pass2_refinement,false);
+ (async()=>{
+  let sent=0;
+  const submit=async url=>{sent++;assert.equal(url,"https://queue.fal.run/bria/video/background-removal");return Response.json({request_id:task})};
+  await assert.rejects(()=>submitSpecialEditOnce(p,signed,"fixture",async()=>false,submit,env));assert.equal(sent,0);
+  assert.equal((await submitSpecialEditOnce(p,signed,"fixture",async h=>h===plan.requestHash,submit,env)).taskId,task);assert.equal(sent,1);
+  const mock=async url=>{assert(url.startsWith("https://queue.fal.run/bria/video/requests/"+task));return url.endsWith("/status")?Response.json({request_id:task,status:"COMPLETED"}):Response.json({video:{url:"https://v3b.fal.media/files/example.webm"}})};
+  assert.equal((await pollSpecialEdit("background",task,"fixture",mock,env)).expectedMime,"video/webm");
+  await assert.rejects(()=>pollSpecialEdit("background",task,"fixture",async url=>url.endsWith("/status")?Response.json({request_id:task,status:"COMPLETED"}):Response.json({video:{url:"http://127.0.0.1/private"}}),env));
+  await assert.rejects(()=>pollSpecialEdit("background",task,"fixture",async url=>url.endsWith("/status")?Response.json({request_id:task,status:"COMPLETED"}):new Response("",{status:503}),env));
+  console.log("PASS: Bria/VOID payload, claim, exact task polling, media origin and unavailable result safety");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
+
+{
+ const {load}=require("./studio-agent-test-loader.cjs");
+ const {preflightFalVideoEdit}=load("src/lib/studio-video-edit-fal-preflight.ts");
+ const env={SUPABASE_URL:"https://bwzxdxqgrgbsvndinmrv.supabase.co",STUDIO_FAL_READ_PREFLIGHT_ENABLED:"1"};
+ (async()=>{
+  let calls=0;
+  const mock=async(url,options)=>{calls++;assert.equal(options.method,"GET");assert.equal(url.origin,"https://api.fal.ai");if(url.pathname.endsWith("/pricing"))return Response.json({prices:[{endpoint_id:url.searchParams.get("endpoint_id"),unit_price:.01,unit:"fixture",currency:"USD"}],has_more:false,next_cursor:null});assert.equal(url.pathname,"/v1/models/billing-events");return Response.json({billing_events:[],has_more:false,next_cursor:null});};
+  const result=await preflightFalVideoEdit("fixture","fixture-billing",mock,env);assert.equal(calls,5);assert.equal(result.prices.length,4);assert.equal(result.paidRequests,0);assert.equal(result.tariffsActivated,false);
+  await assert.rejects(()=>preflightFalVideoEdit("","fixture",mock,env));assert.equal(calls,5);
+  await assert.rejects(()=>preflightFalVideoEdit("fixture","fixture",mock,{...env,VERCEL_ENV:"production"}));assert.equal(calls,5);
+  await assert.rejects(()=>preflightFalVideoEdit("fixture","fixture",async()=>new Response("",{status:403}),env));
+  console.log("PASS: read-only Fal price and billing preflight; missing credentials, denied access and production rejected");
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}
+
+{
+ const encode=vm.runInNewContext(js+"; encodeTimelineSrt;",{TextEncoder},{timeout:1000});
+ const original=[{start:60.001,end:62.4,text:"Türkçe altyazı"},{start:0,end:1.25,text:"Merhaba dünya"}];
+ const srt=encode(original,63);
+ assert(srt.includes("00:01:00,001 --> 00:01:02,400"));
+ assert.equal(JSON.stringify(parser(srt)),JSON.stringify([original[1],original[0]]));
+ assert.throws(()=>encode([{start:0,end:2,text:"a"},{start:1,end:3,text:"b"}],3));
+ assert.throws(()=>encode([{start:0,end:4,text:"outside"}],3));
+ assert.throws(()=>encode([{start:0,end:.0001,text:"too short"}],3));
+ assert.throws(()=>encode([{start:0,end:1,text:"<b>markup</b>"}],3));
+ assert.throws(()=>encode([{start:0,end:1,text:""}],3));
+ assert(source.includes("onClick={downloadSubtitles}"));
+ console.log("PASS: UTF-8 SRT download, sorted millisecond roundtrip and invalid cue rejection");
+}

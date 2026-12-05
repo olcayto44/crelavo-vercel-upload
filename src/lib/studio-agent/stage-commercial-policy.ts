@@ -4,6 +4,19 @@
 import {packages,topUpPackages} from "../data";
 import type {StageTariff} from "./stage-plan";
 export const imageCosts={minimax:3500,stabilityCore:30000,stabilityEdit:50000,stabilityFastUpscale:20000} as const;
+// All estimates are integer micro-USD. Never treat these as billed amounts.
+export function estimatedStageUnitMicroUSD(provider:"minimax"|"stability",operation?:string){
+ if(operation){
+  if(provider!=="stability")throw Error("unsupported_edit_provider");
+  switch(operation){
+   case "upscale":return imageCosts.stabilityFastUpscale;
+   case "outpaint":return 40000;
+   case "remove_background":case "erase_object":case "inpaint":case "replace_object":case "replace_background":case "product_reference":return imageCosts.stabilityEdit;
+   default:throw Error("unsupported_edit_operation");
+  }
+ }
+ return provider==="minimax"?imageCosts.minimax:imageCosts.stabilityCore;
+}
 export function minimumPublishedCreditMicroUSD(){
  const rates:number[]=[];
  for(const p of [...packages,...topUpPackages]){

@@ -38,7 +38,8 @@ async function synthesizeVoice(input: { productionId: string; script: string; vo
   const apiKey = requireProviderEnv("elevenlabs");
   const selectedVoice = voiceById(input.voiceId);
   const catalogVoice = selectedVoice.id === input.voiceId ? selectedVoice.providerVoiceId : "";
-  const voiceId = String(input.voiceId ?? "").trim() || catalogVoice || optionalEnv("ELEVENLABS_VOICE_ID") || "21m00Tcm4TlvDq8ikWAM";
+  const voiceId = catalogVoice || String(input.voiceId ?? "").trim() || optionalEnv("ELEVENLABS_VOICE_ID") || "21m00Tcm4TlvDq8ikWAM";
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(voiceId)) throw new Error("Invalid provider voice identity.");
   const script = cleanVoiceScript(input.script);
   if (!script) throw new Error("Voice-over script is empty after cleanup.");
   const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {

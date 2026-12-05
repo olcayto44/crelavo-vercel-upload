@@ -1,4 +1,5 @@
 import {createHash} from "node:crypto";
+import {estimatedStageUnitMicroUSD} from "./stage-commercial-policy";
 import {z} from "zod";
 import {StageImageInput,StageCategory} from "./stage-plan";
 import {generateSingleMinimaxImage,generateStageStabilityImage,type ImageProviderResult} from "./image-provider";
@@ -7,7 +8,7 @@ const sharp:typeof import("sharp").default=require("sharp");
 const Claim=z.object({claimed:z.boolean(),state:z.string(),ordinal:z.number().int().nonnegative().optional(),token:z.string().uuid().optional(),operation:z.string().optional(),input:z.unknown().optional(),credits:z.number().int().positive().optional()});
 export type StageJob={id:string;user_id:string;category:string;plan_hash:string;tariff_version:string;state:string;auto_resume:boolean};
 type RPC=(name:string,args:Record<string,unknown>)=>Promise<{data:unknown;error:unknown}>;
-type Dependencies={rpc:RPC,enabled:()=>boolean,tariffVersion:string,credits:number,loadFirstArtifact:(job:StageJob)=>Promise<string>,generate:(input:StageImageInput,reference?:Buffer)=>Promise<ImageProviderResult>;imageProvider?:"minimax"|"stability";editEnabled?:()=>boolean;editCredits?:number;loadEditSource?:(source:NonNullable<EditInput["source"]>)=>Promise<Buffer>;generateEdit?:(input:EditInput,source:Buffer)=>Promise<EditResult>};
+type Dependencies={rpc:RPC,enabled:()=>boolean,tariffVersion:string,credits:number,maxMicroUSD?:number,editMaxMicroUSD?:number,loadFirstArtifact:(job:StageJob)=>Promise<string>,generate:(input:StageImageInput,reference?:Buffer)=>Promise<ImageProviderResult>;imageProvider?:"minimax"|"stability";editEnabled?:()=>boolean;editCredits?:number;loadEditSource?:(source:NonNullable<EditInput["source"]>)=>Promise<Buffer>;generateEdit?:(input:EditInput,source:Buffer)=>Promise<EditResult>};
 export async function stageReferenceJpeg(encoded:string,maxSize=1000000){
  const raw=Buffer.from(encoded,"base64");
  if(!raw.length||raw.toString("base64")!==encoded||raw.length>2100000)throw Error("reference_invalid");
@@ -45,6 +46,11 @@ export async function executeStage(job:StageJob,d:Dependencies){
   else if(input.referenceJpeg)reference=await stageReferenceJpeg(input.referenceJpeg);
   }
  }catch{return {result:await finish("not_dispatched",null,null,"pre_dispatch_validation_failed"),dispatched:false};}
+ // Recheck mutable authorization after asynchronous source preparation and immediately before dispatch.
+ if(!d.enabled()||(edit&&!d.editEnabled?.()))return {result:await finish("not_dispatched",null,null,"authorization_changed_before_dispatch"),dispatched:false};
+ const estimatedProviderMicroUSD=estimatedStageUnitMicroUSD(edit?"stability":input?.imageProvider??"minimax",edit?.operation);
+ const approvedLimit=edit?d.editMaxMicroUSD:d.maxMicroUSD;
+ if(approvedLimit!==undefined&&(!Number.isSafeInteger(approvedLimit)||approvedLimit<estimatedProviderMicroUSD))return {result:await finish("not_dispatched",null,null,"provider_estimate_exceeds_budget"),dispatched:false};
  try{
   const result=edit?await d.generateEdit!(edit,source!):await d.generate(input!,reference);
   if(result.state!=="artifact_validated"){
@@ -57,7 +63,6 @@ export async function executeStage(job:StageJob,d:Dependencies){
   const metadata=await img.metadata();if(metadata.format!=="png"||metadata.width!==receipt.width||metadata.height!==receipt.height)throw Error("artifact_invalid");
   let bytes=await img.webp({quality:90}).toBuffer();if(bytes.length>2100000)bytes=await img.webp({quality:75}).toBuffer();
   if(bytes.length>2100000||bytes.length<16)throw Error("delivery_artifact_size");
-  const estimatedProviderMicroUSD=edit?(edit.operation==="upscale"?20000:edit.operation==="outpaint"?40000:50000):input?.imageProvider==="stability"?30000:3500;
   const outputReceipt={...receipt,estimatedProviderMicroUSD,tariffVersion:job.tariff_version,costState:"pending_reconciliation",deliveryMime:"image/webp",deliverySha256:createHash("sha256").update(bytes).digest("hex"),deliveryBytes:bytes.length};
   return {result:await finish("ready",outputReceipt,bytes.toString("base64"),null),dispatched:true};
  }catch{try{await finish("uncertain",null,null,"provider_or_settlement_unconfirmed");}catch{/* durable claim stays held; never replay a provider call */}return {state:"reconcile_required",dispatched:true};}

@@ -9,31 +9,19 @@ const execFileAsync = promisify(execFile);
 export async function uploadProviderAsset(path: string, body: Blob | ArrayBuffer | Uint8Array | string, contentType: string) {
   const bucket = process.env.SUPABASE_PROVIDER_ASSETS_BUCKET || "provider-assets";
   const supabase = supabaseAdmin();
+  // Legacy public asset bridge only. Never turn a private or missing bucket public.
+  // Private customer delivery must use the dedicated private artifact workflow.
+  const config = await supabase.storage.getBucket(bucket);
+  if (config.error || config.data?.public !== true) throw new Error("PUBLIC_PROVIDER_ASSET_BUCKET_NOT_APPROVED");
   const bytes = typeof body === "string"
     ? new TextEncoder().encode(body)
-    : body instanceof ArrayBuffer
-      ? new Uint8Array(body)
-      : new Uint8Array(body as Uint8Array);
+    : body instanceof Blob ? new Uint8Array(await body.arrayBuffer())
+    : body instanceof ArrayBuffer ? new Uint8Array(body)
+    : new Uint8Array(body);
+  if (!bytes.byteLength) throw new Error("EMPTY_PROVIDER_ASSET");
   const payload = new Blob([bytes], { type: contentType });
-
-  await supabase.storage.updateBucket(bucket, { public: true }).catch(() => undefined);
-
-  let { error } = await supabase.storage
-    .from(bucket)
-    .upload(path, payload, { contentType, upsert: true });
-
-  if (error && /bucket not found/i.test(error.message ?? "")) {
-    const { error: createError } = await supabase.storage.createBucket(bucket, { public: true });
-    if (createError && !/already exists/i.test(createError.message ?? "")) throw createError;
-    const retry = await supabase.storage
-      .from(bucket)
-      .upload(path, payload, { contentType, upsert: true });
-    error = retry.error;
-  }
-
+  const { error } = await supabase.storage.from(bucket).upload(path, payload, { contentType, upsert: true });
   if (error) throw error;
-
-  await supabase.storage.updateBucket(bucket, { public: true }).catch(() => undefined);
 
   const { data } = supabase.storage.from(bucket).getPublicUrl(path);
   if (data.publicUrl) return data.publicUrl;

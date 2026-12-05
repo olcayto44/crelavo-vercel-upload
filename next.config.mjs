@@ -62,6 +62,8 @@ const nextConfig = {
           ...h,value:h.key==="X-Frame-Options"?"SAMEORIGIN":h.value.replace("frame-ancestors 'none'","frame-ancestors 'self'")
         }))
       })),
+      // Business proposals remain unindexed until commercial acceptance.
+      ...["","/tr","/de","/fr","/zh"].map(prefix=>({source:prefix+"/ecommerce-creative-packages",headers:[{key:"X-Robots-Tag",value:"noindex, follow"}]})),
       {
         source: "/admin/:path*",
         headers: privateRouteHeaders

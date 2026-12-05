@@ -30,6 +30,38 @@ async function user() {
  if(error||!data.user)throw new Error("Sign in to use cloud timeline sync.");
  return data.user.id;
 }
+export type CloudProjectScope={owner:string;projectId:string;category:"video_tools"|"video_clipping"};
+const projectUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export type CloudProjectSummary={id:string;title:string;savedAt:string;version:number};
+export async function listCloudProjects(owner:string,category:CloudProjectScope["category"]):Promise<CloudProjectSummary[]>{
+ const uid=await user();
+ if(uid!==owner||!["video_tools","video_clipping"].includes(category))throw Error("Invalid cloud project scope.");
+ const {data,error}=await db().from("studio_projects")
+  .select("id,title,studio_timeline_versions!inner(version_number,created_at)")
+  .eq("user_id",uid).eq("category",category).eq("studio_timeline_versions.user_id",uid)
+  .order("created_at",{referencedTable:"studio_timeline_versions",ascending:false})
+  .limit(1,{referencedTable:"studio_timeline_versions"})
+  .order("created_at",{ascending:false}).limit(100);
+ if(error)throw error;
+ if(await user()!==uid)throw Error("Session changed.");
+ const rows:CloudProjectSummary[]=[];
+ for(const p of data||[]){
+  const v=Array.isArray(p.studio_timeline_versions)?p.studio_timeline_versions[0]:null;
+  if(projectUuid.test(String(p.id))&&v&&Number.isSafeInteger(v.version_number)&&v.version_number>0&&typeof v.created_at==="string")
+   rows.push({id:String(p.id),title:String(p.title||"Video project").slice(0,100),savedAt:v.created_at,version:v.version_number});
+ }
+ return rows.sort((a,b)=>b.savedAt.localeCompare(a.savedAt));
+}
+async function exactProject(uid:string,scope:CloudProjectScope,create:boolean,title="Video project"){
+ if(scope.owner!==uid||!projectUuid.test(scope.projectId)||!["video_tools","video_clipping"].includes(scope.category))throw Error("Invalid cloud project scope.");
+ const find=()=>db().from("studio_projects").select("id").eq("id",scope.projectId).eq("user_id",uid).eq("category",scope.category).maybeSingle();
+ const {data,error}=await find();if(error)throw error;if(data?.id)return String(data.id);
+ if(!create)throw Error("No cloud copy exists for this project.");
+ const {data:created,error:createError}=await db().from("studio_projects").insert({id:scope.projectId,user_id:uid,category:scope.category,title:title.slice(0,100)}).select("id").single();
+ if(!createError&&created?.id)return String(created.id);
+ if(createError?.code==="23505"){const {data:existing,error:readError}=await find();if(!readError&&existing?.id)return String(existing.id);}
+ throw Error("Could not create the exact cloud project.");
+}
 async function lookupProject(uid:string) {
  const {data,error}=await db().from("studio_projects").select("id")
  .eq("user_id",uid).eq("category","video_editor").order("created_at",{ascending:true}).limit(1);
@@ -41,7 +73,7 @@ async function lookupProject(uid:string) {
  if(createError||!created)throw createError||new Error("Could not create cloud video project.");
  return String(created.id);
 }
-export async function saveCloudTimeline(clips:CloudTimelineClip[], settings:CloudTimelineSettings):Promise<{version:number;projectId:string;timelineVersionId:string}>{
+export async function saveCloudTimeline(clips:CloudTimelineClip[], settings:CloudTimelineSettings,scope?:CloudProjectScope):Promise<{version:number;projectId:string;timelineVersionId:string}>{
  if(!clips.length)throw new Error("Add video clips before saving.");
  if(clips.length>30)throw new Error("Cloud timeline supports up to 30 clips.");
  const layers=settings.imageLayers||[];
@@ -54,7 +86,7 @@ export async function saveCloudTimeline(clips:CloudTimelineClip[], settings:Clou
  if(assets.some(a=>a.kind==="image"?!/^image\/(png|jpeg|webp)$/i.test(a.file.type):a.kind==="video"?!/^video\/(mp4|webm|quicktime|x-m4v)$/i.test(a.file.type):!/^audio\/(mpeg|mp4|wav|ogg|webm|x-wav)$/i.test(a.file.type)))
   throw new Error("Unsupported video or soundtrack type for cloud sync.");
  const uid=await user();
- const pid=await lookupProject(uid);
+ const pid=scope?await exactProject(uid,scope,true,clips[0]?.name):await lookupProject(uid);
  const {data:previous,error:latestError}=await db().from("studio_timeline_versions")
   .select("version_number").eq("user_id",uid).eq("project_id",pid)
   .order("version_number",{ascending:false}).limit(1);
@@ -106,12 +138,16 @@ export async function saveCloudTimeline(clips:CloudTimelineClip[], settings:Clou
   throw asError(error);
  }
 }
-export async function loadCloudTimeline():Promise<LoadedCloudTimeline>{
+export async function loadCloudTimeline(scope?:CloudProjectScope):Promise<LoadedCloudTimeline>{
  const uid=await user();
+ let pid:string|undefined;
+ if(scope){pid=await exactProject(uid,scope,false);}
+ else{
  const {data:projects,error:projectError}=await db().from("studio_projects")
   .select("id").eq("user_id",uid).eq("category","video_editor").order("created_at",{ascending:true}).limit(1);
  if(projectError)throw projectError;
- const pid=projects?.[0]?.id;
+ pid=projects?.[0]?.id;
+ }
  if(!pid)throw new Error("No cloud video timeline exists for this account.");
  const {data:versions,error:versionError}=await db().from("studio_timeline_versions")
   .select("version_number,timeline").eq("user_id",uid).eq("project_id",pid)
@@ -122,10 +158,14 @@ export async function loadCloudTimeline():Promise<LoadedCloudTimeline>{
  const t=versions[0].timeline as Record<string,unknown>;
  const sources=Array.isArray(t.clips)?t.clips as Entry[]:[];
  if(!sources.length||sources.length>30)throw new Error("Cloud timeline has no valid video clips.");
+ let downloadedBytes=0;
  const download=async(path:string)=>{
-  if(!path.startsWith(uid+"/"+pid+"/"))throw new Error("Invalid cloud media path.");
+  if(typeof path!=="string"||!path.startsWith(uid+"/"+pid+"/"))throw new Error("Invalid cloud media path.");
+  if(await user()!==uid)throw Error("Session changed.");
   const {data,error}=await db().storage.from(BUCKET).download(path);
   if(error||!data)throw error||new Error("Media download failed.");
+  downloadedBytes+=data.size;
+  if(!data.size||data.size>MAX_FILE||downloadedBytes>MAX_TOTAL)throw Error("Cloud download exceeds the supported project size.");
   return data as Blob;
  };
  const clips:CloudTimelineClip[]=[];
@@ -143,6 +183,7 @@ export async function loadCloudTimeline():Promise<LoadedCloudTimeline>{
  if(typeof t.voicePath==="string"){const blob=await download(t.voicePath);voiceover=new File([blob],"Cloud voiceover",{type:blob.type||"audio/mpeg"});}
  const imageLayers:CloudImageLayer[]=[];
  for(const entry of (Array.isArray(t.imageLayers)?t.imageLayers.slice(0,8):[]) as Array<Omit<CloudImageLayer,"file">&{path:string;name:string;mime:string}>){const blob=await download(entry.path);const {path:_,name,mime,...layer}=entry;const original=entry as typeof entry&{originalOpacity?:number;originalKeyframes?:CloudImageLayer['keyframes']};imageLayers.push({...layer,...(layer.hidden?{opacity:original.originalOpacity??1,keyframes:original.originalKeyframes??[]}:{}),file:new File([blob],name,{type:mime||blob.type})});}
+ if(await user()!==uid)throw Error("Session changed.");
  const ratio=t.ratio==="9:16"||t.ratio==="1:1"?t.ratio:"16:9";
  return {
   clips,version,voiceover,imageLayers,layerFlags:(t.layerFlags||{}) as CloudTimelineSettings["layerFlags"],voiceStart:bounded(t.voiceStart,0,7200),voiceVolume:bounded(t.originalVoiceVolume??t.voiceVolume,0,1,1),voiceLength:bounded(t.voiceLength,0,7200),transitionStyle:typeof t.transitionStyle==="string"?t.transitionStyle:"black",transitionDuration:bounded(t.transitionDuration,.1,2,.4),audioDucking:!!(t.originalAudioDucking??t.audioDucking),duckLevel:bounded(t.duckLevel,0,1,.25),audioCompressor:!!t.audioCompressor,lowCut:!!t.lowCut,noiseReduction:!!t.noiseReduction,aiDenoise:!!t.aiDenoise,ratio,resolution:Number(t.resolution)||720,fps:[24,25,30,60].includes(Number(t.fps))?Number(t.fps):30,quality:["low","standard","high"].includes(String(t.quality))?String(t.quality):"standard",includeAudio:t.includeAudio!==false,

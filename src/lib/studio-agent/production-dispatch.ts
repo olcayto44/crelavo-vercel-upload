@@ -14,7 +14,11 @@ export async function handleProductionDispatch(request:Request,d:Deps){
  let userId:string|null;try{userId=await d.authenticate();}catch{return fail(503,"authentication_unavailable");}
  if(!userId||!uuid.safeParse(userId).success)return fail(401,"sign_in");
  if(Number(request.headers.get("content-length")||0)>4096)return fail(413,"request_too_large");
- let raw:unknown;try{const s=await request.text();if(Buffer.byteLength(s)>4096)return fail(413,"request_too_large");raw=JSON.parse(s);}catch{return fail(400,"invalid_json");}
+ let raw:unknown;
+ const reader=request.body?.getReader();if(!reader)return fail(400,"invalid_json");
+ try{const chunks:Uint8Array[]=[];let size=0;for(;;){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>4096){await reader.cancel().catch(()=>{});return fail(413,"request_too_large");}chunks.push(part.value);}
+ raw=JSON.parse(Buffer.concat(chunks,size).toString("utf8"));
+ }catch{return fail(400,"invalid_json");}finally{reader.releaseLock();}
  const q=input.safeParse(raw);if(!q.success)return fail(400,"explicit_production_confirmation_required");
  if(q.data.action==="dispatch"&&!d.adapter.enabled())return fail(503,"central_website_production_disabled");
  // The normal Website workspace persists its identity in production_requests.

@@ -1,0 +1,10 @@
+{
+  "build": {
+    "builder": "RAILPACK"
+  },
+  "deploy": {
+    "startCommand": "node scripts/studio-video-railway-result.cjs",
+    "restartPolicyType": "NEVER",
+    "cronSchedule": "*/5 * * * *"
+  }
+}

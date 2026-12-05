@@ -2,6 +2,7 @@ export type FooterSeoLink = { label: string; href: string; hreflang?: string };
 export type FooterSeoGroup = { title: string; links: FooterSeoLink[] };
 
 export const footerSeoGroups: FooterSeoGroup[] = [
+  {title:"For Business",links:[{label:"AI Marketing Studio",href:"/ecommerce-creative-packages"},{label:"E-commerce creative packages",href:"/ecommerce-creative-packages#creative-pricing"},{label:"Advertising portfolio",href:"/ecommerce-creative-packages#business-gallery"},{label:"Agency & enterprise",href:"/ecommerce-creative-packages#enterprise"}]},
   {
     "title": "AI Tools",
     "links": [

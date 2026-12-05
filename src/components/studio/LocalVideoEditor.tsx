@@ -4,7 +4,10 @@ import { useWorkspaceLanguage } from "@/components/assistant-work/useWorkspaceLa
 import { workspaceLanguages } from "@/lib/assistant-work/workspace-i18n";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { supabaseBrowser } from "@/lib/supabase";
-import { saveCloudTimeline, loadCloudTimeline } from "@/lib/studio-cloud-timeline";
+import VideoEditTestPanel from "@/components/studio/VideoEditTestPanel";
+import { saveCloudTimeline, loadCloudTimeline, listCloudProjects, type CloudProjectScope, type CloudProjectSummary } from "@/lib/studio-cloud-timeline";
+import {localVideoDraftKey,localVideoProjectPrefix,localVideoProjectBase} from "@/lib/studio-local-video-draft";
+import { analyzeLocalScenes, type SceneSuggestion } from "@/lib/studio-local-scene-analysis";
 import { addMediaRecorderWebmDuration } from "@/lib/studio-webm-duration";
 
 type Clip = { id: string; file: File; name: string; url: string; duration: number; start: number; end: number; rotation?: number; flipX?: boolean; flipY?: boolean; zoom?: number; gain?: number; speed?: number; cropLeft?:number; cropRight?:number; cropTop?:number; cropBottom?:number; panX?:number; panY?:number };
@@ -43,6 +46,26 @@ async function openProjectLocally(id: string) {
   result.onsuccess=()=>resolve(result.result as SavedVideoProject|undefined);
   result.onerror=()=>reject(result.error);
  });db.close();return item;
+}
+type LocalProjectSummary={id:string;savedAt:number;name:string;clipCount:number;recovery:boolean};
+async function listLocalVideoProjects(owner:string,category:string,embedded:boolean):Promise<LocalProjectSummary[]>{
+ const prefix=localVideoProjectPrefix(owner,category,embedded);
+ if(!prefix)throw Error("Invalid project scope");
+ const db=await projectDb();
+ try{return await new Promise<LocalProjectSummary[]>((resolve,reject)=>{
+  const records:LocalProjectSummary[]=[];
+  const tx=db.transaction("projects","readonly");
+  const request=tx.objectStore("projects").openCursor(IDBKeyRange.bound(prefix,prefix+"\uffff"));
+  request.onsuccess=()=>{
+   const cursor=request.result;if(!cursor)return;
+   const p=cursor.value as SavedVideoProject;
+   if(p&&typeof cursor.key==="string"&&p.id===cursor.key&&p.owner===owner&&localVideoProjectBase(owner,category,embedded,p.id)&&Number.isFinite(p.savedAt)&&Array.isArray(p.clips)){
+    records.push({id:p.id,savedAt:p.savedAt,name:String(p.clips[0]?.name||"Video project").slice(0,100),clipCount:p.clips.length,recovery:p.id.endsWith(":recovery")});
+   }
+   cursor.continue();
+  };
+  tx.oncomplete=()=>resolve(records.sort((a,b)=>b.savedAt-a.savedAt));tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error("Project list aborted"));
+ });}finally{db.close()}
 }
 /** Actual video-frame thumbnails; no fake placeholder imagery. */
 function ClipThumbnail({url,start,name}:{url:string;start:number;name:string}) {
@@ -99,7 +122,7 @@ function parseSrt(source: string): CaptionCue[] {
   const cues: CaptionCue[] = [];
   const time = (value: string) => {
     const match = value.trim().match(/^(\d{2}):(\d{2}):(\d{2})[,.](\d{3})$/);
-    if (!match) return NaN;
+    if (!match || Number(match[2]) >= 60 || Number(match[3]) >= 60) return NaN;
     return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) + Number(match[4]) / 1000;
   };
   for (const block of source.replace(/\r/g, "").trim().split(/\n\s*\n/)) {
@@ -108,12 +131,26 @@ function parseSrt(source: string): CaptionCue[] {
     if (lineIndex < 0) continue;
     const parts = lines[lineIndex].split("-->");
     const start = time(parts[0] || ""), end = time(parts[1] || "");
-    const text = lines.slice(lineIndex + 1).join(" ").replace(/<[^>]*>/g, "").trim().slice(0, 240);
+    const text = lines.slice(lineIndex + 1).join(" ").replace(/<[^>]*>/g, "").trim().slice(0, 500);
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end > 7200 || !text) continue;
     cues.push({ start, end, text });
-    if (cues.length >= 500) break;
+    if (cues.length > 500) throw Error("Subtitle file exceeds the 500-cue timeline limit.");
   }
   return cues.sort((a,b) => a.start - b.start);
+}
+function encodeTimelineSrt(cues: CaptionCue[], duration: number) {
+  if(!Number.isFinite(duration)||duration<=0||duration>7200||!cues.length||cues.length>500)throw Error("Invalid subtitle timeline");
+  const sorted=[...cues].sort((a,b)=>a.start-b.start);
+  const clock=(n:number)=>[Math.floor(n/3600000),Math.floor(n/60000)%60,Math.floor(n/1000)%60].map(v=>String(v).padStart(2,"0")).join(":")+","+String(n%1000).padStart(3,"0");
+  let previous=0;
+  const blocks=sorted.map((cue,i)=>{
+    const start=Math.round(cue.start*1000),end=Math.round(cue.end*1000),text=cue.text.trim();
+    if(!Number.isFinite(cue.start)||!Number.isFinite(cue.end)||cue.start<0||cue.end>duration||start<previous||end<=start||!text||text.length>500||/[\r\n\u0000<>]/.test(text))throw Error("Review subtitle text and timing");
+    previous=end;return String(i+1)+"\n"+clock(start)+" --> "+clock(end)+"\n"+text;
+  });
+  const result=blocks.join("\n\n")+"\n";
+  if(new TextEncoder().encode(result).byteLength>250000)throw Error("Subtitle file exceeds 250 KB");
+  return result;
 }
 function captionAt(cues: CaptionCue[], at: number) {
   return cues.find(cue => at >= cue.start && at < cue.end)?.text || "";
@@ -231,7 +268,12 @@ async function seek(video: HTMLVideoElement, at: number) {
     video.currentTime = at;
   });
 }
-export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabled=false,cloudSyncEnabled=false,rehearsalJobId}:{allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean;rehearsalJobId?:string}={}) {
+type VideoEditorProps={videoEditTestEnabled?:boolean;allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean;rehearsalJobId?:string;isolateAccount?:boolean};
+export default function LocalVideoEditor(props:VideoEditorProps={}){
+ const {user}=useAuth();
+ return <LocalVideoEditorWorkspace key={props.isolateAccount?(user?.id||"signed-out"):"legacy-editor"} {...props}/>;
+}
+function LocalVideoEditorWorkspace({videoEditTestEnabled=false,allowAnonymousLocalSave=false,mp4Enabled=false,cloudSyncEnabled=false,rehearsalJobId,isolateAccount=false}:VideoEditorProps) {
   const [studioReturnCategory,setStudioReturnCategory]=useState("video");
   useEffect(()=>{
     const candidate=new URLSearchParams(window.location.search).get("studioCategory")||new URLSearchParams(window.location.search).get("category");
@@ -240,6 +282,18 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
   const {user:authUser,openAuth}=useAuth();
   const [projectOwner,setProjectOwner] = useState("");
   const [signedIn,setSignedIn] = useState(false);
+  const selectedLocalProject=useRef<string|null>(null);
+  const [localProjects,setLocalProjects]=useState<LocalProjectSummary[]|null>(null);
+  const [localProjectListing,setLocalProjectListing]=useState(false);
+  const [cloudProjects,setCloudProjects]=useState<CloudProjectSummary[]|null>(null);
+  const [cloudProjectListing,setCloudProjectListing]=useState(false);
+  const projectSwitchLock=useRef(false);
+  function localKey(recovery=false){
+    const q=new URLSearchParams(location.search);
+    const selected=selectedLocalProject.current;
+    if(selected&&localVideoProjectBase(projectOwner,q.get("studioCategory"),q.get("embedded")==="1",selected)===selected)return selected+(recovery?":recovery":"");
+    return localVideoDraftKey(projectOwner,q.get("studioCategory"),q.get("studioDraftId"),q.get("embedded")==="1",embeddedDraftKey.current,recovery);
+  }
   const [projectSaving,setProjectSaving] = useState(false);
   const [inspectorTab,setInspectorTab]=useState<"clip"|"audio"|"images"|"text"|"layers"|"effects"|"export">("clip");
   const [mediaFilter,setMediaFilter]=useState<"all"|"video"|"audio"|"image">("all");
@@ -320,6 +374,11 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
   const [active, setActive] = useState<string | null>(null);
   const [state, setState] = useState("Add local clips to start. Videos remain on your device.");
   const [busy, setBusy] = useState(false);
+  const [sceneSeconds,setSceneSeconds]=useState(15);
+  const [sceneSuggestions,setSceneSuggestions]=useState<SceneSuggestion[]>([]);
+  const [sceneScanning,setSceneScanning]=useState(false);
+  const sceneAbort=useRef<AbortController|null>(null);
+  useEffect(()=>()=>sceneAbort.current?.abort(),[]);
   const [progress, setProgress] = useState(0);
   const [ratio, setRatio] = useState<"16:9" | "9:16" | "1:1">("9:16");
   const [framing,setFraming] = useState<"cover"|"contain"|"blur">("contain");
@@ -416,7 +475,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
   const t=(english:string,turkish:string)=>editorLanguage==="tr"?turkish:workspaceTranslate(english);
   function changeEditorLanguage(value:string){setLanguage(value);const url=new URL(window.location.href);url.searchParams.set("uiLang",value);window.history.replaceState(window.history.state,"",url);}
   
-  async function navigateEditor(href:string){if(busy||mp4Busy||projectSaving)return;if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;if(window.parent!==window&&new URLSearchParams(location.search).get("embedded")==="1"){if(embeddedDraftKey.current&&clips.length)await saveTimeline(embeddedDraftKey.current);window.parent.postMessage({type:"crelavo-video-editor-close",destination:href==="/"?"home":"assistant"},location.origin);return;}window.location.assign(href);}
+  async function navigateEditor(href:string){if(busy||mp4Busy||projectSaving)return;if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;if(window.parent!==window&&new URLSearchParams(location.search).get("embedded")==="1"){if(clips.length&&!(await saveTimeline()))return;window.parent.postMessage({type:"crelavo-video-editor-close",destination:href==="/"?"home":"assistant"},location.origin);return;}window.location.assign(href);}
 
   const files = useRef<Clip[]>([]);
   const output = useRef<string | null>(null);
@@ -429,7 +488,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     void supabaseBrowser().auth.getUser().then(({data,error})=>{
       if(!live)return;
       if(!error&&data.user){setProjectOwner(data.user.id);setSignedIn(true)}
-      else if(allowAnonymousLocalSave){setProjectOwner("preview-local");setSignedIn(false)}
+      else {setProjectOwner(allowAnonymousLocalSave?"preview-local":"");setSignedIn(false)}
     }).catch(()=>{if(live&&allowAnonymousLocalSave){setProjectOwner("preview-local");setSignedIn(false)}});
     return()=>{live=false};
   },[allowAnonymousLocalSave,authUser?.id]);
@@ -448,9 +507,10 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     let current=true;
     setAutoSaveStatus("Unsaved recovery changes");
     const timer=window.setTimeout(()=>{
-      const project:SavedVideoProject={id:embeddedDraftKey.current||projectOwner+":recovery",owner:projectOwner,savedAt:Date.now(),clips:clips.map(({url,...data})=>data),ratio,resolution,fps:webmFps,quality:webmQuality,includeAudio,layerFlags,captionCues,titleOverlay:titleOverlay.slice(0,120),backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise};
+      let key:string;try{key=localKey(true)}catch{setAutoSaveStatus("Recovery scope unavailable.");return;}
+      const project:SavedVideoProject={id:key,owner:projectOwner,savedAt:Date.now(),clips:clips.map(({url,...data})=>data),ratio,resolution,fps:webmFps,quality:webmQuality,includeAudio,layerFlags,captionCues,titleOverlay:titleOverlay.slice(0,120),backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise};
       setAutoSaveStatus("Saving recovery copy…");
-      void saveProjectLocally(project).then(()=>{if(current)setAutoSaveStatus("Recovery saved at "+new Date(project.savedAt).toLocaleTimeString());}).catch(()=>{if(current)setAutoSaveStatus("Recovery save failed. Check browser storage.");});
+      void (async()=>{if(isolateAccount){const auth=await supabaseBrowser().auth.getUser();if(!current||auth.error||auth.data.user?.id!==projectOwner)throw Error("Session changed");}await saveProjectLocally(project)})().then(()=>{if(current)setAutoSaveStatus("Recovery saved at "+new Date(project.savedAt).toLocaleTimeString());}).catch(()=>{if(current)setAutoSaveStatus("Recovery save failed. Check browser storage.");});
     },2500);
     return()=>{current=false;window.clearTimeout(timer);};
   },[autoSave,projectOwner,busy,projectSaving,clips,ratio,resolution,webmFps,webmQuality,includeAudio,layerFlags,captionCues,titleOverlay,backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise]);
@@ -468,30 +528,35 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     }
     exportDialog.current?.close();openAuth("login",{next:window.location.pathname+window.location.search});
   }
-  useEffect(()=>{if(!signedIn||!projectOwner||sessionStorage.getItem("crelavo-mp4-handoff")!=="1")return;if(clips.length){sessionStorage.removeItem("crelavo-mp4-handoff");return;}void reopenTimeline(false,true);},[signedIn,projectOwner]);
-  async function saveTimeline(draftKey?:string){
-    if(!projectOwner||!clips.length||busy||projectSaving)return;
+  useEffect(()=>{if(isolateAccount||!signedIn||!projectOwner||sessionStorage.getItem("crelavo-mp4-handoff")!=="1")return;if(clips.length){sessionStorage.removeItem("crelavo-mp4-handoff");return;}void reopenTimeline(false,true);},[signedIn,projectOwner]);
+  async function saveTimeline(draftKey?:string):Promise<boolean>{
+    if(!projectOwner||!clips.length||busy||projectSaving)return false;
     const size=clips.reduce((sum,clip)=>sum+clip.file.size,0)+(backgroundMusic?.size||0)+(voiceover?.size||0)+imageLayers.reduce((n,l)=>n+l.file.size,0);
-    if(size>150_000_000){setState("Local project save supports up to 150 MB of source clips. Export or reduce source size.");return;}
+    if(size>150_000_000){setState("Local project save supports up to 150 MB of source clips. Export or reduce source size.");return false;}
     setProjectSaving(true);
     try{
       const project: SavedVideoProject={
-        id:draftKey||projectOwner,owner:projectOwner,savedAt:Date.now(),
+        id:draftKey||localKey(),owner:projectOwner,savedAt:Date.now(),
         clips:clips.map(({url,...data})=>data),
         ratio,resolution,fps:webmFps,quality:webmQuality,includeAudio,layerFlags,captionCues,titleOverlay:titleOverlay.slice(0,120),backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise
       };
+      if(isolateAccount){const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==projectOwner)throw Error("Session changed");}
       await saveProjectLocally(project);
-      setState("Timeline saved to this browser for your Crelavo account. Other devices cannot access this copy.");
-    }catch{setState("Could not save locally. Check available browser storage space.");}
+      setState("Timeline saved to this browser for your Crelavo account. Other devices cannot access this copy.");return true;
+    }catch{setState("Could not save locally. Check available browser storage space.");return false;}
     finally{setProjectSaving(false)}
   }
-  async function reopenTimeline(recovery=false,handoff=false,draftKey?:string){
+  async function reopenTimeline(recovery=false,handoff=false,draftKey?:string,selectProject=false){
     if(!projectOwner||busy||projectSaving)return;
     setProjectSaving(true);
     try{
-      const project=await openProjectLocally(draftKey??(handoff?"preview-local:mp4-handoff":recovery?projectOwner+":recovery":projectOwner));
+      const project=await openProjectLocally(draftKey??(handoff?"preview-local:mp4-handoff":localKey(recovery)));
       if(!project||project.owner!==(handoff?"preview-local":projectOwner)){setState("No locally saved video timeline found for this account.");return;}
+      if(isolateAccount){const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==projectOwner)throw Error("Session changed");}
+      let selectedBase:string|null=null;
+      if(selectProject){const q=new URLSearchParams(location.search);selectedBase=localVideoProjectBase(projectOwner,q.get("studioCategory"),q.get("embedded")==="1",project.id);if(!selectedBase)throw Error("Invalid project scope");}
       const restored: Clip[]=project.clips.map(clip=>({...clip,url:URL.createObjectURL(clip.file)}));
+      if(selectedBase)selectedLocalProject.current=selectedBase;
       changeHistory({past:[],future:[]});
       files.current=restored;
       setClips(restored);setActive(restored[0]?.id||null);
@@ -510,14 +575,53 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     }catch{setState("Could not reopen this timeline in the current browser.");}
     finally{setProjectSaving(false)}
   }
+  async function refreshLocalProjects(){
+    if(!isolateAccount||!signedIn||!projectOwner||localProjectListing||busy||projectSaving)return;
+    const q=new URLSearchParams(location.search),category=q.get("studioCategory")||"",embedded=q.get("embedded")==="1";
+    setLocalProjectListing(true);setLocalProjects(null);
+    try{
+      const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==projectOwner)throw Error("Session changed");
+      const records=await listLocalVideoProjects(projectOwner,category,embedded);
+      const after=await supabaseBrowser().auth.getUser();if(after.error||after.data.user?.id!==projectOwner)throw Error("Session changed");
+      setLocalProjects(records);
+    }catch{setState("Could not list saved projects for this account.");}
+    finally{setLocalProjectListing(false);}
+  }
+  async function switchLocalProject(id:string){
+    if(!isolateAccount||!signedIn||!projectOwner||busy||mp4Busy||projectSaving||projectSwitchLock.current)return;
+    const q=new URLSearchParams(location.search),base=localVideoProjectBase(projectOwner,q.get("studioCategory"),q.get("embedded")==="1",id);
+    if(!base)return;
+    projectSwitchLock.current=true;
+    try{
+      if(clips.length){
+        if(base===localKey()){
+          if(!window.confirm(t("Replace the current timeline with this saved copy? Unsaved changes may be lost.","Mevcut zaman çizelgesi kayıtlı kopyayla değiştirilsin mi? Kaydedilmemiş değişiklikler kaybolabilir.")))return;
+        }else{
+          if(!window.confirm(t("Save the current project and open the selected project?","Mevcut projeyi kaydedip seçilen projeyi açmak istiyor musunuz?")))return;
+          if(!(await saveTimeline()))return;
+        }
+      }
+      await reopenTimeline(false,false,id,true);
+      setLocalProjects(null);
+    }catch{setState("Could not switch saved projects.");}
+    finally{projectSwitchLock.current=false;}
+  }
+  function cloudProjectScope():CloudProjectScope|undefined{
+    const q=new URLSearchParams(location.search),category=q.get("studioCategory");
+    if(q.get("embedded")!=="1"||!(category==="video_tools"||category==="video_clipping"))return undefined;
+    const base=localVideoProjectBase(projectOwner,category,true,localKey());
+    if(!base)throw Error("Cloud project scope unavailable.");
+    return {owner:projectOwner,category,projectId:base.slice(-36)};
+  }
   async function saveTimelineCloud(){
     if(!cloudSyncEnabled)return;
     if(!projectOwner||!signedIn||!clips.length||busy||projectSaving)return;
     setProjectSaving(true);setState("Uploading source clips to your private cloud…");
     try{
+      const scope=cloudProjectScope();
       const savedVersion=await saveCloudTimeline(clips,{
        ratio,resolution,fps:webmFps,quality:webmQuality,includeAudio,layerFlags,captionCues,titleOverlay,backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise
-      });
+      },scope);
       setState("Cloud timeline version "+savedVersion.version+" saved with its source files. You can reopen it on another device.");return savedVersion;
     }catch(error){setState("Cloud save failed: "+(error instanceof Error?error.message:"Unknown error"));}
     finally{setProjectSaving(false)}
@@ -529,6 +633,8 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     if(fadeBetweenClips&&!["black","crossfade"].includes(transitionStyle)){setMp4Message("This transition currently supports WebM only.");return;}
     setMp4Busy(true);setMp4Message("Saving an exact cloud snapshot for MP4...");
     try{
+      const readiness=await mp4Request("?preflight=1");
+      if(readiness.ready!==true)throw Error("MP4 worker is not ready; no cloud snapshot or render requested.");
       const saved=await saveTimelineCloud();
       if(!saved)throw Error("Cloud snapshot could not be saved; no render was requested.");
       const result=await mp4Request("",{projectId:saved.projectId,timelineVersionId:saved.timelineVersionId,requestId:crypto.randomUUID()});
@@ -537,13 +643,43 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     }catch(e){setMp4Message(e instanceof Error?e.message:"MP4 request failed.");}
     finally{setMp4Busy(false);}
   }
-  async function reopenTimelineCloud(){
+  async function refreshCloudProjects(){
+    if(!cloudSyncEnabled||!isolateAccount||!signedIn||!projectOwner||busy||mp4Busy||projectSaving||cloudProjectListing)return;
+    setCloudProjectListing(true);setCloudProjects(null);
+    try{
+      const scope=cloudProjectScope();if(!scope)throw Error("Cloud project scope unavailable.");
+      setCloudProjects(await listCloudProjects(scope.owner,scope.category));
+    }catch(error){setState("Cloud project list failed: "+(error instanceof Error?error.message:"Unknown error"));}
+    finally{setCloudProjectListing(false);}
+  }
+  async function switchCloudProject(id:string){
+    if(!cloudSyncEnabled||!isolateAccount||!signedIn||!projectOwner||busy||mp4Busy||projectSaving||projectSwitchLock.current)return;
+    projectSwitchLock.current=true;
+    try{
+      const scope=cloudProjectScope();if(!scope)return;
+      const base=localVideoDraftKey(projectOwner,scope.category,id,true,null);
+      if(clips.length){
+        if(base===localKey()){
+          if(!window.confirm(t("Replace current timeline with the cloud copy? Unsaved changes may be lost.","Mevcut proje bulut kopyasıyla değiştirilsin mi? Kaydedilmemiş değişiklikler kaybolabilir.")))return;
+        }else{
+          if(!window.confirm(t("Save current project locally and open the cloud project?","Mevcut projeyi yerel olarak kaydedip bulut projesini açmak istiyor musunuz?")))return;
+          if(!(await saveTimeline()))return;
+        }
+      }
+      await reopenTimelineCloud({...scope,projectId:id});
+    }catch(error){setState("Cloud project switch failed: "+(error instanceof Error?error.message:"Unknown error"));}
+    finally{projectSwitchLock.current=false;}
+  }
+  async function reopenTimelineCloud(selectedScope?:CloudProjectScope){
     if(!cloudSyncEnabled)return;
-    if(!projectOwner||!signedIn||busy||projectSaving)return;
+    if(!projectOwner||!signedIn||busy||mp4Busy||projectSaving)return;
+    if(!selectedScope&&clips.length&&!window.confirm(t("Replace current timeline with the cloud copy? Unsaved changes may be lost.","Mevcut proje bulut kopyasıyla değiştirilsin mi? Kaydedilmemiş değişiklikler kaybolabilir.")))return;
     setProjectSaving(true);setState("Downloading your latest cloud timeline…");
     try{
-      const saved=await loadCloudTimeline();
+      const saved=selectedScope?await loadCloudTimeline(selectedScope):await loadCloudTimeline(cloudProjectScope());
+      const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==projectOwner)throw Error("Session changed");
       const restored: Clip[]=saved.clips.map(clip=>({...clip,url:URL.createObjectURL(clip.file)}));
+      if(selectedScope)selectedLocalProject.current=localVideoDraftKey(projectOwner,selectedScope.category,selectedScope.projectId,true,null);
       changeHistory({past:[],future:[]});
       files.current=restored;setClips(restored);setActive(restored[0]?.id||null);
       setRatio(saved.ratio);setResolution(saved.resolution);setWebmFps(saved.fps??30);setWebmQuality(saved.quality??"standard");setIncludeAudio(saved.includeAudio);
@@ -705,10 +841,40 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     if(!Number.isFinite(next.start)||!Number.isFinite(next.end)||next.start<0||next.end<=next.start||next.end>duration+.01)return;
     setCaptionCues(old=>old.map((c,i)=>i===index?next:c));cleanupOutput();
   }
+  function downloadSubtitles(){
+    if(busy||mp4Busy||projectSaving||!captionCues.length)return;
+    try{
+      const srt=encodeTimelineSrt(captionCues,duration);
+      const url=URL.createObjectURL(new Blob([srt],{type:"text/plain;charset=utf-8"}));
+      const link=document.createElement("a");link.href=url;link.download="crelavo-subtitles.srt";document.body.append(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+      setState(t("SRT downloaded from the current timeline. No AI call or charge.","Mevcut zaman çizelgesinden SRT indirildi. AI çağrısı veya kredi tahsilatı yok."));
+    }catch{setState(t("Review empty text, overlapping cues and timeline bounds before exporting SRT.","SRT dışa aktarmadan önce boş metinleri, çakışan altyazıları ve zaman sınırlarını kontrol edin."));}
+  }
   function addCue(){
     if(busy||projectSaving||locked("captions")||duration<.1||captionCues.length>=500)return;
     const start=Math.min(playhead,Math.max(0,duration-.1));
     setCaptionCues(old=>[...old,{start,end:Math.min(duration,start+2),text:t("New subtitle","Yeni altyazı")}]);setSelectedCue(captionCues.length);cleanupOutput();
+  }
+  useEffect(()=>{sceneAbort.current?.abort();setSceneSuggestions([]);},[active,chosen?.start,chosen?.end,chosen?.url,sceneSeconds]);
+  async function scanScenes(){
+    if(!chosen||busy||mp4Busy||projectSaving||sceneScanning||sceneAbort.current)return;
+    const controller=new AbortController();sceneAbort.current=controller;
+    const timeout=setTimeout(()=>controller.abort(),45000);
+    setSceneScanning(true);setSceneSuggestions([]);stopPreview();
+    try{
+      const results=await analyzeLocalScenes(chosen.url,chosen.start,chosen.end,sceneSeconds,controller.signal);
+      if(controller.signal.aborted)return;
+      setSceneSuggestions(results);setState(results.length?t("Motion-based scene suggestions ready. Review before trimming.","Hareket temelli sahne önerileri hazır. Kırpmadan önce kontrol edin."):t("No distinct motion-based scenes found.","Belirgin hareketli sahne bulunamadı."));
+    }catch{if(!controller.signal.aborted)setState(t("Scene analysis failed.","Sahne analizi başarısız."));}
+    finally{clearTimeout(timeout);if(sceneAbort.current===controller){sceneAbort.current=null;setSceneScanning(false);}}
+  }
+  function applyScene(suggestion:SceneSuggestion,vertical=false){
+    if(!chosen||busy||mp4Busy||projectSaving||sceneScanning||suggestion.start<chosen.start||suggestion.end>chosen.end+.001||suggestion.end<=suggestion.start)return;
+    if(clips.length!==1||captionCues.length||imageLayers.length||backgroundMusic||voiceover||titleOverlay){setState(t("Use a separate single-clip project without timed layers to avoid changing existing edits.","Mevcut düzenlemeleri korumak için zamanlı katman içermeyen ayrı bir tek klip projesi kullanın."));return;}
+    if(!window.confirm(t("Trim this project to the selected scene? You can undo the clip trim.","Proje seçilen sahneye kısaltılsın mı? Klip kırpmasını geri alabilirsiniz.")))return;
+    stopPreview();rememberClips();cleanupOutput();setClips(old=>old.map(c=>c.id===chosen.id?{...c,start:suggestion.start,end:suggestion.end}:c));
+    if(vertical){setRatio("9:16");setFraming("blur");}
+    setState(t("Scene trim applied. Review before export.","Sahne kırpması uygulandı. Dışa aktarmadan önce kontrol edin."));
   }
   function cleanupOutput() {
     setExportResult("");setExportError("");
@@ -755,11 +921,21 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
       if(event.data?.type==="crelavo-video-editor-request-close"){
         if(busy||mp4Busy||projectSaving)return;
         if(clips.length&&!window.confirm(t("Leave the editor? Save your project first if you want to reopen it later.","Editörden ayrılmak istiyor musunuz? Daha sonra açmak için önce projenizi kaydedin.")))return;
-        if(embeddedDraftKey.current&&clips.length)await saveTimeline(embeddedDraftKey.current);
+        if(clips.length&&!(await saveTimeline()))return;
         window.parent.postMessage({type:"crelavo-video-editor-close"},location.origin);return;
       }
       if(event.data?.type!=="crelavo-video-editor-source"||event.data.userId!==owner||embeddedImport.current||clips.length||busy||projectSaving)return;
       const url=event.data.url;if(typeof url!=="string"||!url.startsWith("https://"))return;
+      const privateId=event.data.privateReservationId;
+      let privateSha:string|null=null;
+      if(privateId!==undefined){
+        if(typeof privateId!=="string"||!(/^[0-9a-f-]{36}$/i).test(privateId)||event.data.sourceId!=="private-"+privateId)return;
+        try{
+          const u=new URL(url),prefix="/storage/v1/object/sign/studio-video-test-private/"+owner+"/"+privateId+"/";
+          if(u.origin!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||!u.pathname.startsWith(prefix)||!(/^[a-f0-9]{64}\.mp4$/).test(u.pathname.slice(prefix.length))||!u.searchParams.get("token")||u.searchParams.has("download"))return;
+          privateSha=u.pathname.slice(prefix.length,-4);
+        }catch{return}
+      }
       embeddedImport.current=true;
       try{
         const sourceId=event.data.sourceId;
@@ -771,16 +947,24 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
           if(saved?.owner===owner&&saved.clips.length){setAutoSave(true);await reopenTimeline(false,false,key);return;}
           setAutoSave(true);
         }
-        const response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal});
+        const response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal,...(privateSha?{redirect:"error" as const,cache:"no-store" as const}:{})});
         if(!response.ok)throw Error("Source unavailable");
         const mime=response.headers.get("Content-Type")?.split(";")[0]||"";
         const length=Number(response.headers.get("Content-Length")||0);
         if(!mime.startsWith("video/")&&mime!=="application/octet-stream")throw Error("Source type unsupported");
-        if(length>100_000_000||!response.body)throw Error("Source size unsupported");
+        const maximum=privateSha?50*1024*1024:100_000_000;
+        if(privateSha&&(mime!=="video/mp4"||!Number.isSafeInteger(length)||length<32))throw Error("Private source type/size unverified");
+        if(length>maximum||!response.body)throw Error("Source size unsupported");
         const reader=response.body.getReader();const chunks:Uint8Array<ArrayBuffer>[]=[];let total=0;
-        try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>100_000_000){await reader.cancel();throw Error("Source too large");}chunks.push(new Uint8Array(part.value));}}finally{reader.releaseLock();}
+        try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>maximum){await reader.cancel();throw Error("Source too large");}chunks.push(new Uint8Array(part.value));}}finally{reader.releaseLock();}
         const blob=new Blob(chunks,{type:mime==="application/octet-stream"?"video/mp4":mime});
         if(!alive||!total||(length>0&&total!==length))throw Error("Incomplete source");
+        if(privateSha){
+          const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer()));
+          if(Array.from(digest,x=>x.toString(16).padStart(2,"0")).join("")!==privateSha||!alive)throw Error("Private source integrity mismatch");
+          const auth=await supabaseBrowser().auth.getUser();
+          if(!alive||auth.error||auth.data.user?.id!==owner)throw Error("Session changed");
+        }
         const base=typeof event.data.name==="string"?event.data.name.replace(/[^a-zA-Z0-9 _-]/g,"").slice(0,90):"Studio video";
         if(!await addFiles([new File([blob],(base||"Studio video")+(mime==="video/webm"?".webm":".mp4"),{type:blob.type})],owner))throw Error("Invalid source");
       }catch{if(alive)setState(t("Automatic video import unavailable. Upload the source file manually.","Otomatik video aktarımı yapılamadı. Kaynak dosyayı elle yükleyin."));}
@@ -1068,11 +1252,21 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
        <details style={{position:"relative",border:"1px solid #4c355d",borderRadius:8,padding:"6px 9px"}}><summary style={{cursor:"pointer",fontSize:12}}>{t("Save / reopen project","Projeyi kaydet / aç")}</summary><div style={{display:"flex",flexWrap:"wrap",gap:6,maxWidth:410,marginTop:8}}>
        <button type="button" disabled={!projectOwner||!clips.length||busy||projectSaving} onClick={()=>{void saveTimeline()}} style={{background:"#38254d",border:"1px solid #74518b",color:"#fff",padding:"6px 9px",borderRadius:8}}>{t("Save local timeline","Yerel projeyi kaydet")}</button>
        <button type="button" disabled={!projectOwner||busy||projectSaving} onClick={()=>{void reopenTimeline()}} style={{background:"#281d36",border:"1px solid #74518b",color:"#fff",padding:"9px 12px",borderRadius:9}}>{t("Reopen timeline","Projeyi aç")}</button>
-       <button type="button" disabled={!cloudSyncEnabled||!signedIn||!clips.length||busy||projectSaving} onClick={()=>{void saveTimelineCloud()}} style={{background:"#38254d",border:"1px solid #74518b",color:"#fff",padding:"9px 12px",borderRadius:9}}>Save cloud timeline (≤90 MB)</button>
-       <button type="button" disabled={!cloudSyncEnabled||!signedIn||busy||projectSaving} onClick={()=>{void reopenTimelineCloud()}} style={{background:"#281d36",border:"1px solid #74518b",color:"#fff",padding:"9px 12px",borderRadius:9}}>{t("Reopen cloud timeline","Bulut projesini aç")}</button>
+       <button type="button" disabled={studioReturnCategory==="music_video"||!cloudSyncEnabled||!signedIn||!clips.length||busy||projectSaving} onClick={()=>{void saveTimelineCloud()}} style={{background:"#38254d",border:"1px solid #74518b",color:"#fff",padding:"9px 12px",borderRadius:9}}>Save cloud timeline (≤90 MB)</button>
+       <button type="button" disabled={studioReturnCategory==="music_video"||!cloudSyncEnabled||!signedIn||busy||projectSaving} onClick={()=>{void reopenTimelineCloud()}} style={{background:"#281d36",border:"1px solid #74518b",color:"#fff",padding:"9px 12px",borderRadius:9}}>{t("Reopen cloud timeline","Bulut projesini aç")}</button>
        <label style={{display:"flex",gap:6,alignItems:"center",fontSize:12}}><input type="checkbox" checked={autoSave} disabled={!projectOwner||busy||projectSaving} onChange={e=>{setAutoSave(e.target.checked);if(!e.target.checked)setAutoSaveStatus("");}}/>Auto-save recovery copy (this browser)</label>
        <button type="button" disabled={!projectOwner||busy||projectSaving} onClick={()=>{void reopenTimeline(true)}}>{t("Recover auto-saved timeline","Otomatik kaydı geri yükle")}</button>
        {autoSaveStatus&&<small role="status">{autoSaveStatus}</small>}
+        {isolateAccount&&signedIn&&["video_tools","video_clipping","music_video"].includes(studioReturnCategory)&&<div style={{width:"100%",display:"grid",gap:5}}>
+          <button type="button" disabled={localProjectListing||busy||mp4Busy||projectSaving} onClick={()=>void refreshLocalProjects()}>{localProjectListing?t("Loading projects…","Projeler yükleniyor…"):t("My saved projects (this browser)","Kayıtlı projelerim (bu tarayıcı)")}</button>
+          {localProjects&&<div style={{maxHeight:240,overflowY:"auto",display:"grid",gap:4}}>{!localProjects.length?<small>{t("No saved projects in this category.","Bu kategoride kayıtlı proje yok.")}</small>:localProjects.map(p=><button key={p.id} type="button" disabled={busy||mp4Busy||projectSaving||localProjectListing} onClick={()=>void switchLocalProject(p.id)} style={{textAlign:"left",display:"grid",gap:3,whiteSpace:"normal",overflowWrap:"anywhere"}}>
+            <strong>{p.name}</strong><small>{p.recovery?t("Recovery","Kurtarma"):t("Manual save","Manuel kayıt")} · {p.clipCount} {t("clips","klip")} · {new Date(p.savedAt).toLocaleString()}</small>
+          </button>)}</div>}
+          {cloudSyncEnabled&&studioReturnCategory!=="music_video"&&<>
+            <button type="button" disabled={cloudProjectListing||busy||mp4Busy||projectSaving} onClick={()=>void refreshCloudProjects()}>{cloudProjectListing?t("Loading cloud projects…","Bulut projeleri yükleniyor…"):t("My cloud projects","Bulut projelerim")}</button>
+            {cloudProjects&&<div style={{maxHeight:240,overflowY:"auto",display:"grid",gap:4}}>{!cloudProjects.length?<small>{t("No saved cloud projects in this category.","Bu kategoride kayıtlı bulut projesi yok.")}</small>:cloudProjects.map(p=><button key={p.id} type="button" disabled={busy||mp4Busy||projectSaving||cloudProjectListing} onClick={()=>void switchCloudProject(p.id)} style={{textAlign:"left",display:"grid",gap:3,whiteSpace:"normal",overflowWrap:"anywhere"}}><strong>{p.title}</strong><small>{t("Cloud version","Bulut sürümü")} {p.version} · {new Date(p.savedAt).toLocaleString()}</small></button>)}</div>}
+          </>}
+        </div>}
        </div></details>
       <div className="studio-format-preset" role="group" aria-label="Choose video orientation before uploading">
         <span className="studio-format-label">{t("Video format", "Video biçimi")}</span>
@@ -1218,7 +1412,14 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
         </> : <small>{t("Choose a clip from the timeline.","Zaman çizelgesinden klip seçin.")}</small>}
         </div>
     <section className="studio-export-settings" aria-label="Video export settings">
-      <div hidden={inspectorTab!=="effects"}><h2>{t("Transitions","Geçişler")}</h2><div className="studio-export-basics">
+      <div hidden={inspectorTab!=="effects"}>{videoEditTestEnabled&&cloudSyncEnabled&&signedIn&&projectOwner&&["video_tools","video_clipping"].includes(studioReturnCategory)&&(()=>{try{const scope=cloudProjectScope();if(!scope)return null;return <VideoEditTestPanel key={scope.owner+":"+scope.projectId} owner={scope.owner} projectId={scope.projectId} disabled={busy||mp4Busy||projectSaving||clips.length>=30} tr={editorLanguage==="tr"} onImport={async file=>{if(cloudProjectScope()?.projectId!==scope.projectId||!(await addFiles([file],scope.owner)))throw Error("Result could not be added to this project.");}}/>;}catch{return null;}})()}<h2>{t("Scene and short-video tools","Sahne ve kısa video araçları")}</h2><div className="studio-setting-card" style={{display:"grid",gap:6}}>
+         <small>{t("Local motion analysis only. It does not identify speech or semantic highlights. Media stays in your browser.","Yalnızca yerel hareket analizi. Konuşmayı veya anlamsal önemli anları algılamaz. Medya tarayıcınızda kalır.")}</small>
+         <label>{t("Suggested short duration","Önerilen kısa klip süresi")}<select value={sceneSeconds} disabled={sceneScanning||busy||projectSaving} onChange={e=>setSceneSeconds(Number(e.target.value))}>{[15,30,60].map(n=><option key={n} value={n}>{n}s</option>)}</select></label>
+         <button type="button" disabled={!chosen||sceneScanning||busy||mp4Busy||projectSaving} onClick={()=>void scanScenes()}>{sceneScanning?t("Analyzing…","Analiz ediliyor…"):t("Find motion-based scenes","Hareketli sahneleri bul")}</button>
+         {sceneScanning&&<button type="button" onClick={()=>sceneAbort.current?.abort()}>{t("Cancel analysis","Analizi iptal et")}</button>}
+         {sceneSuggestions.map((s,i)=><div key={i} style={{display:"grid",gap:4}}><small>{t("Scene","Sahne")} {i+1} · {sec(s.start)} – {sec(s.end)}</small><button type="button" disabled={busy||mp4Busy||projectSaving||sceneScanning} onClick={()=>{stopPreview();if(preview.current)preview.current.currentTime=s.start;}}>{t("Preview start","Başlangıcı önizle")}</button><button type="button" disabled={busy||mp4Busy||projectSaving||sceneScanning} onClick={()=>applyScene(s)}>{t("Apply short trim","Kısa klip kırpmasını uygula")}</button><button type="button" disabled={busy||mp4Busy||projectSaving||sceneScanning} onClick={()=>applyScene(s,true)}>{t("Prepare vertical short (blur fill)","Dikey kısa klip hazırla (bulanık dolgu)")}</button></div>)}
+         <button type="button" disabled={!chosen||busy||mp4Busy||projectSaving} onClick={()=>{setRatio("9:16");setFraming("blur");cleanupOutput();}}>{t("Vertical format — preserve full frame","Dikey format — tam görüntüyü koru")}</button>
+       </div><h2>{t("Transitions","Geçişler")}</h2><div className="studio-export-basics">
         <label className="studio-setting-toggle">
           <input disabled={busy} type="checkbox" checked={fadeBetweenClips} onChange={e=>{setFadeBetweenClips(e.target.checked);cleanupOutput()}} />
           <span>{t("Fade between clips","Klipler arasında geçiş")}</span>
@@ -1305,9 +1506,13 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
               if(!file||locked("captions"))return;
               if(file.size>250_000){setState("Subtitle file exceeds 250 KB.");return;}
               void file.text().then(source=>{
-                const cues=parseSrt(source);setSelectedCue(null);setCaptionCues(cues);setSubtitleName(cues.length?file.name:"");cleanupOutput();
-                setState(cues.length?cues.length+" subtitle cues loaded for burn-in export.":"No valid SRT subtitle cues found.");
-              }).catch(()=>setState("Could not read subtitles."));
+                const cues=parseSrt(source);
+                if(!cues.length){setState(t("No valid SRT cues. Existing subtitles kept.","Geçerli SRT altyazısı bulunamadı. Mevcut altyazılar korundu."));return;}
+                if(duration<=0||cues.some(c=>c.end>duration+.05)){setState(t("Subtitle timing exceeds the current timeline. Existing subtitles kept.","Altyazı zamanları mevcut videoyu aşıyor. Mevcut altyazılar korundu."));return;}
+                if(captionCues.length&&!window.confirm(t("Replace existing subtitles?","Mevcut altyazılar değiştirilsin mi?")))return;
+                setSelectedCue(null);setCaptionCues(cues);setSubtitleName(file.name);cleanupOutput();
+                setState(cues.length+" "+t("subtitle cues loaded for burn-in export.","altyazı zaman çizelgesine eklendi."));
+              }).catch(()=>setState(t("Could not import subtitles or file exceeds 500 cues. Existing subtitles kept.","Altyazı alınamadı veya 500 satır sınırı aşıldı. Mevcut altyazılar korundu.")));
             }} />
           <button type="button" className="studio-setting-file-button" disabled={busy} onClick={()=>{if(!locked("captions"))subtitlePicker.current?.click()}}>
             {captionCues.length?"Replace subtitles":"Choose SRT file"}
@@ -1315,6 +1520,7 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
           <small className="studio-setting-file-name" title={subtitleName||"No subtitle file selected"}>
             {subtitleName||"No subtitle file selected · max 250 KB"}
           </small>
+          <button type="button" disabled={busy||mp4Busy||projectSaving||!captionCues.length} onClick={downloadSubtitles}>{t("Download SRT","SRT indir")}</button>
           <button type="button" disabled={busy||!duration||captionCues.length>=500} onClick={addCue}>+ Add subtitle at playhead</button>
           {captionCues.length>0&&<label className="studio-setting-field">Select subtitle<select value={selectedCue===null?"":selectedCue} onChange={e=>{const value=e.target.value;if(value===""){setSelectedCue(null);return;}const index=Number(value);setSelectedCue(index);seekTimeline(captionCues[index].start)}}><option value="">{t("Choose subtitle","Altyazı seç")}</option>{captionCues.map((cue,index)=><option key={index} value={index}>{sec(cue.start)} · {cue.text.slice(0,55)}</option>)}</select></label>}
           {selectedCue!==null&&captionCues[selectedCue]&&<fieldset className="studio-caption-inspector"><legend>Edit selected subtitle</legend>
