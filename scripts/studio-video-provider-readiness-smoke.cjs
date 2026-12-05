@@ -6,7 +6,7 @@ const {readVideoProviderReadiness}=load("src/lib/studio-agent/video-provider-rea
  if(u.pathname.endsWith("pricing"))return Response.json({prices:[{endpoint_id:u.searchParams.get("endpoint_id"),unit_price:0.01,unit:"second",currency:"USD"}],has_more:false,next_cursor:null});
  return Response.json({billing_events:[],has_more:false,next_cursor:null});
  };const r=await readVideoProviderReadiness({poyo:"fixture",runway:"fixture",fal:"fixture",falBilling:"fixture",minimax:"fixture"},transport);
- assert.equal(calls,5);assert.equal(r.filter(x=>x.state==="verified_read").length,5);assert.equal(r[5].state,"configured_only");assert.equal(r[0].detail.balanceSufficientForTwo,true);
- const blank=await readVideoProviderReadiness({poyo:"",runway:"",fal:"",falBilling:"",minimax:""},transport);assert.equal(calls,5);assert(blank.every(x=>x.state==="key_missing"));
+ assert.equal(calls,8);assert.equal(r.filter(x=>x.state==="verified_read").length,8);assert.equal(r[8].state,"configured_only");assert.equal(r[0].detail.balanceSufficientForTwo,true);for(const name of ["fal-background","fal-object","fal-subtitles"])assert(r.some(x=>x.name===name&&x.state==="verified_read"));
+ const blank=await readVideoProviderReadiness({poyo:"",runway:"",fal:"",falBilling:"",minimax:""},transport);assert.equal(calls,8);assert(blank.every(x=>x.state==="key_missing"));
  console.log("PASS video provider read preflight: GET only, no generation, no secret or raw account record returned");
 })().catch(e=>{console.error(e);process.exitCode=1});

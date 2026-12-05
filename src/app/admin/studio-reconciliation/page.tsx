@@ -45,8 +45,8 @@ export default async function StudioReconciliationPage(){
  let providerReads:{name:string;state:string;httpStatus?:number;detail?:Record<string,unknown>}[]|null=null;
  let providerReadAt:string|null=null;
  if(process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"){try{
- const r=await supabaseAdmin().from("studio_video_provider_preflight").select("state,completed_at,result").eq("suite","video-provider-readiness-v1").maybeSingle();
- if(!r.error&&r.data?.state==="complete"&&Array.isArray(r.data.result)&&r.data.result.length===6&&r.data.result.every((v:any)=>["poyo-magi-2","runway-gen4.5","fal-wan-2.2","fal-enhance-upscale","fal-billing","minimax-hailuo-2.3"].includes(v.name)&&["verified_read","key_missing","configured_only","read_unconfirmed"].includes(v.state))){providerReads=r.data.result;providerReadAt=r.data.completed_at;}
+ const r=await supabaseAdmin().from("studio_video_provider_preflight").select("state,completed_at,result").eq("suite","video-provider-readiness-v2").maybeSingle();
+ if(!r.error&&r.data?.state==="complete"&&Array.isArray(r.data.result)&&r.data.result.length===9&&r.data.result.every((v:any)=>["poyo-magi-2","runway-gen4.5","fal-wan-2.2","fal-enhance-upscale","fal-background","fal-object","fal-subtitles","fal-billing","minimax-hailuo-2.3"].includes(v.name)&&["verified_read","key_missing","configured_only","read_unconfirmed"].includes(v.state))){providerReads=r.data.result;providerReadAt=r.data.completed_at;}
  }catch{/* No readiness claim on failed reads. */}}
  const money=(value:number|null)=>value===null?"Doğrulanmadı":"$"+(value/1000000).toFixed(6);
  const observedAt=new Date().toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"});
