@@ -1,9 +1,14 @@
+"use client";
 import Script from "next/script";
+import {usePathname} from "next/navigation";
+import {useEffect} from "react";
 
 const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
 
-export function GoogleAnalytics() {
-  if (!measurementId) return null;
+export function GoogleAnalytics({excluded=false}:{excluded?:boolean}) {
+  const path=usePathname();const blocked=excluded||path==="/admin"||path.startsWith("/admin/");
+  useEffect(()=>{if(measurementId)(window as unknown as Record<string,unknown>)["ga-disable-"+measurementId]=blocked},[blocked]);
+  if (!measurementId||blocked) return null;
 
   return (
     <>
@@ -12,7 +17,7 @@ export function GoogleAnalytics() {
         {`window.dataLayer = window.dataLayer || [];
 function gtag(){window.dataLayer.push(arguments);}
 gtag('js', new Date());
-gtag('config', '${measurementId}', { anonymize_ip: true });`}
+if (!location.pathname.match(/^\\/admin(?:\\/|$)/) && !window['ga-disable-${measurementId}']) gtag('config', '${measurementId}', { anonymize_ip: true });`}
       </Script>
     </>
   );
