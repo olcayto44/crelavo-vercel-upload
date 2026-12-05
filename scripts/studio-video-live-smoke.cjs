@@ -8,7 +8,7 @@ assert.equal(liveVideoEnabled({...env,CRELAVO_VIDEO_LIVE_RESULT_HOST:"https://ex
 const worker=fs.readFileSync("src/lib/studio-agent/video-live-worker.ts","utf8");
 assert(worker.indexOf("studio_video_live_record_usage")<worker.indexOf("studio_video_live_settle"));assert(worker.indexOf("store.download")<worker.indexOf("studio_video_live_settle"));assert(worker.includes('a.reported_credits===0'));assert(worker.includes("studio_video_live_claim"));
 const route=fs.readFileSync("src/app/api/studio/video-live-reservation/route.ts","utf8");assert(route.includes("user.id!==process.env.CRELAVO_VIDEO_LIVE_CANARY_ID"));assert(route.includes('duration:z.literal(4)'));assert(route.includes("studio_video_live_enqueue"));
-const dl=fs.readFileSync("src/app/api/studio/video-live-download/route.ts","utf8");assert(dl.includes('r.data?.state!=="settled"'));assert(dl.includes("createSignedUrl(a.object_path,60"));assert(dl.includes("readback_unverified"));
+const dl=fs.readFileSync("src/app/api/studio/video-live-download/route.ts","utf8");const delivery=fs.readFileSync("src/lib/studio-agent/video-live-delivery.ts","utf8");assert(dl.includes("signVerifiedStudioVideo(db,owner,id,tariff,mode,origin)")&&dl.includes("auth.getUser(token)"));assert(delivery.includes('r.data?.state!=="settled"'));assert(delivery.includes("createSignedUrl(a.object_path,60"));assert(delivery.includes("readback_unverified"));assert(delivery.includes("Number(c.data?.actual_micro_usd)!==320000"));
 console.log("PASS live MAGI-2 config and bounded pilot wiring, verified settlement order, owner-only download (offline contract)");
 
 const {customerVideoWorkerEnabled,customerVideoDispatchEnabled,customerVideoTariff}=load("src/lib/studio-agent/customer-video-config.ts");
@@ -39,7 +39,7 @@ assert.equal(customerVideoUserAllowed(c,{...customerEnv,CRELAVO_VIDEO_CUSTOMER_P
 assert.equal(customerVideoReadEnabled(customerEnv),true);
 assert.equal(customerVideoReadEnabled({...customerEnv,VERCEL_ENV:"preview"}),false);
 assert(route.includes('.eq("tariff_version",c.tariff)')&&route.includes("customerVideoUserAllowed(c.owner)")&&route.includes("customer_dispatch_disabled"));
-assert(dl.includes('.eq("tariff_version",tariff)')&&dl.includes('.eq("user_id",owner!)'));
+assert(delivery.includes('.eq("tariff_version",tariff)')&&delivery.includes('.eq("user_id",owner)'));
 const quote=fs.readFileSync("src/app/api/studio/video-quote/route.ts","utf8");
 assert(quote.includes("customerVideoUserAllowed(owner)")&&quote.includes("liveMode")&&quote.includes("tariff.data.max_micro_usd===320000"));
 const ui=fs.readFileSync("src/lib/studio-agent/conversation-client.ts","utf8");
