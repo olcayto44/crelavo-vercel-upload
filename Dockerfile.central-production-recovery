@@ -1,0 +1,7 @@
+FROM node:24-alpine
+WORKDIR /app
+COPY scripts/central-production-recovery.cjs ./
+RUN node central-production-recovery.cjs --self-test
+USER node
+ENV CRELAVO_CENTRAL_RECOVERY_ENABLED=0
+CMD ["node","central-production-recovery.cjs"]
