@@ -62,3 +62,22 @@ export async function searchConsoleReport(days:7|28|90,transport:Fetcher=fetch){
  cache.clear();cache.set(key,{until:Date.now()+900000,data});return data;
  })();pending.set(key,job);try{return await job}finally{pending.delete(key)}
 }
+
+export async function searchCountryDetail(days:7|28|90,country:string,term:string,transport:Fetcher=fetch){
+ if(country&&!/^[a-z]{3}$/.test(country)||term.length>200)throw new SearchReportError("invalid_report_request",400);
+ const c=config(),period=searchPeriods(days),key="detail:"+c.email+":"+period.start+":"+period.end+":"+country+":"+term;
+ const hit=cache.get(key);if(hit&&hit.until>Date.now())return hit.data;if(pending.has(key))return pending.get(key);
+ const job=(async()=>{
+ const t=await token(c,transport),sites=await call(base,t,transport),property=allowed.find(s=>sites.siteEntry?.some((e:{siteUrl:string;permissionLevel:string})=>e.siteUrl===s&&e.permissionLevel!=="siteUnverifiedUser"));
+ if(!property)throw new SearchReportError("property_access_denied");
+ const endpoint=base+"/"+encodeURIComponent(property)+"/searchAnalytics/query";
+ const query=async(dimensions:string[],limit:number,withTerm=false,prior=false,allCountries=false)=>{
+ const filters=[...(country&&!allCountries?[{dimension:"country",operator:"equals",expression:country}]:[]),...(withTerm&&term?[{dimension:"query",operator:"equals",expression:term}]:[])];
+ return read(await call(endpoint,t,transport,{startDate:prior?period.priorStart:period.start,endDate:prior?period.priorEnd:period.end,type:"web",dataState:"final",dimensions,rowLimit:limit,...(filters.length?{dimensionFilterGroups:[{filters}]}:{})}),dimensions.length)};
+ const [total,countryTotals,terms,previous,triples,daily]=await Promise.all([query([],1),query(["country"],250,false,false,true),query(["query"],500),query(["query"],500,false,true),query(["query","country","page"],500,true),term?query(["date"],90,true):Promise.resolve([])]);
+ const map=new Map(previous.map(r=>[r.keys[0],r]));
+ const rising=terms.flatMap(r=>{const p=map.get(r.keys[0]);if(!p||r.impressions<5||p.impressions<5||!(r.clicks>p.clicks||p.position-r.position>=2))return [];return [{...r,clickChange:r.clicks-p.clicks,rankChange:p.position-r.position,recommendation:r.position<=20?"İlgili sayfanın arama niyetini, başlığını ve iç bağlantılarını incele.":"İlgili sayfanın içerik kapsamını ve indekslenmesini incele."}]}).sort((a,b)=>b.clickChange-a.clickChange||b.rankChange-a.rankChange).slice(0,30);
+ const data={property,period,country,term,updatedAt:new Date().toISOString(),total:total[0]??null,countryTotals,terms,triples,daily,rising,limit:500};
+ if(cache.size>64)cache.clear();cache.set(key,{until:Date.now()+300000,data});return data;
+ })();pending.set(key,job);try{return await job}finally{pending.delete(key)}
+}
