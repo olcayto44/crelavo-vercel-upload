@@ -8,9 +8,12 @@ begin
  insert into public.profiles(id,email,role) values(u,u::text||'@example.invalid','user') on conflict(id) do nothing;
  insert into public.credit_balances(user_id,balance,bonus_credits,reserved) values(u,1000,1000,0) on conflict(user_id) do update set balance=1000,bonus_credits=1000,reserved=0;
  end loop;
+ execute 'set local role service_role';
  denied:=false;begin perform public.studio_video_live_enqueue(u1,j1,repeat('a',64),'magi2-customer-v1','controlled_1080p_video_test',4,'16:9','fixture',repeat('b',64));exception when others then if sqlerrm='video_customer_disabled' then denied:=true;else raise;end if;end;
  if not denied then raise exception 'default gate failed';end if;
+ execute 'reset role';
  update public.studio_video_customer_policy set enabled=true where singleton;
+ execute 'set local role service_role';
  a:=public.studio_video_live_enqueue(u1,j1,repeat('a',64),'magi2-customer-v1','controlled_1080p_video_test',4,'16:9','fixture',repeat('b',64));
  if a->>'state'<>'reserved' then raise exception 'first enqueue failed';end if;
  a:=public.studio_video_live_enqueue(u2,j2,repeat('c',64),'magi2-customer-v1','controlled_1080p_video_test',4,'16:9','fixture',repeat('d',64));
@@ -31,9 +34,9 @@ begin
  a:=public.studio_video_live_release_failed(u1,j1,'synthetic-task-1');if (a->>'idempotent')::boolean is distinct from true then raise exception 'repeat release failed';end if;
  select * into w from public.credit_balances where user_id=u1;if w.balance<>1000 or w.reserved<>0 then raise exception 'wallet refund failed';end if;
  if public.studio_video_live_claim(u2,j2,repeat('c',64),repeat('d',64)) is distinct from true then raise exception 'second claim failed';end if;
- perform public.studio_video_live_enqueue(u3,j3,repeat('e',64),'magi2-customer-v1','controlled_1080p_video_test',4,'16:9','fixture',repeat('f',64));
- denied:=false;begin perform public.studio_video_live_claim(u3,j3,repeat('e',64),repeat('f',64));exception when others then if sqlerrm='video_customer_daily_limit' then denied:=true;else raise;end if;end;
- if not denied then raise exception 'budget failed';end if;
+ denied:=false;begin perform public.studio_video_live_enqueue(u3,j3,repeat('e',64),'magi2-customer-v1','controlled_1080p_video_test',4,'16:9','fixture',repeat('f',64));exception when others then if sqlerrm='video_customer_daily_limit' then denied:=true;else raise;end if;end;
+ if not denied then raise exception 'admission budget failed';end if;
+ select * into w from public.credit_balances where user_id=u3;if w.balance<>1000 or w.reserved<>0 then raise exception 'third wallet changed';end if;
  if (select count(*) from public.studio_video_live_attempts where dispatch_scope='customer')<>2 then raise exception 'claim count failed';end if;
  if has_function_privilege('anon','public.studio_video_live_claim(uuid,uuid,text,text)','execute') or has_function_privilege('authenticated','public.studio_video_live_claim(uuid,uuid,text,text)','execute') or has_table_privilege('authenticated','public.studio_video_customer_policy','update') or has_table_privilege('service_role','public.studio_video_customer_policy','update') then raise exception 'permissions failed';end if;
 end $test$;
