@@ -90,13 +90,15 @@ function videoSettings(){
  return videoSettingsDraft;
 }
 function videoSettingsText(d){
- return 'Model: '+d.model+' (planning only); Aspect: '+d.aspect+'; Resolution: 1080p; Duration: '+d.duration+' seconds; Audio: '+(d.audio?'on':'off')+'; Creative style: '+d.style+'; Camera direction: '+d.camera+' (prompt preferences only)'+
+ return 'Model: '+d.model+' (planning only); Aspect: '+d.aspect+'; Resolution: '+d.resolution+'; Duration: '+d.duration+' seconds; Audio: '+(d.audio?'on':'off')+'; Creative style: '+d.style+'; Camera direction: '+d.camera+' (prompt preferences only)'+
  Object.entries(d.refs).map(([kind,name])=>'; '+kind+' reference note: '+name).join('')+'. References are notes only; no media attached, no production or credit charge.';
 }
 function drawVideoSettings(){
  const existing=$('#studio-video-production-settings');
  if(current.id!=='video'){existing?.remove();videoReferenceKind=null;return;}
  const d=videoSettings(),tr=language==='tr';
+ const models=window.__studioB2?.videoModels||[],selected=models.find(m=>m.id===d.model);
+ if(selected){d.resolution=selected.resolution||'review';if(selected.durations?.length&&!selected.durations.includes(d.duration))d.duration=selected.durations.includes(4)?4:selected.durations[0];if(selected.aspects?.length&&!selected.aspects.includes(d.aspect))d.aspect=selected.aspects[0];d.audio=selected.audioVerified===true;}
  const scope=videoSettingsOwner+'|'+language+'|'+String(busy)+'|'+String(epoch)+'|'+String(project?.id||'')+'|'+JSON.stringify(d);
  if(existing?.dataset.scope===scope)return;
  existing?.remove();
@@ -118,27 +120,26 @@ function drawVideoSettings(){
   for(const [v,label] of options){const o=node('option',label);o.value=String(v);el.append(o);}
   el.value=String(value);el.disabled=!session||busy||options.length===1;el.onchange=()=>{change(el.value);draw()};wrap.append(el);grid.append(wrap);
  }
- const models=window.__studioB2?.videoModels||[];
  select(tr?'Model':'Model',models.map(m=>[m.id,m.label+' · '+m.provider]),d.model,v=>{d.model=v;});
  const packs=window.__studioB2?.videoPacks||[];
  select(tr?'Paket':'Package',packs.map(p=>[p.id,p.label+' · '+p.credits+' credits']),d.packId,v=>{d.packId=v;});
- select(tr?'Format':'Aspect',videoRatios.map(v=>[v,v]),d.aspect,v=>d.aspect=v);
- select(tr?'Çözünürlük':'Resolution',[['1080p','1080p']],d.resolution,()=>{});
- select(tr?'Süre':'Duration',Array.from({length:27},(_,i)=>[String(i+4),String(i+4)+'s']),d.duration,v=>d.duration=Number(v));
- select(tr?'Ses':'Audio',[['on',tr?'Açık':'On'],['off',tr?'Kapalı':'Off']],d.audio?'on':'off',v=>d.audio=v==='on');
+ select(tr?'Format':'Aspect',(selected?.aspects?.length?selected.aspects:videoRatios).map(v=>[v,v]),d.aspect,v=>d.aspect=v);
+ select(tr?'Çözünürlük':'Resolution',[[d.resolution,selected?.resolution|| (tr?'İnceleme gerekli':'Review required')]],d.resolution,()=>{});
+ select(tr?'Süre':'Duration',selected?.durations?.length?selected.durations.map(v=>[String(v),String(v)+'s']):[[String(d.duration),tr?'Süre doğrulanmadı':'Duration unverified']],d.duration,v=>d.duration=Number(v));
+ select(tr?'Ses':'Audio',selected?.audioVerified?[['on',tr?'Açık':'On']]:[['off',tr?'Doğrulanmadı':'Unverified']],d.audio?'on':'off',v=>d.audio=v==='on');
  select(tr?'Stil (plan)':'Style (plan)',[['auto',tr?'Otomatik':'Auto'],['cinematic',tr?'Sinematik':'Cinematic'],['realistic',tr?'Gerçekçi':'Realistic'],['animation',tr?'Animasyon':'Animation'],['product',tr?'Ürün reklamı':'Product ad']],d.style,v=>d.style=v);
  select(tr?'Kamera (plan)':'Camera (plan)',[['auto',tr?'Otomatik':'Auto'],['static',tr?'Sabit':'Static'],['closeup',tr?'Yakın çekim':'Close-up'],['tracking',tr?'Takip':'Tracking'],['orbit',tr?'Dairesel':'Orbit']],d.camera,v=>d.camera=v);
  section.append(grid);
  const info=node('small',tr?'Asistana bağlı taslak · Referanslar yalnızca plan notu.':'Assistant-linked draft · References are planning notes only.');info.style.cssText='font-size:10px;color:#bca9cc';section.append(info);
  const quotePanel=node('details');quotePanel.style.cssText='border-top:1px solid #453151;padding-top:5px;font-size:11px';
  const quoteSummary=node('summary',tr?'Kredi ve maliyet teklifini kontrol et':'Check credit and cost quote');quotePanel.append(quoteSummary);
- const explanation=node('small',window.__studioB2?.videoLivePilot?(tr?'MAGI-2: 4 saniye, 1080p, ses açık, metinden video. Üretim erişimi teklif sırasında kontrol edilir.':'MAGI-2: 4 seconds, 1080p, audio on, text-to-video. Generation access is checked with the quote.'):(tr?'Şimdilik yalnız metin tabanlı, 1080p, 16:9 / 9:16 / 1:1 taslak teklifi. Üretim ve kredi rezervasyonu yapılmaz.':'Text-only 1080p planning quote for 16:9 / 9:16 / 1:1. No production or credit reservation.'));quotePanel.append(explanation);
+ const explanation=node('small',window.__studioB2?.videoLivePilot?(tr?'MAGI-2: 4 saniye, 1080p, ses açık, metinden video. Üretim erişimi teklif sırasında kontrol edilir.':'MAGI-2: 4 seconds, 1080p, audio on, text-to-video. Generation access is checked with the quote.'):(tr?'Şimdilik yalnız metin tabanlı, 1080p, 16:9 / 9:16 / 1:1 taslak teklifi. Üretim ve kredi rezervasyonu yapılmaz.':'Text-only 1080p planning quote for 16:9 / 9:16 / 1:1. No production or credit reservation.'));quotePanel.append(explanation);if(selected&&!selected.quoteReady)quotePanel.append(node('small',tr?' Bu modelin süre ve maliyet sözleşmesi inceleniyor; ücretli üretim kapalı.':' This model requires contract review; paid generation disabled.'));
  const quoteInput=node('textarea');quoteInput.setAttribute('aria-label',tr?'Teklife esas üretim metni':'Production prompt for quote');quoteInput.placeholder=tr?'Üretilecek sahneyi buraya yazın…':'Describe the scene for the quote…';quoteInput.maxLength=1350;quoteInput.rows=2;quoteInput.value=d.quotePrompt||'';quoteInput.disabled=!session||busy;quoteInput.style.cssText='display:block;width:100%;min-width:0;margin:5px 0;padding:5px;background:#2b203c;border:1px solid #654780;border-radius:5px;color:inherit;resize:vertical';
  const quoteButton=node('button',tr?'Teklifi hesapla':'Calculate quote');quoteButton.type='button';
  const quoteStatus=node('div');quoteStatus.setAttribute('role','status');quoteStatus.style.cssText='font-size:11px;white-space:normal;padding:5px 0;color:#d6c7e8';
  let quotePending=false,holdBusy=false,approvedQuote=null,referenceSelectionCount=0,referenceOperationBusy=false;
  const holdControls=node('div');const holdResult=node('div');holdResult.setAttribute('role','status');
- function quoteEligible(){return !!session&&!busy&&!quotePending&&!holdBusy&&!referenceOperationBusy&&!referenceSelectionCount&&models.some(m=>m.id===d.model)&&packs.some(p=>p.id===d.packId)&&['16:9','9:16','1:1'].includes(d.aspect)&&d.audio===true&&!Object.keys(d.refs).length&&d.quotePrompt.trim().length>=1}
+ function quoteEligible(){return !!session&&!busy&&!quotePending&&!holdBusy&&!referenceOperationBusy&&!referenceSelectionCount&&models.some(m=>m.id===d.model&&m.quoteReady&&m.durations.includes(d.duration)&&m.aspects.includes(d.aspect))&&packs.some(p=>p.id===d.packId)&&!Object.keys(d.refs).length&&d.quotePrompt.trim().length>=1}
  function refreshQuoteButton(){quoteButton.disabled=!quoteEligible()}
  quoteInput.oninput=()=>{d.quotePrompt=quoteInput.value;quoteStatus.textContent='';approvedQuote=null;holdControls.replaceChildren();refreshQuoteButton()};
  quoteButton.onclick=async()=>{

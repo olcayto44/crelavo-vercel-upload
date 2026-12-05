@@ -25,7 +25,7 @@ export default function StudioProductionPage() {
     videoLivePilot: liveVideoEnabled() || customerVideoReadEnabled(),
     videoReservationPilot: liveVideoEnabled() || customerVideoReadEnabled() || process.env.VERCEL_ENV==='preview'&&process.env.NEXT_PUBLIC_SUPABASE_URL==='https://bwzxdxqgrgbsvndinmrv.supabase.co'&&process.env.CRELAVO_STUDIO_VIDEO_RESERVATION_TEST_ENABLED==='1'&&process.env.CRELAVO_STUDIO_VIDEO_QUOTE_TEST_ENABLED==='1',
     videoReferencePilot: process.env.VERCEL_ENV==='preview'&&process.env.NEXT_PUBLIC_SUPABASE_URL==='https://bwzxdxqgrgbsvndinmrv.supabase.co'&&process.env.CRELAVO_STUDIO_VIDEO_REFERENCE_TEST_ENABLED==='1'&&process.env.CRELAVO_STUDIO_VIDEO_QUOTE_TEST_ENABLED==='1'&&process.env.CRELAVO_STUDIO_VIDEO_RESERVATION_TEST_ENABLED==='1',
-    videoModels: videoModels.map(({id,label,provider})=>({id,label,provider})),
+    videoModels: videoModels.map(({id,label,provider,resolution,durations,aspects,quoteReady,audioVerified})=>({id,label,provider,resolution,durations,aspects,quoteReady,audioVerified})),
     videoPacks: (getCategory("video")?.packs||[]).filter(p=>typeof p.credits==="number").map(({id,label,credits})=>({id,label,credits})),
     websitePacks: (getCategory("website")?.packs || []).filter(pack => typeof pack.credits === "number").map(pack => ({ id:pack.id, label:pack.label, credits:pack.credits })),
     websiteModuleFeatures: paidWebsiteModuleFeatures,
