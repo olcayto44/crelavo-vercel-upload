@@ -41,8 +41,8 @@ async function main(){
  const deadline=Date.now()+150000;
  let state=existing?.state??"reserved";
  if(state==="reserved"){do{
-   const result=await videoLiveTick();state=result.state;console.log("OWNER_VIDEO_ACCEPTANCE_TICK "+JSON.stringify({state,processed:result.processed}));
-   if(["settled","cancelled","failed_review","expired","manual_review","submission_unknown","owner_unverified","disabled","provider_balance_insufficient","provider_balance_unconfirmed","reconcile_required","cost_or_result_review","idle"].includes(state))break;
+   const result=await videoLiveTick({recoveryOnly:true});state=result.state;console.log("OWNER_VIDEO_ACCEPTANCE_TICK "+JSON.stringify({state,processed:result.processed}));
+   if(["existing_provider_task_required","settled","cancelled","failed_review","expired","manual_review","submission_unknown","owner_unverified","disabled","provider_balance_insufficient","provider_balance_unconfirmed","reconcile_required","cost_or_result_review","idle"].includes(state))break;
    if(Date.now()+10000>=deadline)break;
    await new Promise(r=>setTimeout(r,10000));
  }while(Date.now()<deadline);}
