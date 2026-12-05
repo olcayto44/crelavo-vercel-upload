@@ -126,7 +126,7 @@ create schema if not exists crelavo_internal;
 revoke all on schema crelavo_internal from public,anon,authenticated;
 alter table public.profiles add column if not exists registered_at timestamptz;
 insert into public.profiles(id,email,full_name,role,created_at,registered_at)
-select u.id,u.email,nullif(left(u.raw_user_meta_data->>'full_name',160),''),'user',u.created_at,u.created_at
+select u.id,u.email,nullif(left(u.raw_user_meta_data->>'full_name',160),''),'user',coalesce(u.created_at,now()),u.created_at
 from auth.users u where u.email is not null on conflict(id) do nothing;
 update public.profiles p set registered_at=u.created_at from auth.users u where u.id=p.id and p.registered_at is distinct from u.created_at;
 create or replace function crelavo_internal.ensure_signup_profile() returns trigger
@@ -134,7 +134,7 @@ language plpgsql security definer set search_path='' as $$
 begin
  if new.email is not null then
  insert into public.profiles(id,email,full_name,role,created_at,registered_at)
- values(new.id,new.email,nullif(left(new.raw_user_meta_data->>'full_name',160),''),'user',new.created_at,new.created_at)
+ values(new.id,new.email,nullif(left(new.raw_user_meta_data->>'full_name',160),''),'user',coalesce(new.created_at,now()),new.created_at)
  on conflict(id) do update set registered_at=coalesce(public.profiles.registered_at,excluded.registered_at);
  end if;
  return new;
@@ -162,7 +162,7 @@ declare s public.visitor_sessions%rowtype; t timestamptz:=clock_timestamp(); sid
 begin
  if p_visitor !~ '^[a-zA-Z0-9_-]{16,160}$' or p_admin is null or p_path !~ '^/' or char_length(p_path)>500 or p_path~'^/(admin|api|wp-admin)(/|$)' and not p_admin then raise exception 'invalid_visit';end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('visit:'||p_visitor,0));
- select * into s from public.visitor_sessions where visitor_id=p_visitor and is_admin=p_admin and last_seen_at>=t-interval '30 minutes' and (user_id is null or p_user is null or user_id=p_user) order by last_seen_at desc limit 1 for update;
+ select * into s from public.visitor_sessions where visitor_id=p_visitor and is_admin=p_admin and last_seen_at>=t-interval '30 minutes' and (user_id is null or user_id=p_user) order by last_seen_at desc limit 1 for update;
  if found then
   sid:=s.anonymous_id;changed:=s.current_path is distinct from p_path;
   update public.visitor_sessions set user_id=coalesce(p_user,s.user_id),last_seen_at=t,updated_at=t,current_path=p_path,current_title=p_title,country=p_country,device=p_device,active_seconds=active_seconds+least(30,greatest(0,floor(extract(epoch from t-s.last_seen_at))::integer)),page_views=page_views+case when changed then 1 else 0 end where anonymous_id=sid;
@@ -191,7 +191,7 @@ funnel as (select c.visitor_key, n.id is not null and n.registered_at>=c.first_a
 page_stats as (select e.path,count(*) as views from public.analytics_events e join identities v on v.anonymous_id=e.session_id,bounds b where e.event_name='page_view' and e.occurred_at>=b.since group by e.path order by views desc limit 25),
 country_stats as (select coalesce(nullif(country,''),'Unknown') as country,count(distinct visitor_key) as visitors from identities group by 1 order by 2 desc limit 25),
 source_stats as (select coalesce(nullif(source,''),'direct') as source,coalesce(nullif(utm_medium,''),'none') as medium,coalesce(nullif(utm_campaign,''),'—') as campaign,count(distinct visitor_key) as visitors,count(*) as visits from identities group by 1,2,3 order by 5 desc limit 40)
-select jsonb_build_object('coverageStart',(select installed_at from public.crelavo_analytics_installation where id),'since',(select since from bounds),'uniqueVisitors',(select count(*) from cohort),'visits',(select count(*) from identities),'avgActiveSeconds',(select coalesce(round(avg(active_seconds)),0) from identities),'pageViews',(select count(*) from public.analytics_events e join identities v on v.anonymous_id=e.session_id,bounds b where e.event_name='page_view' and e.occurred_at>=b.since),'newAccounts',(select count(*) from new_accounts),'totalAccounts',(select count(*) from public.profiles where role<>'admin' and lower(email)<>lower(coalesce(p_owner_email,''))),'linkedRegistrations',(select count(*) from funnel where registered),'linkedPaid',(select count(*) from funnel where registered and paid),'linkedSubscribed',(select count(*) from funnel where registered and paid and subscribed),'pages',coalesce((select jsonb_agg(to_jsonb(page_stats)) from page_stats),'[]'::jsonb),'countries',coalesce((select jsonb_agg(to_jsonb(country_stats)) from country_stats),'[]'::jsonb),'sources',coalesce((select jsonb_agg(to_jsonb(source_stats)) from source_stats),'[]'::jsonb));
+select jsonb_build_object('coverageStart',(select installed_at from public.crelavo_analytics_installation where id),'since',(select since from bounds),'uniqueVisitors',(select count(*) from cohort),'visits',(select count(*) from identities where first_seen_at>=(select since from bounds)),'avgActiveSeconds',(select coalesce(round(avg(active_seconds)),0) from identities),'pageViews',(select count(*) from public.analytics_events e join identities v on v.anonymous_id=e.session_id,bounds b where e.event_name='page_view' and e.occurred_at>=b.since),'newAccounts',(select count(*) from new_accounts),'totalAccounts',(select count(*) from public.profiles where role<>'admin' and lower(email)<>lower(coalesce(p_owner_email,''))),'linkedRegistrations',(select count(*) from funnel where registered),'linkedPaid',(select count(*) from funnel where registered and paid),'linkedSubscribed',(select count(*) from funnel where registered and paid and subscribed),'pages',coalesce((select jsonb_agg(to_jsonb(page_stats)) from page_stats),'[]'::jsonb),'countries',coalesce((select jsonb_agg(to_jsonb(country_stats)) from country_stats),'[]'::jsonb),'sources',coalesce((select jsonb_agg(to_jsonb(source_stats)) from source_stats),'[]'::jsonb));
 $$;
 revoke all on function public.crelavo_traffic_report(integer,text) from public,anon,authenticated;
 grant execute on function public.crelavo_traffic_report(integer,text) to service_role;
