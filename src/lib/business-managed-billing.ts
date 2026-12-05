@@ -1,7 +1,7 @@
 import "server-only";
 import {z} from "zod";
 import {supabaseAdmin} from "@/lib/supabase";
-import {businessWhopPlanById} from "@/lib/business-whop-plans";
+import {businessWhopPlans,businessWhopPlanById} from "@/lib/business-whop-plans";
 import {readBusinessConfig,businessBudget} from "@/lib/business-sales-config";
 import {verifyCreativePayment} from "@/lib/business-whop-payment-proof";
 import {verifyBusinessMembership} from "@/lib/business-whop-membership-proof";
@@ -10,12 +10,24 @@ import {assertBusinessPaymentJournalClear} from "@/lib/business-payment-journal"
 import {whopReversalNoticeExists} from "@/lib/whop-reversal-notice";
 // Explicit pilot only. Never activate the live database or an unapproved payment.
 export function managedBillingPilotEnabled(){return process.env.VERCEL_ENV!=="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://bwzxdxqgrgbsvndinmrv.supabase.co"&&process.env.CRELAVO_BUSINESS_MANAGED_BILLING_TEST_ENABLED==="1"&&!!process.env.CRELAVO_BUSINESS_BOUND_ACTIVATION_CANARY_ID}
+export function managedBillingLiveEnabled(){return process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"&&process.env.CRELAVO_BUSINESS_MANAGED_SERVICE_LIVE==="1"&&process.env.CRELAVO_BUSINESS_MANAGED_BILLING_LIVE==="1"&&!!process.env.WHOP_API_KEY?.trim()&&!!process.env.WHOP_WEBHOOK_SECRET?.trim();}
+export function managedBillingEnabled(){return managedBillingLiveEnabled()||managedBillingPilotEnabled();}
+export function managedCheckoutPlans(owner:string,email:string){
+ if(managedBillingLiveEnabled()){
+  if(process.env.CRELAVO_BUSINESS_PUBLIC_SALES_LIVE==="1")return Object.values(businessWhopPlans).map(p=>p.planId);
+  const configured=process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  if(process.env.CRELAVO_BUSINESS_OWNER_CHECKOUT_LIVE==="1"&&configured&&email.trim().toLowerCase()===configured){const p=process.env.CRELAVO_BUSINESS_CHECKOUT_APPROVED_PLAN_ID;return p&&businessWhopPlanById(p)?[p]:[];}
+  return [];
+ }
+ if(!managedBillingPilotEnabled()||owner!==process.env.CRELAVO_BUSINESS_BOUND_ACTIVATION_CANARY_ID)return [];
+ const p=process.env.CRELAVO_BUSINESS_CHECKOUT_APPROVED_PLAN_ID;return p&&businessWhopPlanById(p)?[p]:[];
+}
 const obj=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const payId=z.string().regex(/^pay_[A-Za-z0-9_-]{3,156}$/),memId=z.string().regex(/^mem_[A-Za-z0-9_-]{3,156}$/);
 async function readWhop(kind:"payments"|"memberships",id:string,key:string){const r=await fetch("https://api.whop.com/api/v1/"+kind+"/"+encodeURIComponent(id),{headers:{Authorization:"Bearer "+key,Accept:"application/json","Api-Version-Date":"2026-11-25"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error("provider_lookup_unconfirmed");return obj(await r.json())}
 export async function reconcileManagedPayment(paymentId:string,membershipId:string){
- if(!managedBillingPilotEnabled())return {activated:false,reason:"managed_billing_pilot_disabled"};
- if(!payId.safeParse(paymentId).success||!memId.safeParse(membershipId).success||process.env.CRELAVO_BUSINESS_BOUND_ACTIVATION_PAYMENT_ID!==paymentId)return {activated:false,reason:"exact_payment_approval_required"};
+ if(!managedBillingEnabled())return {activated:false,reason:"managed_billing_disabled"};
+ if(!payId.safeParse(paymentId).success||!memId.safeParse(membershipId).success||(!managedBillingLiveEnabled()&&process.env.CRELAVO_BUSINESS_BOUND_ACTIVATION_PAYMENT_ID!==paymentId))return {activated:false,reason:"exact_payment_approval_required"};
  const key=process.env.WHOP_API_KEY?.trim();if(!key)throw Error("provider_lookup_unavailable");
  const db=supabaseAdmin(),payment=await readWhop("payments",paymentId,key),reason=payment.billing_reason;
  if(payment.id!==paymentId||obj(payment.membership).id!==membershipId||!["subscription_create","subscription_cycle"].includes(String(reason)))return {activated:false,reason:"payment_identity_unverified"};
@@ -24,7 +36,7 @@ export async function reconcileManagedPayment(paymentId:string,membershipId:stri
  const b=renewal?await db.from("business_checkout_bindings").select("id,user_id,plan_id,term_id").eq("membership_id",membershipId).not("term_id","is",null).maybeSingle():bindingId.success?await db.from("business_checkout_bindings").select("id,user_id,plan_id,term_id").eq("id",bindingId.data).maybeSingle():null;
  if(b?.error)throw Error("checkout_binding_unavailable");
  const owner=b?.data?.user_id;
- if(typeof owner!=="string"||owner!==process.env.CRELAVO_BUSINESS_BOUND_ACTIVATION_CANARY_ID)return {activated:false,reason:"checkout_binding_unverified"};
+ if(typeof owner!=="string"||(!managedBillingLiveEnabled()&&owner!==process.env.CRELAVO_BUSINESS_BOUND_ACTIVATION_CANARY_ID))return {activated:false,reason:"checkout_binding_unverified"};
  const u=await db.auth.admin.getUserById(owner);if(u.error||!u.data.user?.email_confirmed_at||!u.data.user.email)return {activated:false,reason:"verified_account_required"};
  const proof=verifyCreativePayment(payment,{paymentId,membershipId,email:u.data.user.email});
  if(!proof.ok)return {activated:false,reason:proof.reason};
@@ -44,7 +56,7 @@ export async function reconcileManagedPayment(paymentId:string,membershipId:stri
  return {activated:true,reason:"verified_paid_term",termId:result.data};
 }
 export async function holdManagedAdverseEvent(eventId:string,event:string,paymentId:string,membershipId:string){
- if(!managedBillingPilotEnabled())return;
+ if(!managedBillingPilotEnabled()&&!(process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"&&process.env.CRELAVO_BUSINESS_MANAGED_SERVICE_LIVE==="1"))return;
  if(!["refund.created","dispute.created","payment.failed","membership.deactivated"].includes(event))return;
  const r=await supabaseAdmin().rpc("business_hold_adverse_term",{p_event_id:eventId,p_event:event,p_payment:paymentId,p_membership:membershipId});if(r.error)throw Error("business_adverse_review_unconfirmed");
 }

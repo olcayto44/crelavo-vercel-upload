@@ -1,3 +1,4 @@
+import {createHmac,randomUUID} from "node:crypto";
 import {createClient} from "@supabase/supabase-js";
 const root="https://yahegfagwxvixjnybkaw.supabase.co",company="biz_NzUNLBa0iKX4KW",title="Crelavo Extra Creative Services";
 if(process.env.VERCEL_ENV!=="production"||process.env.VERCEL_GIT_COMMIT_REF!=="release/business-managed-20261205"||process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")!==root||!process.env.SUPABASE_SERVICE_ROLE_KEY){console.log("BUSINESS ACCEPTANCE: exact production context unavailable; skipped");process.exit(0);}
@@ -23,14 +24,27 @@ const status=Number(r.status),accepted=r.success===true&&status>=200&&status<300
 return {ok:accepted&&missing.length===0,testEvent:"product.updated",providerDelivered:accepted,httpStatus:status,missingEvents:missing};
 });
 await run("extra_product",async()=>{
-const existing=await list("products",{"visibilities[]":"all"}),matched=existing.filter(p=>String(p.title??"").trim().toLowerCase()===title.toLowerCase()||p.metadata?.crelavo_business_service==="extra_creative_v1");
-if(matched.length>1)throw Error("duplicate_product_review");
+const required=["prod_BrcoF5zNkFCrC","prod_7dR0U8CthYwDg","prod_YYfWWkuq4Yb2W"];
+let rows=null,stage="list";
+for(const account of ["company_id","account_id"]){for(const visibility of [{visibilities:"all"},{},{"visibilities[]":"all"}]){
+ try{let page="",all=[];for(let i=0;i<20;i++){const q=new URLSearchParams({[account]:company,first:"50",...visibility,...(page?{after:page}:{})});const r=await whop("products?"+q);if(!Array.isArray(r.data)||typeof r.page_info?.has_next_page!=="boolean")throw Error("provider_list_unconfirmed");all.push(...r.data);if(!r.page_info.has_next_page){if(required.every(id=>all.some(x=>x.id===id)))rows=all;break;}const next=r.page_info.end_cursor;if(typeof next!=="string"||!next||next===page)break;page=next;}if(rows)break;}catch{} }if(rows)break;}
+if(!rows)return {ok:false,reason:"complete_company_product_list_unconfirmed"};
+const matched=rows.filter(p=>String(p.title??"").trim().toLowerCase()===title.toLowerCase()||p.metadata?.crelavo_business_service==="extra_creative_v1");
+if(matched.length>1)return {ok:false,reason:"duplicate_product_review"};
 let id,created=false;
-if(matched.length===1){id=matched[0].id;}
-else{const p=await whop("products",{company_id:company,title,description:"One-time managed creative services, including additional product visuals, advertising videos and revisions quoted by the Crelavo team. No recurring subscription or Studio credits.",visibility:"hidden",global_affiliate_status:"disabled",global_affiliate_percentage:0,member_affiliate_status:"disabled",member_affiliate_percentage:0,collect_shipping_address:false,send_welcome_message:false,metadata:{crelavo_business_service:"extra_creative_v1"}});id=p.id;created=true;}
-if(!/^prod_[A-Za-z0-9_-]{3,150}$/.test(id))throw Error("extra_product_id_unconfirmed");
-const p=await whop("products/"+encodeURIComponent(id));
-const valid=p.id===id&&p.title===title&&(p.company?.id??p.account?.id)===company&&p.visibility==="hidden"&&p.global_affiliate_status==="disabled"&&p.member_affiliate_status==="disabled";
-return {ok:valid,productId:id,created,visibility:p.visibility==="hidden"?"hidden":"review",affiliateDisabled:p.global_affiliate_status==="disabled"&&p.member_affiliate_status==="disabled",planCreated:false};
+try{if(matched.length===1){id=matched[0].id;}else{stage="create";const p=await whop("products",{company_id:company,title,description:"Additional managed creative production quoted separately by the Crelavo team. No recurring subscription or Studio credits.",visibility:"hidden",global_affiliate_status:"disabled",member_affiliate_status:"disabled",collect_shipping_address:false,send_welcome_message:false,metadata:{crelavo_business_service:"extra_creative_v1"}});id=p.id;created=true;}
+if(!/^prod_[A-Za-z0-9_-]{3,150}$/.test(id))throw Error("extra_product_id_unconfirmed");stage="verify";const p=await whop("products/"+encodeURIComponent(id));const valid=p.id===id&&p.title===title&&(p.company?.id??p.account?.id)===company&&p.visibility==="hidden"&&p.global_affiliate_status==="disabled"&&p.member_affiliate_status==="disabled";return {ok:valid,productId:id,created,visibility:p.visibility==="hidden"?"hidden":"review",affiliateDisabled:p.global_affiliate_status==="disabled"&&p.member_affiliate_status==="disabled",planCreated:false};
+}catch(e){const m=e instanceof Error?e.message:"unknown";return {ok:false,stage,reason:/^[a-z0-9_]{1,100}$/.test(m)?m:"operation_unconfirmed",...(id&&/^prod_[A-Za-z0-9_-]{3,150}$/.test(id)?{productId:id}:{}),created};}
 });
+try{
+ const previous=await db.from("business_release_provider_acceptance").select("result").eq("purpose","webhook_test").maybeSingle();
+ if(!previous.error&&previous.data?.result?.reason==="whop_http_403"&&!previous.data.result.localSignature){
+ const secret=process.env.WHOP_WEBHOOK_SECRET?.trim().replace(/^['"]|['"]$/g,"");if(secret){
+ const body=JSON.stringify({type:"product.updated",data:{id:"prod_business_acceptance_fixture"}}),id="evt_business_signature_"+randomUUID(),ts=String(Math.floor(Date.now()/1000)),raw=secret.startsWith("whsec_")?secret.slice(6):secret;
+ const sig=createHmac("sha256",Buffer.from(raw,"base64")).update(id+"."+ts+"."+body).digest("base64"),headers={"Content-Type":"application/json","webhook-id":id,"webhook-timestamp":ts,"webhook-signature":"v1,"+sig},url="https://www.crelavo.com/api/webhooks/whop";
+ const good=await fetch(url,{method:"POST",headers,body,redirect:"error",signal:AbortSignal.timeout(15000)}),g=await good.json().catch(()=>({}));const bad=await fetch(url,{method:"POST",headers,body:body+" ",redirect:"error",signal:AbortSignal.timeout(15000)});
+ const evidence={validSignatureAccepted:good.ok&&g.received===true&&g.ignored===true,tamperedRejected:bad.status===400,providerDelivery:false};
+ const saved=await db.from("business_release_provider_acceptance").update({result:{...previous.data.result,localSignature:evidence}}).eq("purpose","webhook_test").eq("state","review");console.log("BUSINESS LOCAL SIGNATURE: "+(saved.error?"evidence_save_unconfirmed":JSON.stringify(evidence)));
+ }}
+}catch{console.log("BUSINESS LOCAL SIGNATURE: unconfirmed");}
 console.log("BUSINESS ACCEPTANCE: complete; no charges, subscriptions or customer entitlements created.");

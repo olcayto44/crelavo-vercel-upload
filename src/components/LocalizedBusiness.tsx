@@ -17,6 +17,7 @@ fr:{compare:"Comparer les offres",allowance:"Volume mensuel",totalSeconds:"Secon
 zh:{compare:"比较套餐",allowance:"每月内容额度",totalSeconds:"每月视频总秒数",formats:"目标视频格式",channels:"销售与内容渠道",channelNote:"提交需求不会开启自动发布、店铺连接或广告管理。",process:"服务流程",steps:[["提交需求","提供产品、受众和授权参考素材。"],["确认报价","明确范围、价格、交付与使用权。"],["制作与交付","确认并按约付款后安排制作及质量检查。"]]}
 } as const;
 const annualOffer={tr:"Premium özel yıllık kampanyası · Vergiler hariç; satış henüz açık değil.",de:"Premium-Jahresangebot · zzgl. Steuern; Verkauf noch nicht freigeschaltet.",fr:"Offre annuelle Premium · hors taxes ; vente pas encore ouverte.",zh:"Premium 年度优惠 · 未含税；尚未开放购买。"} as const;
+const customerPanel={tr:"Business müşteri paneli",de:"Business-Kundenbereich",fr:"Espace client Business",zh:"Business 客户中心"} as const;
 const annualSavings={tr:"Yıllık indirim",de:"Jahresrabatt",fr:"Remise annuelle",zh:"年度折扣"} as const;
 
 export async function localizedBusinessMetadata(locale:Locale){const config=await publicBusinessConfig();const t=config.localeSeo[locale];return {title:t.title,description:t.description,alternates:{canonical:businessPath(locale),languages:businessLanguageLinks},robots:{index:false,follow:true},openGraph:{title:t.title,description:t.description,url:businessPath(locale),type:"website" as const}}}
@@ -26,7 +27,7 @@ export async function LocalizedBusiness({locale,searchParams}:{locale:Locale;sea
  const examples=selectBusinessExamples(videos,config);
  return <><Header navLinks={site.navLinks} languageOverride={locale}/><InnerMobileNav/><main className="container section cr-public-page" lang={locale==="zh"?"zh-Hans":locale} style={{maxWidth:1380}}>
  <nav className="button-nav" aria-label="Languages">{businessLocales.map(l=><Link className="btn secondary" key={l} href={businessPath(l)} hrefLang={l==="zh"?"zh-Hans":l} aria-current={l===locale?"page":undefined}>{l.toUpperCase()}</Link>)}</nav>
- <section style={{paddingBlock:"clamp(32px,5vw,64px)"}}><span className="badge">Crelavo AI Marketing Studio</span><h1>{t.headline}</h1><p>{t.lead}</p><p>{t.audience}</p><div className="button-nav"><Link className="btn" href="/contact?business=1">{t.quote}</Link>{examples.length>0&&<a className="btn secondary" href="#business-gallery">{t.portfolio}</a>}</div></section>
+ <section style={{paddingBlock:"clamp(32px,5vw,64px)"}}><span className="badge">Crelavo AI Marketing Studio</span><h1>{t.headline}</h1><p>{t.lead}</p><p>{t.audience}</p><div className="button-nav"><Link className="btn" href="/contact?business=1">{t.quote}</Link>{examples.length>0&&<a className="btn secondary" href="#business-gallery">{t.portfolio}</a>}<Link className="btn secondary" href="/dashboard/business">{customerPanel[locale]}</Link></div></section>
  <BusinessVideoGallery examples={examples} locale={locale}/>
  <BusinessPhotoPortfolio photos={config.photos} locale={locale}/>
  <BusinessServiceOverview locale={locale}/>

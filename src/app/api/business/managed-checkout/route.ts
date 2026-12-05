@@ -1,23 +1,23 @@
 import {z} from "zod";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {noStoreJson,rateLimit,rateLimitResponse} from "@/lib/security";
-import {managedBillingPilotEnabled} from "@/lib/business-managed-billing";
+import {managedCheckoutPlans} from "@/lib/business-managed-billing";
 import {businessWhopPlanById} from "@/lib/business-whop-plans";
 import {prepareBusinessCheckout,createBusinessCheckoutOnce} from "@/lib/business-whop-checkout";
 import {readBusinessConfig,businessBudget} from "@/lib/business-sales-config";
 export const dynamic="force-dynamic";
 export const maxDuration=30;
-async function account(request:Request){const token=bearerTokenFromRequest(request);if(!token)return null;const a=await supabaseAdmin().auth.getUser(token);return !a.error&&a.data.user?.email_confirmed_at?a.data.user.id:null;}
-function enabled(owner:string){return managedBillingPilotEnabled()&&process.env.CRELAVO_BUSINESS_BOUND_ACTIVATION_CANARY_ID===owner}
-export async function GET(request:Request){try{const owner=await account(request);if(!owner)return noStoreJson({error:"Verified session required."},{status:401});return noStoreJson({enabled:enabled(owner)});}catch{return noStoreJson({enabled:false},{status:503})}}
+async function account(request:Request){const token=bearerTokenFromRequest(request);if(!token)return null;const a=await supabaseAdmin().auth.getUser(token);return !a.error&&a.data.user?.email_confirmed_at&&a.data.user.email?{id:a.data.user.id,email:a.data.user.email}:null;}
+
+export async function GET(request:Request){try{const a=await account(request);if(!a)return noStoreJson({error:"Verified session required."},{status:401});const allowedPlanIds=managedCheckoutPlans(a.id,a.email);return noStoreJson({enabled:allowedPlanIds.length>0,allowedPlanIds});}catch{return noStoreJson({enabled:false},{status:503})}}
 export async function POST(request:Request){try{
- const owner=await account(request);if(!owner)return noStoreJson({error:"Verified session required."},{status:401});
- if(!enabled(owner))return noStoreJson({error:"Checkout pilot disabled."},{status:403});
+ const a=await account(request);if(!a)return noStoreJson({error:"Verified session required."},{status:401});const owner=a.id,allowed=managedCheckoutPlans(a.id,a.email);
+ if(!allowed.length)return noStoreJson({error:"Checkout pilot disabled."},{status:403});
  const rate=rateLimit({key:"managed-checkout:"+owner,limit:3,windowMs:60000});if(!rate.allowed)return rateLimitResponse(rate.resetAt);
  const raw=await request.text();if(raw.length>2000)return noStoreJson({error:"Request too large."},{status:413});
  const p=z.strictObject({planId:z.string().min(8).max(160),bindingId:z.string().uuid(),confirmCheckout:z.literal(true)}).safeParse(JSON.parse(raw));if(!p.success)return noStoreJson({error:"Invalid checkout request."},{status:400});
  const {planId,bindingId}=p.data,mapped=businessWhopPlanById(planId);
- if(!mapped||process.env.CRELAVO_BUSINESS_CHECKOUT_APPROVED_PLAN_ID!==planId)return noStoreJson({error:"Exact approved plan required."},{status:403});
+ if(!mapped||!allowed.includes(planId))return noStoreJson({error:"Exact approved plan required."},{status:403});
  const expected=prepareBusinessCheckout(planId,bindingId),{config}=await readBusinessConfig(),pack=config.packages.find(x=>mapped.startsWith(x.id+"_"));
  if(!pack||businessBudget(pack,mapped.endsWith("_annual")?"annual":"monthly",config.annualDiscount).totalUSD!==expected.price)return noStoreJson({error:"Package price changed."},{status:409});
  const db=supabaseAdmin(),now=new Date().toISOString();
