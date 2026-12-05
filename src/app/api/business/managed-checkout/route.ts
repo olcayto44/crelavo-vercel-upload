@@ -2,9 +2,10 @@ import {z} from "zod";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {noStoreJson,rateLimit,rateLimitResponse} from "@/lib/security";
 import {managedCheckoutPlans,managedBillingLiveEnabled} from "@/lib/business-managed-billing";
-import {businessWhopPlanById} from "@/lib/business-whop-plans";
+import {businessWhopPlanById,businessWhopPlans,BUSINESS_WHOP_COMPANY_ID} from "@/lib/business-whop-plans";
 import {whopHostedCheckoutUrl} from "@/lib/whop";
 import {prepareBusinessCheckout,createBusinessCheckoutOnce} from "@/lib/business-whop-checkout";
+import {creativePackages} from "@/lib/ecommerce-creative-packages";
 import {readBusinessConfig,businessBudget} from "@/lib/business-sales-config";
 export const dynamic="force-dynamic";
 export const maxDuration=30;
@@ -25,6 +26,12 @@ export async function POST(request:Request){try{
  const active=await db.from("business_creative_terms").select("id").eq("user_id",owner).in("status",["active","suspended","pending_review"]).gt("ends_at",now).limit(1);
  if(active.error||active.data?.length)return noStoreJson({error:"Existing subscription requires review."},{status:409});
  if(managedBillingLiveEnabled()){
+ const base=creativePackages.find(p=>p.id===pack.id);
+ if(!base||["price","images","videos","minSeconds","maxSeconds","brands","ambassadors","revisions"].some(k=>pack[k as keyof typeof pack]!==base[k as keyof typeof base]))return noStoreJson({error:"Package configuration requires review."},{status:409});
+ const plan=await fetch("https://api.whop.com/api/v1/variants/"+encodeURIComponent(planId),{headers:{Authorization:"Bearer "+process.env.WHOP_API_KEY,"Api-Version-Date":"2026-11-25"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ if(!plan.ok)return noStoreJson({error:"Payment provider is temporarily unavailable."},{status:503});
+ const live=await plan.json();
+ if(live.id!==planId||live.product?.id!==businessWhopPlans[mapped].productId||(live.account?.id??live.company?.id)!==BUSINESS_WHOP_COMPANY_ID||live.currency!=="usd"||(live.billing_type??live.plan_type)!=="renewal"||live.billing_period!==expected.days||live.initial_price!==0||typeof live.renewal_price!=="number"||Math.round(live.renewal_price*100)!==Math.round(expected.price*100)||(live.trial_period_days!==0&&live.trial_period_days!==null)||live.tax_type!=="exclusive"||live.release_method!=="buy_now"||live.split_pay_required_payments!=null)return noStoreJson({error:"The payment plan has changed. Please contact support before paying."},{status:409});
  // Reuse the existing Studio hosted Whop checkout. Record a verified-account intent first.
  const now=new Date().toISOString();
  const prev=await db.from("business_checkout_bindings").select("id,plan_id,checkout_id").eq("user_id",owner).is("term_id",null).gt("expires_at",now).limit(2);

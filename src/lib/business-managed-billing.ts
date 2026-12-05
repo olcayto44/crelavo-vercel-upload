@@ -12,9 +12,10 @@ import {whopReversalNoticeExists} from "@/lib/whop-reversal-notice";
 export function managedBillingPilotEnabled(){return process.env.VERCEL_ENV!=="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://bwzxdxqgrgbsvndinmrv.supabase.co"&&process.env.CRELAVO_BUSINESS_MANAGED_BILLING_TEST_ENABLED==="1"&&!!process.env.CRELAVO_BUSINESS_BOUND_ACTIVATION_CANARY_ID}
 export function managedBillingLiveEnabled(){return process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"&&process.env.CRELAVO_BUSINESS_MANAGED_SERVICE_LIVE==="1"&&process.env.CRELAVO_BUSINESS_MANAGED_BILLING_LIVE==="1"&&!!process.env.WHOP_API_KEY?.trim()&&!!process.env.WHOP_WEBHOOK_SECRET?.trim();}
 export function managedBillingEnabled(){return managedBillingLiveEnabled()||managedBillingPilotEnabled();}
+export function publicBusinessSalesEnabled(){return managedBillingLiveEnabled()&&process.env.CRELAVO_BUSINESS_PUBLIC_SALES_LIVE==="1";}
 export function managedCheckoutPlans(owner:string,email:string){
  if(managedBillingLiveEnabled()){
-  if(process.env.CRELAVO_BUSINESS_PUBLIC_SALES_LIVE==="1")return Object.values(businessWhopPlans).map(p=>p.planId);
+  if(publicBusinessSalesEnabled())return Object.values(businessWhopPlans).map(p=>p.planId);
   const configured=process.env.ADMIN_EMAIL?.trim().toLowerCase();
   if(process.env.CRELAVO_BUSINESS_OWNER_CHECKOUT_LIVE==="1"&&configured&&email.trim().toLowerCase()===configured){const p=process.env.CRELAVO_BUSINESS_CHECKOUT_APPROVED_PLAN_ID;return p&&businessWhopPlanById(p)?[p]:[];}
   return [];
