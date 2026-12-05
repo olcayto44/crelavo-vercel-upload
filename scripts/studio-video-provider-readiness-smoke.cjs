@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs");
+const {readVideoProviderReadiness}=load("src/lib/studio-agent/video-provider-readiness.ts");
+(async()=>{let calls=0;const transport=async(raw,o)=>{calls++;assert.equal(o.method,"GET");assert.equal(o.redirect,"error");const u=new URL(raw);
+ if(u.hostname==="api.poyo.ai")return Response.json({code:200,data:{credits_amount:128}});
+ if(u.hostname==="api.dev.runwayml.com")return Response.json({creditBalance:100,tier:{models:{"gen4.5":{maxConcurrentGenerations:1,maxDailyGenerations:2}}}});
+ if(u.pathname.endsWith("pricing"))return Response.json({prices:[{endpoint_id:u.searchParams.get("endpoint_id"),unit_price:0.01,unit:"second",currency:"USD"}],has_more:false,next_cursor:null});
+ return Response.json({billing_events:[],has_more:false,next_cursor:null});
+ };const r=await readVideoProviderReadiness({poyo:"fixture",runway:"fixture",fal:"fixture",falBilling:"fixture",minimax:"fixture"},transport);
+ assert.equal(calls,5);assert.equal(r.filter(x=>x.state==="verified_read").length,5);assert.equal(r[5].state,"configured_only");assert.equal(r[0].detail.balanceSufficientForTwo,true);
+ const blank=await readVideoProviderReadiness({poyo:"",runway:"",fal:"",falBilling:"",minimax:""},transport);assert.equal(calls,5);assert(blank.every(x=>x.state==="key_missing"));
+ console.log("PASS video provider read preflight: GET only, no generation, no secret or raw account record returned");
+})().catch(e=>{console.error(e);process.exitCode=1});
