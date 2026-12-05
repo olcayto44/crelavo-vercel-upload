@@ -8,6 +8,7 @@ const packs=getCategory("video").packs;
 assert.equal(videoModels.length,4);
 for(const model of videoModels)for(const pack of packs){
  const brief={modelId:model.id,packId:pack.id,prompt:"A synthetic product scene",duration:5,aspect:"16:9"};
+ if(!model.quoteReady){assert.throws(()=>centralVideoQuote(brief,owner,0,{}),/video_model_contract_review/);continue;}
  const q=centralVideoQuote(brief,owner,0,{});
  assert.equal(q.packageCredits,pack.credits);assert.equal(q.creditCheck.status,402);assert.equal(q.dispatchEnabled,false);
  assert.notEqual(q.planHash,centralVideoQuote(brief,other,0,{}).planHash);
