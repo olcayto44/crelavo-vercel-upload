@@ -22,6 +22,17 @@ export default async function StudioReconciliationPage(){
  if(process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="feat/studio-live-video-settings-20261129"){
   try{const e=stageEnvironment();if(e?.scope==="isolated"){const result=await e.db.from("studio_stability_pilot_receipts").select("operation,state,expected_provider_credits,evidence").eq("suite","stability-acceptance-20261204-v1").limit(4).abortSignal(AbortSignal.timeout(5000));const enhance=await e.db.from("studio_stability_enhance_pilot").select("state,expected_provider_credits,evidence").eq("id","conservative-20261204-v1").abortSignal(AbortSignal.timeout(5000)).maybeSingle();if(!result.error){const row=enhance.error?null:normalizeStabilityEnhanceRow(enhance.data);pilot=summarizeStabilityPilot([...(result.data??[]),...(row?[row]:[])]);}}}catch{/* unavailable is not zero */}
  }
+ // Production evidence is a single invoker-secured view, not a test journal or invoice total.
+ let liveCosts:{lane:string;provider:string;operation:string;recorded_attempts:number;cost_evidence_count:number;unconfirmed_cost_count:number;verified_settlement_count:number;usage_micro_usd:number|null;invoice_micro_usd:number|null;estimated_micro_usd:number|null}[]|null=null;
+ if(process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"){
+  try{
+   const r=await supabaseAdmin().from("studio_provider_cost_overview").select("lane,provider,operation,recorded_attempts,cost_evidence_count,unconfirmed_cost_count,verified_settlement_count,usage_micro_usd,invoice_micro_usd,estimated_micro_usd").order("lane").order("provider").order("operation").limit(100).abortSignal(AbortSignal.timeout(5000));
+   const validCount=(v:unknown)=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
+   const validMoney=(v:unknown)=>v===null||validCount(v);
+   if(!r.error&&Array.isArray(r.data)&&r.data.length<100&&r.data.every(x=>["video","image","stage","media","video_edit","website"].includes(x.lane)&&typeof x.provider==="string"&&typeof x.operation==="string"&&[x.recorded_attempts,x.cost_evidence_count,x.unconfirmed_cost_count,x.verified_settlement_count].every(validCount)&&x.cost_evidence_count+x.unconfirmed_cost_count===x.recorded_attempts&&x.verified_settlement_count<=x.cost_evidence_count&&[x.usage_micro_usd,x.invoice_micro_usd,x.estimated_micro_usd].every(validMoney)))liveCosts=r.data;
+  }catch{/* No report on failed reads. */}
+ }
+ const money=(value:number|null)=>value===null?"Doğrulanmadı":"$"+(value/1000000).toFixed(6);
  const observedAt=new Date().toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"});
  return <AdminShell title="Studio ödeme ve üretim mutabakatı" description="Salt okunur, site sahibine özel işlem durumları.">
   <section className="card admin-wide-card">
@@ -34,6 +45,11 @@ export default async function StudioReconciliationPage(){
    <p>Whop fulfillment kayıtları muhasebe denetim görünümüdür; tek başına tahsilat veya doğru kredi yükleme kanıtı değildir. İade/itiraz inceleme bildirimleri otomatik kredi kesintisi veya kesin para iadesi kanıtı değildir. Website kayıtları mevcut rezervasyon defterinin durumudur.</p>
    <Link href="/admin/finance">Finans ekranına git</Link>
   </section>
+  <section className="card admin-wide-card">
+   <h2>Canlı sağlayıcı maliyet kanıtları</h2>
+   <p>Kullanım kaydı, incelenmiş fatura ve tahmini ücret ayrı gösterilir. Kayıt yokluğu veya bağlantı hatası sıfır maliyet değildir. İşlem grupları ayrı defterlerden geldiğinden birleşik fatura toplamı hesaplanmaz.</p>
+   {liveCosts===null?<p>Canlı maliyet görünümü doğrulanamadı veya bu ortamda kapalı.</p>:liveCosts.length===0?<p>Canlı sağlayıcı girişimi kaydedilmemiş.</p>:<div style={{overflowX:"auto"}}><table><thead><tr><th>Üretim</th><th>Sağlayıcı / işlem</th><th>Girişim</th><th>Kullanım USD</th><th>Fatura USD</th><th>Tahmin USD</th><th>Maliyet kanıtı eksik</th><th>Doğrulanmış tahsilat</th></tr></thead><tbody>{liveCosts.map(x=><tr key={x.lane+":"+x.provider+":"+x.operation}><td>{x.lane}</td><td>{x.provider} / {x.operation}</td><td>{x.recorded_attempts}</td><td>{money(x.usage_micro_usd)}</td><td>{money(x.invoice_micro_usd)}</td><td>{money(x.estimated_micro_usd)}</td><td>{x.unconfirmed_cost_count}</td><td>{x.verified_settlement_count}</td></tr>)}</tbody></table></div>}
+  </section>
   {pilot&&<section className="card admin-wide-card">
    <h2>Stability AI — izole gerçek üretim maliyet incelemesi</h2>
    <p>Test çıktılarıdır. Bakiye farkları fatura kanıtı değildir. Gerçek maliyet doğrulanmadı; tahsilat ve üretim kapalı.</p>
@@ -44,7 +60,7 @@ export default async function StudioReconciliationPage(){
    <h2>Merkezi üretim altyapısı — yayına hazır olmayan bölümler</h2>
    <div className="admin-info-grid"><div><span>Whop bekleyen ödeme kurtarma</span><strong>İzole test aşaması</strong><small>Canlı kayıt takibi bağlı değil</small></div><div><span>Image üretim maliyeti / kredi defteri</span><strong>İzole test aşaması</strong><small>Canlı kayıt takibi bağlı değil</small></div><div><span>Gerçek sağlayıcı maliyeti</span><strong>Doğrulanmadı</strong><small>Fatura ve kullanım kanıtı gerekli</small></div></div>
    <p>Burada test sonuçları canlı işlem sayısı olarak gösterilmez. Gerçek Whop doğrulaması, eski kredi yazma yollarının uyumu, yetkili proje/onay bağlantısı ve kontrollü üretim testi tamamlanmadan yeni ücretli üretim açılmayacaktır.</p>
-   <Link href="/admin/studio-capabilities">37 kategori yetenek ve önkoşulları</Link>
+   <Link href="/admin/studio-capabilities">28 kategori yetenek ve önkoşulları</Link>
   </section>
  </AdminShell>;
 }
