@@ -6,7 +6,13 @@ export const VIDEO_EDIT_MODELS={
  background:"bria/video/background-removal",
  object:"fal-ai/void-video-inpainting"
 } as const;
-type Resolution="1080p"|"2k"|"4k";
+export type VideoEditResolution="1080p"|"2k"|"4k";
+type Resolution=VideoEditResolution;
+export const VIDEO_EDIT_TARGET_SHORT_EDGE:Record<Resolution,number>={"1080p":1080,"2k":1440,"4k":2160};
+// Conservative admission for the tested upscale provider; equal/lower resolution is not enhancement.
+export function upscaleGeometryEligible(width:number|null|undefined,height:number|null|undefined,target:Resolution){
+ return typeof width==="number"&&typeof height==="number"&&Number.isSafeInteger(width)&&Number.isSafeInteger(height)&&width>0&&height>0&&Math.max(width,height)<=3840&&width*height<=8294400&&Object.hasOwn(VIDEO_EDIT_TARGET_SHORT_EDGE,target)&&Math.min(width,height)<VIDEO_EDIT_TARGET_SHORT_EDGE[target];
+}
 type Operation=keyof typeof VIDEO_EDIT_MODELS;
 type Source={owner:string;projectId:string;duration:number;width:number;height:number;bytes:number};
 type EditRequest={operation:Operation;target?:Resolution;objectPrompt?:string;backgroundPrompt?:string};
