@@ -19,3 +19,42 @@ if(process.env.VERCEL_ENV==="production"){
  }
  console.log("BUSINESS EXTRA PRODUCT: separate one-time plans still required; no charge or product creation attempted.");
 }
+
+if(process.env.VERCEL_ENV==="production"&&process.env.VERCEL_GIT_COMMIT_REF==="release/business-managed-20261205"){
+ const company="biz_NzUNLBa0iKX4KW",key=process.env.WHOP_API_KEY?.trim();
+ const required=["payment.succeeded","payment.failed","membership.activated","membership.deactivated","refund.created","dispute.created"];
+ const acceptedEndpoints=["https://www.crelavo.com/api/webhooks/whop","https://crelavo.com/api/webhooks/whop"];
+ const headers={Authorization:"Bearer "+key,Accept:"application/json","Content-Type":"application/json","Api-Version-Date":"2026-11-25"};
+ if(key){
+ try{
+ let hooks=[],cursor="";
+ for(let i=0;i<10;i++){
+ const q=new URLSearchParams({company_id:company,first:"50",...(cursor?{after:cursor}:{})});
+ const r=await fetch("https://api.whop.com/api/v1/webhooks?"+q,{headers,cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ if(!r.ok){console.log("BUSINESS WEBHOOK LIST: HTTP "+r.status);break;}
+ const p=await r.json();if(!Array.isArray(p.data)||typeof p.page_info?.has_next_page!=="boolean"){console.log("BUSINESS WEBHOOK LIST: unexpected response");break;}hooks.push(...p.data);
+ if(!p.page_info.has_next_page){
+ const match=hooks.filter(h=>acceptedEndpoints.includes(h.url??h.destination_url));
+ if(match.length!==1){console.log("BUSINESS WEBHOOK LIST: matched "+match.length+" endpoints");break;}
+ const h=match[0],events=Array.isArray(h.events)?h.events.filter(x=>typeof x==="string"&&/^[a-z_]+\.[a-z_]+$/.test(x)):[],missing=required.filter(x=>!events.includes(x));
+ console.log("BUSINESS WEBHOOK LIST: "+JSON.stringify({ok:true,enabled:h.enabled===true,events,missing,apiVersion:String(h.api_version??"unknown").slice(0,20)}));
+ // Test only an explicitly harmless nonpayment event and only once via durable claim.
+ const safeEvent="product.updated";
+ if(h.enabled===true&&events.includes(safeEvent)&&/^hook_[a-zA-Z0-9_-]+$/.test(h.id)&&process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")==="https://yahegfagwxvixjnybkaw.supabase.co"&&process.env.SUPABASE_SERVICE_ROLE_KEY){
+ const {createClient}=await import("@supabase/supabase-js");
+ const db=createClient("https://yahegfagwxvixjnybkaw.supabase.co",process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+ const claim=await db.from("business_release_provider_acceptance").update({state:"claimed",claimed_at:new Date().toISOString()}).eq("purpose","webhook_test").eq("state","pending").gt("expires_at",new Date().toISOString()).select("purpose").maybeSingle();
+ if(!claim.error&&claim.data){
+ let evidence={ok:false,reason:"transport_unconfirmed"};
+ try{const t=await fetch("https://api.whop.com/api/v1/webhooks/"+encodeURIComponent(h.id)+"/test",{method:"POST",headers,body:JSON.stringify({event:safeEvent}),redirect:"error",signal:AbortSignal.timeout(15000)});const p=await t.json().catch(()=>({}));const deliveryStatus=Number(p.status??p.status_code);evidence={ok:t.ok&&p.success===true&&deliveryStatus>=200&&deliveryStatus<300,requestStatus:t.status,deliveryStatus:Number.isFinite(deliveryStatus)?deliveryStatus:null,testEvent:safeEvent};}catch{}
+ await db.from("business_release_provider_acceptance").update({state:evidence.ok?"completed":"review",completed_at:new Date().toISOString(),result:evidence}).eq("purpose","webhook_test").eq("state","claimed");
+ console.log("BUSINESS WEBHOOK TEST: "+JSON.stringify(evidence));
+ }
+ }else console.log("BUSINESS WEBHOOK TEST: no subscribed harmless event; no payment test sent");
+ break;
+ }
+ const next=p.page_info.end_cursor;if(typeof next!=="string"||!next||next===cursor)break;cursor=next;
+ }
+ }catch{console.log("BUSINESS WEBHOOK LIST: transport unconfirmed");}
+ }
+}
