@@ -26,3 +26,23 @@ assert(worker.indexOf("customer_unverified")<worker.indexOf("await submitStudioV
 const customerRoute=fs.readFileSync("src/app/api/studio/customer-video-worker/route.ts","utf8");
 assert(customerRoute.includes("CRELAVO_VIDEO_CUSTOMER_WORKER_SECRET")&&customerRoute.includes("timingSafeEqual")&&customerRoute.includes("customer:true"));
 console.log("PASS customer worker candidate: isolated lane, default-off switches, separate credential, existing-task-only polling");
+
+const {customerVideoUserAllowed,customerVideoReadEnabled}=load("src/lib/studio-agent/customer-video-config.ts");
+const a="11111111-1111-4111-8111-111111111111",b="22222222-2222-4222-8222-222222222222",c="33333333-3333-4333-8333-333333333333";
+const readyEnv={...customerEnv,CRELAVO_VIDEO_CUSTOMER_DISPATCH_ENABLED:"1"};
+assert.equal(customerVideoUserAllowed(a,readyEnv),false);
+assert.equal(customerVideoUserAllowed(a,{...readyEnv,CRELAVO_VIDEO_CUSTOMER_ACCEPTANCE_IDS:a+","+b}),true);
+assert.equal(customerVideoUserAllowed(c,{...readyEnv,CRELAVO_VIDEO_CUSTOMER_ACCEPTANCE_IDS:a+","+b}),false);
+assert.equal(customerVideoUserAllowed(a,{...readyEnv,CRELAVO_VIDEO_CUSTOMER_ACCEPTANCE_IDS:a+","+a}),false);
+assert.equal(customerVideoUserAllowed(c,{...readyEnv,CRELAVO_VIDEO_CUSTOMER_PUBLIC_ENABLED:"1"}),true);
+assert.equal(customerVideoUserAllowed(c,{...customerEnv,CRELAVO_VIDEO_CUSTOMER_PUBLIC_ENABLED:"1"}),false);
+assert.equal(customerVideoReadEnabled(customerEnv),true);
+assert.equal(customerVideoReadEnabled({...customerEnv,VERCEL_ENV:"preview"}),false);
+assert(route.includes('.eq("tariff_version",c.tariff)')&&route.includes("customerVideoUserAllowed(c.owner)")&&route.includes("customer_dispatch_disabled"));
+assert(dl.includes('.eq("tariff_version",tariff)')&&dl.includes('.eq("user_id",owner!)'));
+const quote=fs.readFileSync("src/app/api/studio/video-quote/route.ts","utf8");
+assert(quote.includes("customerVideoUserAllowed(owner)")&&quote.includes("liveMode")&&quote.includes("tariff.data.max_micro_usd===320000"));
+const ui=fs.readFileSync("src/lib/studio-agent/conversation-client.ts","utf8");
+assert(ui.includes("['owner','customer'].includes(q.liveMode)")&&ui.includes("list.liveMode==='owner'"));
+assert(fs.readFileSync("src/app/api/studio/stage-worker/route.ts","utf8").includes("videoLiveTick({customer:true})"));
+console.log("PASS customer Studio contract: verified quote access, bounded acceptance accounts, owner-only history and delivery, cron wiring, default-off dispatch");

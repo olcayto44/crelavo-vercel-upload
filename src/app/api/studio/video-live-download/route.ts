@@ -1,3 +1,4 @@
+import {customerVideoTariff,customerVideoUserAllowed,customerVideoReadEnabled} from "@/lib/studio-agent/customer-video-config";
 import {liveVideoEnabled,liveVideoOrigin,liveVideoBucket} from "@/lib/studio-agent/video-live-config";
 import {z} from "zod";
 import {createHash} from "node:crypto";
@@ -9,10 +10,13 @@ export const maxDuration=60;
 const origin=liveVideoOrigin,bucket=liveVideoBucket,max=50*1024*1024;
 export async function POST(req:Request){
  try{
- if(req.headers.get("origin")!==new URL(req.url).origin||!liveVideoEnabled())return noStoreJson({ok:false,code:"download_disabled"},{status:403});
+ if(req.headers.get("origin")!==new URL(req.url).origin||(!liveVideoEnabled()&&!customerVideoReadEnabled()))return noStoreJson({ok:false,code:"download_disabled"},{status:403});
  const token=bearerTokenFromRequest(req);if(!token)return noStoreJson({ok:false,code:"sign_in"},{status:401});
  const db=supabaseAdmin(),auth=await db.auth.getUser(token),owner=auth.data.user?.id;
- if(auth.error||!owner||!auth.data.user?.email_confirmed_at||owner!==process.env.CRELAVO_VIDEO_LIVE_CANARY_ID||!process.env.ADMIN_EMAIL?.trim()||auth.data.user.email?.trim().toLowerCase()!==process.env.ADMIN_EMAIL.trim().toLowerCase())return noStoreJson({ok:false,code:"verified_test_account_required"},{status:403});
+ if(auth.error||!owner||!auth.data.user?.email_confirmed_at)return noStoreJson({ok:false,code:"verified_account_required"},{status:403});
+ const pilot=liveVideoEnabled()&&owner===process.env.CRELAVO_VIDEO_LIVE_CANARY_ID&&!!process.env.ADMIN_EMAIL?.trim()&&auth.data.user.email?.trim().toLowerCase()===process.env.ADMIN_EMAIL.trim().toLowerCase();
+ if(!pilot&&!customerVideoReadEnabled())return noStoreJson({ok:false,code:"download_disabled"},{status:403});
+ const tariff=pilot?process.env.CRELAVO_VIDEO_LIVE_TARIFF_VERSION!:customerVideoTariff;
  const limit=rateLimit({key:"studio-video-download:"+owner,limit:3,windowMs:60000});if(!limit.allowed)return rateLimitResponse(limit.resetAt);
  const params=new URL(req.url).searchParams;
  const id=z.string().uuid().parse(params.get("id"));
@@ -20,7 +24,7 @@ export async function POST(req:Request){
  
  async function candidate(){
   const [r,a,c,k]=await Promise.all([
-   db.from("studio_video_live_reservations").select("state").eq("id",id).eq("user_id",owner!).maybeSingle(),
+   db.from("studio_video_live_reservations").select("state").eq("id",id).eq("user_id",owner!).eq("tariff_version",tariff).maybeSingle(),
    db.from("studio_video_live_artifacts").select("task_id,sha256,byte_length,object_path").eq("reservation_id",id).eq("user_id",owner!).maybeSingle(),
    db.from("studio_video_live_cost_proofs").select("task_id").eq("reservation_id",id).maybeSingle(),
    db.from("studio_video_live_attempts").select("task_id,state").eq("reservation_id",id).eq("user_id",owner!).maybeSingle()

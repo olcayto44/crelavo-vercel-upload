@@ -1,3 +1,5 @@
+import {customerVideoTariff,customerVideoUserAllowed,customerVideoReadEnabled} from "@/lib/studio-agent/customer-video-config";
+import {liveVideoEnabled} from "@/lib/studio-agent/video-live-config";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {centralVideoQuote} from "@/lib/studio-agent/central-video-policy";
 import {rateLimit,rateLimitResponse} from "@/lib/security";
@@ -20,6 +22,13 @@ export async function POST(req:Request){
   let input:unknown;try{input=JSON.parse(Buffer.concat(chunks).toString("utf8"))}catch{return reply({ok:false,code:"invalid_input"},400)}
   const wallet=await db.from("credit_balances").select("balance,reserved").eq("user_id",owner).maybeSingle();
   if(wallet.error||!wallet.data)return reply({ok:false,code:"credit_read_failed"},503);
-  try{const available=Number(wallet.data.balance)-Number(wallet.data.reserved);const quote=centralVideoQuote(input,owner,available);return reply({ok:true,...quote});}catch{return reply({ok:false,code:"invalid_video_plan"},400)}
+  try{const available=Number(wallet.data.balance)-Number(wallet.data.reserved);const quote=centralVideoQuote(input,owner,available);
+   let liveMode:"owner"|"customer"|null=null;
+   if(production&&liveVideoEnabled()&&owner===process.env.CRELAVO_VIDEO_LIVE_CANARY_ID&&!!process.env.ADMIN_EMAIL?.trim()&&data.user.email?.trim().toLowerCase()===process.env.ADMIN_EMAIL.trim().toLowerCase())liveMode="owner";
+   else if(production&&customerVideoUserAllowed(owner)){
+    const [gate,tariff]=await Promise.all([db.from("studio_video_customer_policy").select("enabled").eq("singleton",true).maybeSingle(),db.from("studio_video_live_tariffs").select("enabled,credits,max_micro_usd,pack_id").eq("version",customerVideoTariff).maybeSingle()]);
+    if(!gate.error&&!tariff.error&&gate.data?.enabled===true&&tariff.data?.enabled===true&&tariff.data.credits===600&&tariff.data.max_micro_usd===320000&&tariff.data.pack_id==="controlled_1080p_video_test")liveMode="customer";
+   }
+   return reply({ok:true,...quote,liveMode});}catch{return reply({ok:false,code:"invalid_video_plan"},400)}
  }catch{return reply({ok:false,code:"video_quote_unavailable"},503)}
 }
