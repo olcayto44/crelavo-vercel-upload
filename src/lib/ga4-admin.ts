@@ -196,11 +196,24 @@ export async function ga4TrafficQuality(days:1|7|30,country:string,transport:Fet
  const r=await call(c,t,"runReport",{dateRanges,dimensions:d.map(dim),metrics:metrics.map(metric),dimensionFilter:and(host,...(geo?[geo]:[]),...filters),limit:String(limit),orderBys:[{metric:{metricName:metrics[0]},desc:true}]},transport);
  return {rows:rows(r,metrics,d).map(x=>({keys:x.labels,values:x.values})),rowCount:Number(r.rowCount??0),thresholded:obj(r.metadata).subjectToThresholding===true,timeZone:obj(r.metadata).timeZone??null,limit};
  };
+ // The zero-row country case can omit report headers. Use a successful, validated
+ // page-path breakdown as a fallback; never turn an unavailable/thresholded report into zero.
+ const pageTotal=async(condition:Obj)=>{
+  try{
+   const total=await q([],["screenPageViews"],[condition],1);
+   if(total.thresholded)return {...total,rows:[]};
+   if(total.rows.length===1&&total.rowCount<=1)return total;
+   if(total.rows.length===0&&total.rowCount===0)return {...total,rows:[{keys:[],values:[0]}]};
+  }catch{/* Retry through an independently validated page-path report. */}
+  const detail=await q(["pagePath"],["screenPageViews"],[condition],1000);
+  if(detail.thresholded||detail.rowCount>detail.limit||detail.rows.length!==detail.rowCount)throw new GA4Error("report_unavailable");
+  return {...detail,rows:[{keys:[],values:[detail.rows.reduce((n,r)=>n+r.values[0],0)]}],rowCount:1,limit:1};
+ };
  const ai=filter("sessionSource","(https?://)?([a-z0-9-]+[.])*(chatgpt[.]com|chat[.]openai[.]com|perplexity[.]ai|claude[.]ai|gemini[.]google[.]com|copilot[.]microsoft[.]com|grok[.]com|deepseek[.]com|poe[.]com|you[.]com)(/.*)?|chatgpt|perplexity|claude|gemini|copilot|grok|deepseek","FULL_REGEXP");
  const queries=[
  ["publicPages",()=>q(["pagePath"],["screenPageViews","activeUsers"],[excluded("pagePath")])],
- ["adminPages",()=>q([],["screenPageViews"],[onlyAdmin],1)],
- ["publicPageTotal",()=>q([],["screenPageViews"],[excluded("pagePath")],1)],
+ ["adminPages",()=>pageTotal(onlyAdmin)],
+ ["publicPageTotal",()=>pageTotal(excluded("pagePath"))],
  ["countries",()=>q(["countryId","country"],m,[excluded("landingPage")])],
  ["sources",()=>q(["sessionSourceMedium"],m,[excluded("landingPage")])],
  ["landings",()=>q(["landingPage","sessionSourceMedium"],m,[excluded("landingPage")])],
@@ -209,6 +222,6 @@ export async function ga4TrafficQuality(days:1|7|30,country:string,transport:Fet
  ["paid",()=>q(["sessionGoogleAdsQuery","sessionGoogleAdsCampaignName","countryId"],["sessions","activeUsers"],[excluded("landingPage"),{notExpression:filter("sessionGoogleAdsQuery","(not set)")}])]
  ] as const;
  const results=await Promise.allSettled(queries.map(x=>x[1]()));
- return {updatedAt:observed(),days,country,scope:"canonical_host_admin_page_excluded",reports:Object.fromEntries(queries.map(([key],i)=>[key,results[i].status==="fulfilled"?results[i].value:null]))};
+ return {updatedAt:observed(),days,country,scope:"canonical_host_admin_page_excluded",reports:Object.fromEntries(queries.map(([key],i)=>[key,results[i].status==="fulfilled"?results[i].value:null])),errors:Object.fromEntries(queries.flatMap(([key],i)=>{const r=results[i];return r.status==="rejected"?[[key,r.reason instanceof GA4Error?r.reason.code:"report_unavailable"]]:[]}))};
  });
 }
