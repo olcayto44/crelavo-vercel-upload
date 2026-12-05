@@ -1,4 +1,4 @@
-import {customerVideoTariff,customerVideoUserAllowed,customerVideoReadEnabled} from "@/lib/studio-agent/customer-video-config";
+import {customerVideoTariff,customerVideoUserAllowed,customerVideoReadEnabled,isolatedVideoReadEnabled,isolatedVideoReadUser} from "@/lib/studio-agent/customer-video-config";
 import {liveVideoEnabled} from "@/lib/studio-agent/video-live-config";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {centralVideoQuote} from "@/lib/studio-agent/central-video-policy";
@@ -9,13 +9,14 @@ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cach
 export async function POST(req:Request){
  const isolated=process.env.VERCEL_ENV!=="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://bwzxdxqgrgbsvndinmrv.supabase.co"&&process.env.CRELAVO_STUDIO_VIDEO_QUOTE_TEST_ENABLED==="1";
  const production=process.env.VERCEL_ENV==="production"&&process.env.STUDIO_AGENT_ISOLATED_PREVIEW!=="true";
- if(!isolated&&!production)return reply({ok:false,code:"video_quote_environment_disabled"},503);
+ const readTest=isolatedVideoReadEnabled();
+ if(!isolated&&!production&&!readTest)return reply({ok:false,code:"video_quote_environment_disabled"},503);
  if(req.headers.get("origin")!==new URL(req.url).origin)return reply({ok:false,code:"invalid_origin"},403);
  const token=bearerTokenFromRequest(req);if(!token)return reply({ok:false,code:"sign_in"},401);
  try{
   const db=supabaseAdmin(),{data,error}=await db.auth.getUser(token);
   if(error||!data.user?.id||!(data.user.email_confirmed_at||data.user.confirmed_at))return reply({ok:false,code:"verified_session_required"},401);
-  const owner=data.user.id;if(isolated&&process.env.CRELAVO_STUDIO_VIDEO_QUOTE_CANARY_ID!==owner)return reply({ok:false,code:"video_quote_test_account_required"},403);
+  const owner=data.user.id;if(readTest&&!await isolatedVideoReadUser(db,data.user))return reply({ok:false,code:"fixture_required"},403);if(!readTest&&isolated&&process.env.CRELAVO_STUDIO_VIDEO_QUOTE_CANARY_ID!==owner)return reply({ok:false,code:"video_quote_test_account_required"},403);
   const limit=rateLimit({key:"central-video-quote:"+owner,limit:20,windowMs:60000});if(!limit.allowed)return rateLimitResponse(limit.resetAt);
   const reader=req.body?.getReader();if(!reader)return reply({ok:false,code:"invalid_input"},400);
   const chunks:Uint8Array[]=[];let size=0;try{for(;;){const next=await reader.read();if(next.done)break;size+=next.value.length;if(size>8192){await reader.cancel();return reply({ok:false,code:"invalid_input"},413)}chunks.push(next.value)}}finally{reader.releaseLock()}

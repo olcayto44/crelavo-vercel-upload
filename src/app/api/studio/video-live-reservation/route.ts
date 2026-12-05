@@ -1,4 +1,4 @@
-import {customerVideoTariff,customerVideoUserAllowed,customerVideoReadEnabled} from "@/lib/studio-agent/customer-video-config";
+import {customerVideoTariff,customerVideoUserAllowed,customerVideoReadEnabled,isolatedVideoReadEnabled,isolatedVideoReadUser} from "@/lib/studio-agent/customer-video-config";
 import {z} from "zod";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {centralVideoQuote} from "@/lib/studio-agent/central-video-policy";
@@ -8,12 +8,14 @@ import {noStoreJson,rateLimit,rateLimitResponse} from "@/lib/security";
 export const dynamic="force-dynamic";export const runtime="nodejs";
 const input=z.discriminatedUnion("action",[z.strictObject({action:z.literal("reserve"),id:z.string().uuid(),quote:z.strictObject({modelId:z.literal("magi-2"),packId:z.literal("controlled_1080p_video_test"),duration:z.literal(4),aspect:z.enum(["16:9","9:16","1:1"]),prompt:z.string().trim().min(1).max(1500)}),planHash:z.string().regex(/^[a-f0-9]{64}$/),confirmHold:z.literal(true)}),z.strictObject({action:z.literal("cancel"),id:z.string().uuid(),confirmCancel:z.literal(true)})]);
 async function context(req:Request){
- if(!liveVideoEnabled()&&!customerVideoReadEnabled())return {error:noStoreJson({ok:false,code:"video_live_disabled"},{status:403})};
+ const isolated=isolatedVideoReadEnabled();
+ if(!liveVideoEnabled()&&!customerVideoReadEnabled()&&!isolated)return {error:noStoreJson({ok:false,code:"video_live_disabled"},{status:403})};
  const token=bearerTokenFromRequest(req);if(!token)return {error:noStoreJson({ok:false,code:"sign_in"},{status:401})};
  const db=supabaseAdmin(),auth=await db.auth.getUser(token),user=auth.data.user;
  if(auth.error||!user?.email_confirmed_at)return {error:noStoreJson({ok:false,code:"verified_account_required"},{status:403})};
  const pilot=liveVideoEnabled()&&!(user.id!==process.env.CRELAVO_VIDEO_LIVE_CANARY_ID||!process.env.ADMIN_EMAIL?.trim()||user.email?.trim().toLowerCase()!==process.env.ADMIN_EMAIL.trim().toLowerCase());
- if(!pilot&&!customerVideoReadEnabled())return {error:noStoreJson({ok:false,code:"verified_account_required"},{status:403})};
+ if(isolated&&!await isolatedVideoReadUser(db,user))return {error:noStoreJson({ok:false,code:"fixture_required"},{status:403})};
+ if(!pilot&&!customerVideoReadEnabled()&&!isolated)return {error:noStoreJson({ok:false,code:"verified_account_required"},{status:403})};
  const tariff=pilot?process.env.CRELAVO_VIDEO_LIVE_TARIFF_VERSION!:customerVideoTariff;
  return {db,owner:user.id,pilot,tariff};
 }
@@ -21,7 +23,7 @@ export async function GET(req:Request){try{const c=await context(req);if(c.error
 const ids=(r.data??[]).map(x=>x.id);const a=ids.length?await c.db.from("studio_video_live_attempts").select("reservation_id,state").eq("user_id",c.owner).in("reservation_id",ids):{data:[],error:null};if(a.error)throw Error("attempt");
 return noStoreJson({ok:true,dispatchEnabled:false,liveMode:c.pilot?"owner":"customer",entries:(r.data??[]).map(x=>{const attempt=a.data?.find(y=>y.reservation_id===x.id);return {...x,attemptState:attempt?.state??null,cancelEnabled:x.state==="reserved"&&!attempt,downloadEnabled:x.state==="settled"}})});
 }catch{return noStoreJson({ok:false,code:"video_list_unconfirmed"},{status:503})}}
-export async function POST(req:Request){try{if(req.headers.get("origin")!==new URL(req.url).origin)return noStoreJson({ok:false,code:"invalid_origin"},{status:403});
+export async function POST(req:Request){try{if(isolatedVideoReadEnabled())return noStoreJson({ok:false,code:"isolated_read_only"},{status:403});if(req.headers.get("origin")!==new URL(req.url).origin)return noStoreJson({ok:false,code:"invalid_origin"},{status:403});
 const c=await context(req);if(c.error)return c.error;const l=rateLimit({key:"live-video:"+c.owner,limit:5,windowMs:60000});if(!l.allowed)return rateLimitResponse(l.resetAt);
 const rd=req.body?.getReader();if(!rd)return noStoreJson({ok:false},{status:400});const parts:Uint8Array[]=[];let n=0;try{for(;;){const x=await rd.read();if(x.done)break;n+=x.value.byteLength;if(n>8192){await rd.cancel();return noStoreJson({ok:false},{status:413})}parts.push(x.value)}}finally{rd.releaseLock()}
 const p=input.parse(JSON.parse(Buffer.concat(parts).toString("utf8")));

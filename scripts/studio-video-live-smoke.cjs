@@ -8,7 +8,7 @@ assert.equal(liveVideoEnabled({...env,CRELAVO_VIDEO_LIVE_RESULT_HOST:"https://ex
 const worker=fs.readFileSync("src/lib/studio-agent/video-live-worker.ts","utf8");
 assert(worker.indexOf("studio_video_live_record_usage")<worker.indexOf("studio_video_live_settle"));assert(worker.indexOf("store.download")<worker.indexOf("studio_video_live_settle"));assert(worker.includes('a.reported_credits===0'));assert(worker.includes("studio_video_live_claim"));
 const route=fs.readFileSync("src/app/api/studio/video-live-reservation/route.ts","utf8");assert(route.includes("user.id!==process.env.CRELAVO_VIDEO_LIVE_CANARY_ID"));assert(route.includes('duration:z.literal(4)'));assert(route.includes("studio_video_live_enqueue"));
-const dl=fs.readFileSync("src/app/api/studio/video-live-download/route.ts","utf8");const delivery=fs.readFileSync("src/lib/studio-agent/video-live-delivery.ts","utf8");assert(dl.includes("signVerifiedStudioVideo(db,owner,id,tariff,mode,origin)")&&dl.includes("auth.getUser(token)"));assert(delivery.includes('r.data?.state!=="settled"'));assert(delivery.includes("createSignedUrl(a.object_path,60"));assert(delivery.includes("readback_unverified"));assert(delivery.includes("Number(c.data?.actual_micro_usd)!==320000"));
+const dl=fs.readFileSync("src/app/api/studio/video-live-download/route.ts","utf8");const delivery=fs.readFileSync("src/lib/studio-agent/video-live-delivery.ts","utf8");assert(dl.includes("signVerifiedStudioVideo(db,owner,id,tariff,mode,isolated?isolatedVideoReadOrigin:origin)")&&dl.includes("auth.getUser(token)"));assert(delivery.includes('r.data?.state!=="settled"'));assert(delivery.includes("createSignedUrl(a.object_path,60"));assert(delivery.includes("readback_unverified"));assert(delivery.includes("Number(c.data?.actual_micro_usd)!==320000"));
 console.log("PASS live MAGI-2 config and bounded pilot wiring, verified settlement order, owner-only download (offline contract)");
 
 const {customerVideoWorkerEnabled,customerVideoDispatchEnabled,customerVideoTariff}=load("src/lib/studio-agent/customer-video-config.ts");
@@ -57,3 +57,5 @@ assert(isolated.includes('verifiedFixture(auth.data.user,s)')&&isolated.includes
 assert(worker.includes('videoIsolatedCustomerTick')&&worker.includes('isolated?lane.in("id",isolated.map(s=>s.id))'));
 assert(!fs.readFileSync("src/app/api/studio/stage-worker/route.ts","utf8").includes("videoIsolatedCustomerTick"));
 console.log("PASS isolated customer acceptance contract: staging-only, two slots, no paid call in build, shared video worker");
+
+assert(route.includes('if(isolatedVideoReadEnabled())return noStoreJson({ok:false,code:"isolated_read_only"'));assert(route.includes("isolatedVideoReadUser(db,user)"));assert(dl.includes("isolatedVideoReadUser(db,auth.data.user!)"));console.log("PASS isolated Studio read-only API fixture guard");
