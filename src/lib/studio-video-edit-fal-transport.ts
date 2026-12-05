@@ -39,6 +39,12 @@ export async function pollVideoEditOriginal(taskId:string,key:string,send:Send=f
  if(data.error)return {state:"failed_review" as const,taskId,settlementVerified:false as const};
  const result=await send(url,options);
  // An unavailable result HTTP response is not a confirmed provider failure.
+ if(result.status===422){
+  const body=await result.json();
+  const validation=z.object({detail:z.array(z.object({type:z.string(),loc:z.array(z.union([z.string(),z.number()]))})).min(1).max(20)}).safeParse(body);
+  if(validation.success&&validation.data.detail.every(d=>["value_error","literal_error","string_type","int_type","float_type"].includes(d.type)&&d.loc[0]==="body"))return {state:"failed_review" as const,taskId,settlementVerified:false as const};
+  throw Error("EDIT_RESULT_VALIDATION_REVIEW");
+ }
  if(!result.ok)throw Error("EDIT_RESULT_HTTP_"+result.status);
  const candidate=z.object({video:z.object({url:z.string().url()}),duration:z.number().positive().optional()}).safeParse(await result.json());
  if(!candidate.success)throw Error("edit_result_review_required");
