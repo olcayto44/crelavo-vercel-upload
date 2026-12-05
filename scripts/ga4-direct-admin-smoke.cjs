@@ -1,5 +1,6 @@
 const assert=require("node:assert/strict"),crypto=require("node:crypto"),{load}=require("./studio-agent-test-loader.cjs");
-const {ga4Realtime,ga4History,ga4MinuteTrend,ga4Advanced,parseGA4Range}=load("src/lib/ga4-admin.ts");
+const {ga4Realtime,ga4History,ga4MinuteTrend,ga4Advanced,parseGA4Range,ga4PaidSearchTerms}=load("src/lib/ga4-admin.ts");
+const {searchConsoleReport,searchPeriods}=load("src/lib/search-console-admin.ts");
 const report=(metrics,dimensions=[],values=[],labels=[])=>({metricHeaders:metrics.map(name=>({name})),dimensionHeaders:dimensions.map(name=>({name})),rows:[{metricValues:values.map(value=>({value:String(value)})),dimensionValues:labels.map(value=>({value}))}],rowCount:1});
 (async()=>{
  delete process.env.GA4_PROPERTY_ID;delete process.env.GA4_SERVICE_ACCOUNT_JSON;
@@ -22,6 +23,13 @@ const report=(metrics,dimensions=[],values=[],labels=[])=>({metricHeaders:metric
  const custom=await ga4History(7,transport,range);assert.equal(custom.totals.sessions,8);
  const advanced=await ga4Advanced(7,transport,range);assert.equal(advanced.prior.startDate,"2025-12-25");assert.equal(advanced.prior.endDate,"2025-12-31");assert.equal(advanced.countries[0].code,"TR");assert.equal(advanced.campaigns[0].sessions,8);
  const minute=await ga4MinuteTrend(transport);assert.deepEqual(minute.minutes,[{minutesAgo:7,activeUsers:3}]);
+ const period=searchPeriods(7,new Date("2026-12-05T12:00:00Z"));assert.deepEqual(period,{start:"2026-11-26",end:"2026-12-02",priorStart:"2026-11-19",priorEnd:"2026-11-25"});
+ const gscTransport=async(url,opts)=>{if(url==="https://oauth2.googleapis.com/token"){const [a,b,c]=opts.body.get("assertion").split(".");assert(crypto.verify("RSA-SHA256",Buffer.from(a+"."+b),publicKey,Buffer.from(c,"base64url")));assert.equal(JSON.parse(Buffer.from(b,"base64url")).scope,"https://www.googleapis.com/auth/webmasters.readonly");return Response.json({access_token:"gsc-fixture",expires_in:3600})}
+ assert.equal(opts.headers.Authorization,"Bearer gsc-fixture");if(url==="https://www.googleapis.com/webmasters/v3/sites")return Response.json({siteEntry:[{siteUrl:"sc-domain:crelavo.com",permissionLevel:"siteRestrictedUser"}]});
+ assert(url.includes("sc-domain%3Acrelavo.com"));const q=JSON.parse(opts.body),keys=q.dimensions.map(x=>x==="query"?"ai video generator":x==="page"?"https://www.crelavo.com/en/ai-video":x==="country"?"tur":"2026-12-02");assert.equal(q.dataState,"final");return Response.json({rows:[{keys,clicks:1,impressions:100,ctr:.01,position:8}]});};
+ const seo=await searchConsoleReport(7,gscTransport);assert.equal(seo.property,"sc-domain:crelavo.com");assert.equal(seo.lowCTR.length,1);assert.equal(seo.quickWins.length,1);assert.equal(seo.adCandidates.length,1);assert.equal(seo.categories[0].label,"ai-video");assert.equal(seo.terms[0].clickChange,0);
+ const ads=await ga4PaidSearchTerms(7,async(url,opts)=>{assert(url.endsWith(":runReport"));const b=JSON.parse(opts.body);assert.deepEqual(b.dimensions.map(d=>d.name),["sessionGoogleAdsQuery","sessionGoogleAdsCampaignName"]);return Response.json(report(["sessions","activeUsers","screenPageViews"],["sessionGoogleAdsQuery","sessionGoogleAdsCampaignName"],[2,1,3],["ai video","fixture campaign"]))});assert.equal(ads.terms[0].query,"ai video");
+ console.log("PASS Search Console organic and GA4 paid query fixtures, readonly scope, opportunity rules and period math");
  process.env.GA4_PROPERTY_ID="999";await assert.rejects(()=>ga4Realtime(async()=>Response.json({error:{details:[{reason:"SERVICE_DISABLED"}]}},{status:403})),e=>e.code==="api_disabled");
  console.log("PASS GA4 direct admin: missing config, signed readonly assertion, exact independent realtime counts, cache, history, access failure; synthetic only");
 })().catch(e=>{console.error(e);process.exitCode=1});
