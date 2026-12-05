@@ -12,7 +12,7 @@ export async function POST(req:Request){
  if(req.headers.get("origin")!==new URL(req.url).origin||!liveVideoEnabled())return noStoreJson({ok:false,code:"download_disabled"},{status:403});
  const token=bearerTokenFromRequest(req);if(!token)return noStoreJson({ok:false,code:"sign_in"},{status:401});
  const db=supabaseAdmin(),auth=await db.auth.getUser(token),owner=auth.data.user?.id;
- if(auth.error||!owner||!auth.data.user?.email_confirmed_at||owner!==process.env.CRELAVO_VIDEO_LIVE_CANARY_ID)return noStoreJson({ok:false,code:"verified_test_account_required"},{status:403});
+ if(auth.error||!owner||!auth.data.user?.email_confirmed_at||owner!==process.env.CRELAVO_VIDEO_LIVE_CANARY_ID||!process.env.ADMIN_EMAIL?.trim()||auth.data.user.email?.trim().toLowerCase()!==process.env.ADMIN_EMAIL.trim().toLowerCase())return noStoreJson({ok:false,code:"verified_test_account_required"},{status:403});
  const limit=rateLimit({key:"studio-video-download:"+owner,limit:3,windowMs:60000});if(!limit.allowed)return rateLimitResponse(limit.resetAt);
  const params=new URL(req.url).searchParams;
  const id=z.string().uuid().parse(params.get("id"));

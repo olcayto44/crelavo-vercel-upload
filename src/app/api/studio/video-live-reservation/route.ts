@@ -10,7 +10,7 @@ async function context(req:Request){
  if(!liveVideoEnabled())return {error:noStoreJson({ok:false,code:"video_live_disabled"},{status:403})};
  const token=bearerTokenFromRequest(req);if(!token)return {error:noStoreJson({ok:false,code:"sign_in"},{status:401})};
  const db=supabaseAdmin(),auth=await db.auth.getUser(token),user=auth.data.user;
- if(auth.error||!user?.email_confirmed_at||user.id!==process.env.CRELAVO_VIDEO_LIVE_CANARY_ID)return {error:noStoreJson({ok:false,code:"verified_pilot_account_required"},{status:403})};
+ if(auth.error||!user?.email_confirmed_at||user.id!==process.env.CRELAVO_VIDEO_LIVE_CANARY_ID||!process.env.ADMIN_EMAIL?.trim()||user.email?.trim().toLowerCase()!==process.env.ADMIN_EMAIL.trim().toLowerCase())return {error:noStoreJson({ok:false,code:"verified_pilot_account_required"},{status:403})};
  return {db,owner:user.id};
 }
 export async function GET(req:Request){try{const c=await context(req);if(c.error)return c.error;const r=await c.db.from("studio_video_live_reservations").select("id,pack_id,credits,duration,aspect,state,created_at").eq("user_id",c.owner).order("created_at",{ascending:false}).limit(10);if(r.error)throw Error("list");

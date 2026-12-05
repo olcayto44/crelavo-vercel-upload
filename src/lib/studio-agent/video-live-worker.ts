@@ -16,6 +16,7 @@ const ips=await resolve4(host);if(!ips.length||ips.some(x=>!publicIPv4(x)))throw
 export async function videoLiveTick(){
  if(!liveVideoEnabled())return {state:"disabled",processed:0};
  const db=supabaseAdmin(),owner=process.env.CRELAVO_VIDEO_LIVE_CANARY_ID!,key=process.env.POYO_API_KEY!,host=process.env.CRELAVO_VIDEO_LIVE_RESULT_HOST!;
+ const account=await db.auth.admin.getUserById(owner);if(account.error||!account.data.user?.email_confirmed_at||!process.env.ADMIN_EMAIL?.trim()||account.data.user.email?.trim().toLowerCase()!==process.env.ADMIN_EMAIL.trim().toLowerCase())return {state:"owner_unverified",processed:0};
  const rows=await db.from("studio_video_live_reservations").select("id,user_id,quote_hash,pack_id,credits,duration,aspect,prompt,estimated_micro_usd,state,tariff_version").eq("user_id",owner).eq("state","reserved").order("created_at").limit(1);if(rows.error)throw Error("queue");const r=rows.data?.[0];if(!r)return {state:"idle",processed:0};
  if(r.duration!==4||r.pack_id!=="controlled_1080p_video_test"||r.credits!==600||r.tariff_version!==process.env.CRELAVO_VIDEO_LIVE_TARIFF_VERSION||r.estimated_micro_usd!==320000)throw Error("scope");
  const {tariff_version,...input}=r;const p=prepareStudioVideoAttempt(input);
