@@ -1,13 +1,13 @@
 "use client";
 import Script from "next/script";
 import {usePathname} from "next/navigation";
-import {useEffect} from "react";
+import {useLayoutEffect} from "react";
 
 const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
 
 export function GoogleAnalytics({excluded=false}:{excluded?:boolean}) {
-  const path=usePathname();const blocked=excluded||path==="/admin"||path.startsWith("/admin/");
-  useEffect(()=>{if(measurementId)(window as unknown as Record<string,unknown>)["ga-disable-"+measurementId]=blocked},[blocked]);
+  const path=usePathname();const blocked=excluded||!path||path==="/admin"||path.startsWith("/admin/");
+  useLayoutEffect(()=>{if(measurementId)(window as unknown as Record<string,unknown>)["ga-disable-"+measurementId]=blocked},[blocked]);
   if (!measurementId||blocked) return null;
 
   return (
