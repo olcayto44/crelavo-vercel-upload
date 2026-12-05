@@ -23,7 +23,7 @@ async function main(){
  const rows=await db.from("studio_video_live_reservations").select("id,user_id,state").limit(2);check(!rows.error&&rows.data.length<=1&&(!rows.data.length||(rows.data[0].id===id&&rows.data[0].user_id===owner)),"other_reservation_present");
  const existing=rows.data[0];output.initialState=existing?.state??"none";
  // Recovery-only: never create or submit another paid provider task from a build.
- check(existing&&existing.state==="reserved"||existing?.state==="settled","existing_pilot_required");
+ check(existing&&(existing.state==="reserved"||existing.state==="settled"),"existing_pilot_required");
  if(existing.state==="reserved"){
   const a=await db.from("studio_video_live_attempts").select("task_id,state").eq("reservation_id",id).eq("user_id",owner).maybeSingle();
   check(!a.error&&a.data?.task_id&&["accepted","finished_review"].includes(a.data.state),"existing_provider_task_required");
@@ -32,7 +32,7 @@ async function main(){
   const o=result.observation;
   if(o.observation==="terminal_review"&&o.providerState==="finished"&&o.reportedCredits===64&&result.candidate){
    const url=new URL(result.candidate.url);
-   check(url.protocol==="https:"&&!url.username&&!url.password&&!url.port&&!url.hash&&/^([a-z0-9-]+\\.)+[a-z0-9-]+$/.test(url.hostname),"result_url_invalid");
+   check(url.protocol==="https:"&&!url.username&&!url.password&&!url.port&&!url.hash&&/^([a-z0-9-]+\.)+[a-z0-9-]+$/.test(url.hostname),"result_url_invalid");
    // Only the hostname is recorded; never log the URL, query token, task ID or credentials.
    output.observedResultHost=url.hostname;
    if(url.hostname!==env.CRELAVO_VIDEO_LIVE_RESULT_HOST){output.error="result_host_mismatch";return;}
