@@ -86,19 +86,24 @@ export function LiveVisitorTracker() {
 
   useEffect(() => {
     let cancelled = false;
+    let sending = false;
     const sessionId = getSessionId();
 
     async function sendHeartbeat() {
-      if (cancelled || document.visibilityState === "hidden" || navigator.doNotTrack === "1" || (navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl === true) return;
+      if (cancelled || sending || document.visibilityState === "hidden" || navigator.doNotTrack === "1" || (navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl === true) return;
+      sending = true;
+      try {
       const path = (pathname || "/").split("?")[0].slice(0, 500) || "/";
       const attribution = captureAttribution(searchParams, path);
       let accessToken = "";
       try {
-        const { data: sessionData } = await supabaseBrowser().auth.getSession();
-        accessToken = sessionData.session?.access_token || "";
+        const session = await Promise.race([supabaseBrowser().auth.getSession(),new Promise<null>(resolve=>window.setTimeout(()=>resolve(null),1800))]);
+        const sessionData = session?.data;
+        accessToken = sessionData?.session?.access_token || "";
       } catch {
         // Anonymous visitors must still be tracked when auth storage is unavailable.
       }
+      if(cancelled)return;
       await fetch("/api/analytics/heartbeat", {
         method: "POST",
         headers: {
@@ -113,19 +118,25 @@ export function LiveVisitorTracker() {
           ...attribution,
           landingUrl: attribution.landingUrl.split("?")[0].slice(0, 500)
         }),
-        keepalive: true
+        keepalive: true,
+        credentials:"same-origin"
       }).catch(() => undefined);
+      } finally { sending=false; }
     }
 
     sendHeartbeat();
     const timer = window.setInterval(sendHeartbeat, 20_000);
     const onVisibilityChange = () => sendHeartbeat();
     document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pageshow", onVisibilityChange);
+    window.addEventListener("online", onVisibilityChange);
 
     return () => {
       cancelled = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pageshow", onVisibilityChange);
+      window.removeEventListener("online", onVisibilityChange);
     };
   }, [pathname, searchParams]);
 

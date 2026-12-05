@@ -193,26 +193,30 @@ export function getLiveVisitorSnapshot() {
 }
 
 export async function getPersistedLiveVisitorSnapshot() {
- const cutoff = new Date(Date.now()-ACTIVE_WINDOW_MS).toISOString(),db=supabaseAdmin();
- const records:LiveVisitorRecord[]=[];let guest=0,member=0,admin=0;
- const signedBrowsers=new Set<string>();
- const identities=new Map<string,{record:LiveVisitorRecord;kind:"admin"|"member"|"guest"}>();
- // The browser tracker is authoritative; never add legacy heartbeat rows to these counts.
+ const now=Date.now(),cutoff=new Date(now-30*60_000).toISOString(),db=supabaseAdmin();
+ type Row={anonymous_id:string;visitor_id:string;user_id:string|null;is_admin:boolean;first_seen_at:string;last_seen_at:string;current_path:string;current_title:string;first_touch_path:string|null;referrer:string|null;utm_source:string|null;utm_medium:string|null;utm_campaign:string|null;utm_term:string|null;utm_content:string|null;source:string|null;country:string|null;device:string};
+ const rows:Row[]=[];
  for(let offset=0;;offset+=1000){
   const r=await db.from("visitor_sessions").select("anonymous_id,visitor_id,user_id,is_admin,first_seen_at,last_seen_at,current_path,current_title,first_touch_path,referrer,utm_source,utm_medium,utm_campaign,utm_term,utm_content,source,country,device").not("visitor_id","is",null).gte("last_seen_at",cutoff).order("last_seen_at",{ascending:false}).order("anonymous_id",{ascending:true}).range(offset,offset+999);
   if(r.error)throw Error("Live visitor data unavailable");
-  for(const row of r.data??[]){
-   const kind=row.is_admin?"admin":row.user_id?"member":"guest";
-   if((row.user_id||row.is_admin)&&row.visitor_id)signedBrowsers.add(row.visitor_id);
-   const key=(kind==="admin"?"admin:":"visitor:")+String(row.user_id||row.visitor_id);
-   if(identities.has(key))continue;
-   const record:LiveVisitorRecord={sessionId:key,ip:"persisted",country:normalizeCountry(row.country),path:sanitizeText(row.current_path,"/"),url:sanitizeText(row.current_path,"/"),title:sanitizeText(row.current_title,"Untitled page"),referrer:sanitizeText(row.referrer),userAgent:row.device==="mobile"?"mobile":"desktop",maskedEmail:kind==="member"?"Registered member":kind==="admin"?"Admin":"",utmSource:sanitizeText(row.utm_source),utmMedium:sanitizeText(row.utm_medium),utmCampaign:sanitizeText(row.utm_campaign),utmTerm:sanitizeText(row.utm_term),utmContent:sanitizeText(row.utm_content),ref:sanitizeText(row.source==="affiliate"?"affiliate":""),firstTouchAt:sanitizeText(row.first_seen_at),firstTouchPath:sanitizeText(row.first_touch_path,"/"),firstSeenAt:Date.parse(row.first_seen_at),lastSeenAt:Date.parse(row.last_seen_at)};
-   identities.set(key,{record,kind});
-  }
+  rows.push(...(r.data??[]) as Row[]);
   if((r.data?.length??0)<1000)break;
   if(offset>=99000)throw Error("Live report exceeds safe bound");
  }
- // A guest visit with a simultaneous signed-in or admin visit on the same browser counts once.
- for(const [key,{record,kind}] of identities){if(kind==="admin"){admin++;continue;}if(kind==="guest"&&signedBrowsers.has(key.slice("visitor:".length)))continue;if(kind==="member")member++;else guest++;records.push(record);}
- return {...snapshotFromRecords(records),activeGuests:guest,activeMembers:member,activeAdmins:admin,available:true};
+ const windowRows=(ms:number)=>{
+  const active=rows.filter(r=>Date.parse(r.last_seen_at)>=now-ms);
+  const signed=new Set(active.filter(r=>r.user_id||r.is_admin).map(r=>r.visitor_id));
+  const admins=new Set<string>(),customers=new Map<string,Row>();
+  for(const r of active){
+   if(r.is_admin){admins.add(r.user_id||r.visitor_id);continue;}
+   if(!r.user_id&&signed.has(r.visitor_id))continue;
+   const id=(r.user_id?"member:":"guest:")+(r.user_id||r.visitor_id);
+   if(!customers.has(id))customers.set(id,r);
+  }
+  return {customers,admins};
+ };
+ const live=windowRows(ACTIVE_WINDOW_MS),five=windowRows(300_000),thirty=windowRows(1_800_000);
+ const records:LiveVisitorRecord[]=[...live.customers].map(([key,row])=>({sessionId:key,ip:"persisted",country:normalizeCountry(row.country),path:sanitizeText(row.current_path,"/"),url:sanitizeText(row.current_path,"/"),title:sanitizeText(row.current_title,"Untitled page"),referrer:sanitizeText(row.referrer),userAgent:row.device==="mobile"?"mobile":"desktop",maskedEmail:row.user_id?"Registered member":"",utmSource:sanitizeText(row.utm_source),utmMedium:sanitizeText(row.utm_medium),utmCampaign:sanitizeText(row.utm_campaign),utmTerm:sanitizeText(row.utm_term),utmContent:sanitizeText(row.utm_content),ref:sanitizeText(row.source==="affiliate"?"affiliate":""),firstTouchAt:sanitizeText(row.first_seen_at),firstTouchPath:sanitizeText(row.first_touch_path,"/"),firstSeenAt:Date.parse(row.first_seen_at),lastSeenAt:Date.parse(row.last_seen_at)}));
+ const members=[...live.customers.values()].filter(r=>r.user_id).length;
+ return {...snapshotFromRecords(records),activeGuests:records.length-members,activeMembers:members,activeAdmins:live.admins.size,active5Minutes:five.customers.size,active30Minutes:thirty.customers.size,available:true};
 }

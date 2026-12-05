@@ -66,7 +66,7 @@ export async function GET(request: Request) {
       activeUsersNow: live.activeVisitors,
       activeUsersNowAvailable: true,
       activeUsersTrackingConfigured: true,
-      activeGuests:live.activeGuests,activeMembers:live.activeMembers,activeAdmins:live.activeAdmins,
+      activeGuests:live.activeGuests,activeMembers:live.activeMembers,activeAdmins:live.activeAdmins,active5Minutes:live.active5Minutes,active30Minutes:live.active30Minutes,
       activeWindowSeconds: live.activeWindowSeconds,
       activeVisitorsNow: live.activeVisitors,
       dailyUniqueVisitors: dailyVisitors?.count ?? null,
