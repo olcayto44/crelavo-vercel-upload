@@ -214,7 +214,9 @@ begin
  n:=r.credits;rr:=w.rolled_over_credits;cc:=w.current_subscription_credits;bb:=w.bonus_credits;tt:=w.topup_credits;
  k:=least(n,rr);rr:=rr-k;n:=n-k;k:=least(n,cc);cc:=cc-k;n:=n-k;k:=least(n,bb);bb:=bb-k;n:=n-k;k:=least(n,tt);tt:=tt-k;n:=n-k;
  if n<>0 then raise exception 'studio_video_wallet_unverified';end if;
- insert into public.studio_video_live_cost_proofs(reservation_id,task_id,actual_micro_usd,evidence_ref) values(p_id,p_task,p_actual,p_evidence);
+ insert into public.studio_video_live_cost_proofs(reservation_id,task_id,actual_micro_usd,evidence_ref,source,provider_credits,receipt_sha256)
+ select p_id,p_task,p_actual,p_evidence,'provider_reported_credits',u.credits_amount,u.receipt_sha256 from public.studio_video_live_usage u where u.reservation_id=p_id and u.task_id=p_task and u.actual_usage_micro_usd=p_actual and p_evidence='poyo-status:'||u.receipt_sha256;
+ if not found then raise exception 'studio_video_usage_proof_required';end if;
  update public.credit_balances set balance=balance-r.credits,reserved=reserved-r.credits,rolled_over_credits=rr,current_subscription_credits=cc,bonus_credits=bb,topup_credits=tt,updated_at=now() where user_id=p_user;
  insert into public.credit_events(user_id,type,amount,note) values(p_user,'spend',r.credits,'studio-video-live:'||p_id::text);
  update public.studio_video_live_reservations set state='settled',updated_at=now() where id=p_id;
@@ -328,3 +330,23 @@ begin
 end $$;
 revoke all on function public.studio_video_live_release_failed(uuid,uuid,text) from public,anon,authenticated;
 grant execute on function public.studio_video_live_release_failed(uuid,uuid,text) to service_role;
+
+-- Approval and hold in one transaction; the caller derives quote and request hashes on the server.
+create function public.studio_video_live_enqueue(p_user uuid,p_id uuid,p_quote text,p_tariff text,p_pack text,p_duration int,p_aspect text,p_prompt text,p_request text)
+returns jsonb language plpgsql security invoker set search_path='' as $$
+declare r jsonb; l public.studio_video_live_releases%rowtype; t public.studio_video_live_tariffs%rowtype;
+begin
+ if p_request is null or p_request !~ '^[a-f0-9]{64}$' then raise exception 'video_request_hash_invalid';end if;
+ -- A duplicate client approval must never extend the original dispatch deadline.
+ select * into t from public.studio_video_live_tariffs where version=p_tariff and pack_id=p_pack and enabled for share;
+ if not found then raise exception 'video_tariff_unapproved';end if;
+ r:=public.studio_video_live_reserve(p_user,p_id,p_quote,p_tariff,p_pack,p_duration,p_aspect,p_prompt);
+ if r->>'state'<>'reserved' then return r;end if;
+ insert into public.studio_video_live_releases(reservation_id,user_id,quote_hash,request_hash,max_micro_usd,evidence_ref,expires_at)
+ values(p_id,p_user,p_quote,p_request,t.max_micro_usd,t.evidence_ref,now()+interval '15 minutes') on conflict(reservation_id) do nothing;
+ select * into l from public.studio_video_live_releases where reservation_id=p_id;
+ if (l.user_id,l.quote_hash,l.request_hash) is distinct from (p_user,p_quote,p_request) then raise exception 'video_release_conflict';end if;
+ return r||jsonb_build_object('queued',true);
+end $$;
+revoke all on function public.studio_video_live_enqueue(uuid,uuid,text,text,text,int,text,text,text) from public,anon,authenticated;
+grant execute on function public.studio_video_live_enqueue(uuid,uuid,text,text,text,int,text,text,text) to service_role;
