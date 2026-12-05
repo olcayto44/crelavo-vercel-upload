@@ -8,7 +8,7 @@ import { ArrowRight, CheckCircle2, Layers3, PlayCircle, Sparkles } from "lucide-
 import { HardReloadLink } from "@/components/HardReloadLink";
 import { Header } from "@/components/Header";
 import { SampleVideoGallery } from "@/components/SampleVideoGallery";
-import { SiteStructuredData } from "@/components/SiteStructuredData";
+import {toolSchema,serializeCategorySchema} from "@/lib/category-service-schema";
 import { assistantWorkspaceHref } from "@/lib/assistant-links";
 import { featuredToolById, featuredTools } from "@/lib/featured-tools";
 import { sampleVideos } from "@/lib/sample-videos";
@@ -51,7 +51,7 @@ export default async function ToolDetailPage({ params }: ToolPageProps) {
 
   return (
     <>
-      <SiteStructuredData />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html:serializeCategorySchema(toolSchema("https://www.crelavo.com/tools/"+id,tool.title,tool.description))}} />
       <Header navLinks={siteContent.navLinks} />
       <main className="tool-detail-page">
         <section className="container sample-detail-hero tool-detail-hero">

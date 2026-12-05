@@ -1,0 +1,3 @@
+export function categoryService(url:string,name:string,description:string,inLanguage:string){return {"@type":"Service","@id":url+"#service",url,name,description,serviceType:name,inLanguage,provider:{"@type":"Organization","@id":"https://www.crelavo.com/#organization",name:"Crelavo"},mainEntityOfPage:{"@id":url+"#page"}}}
+export function toolSchema(url:string,name:string,description:string){return {"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":url+"#page",url,name,description,inLanguage:"en-US",mainEntity:{"@id":url+"#service"}},categoryService(url,name,description,"en-US")]}}
+export function serializeCategorySchema(data:unknown){return JSON.stringify(data).replace(/</g,"\\u003c")}
