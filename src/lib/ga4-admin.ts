@@ -181,3 +181,34 @@ export async function ga4Marketing(mode:"geo"|"cost",days:7|28|90,transport:Fetc
  return {mode,updatedAt:observed(),currency:typeof metadata.currencyCode==="string"?metadata.currencyCode:null,rows:rows(report,m,d).filter(r=>r.labels[0]&&r.labels[0]!=="(not set)"&&r.labels[0]!=="(other)"&&(r.values[0]>0||r.values[1]>0||r.values[2]>0)).map(r=>({id:r.labels[0],campaign:r.labels[1],cost:r.values[0],clicks:r.values[1],impressions:r.values[2],cpc:r.values[1]>0?r.values[0]/r.values[1]:null})),thresholded:metadata.subjectToThresholding===true};
  });
 }
+
+export async function ga4TrafficQuality(days:1|7|30,country:string,transport:Fetcher=fetch){
+ if(country&&!/^[A-Z]{2}$/.test(country))throw new GA4Error("invalid_report_request",400);
+ const c=config();return cached("quality:"+c.property+":"+c.email+":"+days+":"+country,300000,async()=>{
+ const t=await token(c,transport),dateRanges=[{startDate:days===1?"today":(days-1)+"daysAgo",endDate:"today"}];
+ const filter=(fieldName:string,value:string,matchType="EXACT")=>({filter:{fieldName,stringFilter:{matchType,value,caseSensitive:false}}});
+ const host=filter("hostName","(www[.])?crelavo[.]com","FULL_REGEXP"),geo=country?filter("countryId",country):null;
+ const excluded=(field:string)=>({notExpression:filter(field,"/admin(/.*)?","FULL_REGEXP")});
+ const onlyAdmin=filter("pagePath","/admin(/.*)?","FULL_REGEXP");
+ const and=(...expressions:Obj[])=>({andGroup:{expressions}});
+ const m=["sessions","engagedSessions","averageSessionDuration","screenPageViews"];
+ const q=async(d:string[],metrics:string[],filters:Obj[],limit=250)=>{
+ const r=await call(c,t,"runReport",{dateRanges,dimensions:d.map(dim),metrics:metrics.map(metric),dimensionFilter:and(host,...(geo?[geo]:[]),...filters),limit:String(limit),orderBys:[{metric:{metricName:metrics[0]},desc:true}]},transport);
+ return {rows:rows(r,metrics,d).map(x=>({keys:x.labels,values:x.values})),rowCount:Number(r.rowCount??0),thresholded:obj(r.metadata).subjectToThresholding===true,timeZone:obj(r.metadata).timeZone??null,limit};
+ };
+ const ai=filter("sessionSource","(https?://)?([a-z0-9-]+[.])*(chatgpt[.]com|chat[.]openai[.]com|perplexity[.]ai|claude[.]ai|gemini[.]google[.]com|copilot[.]microsoft[.]com|grok[.]com|deepseek[.]com|poe[.]com|you[.]com)(/.*)?|chatgpt|perplexity|claude|gemini|copilot|grok|deepseek","FULL_REGEXP");
+ const queries=[
+ ["publicPages",()=>q(["pagePath"],["screenPageViews","activeUsers"],[excluded("pagePath")])],
+ ["adminPages",()=>q([],["screenPageViews"],[onlyAdmin],1)],
+ ["publicPageTotal",()=>q([],["screenPageViews"],[excluded("pagePath")],1)],
+ ["countries",()=>q(["countryId","country"],m,[excluded("landingPage")])],
+ ["sources",()=>q(["sessionSourceMedium"],m,[excluded("landingPage")])],
+ ["landings",()=>q(["landingPage","sessionSourceMedium"],m,[excluded("landingPage")])],
+ ["devices",()=>q(["deviceCategory","browser","operatingSystem"],m,[excluded("landingPage")])],
+ ["ai",()=>q(["sessionSource","countryId","landingPage"],m,[excluded("landingPage"),ai])],
+ ["paid",()=>q(["sessionGoogleAdsQuery","sessionGoogleAdsCampaignName","countryId"],["sessions","activeUsers"],[excluded("landingPage"),{notExpression:filter("sessionGoogleAdsQuery","(not set)")}])]
+ ] as const;
+ const results=await Promise.allSettled(queries.map(x=>x[1]()));
+ return {updatedAt:observed(),days,country,scope:"canonical_host_admin_page_excluded",reports:Object.fromEntries(queries.map(([key],i)=>[key,results[i].status==="fulfilled"?results[i].value:null]))};
+ });
+}
