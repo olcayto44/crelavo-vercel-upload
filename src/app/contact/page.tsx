@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { Header } from "@/components/Header";
 import { InnerMobileNav } from "@/components/InnerMobileNav";
+import {getConfiguredShowcaseVideo} from "@/lib/showcase-video-config";
 import { ContactForm } from "@/components/ContactForm";
+import {getCreativeBilling} from "@/lib/ecommerce-creative-packages";
+import {publicBusinessConfig,businessBudget} from "@/lib/business-sales-config";
 import { getConfiguredSiteContentConfig } from "@/lib/site-content-loader";
 
 export const metadata = {
@@ -31,8 +34,18 @@ const contactCards = [
   }
 ];
 
-export default async function ContactPage() {
+export default async function ContactPage({searchParams}:{searchParams:Promise<{creativePackage?:string|string[];billing?:string|string[];brandUrl?:string|string[];creativeExample?:string|string[];business?:string|string[]}>}) {
+  const params=await searchParams;
+  const config=await publicBusinessConfig();
+  const selected=config.packages.find(p=>p.id===params.creativePackage);
+  const billing=getCreativeBilling(params.billing)??"monthly";
+  const budget=selected?businessBudget(selected,billing,config.annualDiscount):null;
   const siteContent = await getConfiguredSiteContentConfig();
+  let brandUrl="";
+  if(typeof params.brandUrl==="string"&&params.brandUrl.length<=500){try{const u=new URL(params.brandUrl);if(["http:","https:"].includes(u.protocol)&&!u.username&&!u.password)brandUrl=u.href}catch{}}
+  const example=typeof params.creativeExample==="string"&&/^[a-z0-9-]{1,120}$/i.test(params.creativeExample)?await getConfiguredShowcaseVideo(params.creativeExample):undefined;
+  const creativeBrief=[brandUrl?"Brand or product URL: "+brandUrl:"",example?.publishStatus==="published"?"Reference example: "+example.title+" ("+example.id+")":"",brandUrl||example?"Campaign goals, target audience and desired deliverables:":""].filter(Boolean).join("\n");
+  
 
   return (
     <>
@@ -55,7 +68,8 @@ export default async function ContactPage() {
           <p style={{ color: "var(--muted)" }}>
             Fill out the form below for support, launch, account, or AI + human QA delivery questions. The security check helps block automated spam submissions.
           </p>
-          <ContactForm />
+          {selected?<p><strong>Creative package: {selected.name} — {selected.images} images + {selected.videos} videos per month.</strong> Proposed {billing} payment: USD {budget?.totalUSD.toFixed(2)}. Video duration: {selected.minSeconds}–{selected.maxSeconds} seconds. Indicative budget only; no payment is collected.</p>:null}
+          <ContactForm creativePackage={selected?.id} creativeBilling={selected?billing:undefined} creativeBrief={creativeBrief||undefined} businessInquiry={params.business==="1"||Boolean(selected||brandUrl||example)} />
         </section>
 
         <section className="grid" style={{ marginTop: 24 }}>

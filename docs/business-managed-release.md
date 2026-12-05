@@ -1,0 +1,1 @@
+Business-only release candidate based on verified current production commit 115437eb5494d3e6f04878687058db7afada281c. Payment and live service gates remain disabled until provider acceptance and user commercial checks. Production schema applied separately; no sales enabled. Do not promote the larger development branch.

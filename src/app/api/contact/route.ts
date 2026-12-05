@@ -1,5 +1,8 @@
 import { clientIpFromRequest, rateLimit, rateLimitResponse, rejectSuspiciousText } from "@/lib/security";
 import { supabaseAdmin } from "@/lib/supabase";
+import {normalizeBusinessRequest,businessRequestSummary} from "@/lib/business-request";
+import {getCreativeBilling} from "@/lib/ecommerce-creative-packages";
+import {readBusinessConfig,businessBudget} from "@/lib/business-sales-config";
 
 function cleanText(value: unknown, maxLength: number) {
   return String(value ?? "").trim().slice(0, maxLength);
@@ -28,11 +31,24 @@ export async function POST(request: Request) {
   const limit = rateLimit({ key: `contact:${ip}`, limit: 5, windowMs: 10 * 60 * 1000 });
   if (!limit.allowed) return rateLimitResponse(limit.resetAt);
 
-  const body = await request.json().catch(() => ({}));
+  const raw = await request.json().catch(() => null);
+  if(!raw || typeof raw!=="object" || Array.isArray(raw))return Response.json({error:"Invalid request."},{status:400});
+  const body=raw;
+  const businessRequest=body.businessRequest===undefined?null:normalizeBusinessRequest(body.businessRequest);
+  if(body.businessRequest!==undefined&&!businessRequest)return Response.json({error:"Invalid business requirements."},{status:400});
+  const businessScope=businessRequest?businessRequestSummary(businessRequest):"";
+  const config=body.creativePackage===undefined?null:await readBusinessConfig().catch(()=>null);
+  if(body.creativePackage!==undefined&&!config)return Response.json({error:"Creative pricing is temporarily unavailable. Please retry."},{status:503});
+  const selectedPackage=config?.config.packages.find(p=>p.id===body.creativePackage);
+  if(body.creativePackage!==undefined&&!selectedPackage)return Response.json({error:"Invalid creative package."},{status:400});
+  const billing=getCreativeBilling(body.creativeBilling??"monthly");
+  if((body.creativeBilling!==undefined&&!selectedPackage)||!billing)return Response.json({error:"Invalid creative billing period."},{status:400});
+  const budget=selectedPackage?businessBudget(selectedPackage,billing,config!.config.annualDiscount):null;
+  const quoteSummary=selectedPackage&&budget?`${selectedPackage.name} | ${billing} | USD ${budget.totalUSD.toFixed(2)} proposed payment | ${selectedPackage.images} images and ${selectedPackage.videos} videos/month | ${selectedPackage.minSeconds}–${selectedPackage.maxSeconds}s per video`:"";
   const fullName = cleanText(body.fullName, 120);
   const email = cleanText(body.email, 180).toLowerCase();
   const requesterType = cleanText(body.requesterType ?? body.requester_type, 120);
-  const topic = cleanText(body.topic, 120);
+  const topic = selectedPackage?`E-commerce creative quote: ${selectedPackage.name}`:businessRequest?"E-commerce creative quote: Custom":cleanText(body.topic, 120);
   const message = cleanText(body.message, 4000);
   const company = cleanText(body.company, 160);
   const verification = cleanText(body.verification, 40).toUpperCase();
@@ -60,7 +76,7 @@ export async function POST(request: Request) {
         ip_address: ip,
         user_agent: cleanText(request.headers.get("user-agent"), 500),
         page_url: "/contact",
-        metadata: { fullName, company, message, requesterType, topic, capturedAt: new Date().toISOString(), adminInboxType: "contact_request" }
+        metadata: { fullName, company, message, requesterType, topic, capturedAt: new Date().toISOString(), adminInboxType: "contact_request", ...(businessRequest?{businessRequest}:{}), ...(selectedPackage?{creativePackageId:selectedPackage.id,creativePackageImages:selectedPackage.images,creativePackageVideos:selectedPackage.videos,creativeBilling:billing,indicativeBudgetUSD:budget!.totalUSD,indicativeMonthlyUSD:budget!.monthlyUSD,creativeMinSeconds:selectedPackage.minSeconds,creativeMaxSeconds:selectedPackage.maxSeconds}: {}) }
       });
     }
   } catch {
@@ -80,7 +96,8 @@ export async function POST(request: Request) {
     { label: "Name", value: fullName },
     { label: "Email", value: email },
     { label: "Company/project", value: company || "-" },
-    { label: "Topic", value: topic }
+    { label: "Topic", value: topic },
+    ...(quoteSummary?[{label:"Proposed creative package",value:quoteSummary}]:[]),...(businessScope?[{label:"Requested extras and channels",value:businessScope}]:[])
   ];
 
   const response = await fetch("https://api.resend.com/emails", {
@@ -100,6 +117,8 @@ export async function POST(request: Request) {
         `Email: ${email}`,
         `Company/project: ${company || "-"}`,
         `Topic: ${topic}`,
+        ...(quoteSummary?[quoteSummary]:[]),
+        ...(businessScope?[businessScope]:[]),
         "",
         message
       ].join("\n"),
@@ -113,8 +132,7 @@ export async function POST(request: Request) {
   });
 
   if (!response.ok) {
-    const details = await response.text().catch(() => "");
-    return Response.json({ error: `Email provider rejected the request. ${details}`.trim() }, { status: 502 });
+    return Response.json({ error: "Email delivery could not be confirmed. Please contact support." }, { status: 502 });
   }
 
   await fetch("https://api.resend.com/emails", {
@@ -134,6 +152,7 @@ export async function POST(request: Request) {
         "",
         `Topic: ${topic}`,
         `Requester type: ${requesterType}`,
+        ...(quoteSummary?[quoteSummary]:[]),
         "",
         "Crelavo Support"
       ].join("\n"),
