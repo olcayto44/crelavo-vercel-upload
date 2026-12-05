@@ -29,6 +29,7 @@ export async function videoIsolatedCustomerTick(){
  return videoTick(e.db,e.key,e.host,true,false,slots.map(s=>({id:s.reservation_id,owner:s.user_id!})));
 }
 async function videoTick(db:ReturnType<typeof supabaseAdmin>,key:string,host:string,customer:boolean,recoveryOnly:boolean,isolated?:{id:string;owner:string}[]){
+ const ffmpegBin=isolated?"/usr/bin/ffmpeg":ffmpeg;
  const pilotOwner=process.env.CRELAVO_VIDEO_LIVE_CANARY_ID!;
  if(!customer){
   const account=await db.auth.admin.getUserById(pilotOwner);if(account.error||!account.data.user?.email_confirmed_at||!process.env.ADMIN_EMAIL?.trim()||account.data.user.email?.trim().toLowerCase()!==process.env.ADMIN_EMAIL.trim().toLowerCase())return {state:"owner_unverified",processed:0};
@@ -57,7 +58,7 @@ async function videoTick(db:ReturnType<typeof supabaseAdmin>,key:string,host:str
    if(account.error||!account.data.user?.email_confirmed_at||account.data.user.id!==owner||(isolated&&account.data.user.app_metadata?.crelavo_fixture!=="magi2-two-customer-v1"))return {state:"customer_unverified",processed:0};
   }
   const l=await db.from("studio_video_live_releases").select("expires_at").eq("reservation_id",r.id).eq("user_id",owner).maybeSingle();if(l.error||!l.data)throw Error("release");if(Date.parse(l.data.expires_at)<=Date.now()){await rpc("studio_video_live_cancel",{p_user:owner,p_id:r.id});return {state:"expired",processed:1}}
-  if(!ffmpeg||!existsSync(ffmpeg))throw Error("ffmpeg_unavailable");
+  if(!ffmpegBin||!existsSync(ffmpegBin))throw Error("ffmpeg_unavailable");
   const balance=await fetch("https://api.poyo.ai/api/user/balance",{headers:{Authorization:"Bearer "+key,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(8000)});if(!balance.ok)return {state:"provider_balance_unconfirmed",processed:0};const bdata=await balance.json();if(bdata.code!==200||typeof bdata.data?.credits_amount!=="number"||bdata.data.credits_amount<64)return {state:"provider_balance_insufficient",processed:0};
   const b=await db.storage.getBucket(liveVideoBucket);if(b.error||b.data?.public!==false||Number(b.data.file_size_limit)!==max||b.data.allowed_mime_types?.join(",")!=="video/mp4")throw Error("storage_unverified");
   const result=await submitStudioVideoOnce(input,key,async hash=>hash===p.requestHash&&await rpc("studio_video_live_claim",{p_user:owner,p_id:r.id,p_quote:p.quoteHash,p_request:hash})===true,fetch);
@@ -69,19 +70,19 @@ async function videoTick(db:ReturnType<typeof supabaseAdmin>,key:string,host:str
  const result=await pollOriginalVideoResult(task,key,fetch),o=result.observation;
  if(o.observation!=="terminal_review")return {state:o.observation,processed:1};
  if(o.providerState==="failed"){await observe("failed_review",task,o.reportedCredits);if(o.reportedCredits===0)await rpc("studio_video_live_release_failed",{p_user:owner,p_id:r.id,p_task:task});return {state:"failed_review",processed:1}}
- if(o.providerState!=="finished"||!result.candidate||o.reportedCredits!==64||!ffmpeg||!existsSync(ffmpeg))return {state:"cost_or_result_review",processed:1};
+ if(o.providerState!=="finished"||!result.candidate||o.reportedCredits!==64||!ffmpegBin||!existsSync(ffmpegBin))return {state:"cost_or_result_review",processed:1};
  await observe("finished_review",task,o.reportedCredits);
  const receiptHash=createHash("sha256").update(JSON.stringify({provider:"poyo",model:"magi-2",taskId:task,status:"finished",credits_amount:64})).digest("hex");
  await rpc("studio_video_live_record_usage",{p_user:owner,p_id:r.id,p_task:task,p_credits:64,p_sha:receiptHash});
  let bytes=await download(result.candidate.url,host);
  const qualityInput={owner,jobId:r.id,duration:4,aspect:r.aspect as "16:9"|"9:16"|"1:1"};
  let proof:Awaited<ReturnType<typeof verifyBusinessVideoQuality>>,normalizedSquarePixels=false;
- try{proof=await verifyBusinessVideoQuality(bytes,ffmpeg,qualityInput,4);}
+ try{proof=await verifyBusinessVideoQuality(bytes,ffmpegBin,qualityInput,4);}
  catch(error){
   // Never repair a wrong resolution or explicit non-square pixel ratio.
   if(!(error instanceof Error)||error.message!=="creative_video_unspecified_sar")throw error;
-  bytes=await remuxStudioUnspecifiedSar(bytes,ffmpeg,qualityInput.aspect);
-  proof=await verifyBusinessVideoQuality(bytes,ffmpeg,qualityInput,4);
+  bytes=await remuxStudioUnspecifiedSar(bytes,ffmpegBin,qualityInput.aspect);
+  proof=await verifyBusinessVideoQuality(bytes,ffmpegBin,qualityInput,4);
   normalizedSquarePixels=true;
  }
  const bucket=await db.storage.getBucket(liveVideoBucket);if(bucket.error||bucket.data?.public!==false||Number(bucket.data.file_size_limit)!==max||bucket.data.allowed_mime_types?.join(",")!=="video/mp4")throw Error("storage");

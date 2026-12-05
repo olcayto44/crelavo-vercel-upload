@@ -93,11 +93,4 @@ async function run(){
  console.log("model-media-worker: verified one asset; bytes="+row.bytes+"; duration_ms="+result.duration_ms);
 }
 module.exports={enabled,inspect,checkIdentity,digest};
-if(require.main===module){
- if(process.argv.includes("--prepare-isolated-video-accounts")&&process.env.CRELAVO_VIDEO_ISOLATED_ACCEPTANCE==="1"){
-  // Existing staging service, no extra service or recurring paid command. Only prepare fixtures here.
-  const {load}=require("./studio-agent-test-loader.cjs");
-  const {prepareIsolatedCustomerVideo}=load("src/lib/studio-agent/customer-video-isolated-acceptance.ts");
-  prepareIsolatedCustomerVideo().then(x=>console.log("CUSTOMER_ISOLATED_ACCEPTANCE",JSON.stringify(x))).catch(()=>{console.error("CUSTOMER_ISOLATED_ACCEPTANCE prepare unconfirmed");process.exitCode=1});
- }else run().catch(()=>{console.error("model-media-worker: execution unconfirmed");process.exitCode=1});
-}
+if(require.main===module)run().catch(()=>{console.error("model-media-worker: execution unconfirmed");process.exitCode=1});
