@@ -49,7 +49,7 @@ export async function reconcileManagedPayment(paymentId:string,membershipId:stri
  if(candidates.error||candidates.data.length!==1)return {activated:false,reason:"hosted_intent_unverified"};
  const candidate=candidates.data[0];
  if(candidate.checkout_id!=="hosted_"+candidate.id||(candidate.term_id&&(candidate.payment_id!==paymentId||candidate.membership_id!==membershipId)))return {activated:false,reason:"hosted_intent_consumed"};
- b={data:{id:candidate.id,user_id:candidate.user_id,plan_id:candidate.plan_id,term_id:candidate.term_id},error:null,count:null,status:200,statusText:"OK"};
+ b={success:true,data:{id:candidate.id,user_id:candidate.user_id,plan_id:candidate.plan_id,term_id:candidate.term_id},error:null,count:null,status:200,statusText:"OK"};
  hosted=true;
  }
  const owner=b?.data?.user_id;
