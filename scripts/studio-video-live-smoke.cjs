@@ -10,3 +10,19 @@ assert(worker.indexOf("studio_video_live_record_usage")<worker.indexOf("studio_v
 const route=fs.readFileSync("src/app/api/studio/video-live-reservation/route.ts","utf8");assert(route.includes("user.id!==process.env.CRELAVO_VIDEO_LIVE_CANARY_ID"));assert(route.includes('duration:z.literal(4)'));assert(route.includes("studio_video_live_enqueue"));
 const dl=fs.readFileSync("src/app/api/studio/video-live-download/route.ts","utf8");assert(dl.includes('r.data?.state!=="settled"'));assert(dl.includes("createSignedUrl(a.object_path,60"));assert(dl.includes("readback_unverified"));
 console.log("PASS live MAGI-2 config and bounded pilot wiring, verified settlement order, owner-only download (offline contract)");
+
+const {customerVideoWorkerEnabled,customerVideoDispatchEnabled,customerVideoTariff}=load("src/lib/studio-agent/customer-video-config.ts");
+const customerEnv={VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://yahegfagwxvixjnybkaw.supabase.co",CRELAVO_VIDEO_CUSTOMER_WORKER_ENABLED:"1",POYO_API_KEY:"synthetic-only",CRELAVO_VIDEO_LIVE_RESULT_HOST:"media.example.test"};
+assert.equal(customerVideoTariff,"magi2-customer-v1");
+assert.equal(customerVideoWorkerEnabled(customerEnv),true);
+assert.equal(customerVideoDispatchEnabled(customerEnv),false);
+assert.equal(customerVideoDispatchEnabled({...customerEnv,CRELAVO_VIDEO_CUSTOMER_DISPATCH_ENABLED:"1"}),true);
+for(const k of Object.keys(customerEnv))assert.equal(customerVideoWorkerEnabled({...customerEnv,[k]:""}),false,k);
+assert.equal(customerVideoDispatchEnabled({...customerEnv,STUDIO_AGENT_ISOLATED_PREVIEW:"true",CRELAVO_VIDEO_CUSTOMER_DISPATCH_ENABLED:"1"}),false);
+assert.equal(customerVideoWorkerEnabled(env),false);
+assert(worker.includes('customer?query.eq("tariff_version",customerVideoTariff)'));
+assert(worker.indexOf("customer_policy_disabled")<worker.indexOf("await submitStudioVideoOnce"));
+assert(worker.indexOf("customer_unverified")<worker.indexOf("await submitStudioVideoOnce"));
+const customerRoute=fs.readFileSync("src/app/api/studio/customer-video-worker/route.ts","utf8");
+assert(customerRoute.includes("CRELAVO_VIDEO_CUSTOMER_WORKER_SECRET")&&customerRoute.includes("timingSafeEqual")&&customerRoute.includes("customer:true"));
+console.log("PASS customer worker candidate: isolated lane, default-off switches, separate credential, existing-task-only polling");
