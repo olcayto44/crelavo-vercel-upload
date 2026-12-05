@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict"),crypto=require("node:crypto"),{load}=require("./studio-agent-test-loader.cjs");
-const {ga4Realtime,ga4History,ga4MinuteTrend,ga4Advanced,parseGA4Range,ga4PaidSearchTerms}=load("src/lib/ga4-admin.ts");
+const {ga4Realtime,ga4History,ga4MinuteTrend,ga4Advanced,ga4Paths,parseGA4Range,ga4PaidSearchTerms}=load("src/lib/ga4-admin.ts");
 const {searchConsoleReport,searchPeriods}=load("src/lib/search-console-admin.ts");
 const report=(metrics,dimensions=[],values=[],labels=[])=>({metricHeaders:metrics.map(name=>({name})),dimensionHeaders:dimensions.map(name=>({name})),rows:[{metricValues:values.map(value=>({value:String(value)})),dimensionValues:labels.map(value=>({value}))}],rowCount:1});
 (async()=>{
@@ -22,6 +22,15 @@ const report=(metrics,dimensions=[],values=[],labels=[])=>({metricHeaders:metric
  const range=parseGA4Range("2026-01-01","2026-01-07");assert.equal(range.startDate,"2026-01-01");assert.throws(()=>parseGA4Range("2026-01-01","2026-05-01"),e=>e.code==="invalid_report_request");assert.throws(()=>parseGA4Range("2026-02-30","2026-03-01"),e=>e.code==="invalid_report_request");
  const custom=await ga4History(7,transport,range);assert.equal(custom.totals.sessions,8);
  const advanced=await ga4Advanced(7,transport,range);assert.equal(advanced.prior.startDate,"2025-12-25");assert.equal(advanced.prior.endDate,"2025-12-31");assert.equal(advanced.countries[0].code,"TR");assert.equal(advanced.campaigns[0].sessions,8);
+ const paths=await ga4Paths(7,async(url,opts)=>{assert(url.endsWith(":runReport"));const q=JSON.parse(opts.body),d=q.dimensions.map(x=>x.name),m=q.metrics.map(x=>x.name);
+ if(d[0]==="pagePath")return Response.json(report(m,d,[12,6],["/ai-video"]));
+ if(d[0]==="landingPage"){assert.deepEqual(d,["landingPage","sessionSourceMedium"]);return Response.json(report(m,d,[4,3],["/pricing","google / cpc"]));}
+ assert.equal(d[0],"pageReferrer");const values=[["https://example.org/article?private=secret#x",5],["https://example.org/article?other=x",3],["https://www.crelavo.com/pricing",10],["javascript:alert(1)",1]];
+ return Response.json({metricHeaders:m.map(name=>({name})),dimensionHeaders:d.map(name=>({name})),rows:values.map(([value,n])=>({metricValues:[{value:String(n)}],dimensionValues:[{value}]})),rowCount:4});
+ },range);
+ assert.deepEqual(paths.pages,[{path:"/ai-video",views:12,users:6}]);assert.deepEqual(paths.entries,[{path:"/pricing",source:"google / cpc",sessions:4,users:3}]);assert.deepEqual(paths.referrers,[{url:"https://example.org/article",views:8}]);
+ const partial=await ga4Paths(1,async(url,opts)=>{const q=JSON.parse(opts.body),d=q.dimensions.map(x=>x.name),m=q.metrics.map(x=>x.name);if(d[0]==="pageReferrer")return Response.json({}, {status:503});return Response.json(report(m,d,[2,1],d.map(()=>"/")))});assert.equal(partial.referrers,null);assert.equal(partial.pages[0].views,2);
+ console.log("PASS GA4 URL reports: page ranking, landing/source, query redaction, external-only referrers and partial failure");
  const minute=await ga4MinuteTrend(transport);assert.deepEqual(minute.minutes,[{minutesAgo:7,activeUsers:3}]);
  const period=searchPeriods(7,new Date("2026-12-05T12:00:00Z"));assert.deepEqual(period,{start:"2026-11-26",end:"2026-12-02",priorStart:"2026-11-19",priorEnd:"2026-11-25"});
  const gscTransport=async(url,opts)=>{if(url==="https://oauth2.googleapis.com/token"){const [a,b,c]=opts.body.get("assertion").split(".");assert(crypto.verify("RSA-SHA256",Buffer.from(a+"."+b),publicKey,Buffer.from(c,"base64url")));assert.equal(JSON.parse(Buffer.from(b,"base64url")).scope,"https://www.googleapis.com/auth/webmasters.readonly");return Response.json({access_token:"gsc-fixture",expires_in:3600})}
