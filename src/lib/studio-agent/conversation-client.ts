@@ -285,6 +285,19 @@ function drawVideoSettings(){
   finally{if(same())holdRefresh.disabled=false}
  }
  holdRefresh.onclick=()=>void refreshHolds();
+ if(window.__studioB2?.videoLivePilot){
+  let tickBusy=false;
+  const pilotTimer=setInterval(async()=>{
+   if(!section.isConnected){clearInterval(pilotTimer);return}
+   if(tickBusy||holdBusy||!session||current.id!=='video')return;
+   tickBusy=true;
+   try{const list=await request('/api/studio/video-live-reservation');if(!section.isConnected||current.id!=='video')return;
+    if(Array.isArray(list.entries)&&list.entries.some(row=>row.state==='reserved'&&(!row.attemptState||['accepted','finished_review','failed_review'].includes(row.attemptState))))await request('/api/studio/video-live-tick',{});
+    if(section.isConnected&&!holdBusy)await refreshHolds();
+   }catch{}finally{tickBusy=false}
+  },20000);
+ }
+
  refreshQuoteButton();quotePanel.append(quoteInput,quoteButton,quoteStatus);
  if(window.__studioB2?.videoReservationPilot)quotePanel.append(holdControls,holdResult,holdRefresh,holdList);
  section.append(quotePanel);
