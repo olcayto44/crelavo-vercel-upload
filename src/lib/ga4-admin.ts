@@ -136,6 +136,28 @@ export async function ga4Advanced(days:1|7|30,transport:Fetcher=fetch,range?:GA4
  });
 }
 
+// Separate URL report: event-level referrers are not session landing attribution.
+export async function ga4Paths(days:1|7|30,transport:Fetcher=fetch,range?:GA4Range){
+ const c=config();return cached("paths:"+c.property+":"+c.email+":"+days+":"+(range?range.startDate+":"+range.endDate:"preset"),300000,async()=>{
+ const t=await token(c,transport),dateRanges=[range??{startDate:days===1?"today":(days-1)+"daysAgo",endDate:"today"}];
+ const specs=[
+ {id:"pages",d:["pagePath"],m:["screenPageViews","activeUsers"],sort:"screenPageViews"},
+ {id:"entries",d:["landingPage","sessionSourceMedium"],m:["sessions","activeUsers"],sort:"sessions"},
+ {id:"referrers",d:["pageReferrer"],m:["screenPageViews"],sort:"screenPageViews"}
+ ];
+ const safeRef=(raw:string)=>{try{const u=new URL(raw);if(!["http:","https:"].includes(u.protocol)||u.username||u.password)return null;if(u.hostname==="crelavo.com"||u.hostname.endsWith(".crelavo.com")||u.hostname.endsWith(".vercel.app"))return null;return (u.origin+u.pathname).slice(0,500)}catch{return null}};
+ const reports=await Promise.allSettled(specs.map(async x=>{
+ const result=await call(c,t,"runReport",{dateRanges,dimensions:x.d.map(dim),metrics:x.m.map(metric),limit:"100",orderBys:[{metric:{metricName:x.sort},desc:true}],...(x.id==="referrers"?{dimensionFilter:{notExpression:{filter:{fieldName:"pageReferrer",stringFilter:{matchType:"FULL_REGEXP",value:"https?://([a-zA-Z0-9-]+[.])*crelavo[.]com(:[0-9]+)?(/.*)?",caseSensitive:false}}}}}:{})},transport);
+ return {rows:rows(result,x.m,x.d),thresholded:obj(result.metadata).subjectToThresholding===true,truncated:Number(result.rowCount??0)>100};
+ }));
+ const get=(i:number)=>reports[i].status==="fulfilled"?reports[i].value:null;
+ const pages=get(0),entries=get(1),referrers=get(2);
+ const grouped=new Map<string,number>();
+ for(const r of referrers?.rows??[]){const label=safeRef(r.labels[0]);if(label)grouped.set(label,(grouped.get(label)??0)+r.values[0])}
+ return {updatedAt:observed(),pages:pages?pages.rows.map(r=>({path:r.labels[0],views:r.values[0],users:r.values[1]})):null,entries:entries?entries.rows.map(r=>({path:r.labels[0],source:r.labels[1],sessions:r.values[0],users:r.values[1]})):null,referrers:referrers?[...grouped].map(([url,views])=>({url,views})).sort((a,b)=>b.views-a.views):null,thresholded:reports.some(r=>r.status==="fulfilled"&&r.value.thresholded),truncated:reports.some(r=>r.status==="fulfilled"&&r.value.truncated)};
+ });
+}
+
 export async function ga4PaidSearchTerms(days:7|28|90,transport:Fetcher=fetch){
  const c=config();return cached("paid-search:"+c.property+":"+c.email+":"+days,900000,async()=>{
  const t=await token(c,transport),d=["sessionGoogleAdsQuery","sessionGoogleAdsCampaignName"],m=["sessions","activeUsers","screenPageViews"];
