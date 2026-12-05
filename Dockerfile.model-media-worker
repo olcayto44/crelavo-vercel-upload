@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --include=dev --ignore-scripts --no-audit --no-fund
 COPY scripts/model-media-worker.cjs scripts/model-media-worker-smoke.cjs scripts/studio-agent-test-loader.cjs scripts/studio-video-isolated-customer-acceptance.cjs scripts/studio-video-isolated-delivery.cjs scripts/studio-video-isolated-api-acceptance.cjs scripts/studio-video-isolated-edit-source.cjs scripts/studio-video-edit-source-proof.mjs scripts/studio-video-isolated-enhance.cjs scripts/studio-video-edit-run-once.mjs scripts/studio-video-edit-media-worker.mjs scripts/studio-video-isolated-edit-diagnose.cjs scripts/studio-fal-isolated-transfer-check.cjs scripts/studio-fal-isolated-enhance-v2.cjs scripts/studio-video-isolated-edit-diagnose-v2.cjs scripts/studio-video-isolated-720p-source.cjs scripts/studio-fal-isolated-upscale-1080p.cjs scripts/studio-fal-isolated-upscale-higher.cjs ./scripts/
 COPY scripts/studio-video-upscale-geometry-smoke.cjs scripts/studio-video-edit-isolated-delivery-acceptance.cjs ./scripts/
+COPY scripts/studio-video-special-preflight.cjs scripts/studio-video-edit-special-media-test.mjs scripts/studio-video-edit-special-media.mjs ./scripts/
 COPY src ./src
 USER node
 RUN node scripts/studio-video-upscale-geometry-smoke.cjs && node scripts/model-media-worker-smoke.cjs && MODEL_MEDIA_WORKER_ENABLED=false node scripts/model-media-worker.cjs
