@@ -10,10 +10,10 @@ const fmt=(n:number)=>n.toLocaleString("tr-TR");
 const time=(s:string)=>new Date(s).toLocaleTimeString("tr-TR",{timeZone:"Europe/Istanbul"});
 const duration=(v:number)=>Math.floor(v/60)+" dk "+Math.floor(v%60)+" sn";
 function useReport<T>(url:string,interval:number,enabled=true){
- const [data,setData]=useState<T|null>(null),[error,setError]=useState("");
- useEffect(()=>{if(!enabled)return;let active=true,busy=false;let controller:AbortController|null=null;setData(null);setError("");
- async function load(){if(busy||document.hidden)return;busy=true;controller=new AbortController();try{const r=await fetch(url,{cache:"no-store",signal:controller.signal});const d=await r.json();if(!r.ok)throw Error(typeof d.error==="string"?d.error:"report_unavailable");if(active){setData(d);setError("")}}catch(e){if(active){setData(null);setError(e instanceof Error?e.message:"report_unavailable")}}finally{busy=false}}
- void load();const t=setInterval(load,interval);const show=()=>{if(!document.hidden)void load()};document.addEventListener("visibilitychange",show);return()=>{active=false;controller?.abort();clearInterval(t);document.removeEventListener("visibilitychange",show)}},[url,interval,enabled]);return {data,error};
+ const [result,setResult]=useState<{url:string;data:T|null;error:string}|null>(null);
+ useEffect(()=>{if(!enabled)return;let active=true,busy=false;let controller:AbortController|null=null;setResult(null);
+ async function load(){if(busy||document.hidden)return;busy=true;controller=new AbortController();try{const r=await fetch(url,{cache:"no-store",signal:controller.signal});const d=await r.json();if(!r.ok)throw Error(typeof d.error==="string"?d.error:"report_unavailable");if(active)setResult({url,data:d,error:""})}catch(e){if(active)setResult({url,data:null,error:e instanceof Error?e.message:"report_unavailable"})}finally{busy=false}}
+ void load();const t=setInterval(load,interval);const show=()=>{if(!document.hidden)void load()};document.addEventListener("visibilitychange",show);return()=>{active=false;controller?.abort();clearInterval(t);document.removeEventListener("visibilitychange",show)}},[url,interval,enabled]);return {data:enabled&&result?.url===url?result.data:null,error:enabled&&result?.url===url?result.error:""};
 }
 
 type TrendKey="activeUsers"|"sessions"|"pageViews";
