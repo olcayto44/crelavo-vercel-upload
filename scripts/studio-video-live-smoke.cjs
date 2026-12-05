@@ -48,3 +48,12 @@ assert(fs.readFileSync("src/app/api/studio/stage-worker/route.ts","utf8").includ
 console.log("PASS customer Studio contract: verified quote access, bounded acceptance accounts, owner-only history and delivery, cron wiring, default-off dispatch");
 
 assert(worker.indexOf("customerVideoUserAllowed(owner)")<worker.indexOf("await submitStudioVideoOnce")&&worker.includes("customerVideoUserAllowed(owner)"));
+
+const isolated=fs.readFileSync("src/lib/studio-agent/customer-video-isolated-acceptance.ts","utf8");
+assert(isolated.includes('env.VERCEL_ENV==="production"')&&isolated.includes('env.RAILWAY_ENVIRONMENT_NAME!=="staging"'));
+assert(isolated.includes('env.MODEL_MEDIA_TEST_DATABASE_URL!==origin')&&isolated.includes('env.MODEL_MEDIA_TEST_DATABASE_ORIGIN!==origin'));
+assert(isolated.includes('policy.data.max_daily_micro_usd!==640000')&&isolated.includes('slots.some(s=>!s.user_id||!s.dispatch_approved)'));
+assert(isolated.includes('verifiedFixture(auth.data.user,s)')&&isolated.includes('randomBytes(32)'));
+assert(worker.includes('videoIsolatedCustomerTick')&&worker.includes('isolated?lane.in("id",isolated.map(s=>s.id))'));
+assert(!fs.readFileSync("src/app/api/studio/stage-worker/route.ts","utf8").includes("videoIsolatedCustomerTick"));
+console.log("PASS isolated customer acceptance contract: staging-only, two slots, no paid call in build, shared video worker");

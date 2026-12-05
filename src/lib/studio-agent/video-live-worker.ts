@@ -9,6 +9,7 @@ import {prepareStudioVideoAttempt} from "./studio-video-attempt";
 import {submitStudioVideoOnce,pollOriginalVideoResult} from "../business-provider-transport";
 import {verifyBusinessVideoQuality,remuxStudioUnspecifiedSar} from "../business-video-quality";
 import {liveVideoEnabled,liveVideoBucket} from "./video-live-config";
+import {isolatedCustomerVideoEnvironment,readIsolatedCustomerSlots} from "./customer-video-isolated-acceptance";
 import {customerVideoWorkerEnabled,customerVideoDispatchEnabled,customerVideoTariff,customerVideoUserAllowed} from "./customer-video-config";
 const max=50*1024*1024;
 function publicIPv4(ip:string){if(isIP(ip)!==4)return false;const [a,b,c]=ip.split(".").map(Number);return !(a===0||a===10||a===127||a>=224||(a===100&&b>=64&&b<=127)||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&(b===0||b===168||(b===88&&c===99)))||(a===198&&(b===18||b===19||(b===51&&c===100)))||(a===203&&b===0&&c===113))}
@@ -17,15 +18,27 @@ const ips=await resolve4(host);if(!ips.length||ips.some(x=>!publicIPv4(x)))throw
 export async function videoLiveTick(options:{recoveryOnly?:boolean;customer?:boolean}={}){
  const customer=options.customer===true;
  if(customer?!customerVideoWorkerEnabled():!liveVideoEnabled())return {state:"disabled",processed:0};
- const db=supabaseAdmin(),key=process.env.POYO_API_KEY!,host=process.env.CRELAVO_VIDEO_LIVE_RESULT_HOST!;
+ return videoTick(supabaseAdmin(),process.env.POYO_API_KEY!,process.env.CRELAVO_VIDEO_LIVE_RESULT_HOST!,customer,options.recoveryOnly===true);
+}
+// No public route invokes this isolated-only entry. Never reuse production database credentials.
+export async function videoIsolatedCustomerTick(){
+ const e=isolatedCustomerVideoEnvironment();
+ if(!e||process.env.CRELAVO_VIDEO_ISOLATED_ACCEPTANCE_PAID!=="two-magi2-4s"||!e.key||!e.host)return {state:"isolated_disabled",processed:0};
+ const slots=await readIsolatedCustomerSlots(e.db);
+ if(slots.some(s=>!s.user_id||!s.dispatch_approved))return {state:"isolated_approval_required",processed:0};
+ return videoTick(e.db,e.key,e.host,true,false,slots.map(s=>({id:s.reservation_id,owner:s.user_id!})));
+}
+async function videoTick(db:ReturnType<typeof supabaseAdmin>,key:string,host:string,customer:boolean,recoveryOnly:boolean,isolated?:{id:string;owner:string}[]){
  const pilotOwner=process.env.CRELAVO_VIDEO_LIVE_CANARY_ID!;
  if(!customer){
   const account=await db.auth.admin.getUserById(pilotOwner);if(account.error||!account.data.user?.email_confirmed_at||!process.env.ADMIN_EMAIL?.trim()||account.data.user.email?.trim().toLowerCase()!==process.env.ADMIN_EMAIL.trim().toLowerCase())return {state:"owner_unverified",processed:0};
  }
  const query=db.from("studio_video_live_reservations").select("id,user_id,quote_hash,pack_id,credits,duration,aspect,prompt,estimated_micro_usd,state,tariff_version").eq("state","reserved");
- const rows=await (customer?query.eq("tariff_version",customerVideoTariff):query.eq("user_id",pilotOwner).eq("tariff_version",process.env.CRELAVO_VIDEO_LIVE_TARIFF_VERSION!)).order("created_at").order("id").limit(1);
+ const lane=customer?query.eq("tariff_version",customerVideoTariff):query.eq("user_id",pilotOwner).eq("tariff_version",process.env.CRELAVO_VIDEO_LIVE_TARIFF_VERSION!);
+ const rows=await (isolated?lane.in("id",isolated.map(s=>s.id)):lane).order("created_at").order("id").limit(1);
  if(rows.error)throw Error("queue");const r=rows.data?.[0];if(!r)return {state:"idle",processed:0};
  const owner=r.user_id;
+ if(isolated&&!isolated.some(s=>s.id===r.id&&s.owner===owner))throw Error("isolated_scope");
  if(r.duration!==4||r.pack_id!=="controlled_1080p_video_test"||r.credits!==600||r.tariff_version!==(customer?customerVideoTariff:process.env.CRELAVO_VIDEO_LIVE_TARIFF_VERSION)||r.estimated_micro_usd!==320000||(!customer&&owner!==pilotOwner))throw Error("scope");
  const {tariff_version,...input}=r;const p=prepareStudioVideoAttempt(input);
  const attempts=await db.from("studio_video_live_attempts").select("state,task_id,request_hash,reported_credits").eq("reservation_id",r.id).eq("user_id",owner).maybeSingle();if(attempts.error)throw Error("attempt");
@@ -33,15 +46,15 @@ export async function videoLiveTick(options:{recoveryOnly?:boolean;customer?:boo
  const observe=(state:string,task:string|null,credits:number|null)=>rpc("studio_video_live_observe",{p_user:owner,p_id:r.id,p_request:p.requestHash,p_state:state,p_task:task,p_credits:credits});
  const a=attempts.data;
  if(!a){
-  if(options.recoveryOnly)return {state:"existing_provider_task_required",processed:0};
+  if(recoveryOnly)return {state:"existing_provider_task_required",processed:0};
   if(customer){
    // The runtime switch is independent from the database's budget policy. Existing
    // submitted jobs can still be polled when new dispatch is disabled.
-   if(!customerVideoDispatchEnabled()||!customerVideoUserAllowed(owner))return {state:"customer_dispatch_disabled",processed:0};
+   if(!isolated&&(!customerVideoDispatchEnabled()||!customerVideoUserAllowed(owner)))return {state:"customer_dispatch_disabled",processed:0};
    const policy=await db.from("studio_video_customer_policy").select("enabled").eq("singleton",true).maybeSingle();
    if(policy.error||policy.data?.enabled!==true)return {state:"customer_policy_disabled",processed:0};
    const account=await db.auth.admin.getUserById(owner);
-   if(account.error||!account.data.user?.email_confirmed_at||account.data.user.id!==owner)return {state:"customer_unverified",processed:0};
+   if(account.error||!account.data.user?.email_confirmed_at||account.data.user.id!==owner||(isolated&&account.data.user.app_metadata?.crelavo_fixture!=="magi2-two-customer-v1"))return {state:"customer_unverified",processed:0};
   }
   const l=await db.from("studio_video_live_releases").select("expires_at").eq("reservation_id",r.id).eq("user_id",owner).maybeSingle();if(l.error||!l.data)throw Error("release");if(Date.parse(l.data.expires_at)<=Date.now()){await rpc("studio_video_live_cancel",{p_user:owner,p_id:r.id});return {state:"expired",processed:1}}
   if(!ffmpeg||!existsSync(ffmpeg))throw Error("ffmpeg_unavailable");
