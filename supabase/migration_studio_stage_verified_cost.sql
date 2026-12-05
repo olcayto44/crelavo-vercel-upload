@@ -77,21 +77,7 @@ begin
  if p_receipt is null or jsonb_typeof(p_receipt)<>'object' or coalesce(p_receipt->>'sha256','') !~ '^[a-f0-9]{64}$' or coalesce(p_receipt->>'providerRequestId','') !~ '^[A-Za-z0-9_-]{8,160}$' or p_artifact is null or length(p_artifact) not between 16 and 2800000 then raise exception 'stage_verified_artifact_required';end if;
 
  -- Production cost proof must be independent of the generation receipt.
- if coalesce(p_receipt->>'deliverySha256','') !~ '^[a-f0-9]{64}
- take:=least(r,leftover);r:=r-take;leftover:=leftover-take;
- take:=least(c,leftover);c:=c-take;leftover:=leftover-take;
- take:=least(b,leftover);b:=b-take;leftover:=leftover-take;
- take:=least(t,leftover);t:=t-take;leftover:=leftover-take;
- if leftover<>0 or least(r,c,b,t)<0 then raise exception 'stage_wallet_bucket_mismatch';end if;
- update credit_balances set balance=balance-s.credits,reserved=reserved-s.credits,rolled_over_credits=r,current_subscription_credits=c,bonus_credits=b,topup_credits=t,updated_at=now() where user_id=p_user;
- update studio_stage_steps set state='ready',receipt=p_receipt,artifact_base64=p_artifact,completed_at=now(),error_code=null where job_id=p_job and ordinal=p_ordinal;
- insert into credit_events(user_id,type,amount,note) values(p_user,'spend',s.credits,'studio-stage:'||p_job::text||':'||p_ordinal::text);
- select credits into next_cost from studio_stage_steps where job_id=p_job and state='pending' order by ordinal limit 1;
- available:=w.balance-w.reserved;
- next_state:=case when next_cost is null then 'ready' when available<next_cost then 'paused_credits' else 'queued' end;
- update studio_stage_jobs set state=next_state,spent_credits=spent_credits+s.credits,updated_at=now() where id=p_job;
- return jsonb_build_object('state',next_state,'available',available,'required',coalesce(next_cost,0),'spent',j.spent_credits+s.credits,'remaining',j.total_credits-j.spent_credits-s.credits);
-end $function$
+ if coalesce(p_receipt->>'deliverySha256','') !~ '^[a-f0-9]{64}$'
  or p_receipt->>'deliverySha256' is distinct from encode(sha256(decode(p_artifact,'base64')),'hex')
  or coalesce(p_receipt->>'tariffVersion','')<>j.tariff_version
  or not exists (
