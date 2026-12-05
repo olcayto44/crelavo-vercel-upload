@@ -1,0 +1,29 @@
+import {z} from "zod";
+import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
+import {centralVideoQuote} from "@/lib/studio-agent/central-video-policy";
+import {prepareStudioVideoAttempt} from "@/lib/studio-agent/studio-video-attempt";
+import {liveVideoEnabled} from "@/lib/studio-agent/video-live-config";
+import {noStoreJson,rateLimit,rateLimitResponse} from "@/lib/security";
+export const dynamic="force-dynamic";export const runtime="nodejs";
+const input=z.discriminatedUnion("action",[z.strictObject({action:z.literal("reserve"),id:z.string().uuid(),quote:z.strictObject({modelId:z.literal("magi-2"),packId:z.literal("controlled_1080p_video_test"),duration:z.literal(4),aspect:z.enum(["16:9","9:16","1:1"]),prompt:z.string().trim().min(1).max(1500)}),planHash:z.string().regex(/^[a-f0-9]{64}$/),confirmHold:z.literal(true)}),z.strictObject({action:z.literal("cancel"),id:z.string().uuid(),confirmCancel:z.literal(true)})]);
+async function context(req:Request){
+ if(!liveVideoEnabled())return {error:noStoreJson({ok:false,code:"video_live_disabled"},{status:403})};
+ const token=bearerTokenFromRequest(req);if(!token)return {error:noStoreJson({ok:false,code:"sign_in"},{status:401})};
+ const db=supabaseAdmin(),auth=await db.auth.getUser(token),user=auth.data.user;
+ if(auth.error||!user?.email_confirmed_at||user.id!==process.env.CRELAVO_VIDEO_LIVE_CANARY_ID)return {error:noStoreJson({ok:false,code:"verified_pilot_account_required"},{status:403})};
+ return {db,owner:user.id};
+}
+export async function GET(req:Request){try{const c=await context(req);if(c.error)return c.error;const r=await c.db.from("studio_video_live_reservations").select("id,pack_id,credits,duration,aspect,state,created_at").eq("user_id",c.owner).order("created_at",{ascending:false}).limit(10);if(r.error)throw Error("list");
+const ids=(r.data??[]).map(x=>x.id);const a=ids.length?await c.db.from("studio_video_live_attempts").select("reservation_id,state").eq("user_id",c.owner).in("reservation_id",ids):{data:[],error:null};if(a.error)throw Error("attempt");
+return noStoreJson({ok:true,dispatchEnabled:false,entries:(r.data??[]).map(x=>{const attempt=a.data?.find(y=>y.reservation_id===x.id);return {...x,attemptState:attempt?.state??null,cancelEnabled:x.state==="reserved"&&!attempt,downloadEnabled:x.state==="settled"}})});
+}catch{return noStoreJson({ok:false,code:"video_list_unconfirmed"},{status:503})}}
+export async function POST(req:Request){try{if(req.headers.get("origin")!==new URL(req.url).origin)return noStoreJson({ok:false,code:"invalid_origin"},{status:403});
+const c=await context(req);if(c.error)return c.error;const l=rateLimit({key:"live-video:"+c.owner,limit:5,windowMs:60000});if(!l.allowed)return rateLimitResponse(l.resetAt);
+const rd=req.body?.getReader();if(!rd)return noStoreJson({ok:false},{status:400});const parts:Uint8Array[]=[];let n=0;try{for(;;){const x=await rd.read();if(x.done)break;n+=x.value.byteLength;if(n>8192){await rd.cancel();return noStoreJson({ok:false},{status:413})}parts.push(x.value)}}finally{rd.releaseLock()}
+const p=input.parse(JSON.parse(Buffer.concat(parts).toString("utf8")));
+if(p.action==="cancel"){const r=await c.db.rpc("studio_video_live_cancel",{p_user:c.owner,p_id:p.id});if(r.error)throw Error("cancel");return noStoreJson({ok:true,...r.data,dispatchEnabled:false})}
+const q=centralVideoQuote(p.quote,c.owner,0);if(q.planHash!==p.planHash||q.packageCredits!==600||q.providerCostMicroUSD!==320000)throw Error("quote");
+const attempt=prepareStudioVideoAttempt({id:p.id,user_id:c.owner,quote_hash:q.planHash,pack_id:q.packId,credits:q.packageCredits,duration:p.quote.duration,aspect:p.quote.aspect,prompt:p.quote.prompt,estimated_micro_usd:q.providerCostMicroUSD,state:"reserved"});
+const r=await c.db.rpc("studio_video_live_enqueue",{p_user:c.owner,p_id:p.id,p_quote:q.planHash,p_tariff:process.env.CRELAVO_VIDEO_LIVE_TARIFF_VERSION,p_pack:q.packId,p_duration:p.quote.duration,p_aspect:p.quote.aspect,p_prompt:p.quote.prompt,p_request:attempt.requestHash});if(r.error)throw Error("enqueue");
+return noStoreJson({ok:true,...r.data,dispatchEnabled:false});
+}catch{return noStoreJson({ok:false,code:"video_request_unconfirmed_check_history"},{status:409})}}

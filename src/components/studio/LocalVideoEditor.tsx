@@ -931,8 +931,8 @@ function LocalVideoEditorWorkspace({videoEditTestEnabled=false,allowAnonymousLoc
       if(privateId!==undefined){
         if(typeof privateId!=="string"||!(/^[0-9a-f-]{36}$/i).test(privateId)||event.data.sourceId!=="private-"+privateId)return;
         try{
-          const u=new URL(url),prefix="/storage/v1/object/sign/studio-video-test-private/"+owner+"/"+privateId+"/";
-          if(u.origin!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||!u.pathname.startsWith(prefix)||!(/^[a-f0-9]{64}\.mp4$/).test(u.pathname.slice(prefix.length))||!u.searchParams.get("token")||u.searchParams.has("download"))return;
+          const u=new URL(url),live=u.origin==="https://yahegfagwxvixjnybkaw.supabase.co",prefix=(live?"/storage/v1/object/sign/studio-video-live-private/":"/storage/v1/object/sign/studio-video-test-private/")+owner+"/"+privateId+"/";
+          if((!live&&u.origin!=="https://bwzxdxqgrgbsvndinmrv.supabase.co")||!u.pathname.startsWith(prefix)||!(/^[a-f0-9]{64}\.mp4$/).test(u.pathname.slice(prefix.length))||!u.searchParams.get("token")||u.searchParams.has("download"))return;
           privateSha=u.pathname.slice(prefix.length,-4);
         }catch{return}
       }
