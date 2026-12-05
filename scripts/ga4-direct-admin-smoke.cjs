@@ -1,9 +1,20 @@
 const assert=require("node:assert/strict"),crypto=require("node:crypto"),{load}=require("./studio-agent-test-loader.cjs");
-const {ga4Realtime,ga4History,ga4MinuteTrend,ga4Advanced,ga4Paths,parseGA4Range,ga4PaidSearchTerms}=load("src/lib/ga4-admin.ts");
-const {searchConsoleReport,searchPeriods}=load("src/lib/search-console-admin.ts");
+const {ga4Realtime,ga4History,ga4MinuteTrend,ga4Advanced,ga4Paths,ga4TrafficQuality,parseGA4Range,ga4PaidSearchTerms}=load("src/lib/ga4-admin.ts");
+const {searchConsoleReport,searchCountryDetail,searchPeriods}=load("src/lib/search-console-admin.ts");
 const report=(metrics,dimensions=[],values=[],labels=[])=>({metricHeaders:metrics.map(name=>({name})),dimensionHeaders:dimensions.map(name=>({name})),rows:[{metricValues:values.map(value=>({value:String(value)})),dimensionValues:labels.map(value=>({value}))}],rowCount:1});
+const {qualityClass,summarizeQuality}=load("src/lib/admin-traffic-quality.ts");
 const {registrationReport}=load("src/lib/admin-registration-report.ts");
 (async()=>{
+ const v={country:"SG",source:"direct",device:"desktop",landing_path:"/a",referrer:null,utm_term:null,user_id:null,first_seen_at:"2026-12-05T00:00:00Z",last_seen_at:"2026-12-05T00:00:00Z",active_seconds:0,page_views:1};
+ const now=Date.parse("2026-12-05T00:02:00Z");
+ assert.equal(qualityClass(v,now),"low_signal");assert.equal(qualityClass({...v,user_id:"member"},now),"member");assert.equal(qualityClass({...v,last_seen_at:"2026-12-05T00:01:59Z"},now),"pending");assert.equal(qualityClass({...v,active_seconds:40},now),"engaged");assert.equal(qualityClass({...v,referrer:"https://google.com"},now),"unclassified");assert.equal(summarizeQuality([v,{...v,country:"HK",user_id:"member"}],now).total.sessions,2);
+ console.log("PASS traffic quality: low-signal not bot, active pending, member protected, referrer and engagement");
+ // One bounded read-only production-candidate verification, no credential or private row output.
+ if(process.env.VERCEL_ENV==="production"&&process.env.VERCEL_GIT_COMMIT_REF==="hotfix/traffic-quality-seo-20261205"){
+  const live=await Promise.allSettled([ga4TrafficQuality(7,"SG"),searchCountryDetail(28,"sgp","")]);
+  const g=live[0],s=live[1];
+  console.log("TRAFFIC_QUALITY_LIVE_READ "+JSON.stringify({ga:g.status==="fulfilled"?Object.fromEntries(Object.entries(g.value.reports).map(([k,v])=>[k,v===null?null:{rows:v.rows.length,thresholded:v.thresholded}])):{error:g.reason?.code??"unavailable"},gsc:s.status==="fulfilled"?{property:s.value.property,terms:s.value.terms.length,triples:s.value.triples.length,country:s.value.country,clicks:s.value.total?.clicks??null}:{error:s.reason?.code??"unavailable"},readOnly:true}));
+ }
  const account=(id,email,created_at,extra={})=>({id,email,created_at,...extra});
  const a=account("a","member@example.test","2026-12-04T21:01:00Z",{email_confirmed_at:"2026-12-04T21:02:00Z"}),b=account("b","other@example.test","2026-12-04T20:59:00Z");
  const registrations=registrationReport([a,a,b,account("c","owner@example.test","2026-12-05T00:00:00Z"),account("d","admin@example.test","2026-12-05T00:00:00Z"),account("e",null,"2026-12-05T00:00:00Z",{is_anonymous:true})],[{id:"d",role:"admin"}],["OWNER@example.test"],7,new Date("2026-12-05T10:00:00Z"));
@@ -44,6 +55,16 @@ const {registrationReport}=load("src/lib/admin-registration-report.ts");
  assert.equal(opts.headers.Authorization,"Bearer gsc-fixture");if(url==="https://www.googleapis.com/webmasters/v3/sites")return Response.json({siteEntry:[{siteUrl:"sc-domain:crelavo.com",permissionLevel:"siteRestrictedUser"}]});
  assert(url.includes("sc-domain%3Acrelavo.com"));const q=JSON.parse(opts.body),keys=q.dimensions.map(x=>x==="query"?"ai video generator":x==="page"?"https://www.crelavo.com/en/ai-video":x==="country"?"tur":"2026-12-02");assert.equal(q.dataState,"final");return Response.json({rows:[{keys,clicks:1,impressions:100,ctr:.01,position:8}]});};
  const seo=await searchConsoleReport(7,gscTransport);assert.equal(seo.property,"sc-domain:crelavo.com");assert.equal(seo.lowCTR.length,1);assert.equal(seo.quickWins.length,1);assert.equal(seo.adCandidates.length,1);assert.equal(seo.categories[0].label,"ai-video");assert.equal(seo.terms[0].clickChange,0);
+ const countryDetail=await searchCountryDetail(28,"sgp","ai video generator",async(url,opts)=>{
+ if(url==="https://www.googleapis.com/webmasters/v3/sites")return Response.json({siteEntry:[{siteUrl:"sc-domain:crelavo.com",permissionLevel:"siteRestrictedUser"}]});
+ const q=JSON.parse(opts.body),d=q.dimensions;
+ if(d.join(",")!=="country"){assert(q.dimensionFilterGroups[0].filters.some(f=>f.dimension==="country"&&f.expression==="sgp"))}
+ if(d.includes("date")||d.length===3)assert(q.dimensionFilterGroups[0].filters.some(f=>f.dimension==="query"&&f.expression==="ai video generator"));
+ return Response.json({rows:[{keys:d.map(k=>k==="query"?"ai video generator":k==="country"?"sgp":k==="page"?"https://www.crelavo.com/ai-video":"2026-12-02"),clicks:1,impressions:10,ctr:.1,position:10}]});
+ });assert.equal(countryDetail.country,"sgp");assert.equal(countryDetail.triples[0].keys.length,3);assert.equal(countryDetail.daily[0].keys[0],"2026-12-02");
+ const qual=await ga4TrafficQuality(7,"SG",async(url,opts)=>{assert(url.endsWith(":runReport"));const q=JSON.parse(opts.body),d=q.dimensions.map(x=>x.name),m=q.metrics.map(x=>x.name);assert(q.dimensionFilter.andGroup.expressions.some(x=>x.filter?.fieldName==="hostName"));assert(q.dimensionFilter.andGroup.expressions.some(x=>x.filter?.fieldName==="countryId"&&x.filter.stringFilter.value==="SG"));if(d[0]==="sessionGoogleAdsQuery")return Response.json({}, {status:503});return Response.json(report(m,d,m.map(()=>3),d.map(()=>"fixture")))});
+ assert(qual.reports.publicPages);assert(qual.reports.adminPages);assert.equal(qual.reports.paid,null);
+ console.log("PASS country-query-page and daily keyword filters; GA4 canonical host and country filters, independent partial failure");
  const ads=await ga4PaidSearchTerms(7,async(url,opts)=>{assert(url.endsWith(":runReport"));const b=JSON.parse(opts.body);assert.deepEqual(b.dimensions.map(d=>d.name),["sessionGoogleAdsQuery","sessionGoogleAdsCampaignName"]);return Response.json(report(["sessions","activeUsers","screenPageViews"],["sessionGoogleAdsQuery","sessionGoogleAdsCampaignName"],[2,1,3],["ai video","fixture campaign"]))});assert.equal(ads.terms[0].query,"ai video");
  console.log("PASS Search Console organic and GA4 paid query fixtures, readonly scope, opportunity rules and period math");
  process.env.GA4_PROPERTY_ID="999";await assert.rejects(()=>ga4Realtime(async()=>Response.json({error:{details:[{reason:"SERVICE_DISABLED"}]}},{status:403})),e=>e.code==="api_disabled");
