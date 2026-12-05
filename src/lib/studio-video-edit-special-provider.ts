@@ -45,7 +45,7 @@ export function candidateVideoEditCost(operation:"enhance"|"upscale"|"background
  const rates={ "1080p":7200,"2k":14400,"4k":28800 };
  let amount:number;
  if(operation==="object")amount=100000; // one pass plus automatically generated mask, not provider receipt
- else if(operation==="subtitles")amount=Math.ceil(Math.ceil(seconds)*8000/60);
+ else if(operation==="subtitles")amount=Math.max(1,Math.ceil(seconds/60))*8000; // conservative per-request rounded-minute estimate; 8s pilot billed one minute
  else if(operation==="background")amount=Math.ceil(seconds)*140000;
  else {if(!Object.hasOwn(rates,target))throw Error("Invalid target");amount=Math.ceil(seconds)*rates[target];}
  return {estimatedMicroUSD:amount,active:false,accountRateVerified:false,credits:null};
@@ -61,4 +61,14 @@ export function draftVideoEditSaleCredits(costMicroUSD:number,netMicroUSDPerCred
  const credits=(numerator+denominator-BigInt(1))/denominator;
  if(credits>BigInt(Number.MAX_SAFE_INTEGER))throw Error("Credit price outside range");
  return {suggestedCredits:Number(credits),active:false,requiresApprovedAccountTariff:true};
+}
+
+// Inactive estimates only; V3 is distinct from the legacy background endpoint.
+export function draftBriaV3Cost(seconds:number){
+ if(!Number.isFinite(seconds)||seconds<=0||seconds>=30)throw Error("Initial duration limit");
+ return {model:"bria/video/background-removal/v3",estimatedMicroUSD:Math.ceil(seconds)*50000,active:false,credits:null,accountRateVerified:false};
+}
+export function draftSubtitleChunkCost(chunks:readonly number[]){
+ if(!Array.isArray(chunks)||chunks.length<1||chunks.length>120||chunks.some(s=>!Number.isFinite(s)||s<=0||s>600)||chunks.reduce((a,b)=>a+b,0)>7200)throw Error("Invalid subtitle chunks");
+ return {model:SPECIAL_EDIT_MODELS.subtitles,estimatedMicroUSD:chunks.reduce((n,s)=>n+Math.max(1,Math.ceil(s/60))*8000,0),active:false,credits:null,accountRateVerified:false};
 }

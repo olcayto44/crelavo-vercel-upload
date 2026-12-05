@@ -1,0 +1,11 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs");
+const {candidateVideoEditCost,draftBriaV3Cost,draftSubtitleChunkCost}=load("src/lib/studio-video-edit-special-provider.ts");
+assert.equal(candidateVideoEditCost("subtitles",8).estimatedMicroUSD,8000);
+assert.equal(candidateVideoEditCost("subtitles",61).estimatedMicroUSD,16000);
+assert.equal(draftSubtitleChunkCost([8,8]).estimatedMicroUSD,16000);
+assert.equal(draftSubtitleChunkCost([600,1]).estimatedMicroUSD,88000);
+assert.equal(draftBriaV3Cost(4.24).estimatedMicroUSD,250000);
+assert.equal(draftBriaV3Cost(4.24).active,false);
+assert.equal(candidateVideoEditCost("background",4.24).estimatedMicroUSD,700000);
+assert.throws(()=>draftSubtitleChunkCost([0]));
+console.log("PASS special-edit draft pricing");
