@@ -37,7 +37,7 @@ export function AdminShell({ children, title, description }: { children: React.R
   return <main className={"container section admin-shell-layout " + styles.layout}>
     <div className="nav admin-topbar" style={{ paddingTop: 0 }}>
       <Link className="logo" href="/admin"><SiteBrandLogo compact/><span className={styles.adminBadge}>ADMIN</span></Link>
-      <div className={styles.topActions}><button className="btn secondary" type="button" onClick={() => router.back()}>Geri</button><Link className="btn secondary" href="/admin">Genel bakış</Link><Link className="btn secondary" href="/admin/inbox" aria-label={"Gelen kutusu, "+(unread?.unread??"bilinmeyen")+" okunmamış"}>Gelen kutusu <span className={styles.inboxCount} data-alert={Boolean(unread?.unread)} aria-live="polite">{unread?.unread??"—"}</span></Link><Link className="btn secondary" href="/">Siteyi aç</Link><AdminLogoutButton /></div>
+      <div className={styles.topActions}><button className="btn secondary" type="button" onClick={() => router.back()}>Geri</button><Link className="btn secondary" href="/admin">Genel bakış</Link><Link className="btn secondary" href="/admin/business">Business</Link><Link className="btn secondary" href="/admin/inbox" aria-label={"Gelen kutusu, "+(unread?.unread??"bilinmeyen")+" okunmamış"}>Gelen kutusu <span className={styles.inboxCount} data-alert={Boolean(unread?.unread)} aria-live="polite">{unread?.unread??"—"}</span></Link><Link className="btn secondary" href="/">Siteyi aç</Link><AdminLogoutButton /></div>
     </div>
     <div className="admin-shell">
       <aside className={"admin-sidebar-card " + (!mobileNavigation ? styles.sidebarCollapsed : "")}>
