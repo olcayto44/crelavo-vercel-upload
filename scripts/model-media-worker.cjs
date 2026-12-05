@@ -94,7 +94,7 @@ async function run(){
 }
 module.exports={enabled,inspect,checkIdentity,digest};
 if(require.main===module){
- if(process.env.CRELAVO_VIDEO_ISOLATED_ACCEPTANCE==="1"){
+ if(process.argv.includes("--prepare-isolated-video-accounts")&&process.env.CRELAVO_VIDEO_ISOLATED_ACCEPTANCE==="1"){
   // Existing staging service, no extra service or recurring paid command. Only prepare fixtures here.
   const {load}=require("./studio-agent-test-loader.cjs");
   const {prepareIsolatedCustomerVideo}=load("src/lib/studio-agent/customer-video-isolated-acceptance.ts");

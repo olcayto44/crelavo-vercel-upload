@@ -1,5 +1,6 @@
 // Explicit staging runtime only. Never run in a build or in production.
-const {load}=require("./studio-agent-test-loader.cjs");
+const {load:loadTs}=require("./studio-agent-test-loader.cjs");
+const load=file=>loadTs(file,{}, {esModuleInterop:true});
 const {prepareIsolatedCustomerVideo,queueNextIsolatedCustomerVideo}=load("src/lib/studio-agent/customer-video-isolated-acceptance.ts");
 async function main(){
  const mode=process.argv[2];
