@@ -172,5 +172,5 @@ lowPrice: 9.99,
     ]
   };
 
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />;
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({"@context":schema["@context"],"@graph":schema["@graph"].filter(node=>node["@type"]==="Organization"||node["@type"]==="WebSite").map(node=>{const {about,potentialAction,...rest}=node;return rest;})}).replace(/</g,"\\u003c") }} />;
 }

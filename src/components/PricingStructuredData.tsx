@@ -5,11 +5,11 @@ export function PricingStructuredData() {
     {
       "@type": "Offer",
       name: "Crelavo Pro monthly",
-      description: "24-hour free trial, then $9.99 every 30 days unless cancelled in the customer portal.",
+      description: "Card required for 24-hour Pro preview; $9.99 every 30 days thereafter unless cancelled before renewal. Production credits are separate.",
       price: 9.99,
       priceCurrency: "USD",
       availability: "https://schema.org/OnlineOnly",
-      url: "/pricing#clp",
+      url: `${siteUrl}/pricing#clp`,
       category: "Subscription",
       priceSpecification: { "@type": "PriceSpecification", price: 9.99, priceCurrency: "USD", billingDuration: "P30D" }
     }
@@ -23,9 +23,9 @@ export function PricingStructuredData() {
         "@id": `${siteUrl}/pricing#webpage`,
         url: `${siteUrl}/pricing`,
         name: "Crelavo Pro pricing",
-        description: "24-hour Pro trial for $0, then $9.99/month unless cancelled in the customer portal.",
+        description: "Card-required 24-hour Pro preview; $9.99/month thereafter unless cancelled. Production credits are separate.",
         isPartOf: { "@id": `${siteUrl}/#website` },
-        about: { "@id": `${siteUrl}/#app` },
+        mainEntity: { "@id": `${siteUrl}/pricing#offer-catalog` },
         inLanguage: "en-US"
       },
       {
