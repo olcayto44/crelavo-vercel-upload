@@ -48,7 +48,8 @@ function readStoredAttribution(): AttributionPayload | null {
 }
 
 function captureAttribution(searchParams: URLSearchParams | null, path: string): AttributionPayload {
-  const stored = readStoredAttribution();
+  const previous = readStoredAttribution();
+  const stored = previous && Date.now()-Date.parse(previous.firstTouchAt)<30*60*1000 ? previous : null;
   const hasCampaignParams = UTM_KEYS.some((key) => searchParams?.get(key));
   if (stored && !hasCampaignParams && Date.now()-Date.parse(stored.firstTouchAt)<30*60*1000) return stored;
 

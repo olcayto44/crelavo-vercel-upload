@@ -3,6 +3,8 @@
  * Pro / 24h Whop preview is a separate second step (card required there).
  */
 export const SIGNUP_DISABLED = true;
+// Business creative packages are purchased after account verification. No Studio access or credits are granted by registration.
+export function isBusinessSignupPath(path?:string|null){return typeof path==="string"&&path.split(/[?#]/)[0]==="/dashboard/business";}
 
 export const SESSION_COOKIE = "crelavo_session";
 export const SESSION_DAYS = 30;

@@ -92,7 +92,7 @@ export function AdminLiveVisitorsCard() {
   }, []);
 
   useEffect(() => {
-    if (!adminEmail) return;
+    
     let cancelled = false;
 
     async function loadSummary() {
@@ -100,6 +100,7 @@ export function AdminLiveVisitorsCard() {
       const data = await response.json().catch(() => ({}));
       if (cancelled) return;
       if (!response.ok) {
+        setSummary(null);
         setMessage(data.error ?? "Live visitors could not be loaded.");
         return;
       }

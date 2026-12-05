@@ -11,7 +11,8 @@ function formatTime(value: string | null) {
 }
 
 export default async function AdminLivePage() {
-  const snapshot = await getPersistedLiveVisitorSnapshot();
+  const snapshot = await getPersistedLiveVisitorSnapshot().catch(()=>null);
+  if(!snapshot)return <AdminShell title="Canlı ziyaretçiler"><AdminTrafficReport/><p role="alert">Ziyaretçi verisi geçici olarak alınamadı.</p></AdminShell>;
   const activeVisitors = snapshot.activeVisitors;
   const pages = snapshot.pages;
   const rows = pages.flatMap((page) => page.sessions.map((session) => ({ ...session, path: page.path })));

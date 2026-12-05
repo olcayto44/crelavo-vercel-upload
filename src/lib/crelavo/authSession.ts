@@ -1,7 +1,7 @@
 "use client";
 
 import { supabaseBrowser } from "@/lib/supabase";
-import { AUTH_GOOGLE_START, AUTH_GOOGLE_STATUS, AUTH_SESSION, AUTH_SIGNOUT, SIGNUP_DISABLED } from "./authConfig";
+import { AUTH_GOOGLE_START, AUTH_GOOGLE_STATUS, AUTH_SESSION, AUTH_SIGNOUT, SIGNUP_DISABLED, isBusinessSignupPath } from "./authConfig";
 import { postAuthPath } from "./redirects";
 import type { SessionUser } from "./sessionCookie";
 export type { SessionUser };
@@ -20,7 +20,7 @@ export async function fetchSession(): Promise<SessionUser | null> {
 }
 
 export async function requestMagicLink(email: string, intent: "login" | "register", next?: string, options?: { allowPaidSignup?: boolean }) {
-  if (SIGNUP_DISABLED && intent === "register" && !options?.allowPaidSignup) throw new Error("signup_disabled");
+  if (SIGNUP_DISABLED && intent === "register" && !options?.allowPaidSignup && !isBusinessSignupPath(next)) throw new Error("signup_disabled");
   const normalized = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) throw new Error("invalid_email");
   const target = postAuthPath({ isNew: intent === "register", returnTo: next });

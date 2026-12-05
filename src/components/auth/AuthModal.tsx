@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 import { requestMagicLink } from "@/lib/crelavo/authSession";
 import { supabaseBrowser } from "@/lib/supabase";
-import { SIGNUP_DISABLED } from "@/lib/crelavo/authConfig";
+import { SIGNUP_DISABLED,isBusinessSignupPath } from "@/lib/crelavo/authConfig";
 import { postAuthPath } from "@/lib/crelavo/redirects";
 
 export function AuthModal() {
@@ -21,6 +21,7 @@ export function AuthModal() {
   useEffect(()=>{if(modalOpen&&!sent)inputRef.current?.focus();},[modalOpen,sent]);
   if (user || !modalOpen) return null;
   const isRegister = intent === "register";
+  const isBusiness = isBusinessSignupPath(nextPath??pathname);
   async function onGoogle() {
     setBusy(true);
     setError(null);
@@ -40,7 +41,7 @@ export function AuthModal() {
       {sent ? <div><h2>{isPaidEntry ? "E-postanı kontrol et" : "Check your email"}</h2><p>{isPaidEntry ? <>Giriş bağlantısını <strong>{email}</strong> adresine gönderdik.</> : <>We sent a sign-in link to <strong>{email}</strong>. No password is required to sign in.</>}</p><p>Check spam or promotions if the message does not arrive. Only use the latest link.</p><button type="button" className="crelavo-auth-switch" onClick={()=>{setSent(false);setError(null);}}>Change email / resend</button></div> : <>
         <span className="crelavo-auth-eyebrow">Crelavo</span>
         <h2>{isPaidEntry ? "Ödemen alındı, stüdyoya gir." : isJoinRegister ? "Start Crelavo Pro" : isRegister ? "Create your free account" : "Welcome back"}</h2>
-        <p>{isPaidEntry ? "Google veya ödeme sırasında kullandığın aynı e-posta ile giriş yap." : isJoinRegister ? "24-hour preview. Card required. No charge until the preview ends." : isRegister ? "Browse the studio and open your dashboard. No card required." : "Sign in with Google or an email link."}</p>
+        <p>{isPaidEntry ? "Google veya ödeme sırasında kullandığın aynı e-posta ile giriş yap." : isJoinRegister ? "24-hour preview. Card required. No charge until the preview ends." : isRegister ? (isBusiness?"Create your Business account, then choose and pay for a creative subscription.":"Browse the studio and open your dashboard. No card required.") : "Sign in with Google or an email link."}</p>
         {isJoinRegister ? <a className="crelavo-auth-buy" href="https://whop.com/checkout/ch_MTZtuBJl2OuZtL8/">Start Pro · $9.99/mo</a> : null}<div className="crelavo-auth-divider"><span>{isPaidEntry ? "VEYA GOOGLE İLE" : isJoinRegister ? "OR BROWSE FREE" : "CONTINUE WITH GOOGLE"}</span></div><button type="button" className="crelavo-auth-google" onClick={() => void onGoogle()} disabled={busy}><span>G</span> {isPaidEntry ? "Google ile giriş yap" : "Continue with Google"}</button>
         <div className="crelavo-auth-divider"><span>{isPaidEntry ? "VEYA AYNI E-POSTA İLE" : "OR CONTINUE WITH EMAIL"}</span></div>
         <form onSubmit={onEmail}>
@@ -50,7 +51,7 @@ export function AuthModal() {
           <button type="submit" className="crelavo-auth-email" disabled={busy}>{busy ? (isPaidEntry ? "Gönderiliyor…" : "Sending…") : isPaidEntry ? "Giriş bağlantısı gönder" : isRegister ? "Create free account with email" : "Continue with email"}</button>
         </form>
         <small>{isPaidEntry ? "Şifre gerekmez. Bu bağlantı, ödeme sırasında kullandığın e-posta ile mevcut hesabına giriş yapar." : "No password required. Use the email associated with your Crelavo account."}</small>
-        {isPaidEntry ? null : SIGNUP_DISABLED ? <a className="crelavo-auth-switch" href="/pricing">New to Crelavo? View plans</a> : <button type="button" className="crelavo-auth-switch" onClick={() => openAuth(isRegister ? "login" : "register", { next: nextPath || undefined })}>{isRegister ? "Already a member? Sign in" : "Need an account? Create one free"}</button>}
+        {isPaidEntry ? null : SIGNUP_DISABLED && !isBusiness ? <a className="crelavo-auth-switch" href="/pricing">New to Crelavo? View plans</a> : <button type="button" className="crelavo-auth-switch" onClick={() => openAuth(isRegister ? "login" : "register", { next: nextPath || undefined })}>{isRegister ? "Already a member? Sign in" : "Need an account? Create one free"}</button>}
       </>}
     </section>
   </div>;

@@ -195,6 +195,7 @@ export function getLiveVisitorSnapshot() {
 export async function getPersistedLiveVisitorSnapshot() {
  const cutoff = new Date(Date.now()-ACTIVE_WINDOW_MS).toISOString(),db=supabaseAdmin();
  const records:LiveVisitorRecord[]=[];let guest=0,member=0,admin=0;
+ const signedBrowsers=new Set<string>();
  const identities=new Map<string,{record:LiveVisitorRecord;kind:"admin"|"member"|"guest"}>();
  // The browser tracker is authoritative; never add legacy heartbeat rows to these counts.
  for(let offset=0;;offset+=1000){
@@ -202,6 +203,7 @@ export async function getPersistedLiveVisitorSnapshot() {
   if(r.error)throw Error("Live visitor data unavailable");
   for(const row of r.data??[]){
    const kind=row.is_admin?"admin":row.user_id?"member":"guest";
+   if((row.user_id||row.is_admin)&&row.visitor_id)signedBrowsers.add(row.visitor_id);
    const key=(kind==="admin"?"admin:":"visitor:")+String(row.user_id||row.visitor_id);
    if(identities.has(key))continue;
    const record:LiveVisitorRecord={sessionId:key,ip:"persisted",country:normalizeCountry(row.country),path:sanitizeText(row.current_path,"/"),url:sanitizeText(row.current_path,"/"),title:sanitizeText(row.current_title,"Untitled page"),referrer:sanitizeText(row.referrer),userAgent:row.device==="mobile"?"mobile":"desktop",maskedEmail:kind==="member"?"Registered member":kind==="admin"?"Admin":"",utmSource:sanitizeText(row.utm_source),utmMedium:sanitizeText(row.utm_medium),utmCampaign:sanitizeText(row.utm_campaign),utmTerm:sanitizeText(row.utm_term),utmContent:sanitizeText(row.utm_content),ref:sanitizeText(row.source==="affiliate"?"affiliate":""),firstTouchAt:sanitizeText(row.first_seen_at),firstTouchPath:sanitizeText(row.first_touch_path,"/"),firstSeenAt:Date.parse(row.first_seen_at),lastSeenAt:Date.parse(row.last_seen_at)};
@@ -210,11 +212,7 @@ export async function getPersistedLiveVisitorSnapshot() {
   if((r.data?.length??0)<1000)break;
   if(offset>=99000)throw Error("Live report exceeds safe bound");
  }
- const signedBrowsers=new Set<string>();
- // A guest visit with a simultaneous signed-in visit on the same browser counts once.
- const active=await db.from("visitor_sessions").select("visitor_id,user_id,is_admin").not("visitor_id","is",null).gte("last_seen_at",cutoff).not("user_id","is",null).limit(1000);
- if(active.error)throw Error("Live visitor identities unavailable");
- for(const r of active.data??[])if(!r.is_admin&&r.visitor_id)signedBrowsers.add(r.visitor_id);
+ // A guest visit with a simultaneous signed-in or admin visit on the same browser counts once.
  for(const [key,{record,kind}] of identities){if(kind==="admin"){admin++;continue;}if(kind==="guest"&&signedBrowsers.has(key.slice("visitor:".length)))continue;if(kind==="member")member++;else guest++;records.push(record);}
  return {...snapshotFromRecords(records),activeGuests:guest,activeMembers:member,activeAdmins:admin,available:true};
 }
