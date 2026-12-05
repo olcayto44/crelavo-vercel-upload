@@ -48,9 +48,15 @@ async function main(){
  const dir=await mkdtemp(join(tmpdir(),"crelavo-scene-fixture-"));
  try{
   const src=join(dir,"src.mp4"),long=join(dir,"long.mp4");await writeFile(src,bytes,{mode:0o600});
-  // Repeat the same fixture, alternate color treatment to create known cuts, not a semantic highlight benchmark.
-  const args=["-hide_banner","-nostdin","-v","error","-xerror","-i",src,"-filter_complex_threads","1","-filter_complex","[0:v]split=4[a][b][c][d];[b]negate[b2];[d]negate[d2];[0:a]asplit=4[e][f][g][h];[a][e][b2][f][c][g][d2][h]concat=n=4:v=1:a=1[v][aout]","-map","[v]","-map","[aout]","-c:v","libx264","-threads","1","-preset","ultrafast","-c:a","aac","-pix_fmt","yuv420p",long];
-  await exec("ffmpeg",args,{timeout:120000,maxBuffer:1000000});
+  // Sequential bounded decode: avoid buffering four full-resolution branches simultaneously.
+  const segments=[];
+  for(let i=0;i<4;i++){
+   const segment=join(dir,"segment-"+i+".mp4");
+   await exec("ffmpeg",["-hide_banner","-nostdin","-v","error","-xerror","-threads","1","-i",src,"-vf","scale=640:360"+(i%2?",negate":""),"-c:v","libx264","-threads","1","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac",segment],{timeout:60000,maxBuffer:1000000});
+   segments.push("file 'segment-"+i+".mp4'");
+  }
+  const concat=join(dir,"list.txt");await writeFile(concat,segments.join("\n")+"\n",{mode:0o600});
+  await exec("ffmpeg",["-hide_banner","-nostdin","-v","error","-xerror","-f","concat","-safe","1","-i",concat,"-c","copy",long],{timeout:30000,maxBuffer:1000000});
   const analysis=await exec("ffmpeg",["-hide_banner","-nostdin","-i",long,"-vf",sceneProbeFilter,"-an","-f","null","-"],{timeout:90000,maxBuffer:2000000});
   const probe=parseClipProbe(analysis.stderr),plan=planClipWindows(probe.duration,3,15,probe.candidates);assert(probe.duration>16&&probe.candidates.length>=2);assert(plan.length>=2);
   let count=0;
