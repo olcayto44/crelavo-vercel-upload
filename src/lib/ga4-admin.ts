@@ -65,6 +65,7 @@ const dim=(name:string)=>({name});
 const caches=new Map<string,{until:number;value:unknown}>();
 const pending=new Map<string,Promise<unknown>>();
 async function cached<T>(key:string,ttl:number,load:()=>Promise<T>):Promise<T>{
+ if(caches.size>128){for(const [k,v] of caches){if(v.until<=Date.now())caches.delete(k)}if(caches.size>128)caches.delete(caches.keys().next().value!)}
  const hit=caches.get(key);if(hit&&hit.until>Date.now())return hit.value as T;
  const old=pending.get(key);if(old)return old as Promise<T>;
  const p=load();pending.set(key,p);
@@ -79,16 +80,23 @@ export async function ga4Realtime(transport:Fetcher=fetch){
  return {source:"Google Analytics 4",scope:"property",updatedAt:observed(),active5Minutes:single(a,["activeUsers"])[0],active30Minutes:single(b,["activeUsers"])[0]};
  });
 }
-export async function ga4History(days:1|7|30,transport:Fetcher=fetch){
+export type GA4Range={startDate:string;endDate:string};
+export function parseGA4Range(start:string|null,end:string|null):GA4Range|undefined{
+ if(start===null&&end===null)return undefined;
+ const valid=(v:string|null):v is string=>!!v&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+ if(!valid(start)||!valid(end)||Date.parse(start)>Date.parse(end)||Date.parse(end)-Date.parse(start)>89*86400000||Date.parse(end)>Date.now()+86400000)throw new GA4Error("invalid_report_request",400);
+ return {startDate:start,endDate:end};
+}
+export async function ga4History(days:1|7|30,transport:Fetcher=fetch,range?:GA4Range){
  const c=config();
- return cached("history:"+c.property+":"+c.email+":"+days,300000,async()=>{
+ return cached("history:"+c.property+":"+c.email+":"+days+":"+(range?range.startDate+":"+range.endDate:"preset"),300000,async()=>{
  const t=await token(c,transport);
  const totals=["totalUsers","activeUsers","sessions","screenPageViews","averageSessionDuration"];
  const daily=["activeUsers","sessions","screenPageViews"];
  const breakdown=["activeUsers","sessions","screenPageViews"];
- const dateRanges=[{startDate:days===1?"today":(days-1)+"daysAgo",endDate:"today"}];
+ const dateRanges=[range??{startDate:days===1?"today":(days-1)+"daysAgo",endDate:"today"}];
  const query=(dimensions:string[],metrics:string[],limit:number,sort:string,ascending=false)=>({dateRanges,dimensions:dimensions.map(dim),metrics:metrics.map(metric),limit:String(limit),...(sort?{orderBys:[ascending?{dimension:{dimensionName:sort},desc:false}:{metric:{metricName:sort},desc:true}]}:{})});
- const specs=[{d:[],m:totals,q:query([],totals,1,"")},{d:["date"],m:daily,q:query(["date"],daily,30,"date",true)},{d:["pagePath"],m:["screenPageViews","activeUsers"],q:query(["pagePath"],["screenPageViews","activeUsers"],20,"screenPageViews")},{d:["country"],m:breakdown,q:query(["country"],breakdown,20,"activeUsers")},{d:["sessionSourceMedium"],m:breakdown,q:query(["sessionSourceMedium"],breakdown,20,"sessions")}];
+ const specs=[{d:[],m:totals,q:query([],totals,1,"")},{d:["date"],m:daily,q:query(["date"],daily,90,"date",true)},{d:["pagePath"],m:["screenPageViews","activeUsers"],q:query(["pagePath"],["screenPageViews","activeUsers"],20,"screenPageViews")},{d:["country"],m:breakdown,q:query(["country"],breakdown,20,"activeUsers")},{d:["sessionSourceMedium"],m:breakdown,q:query(["sessionSourceMedium"],breakdown,20,"sessions")}];
  const [batch,devices]=await Promise.all([call(c,t,"batchRunReports",{requests:specs.map(s=>s.q)},transport),call(c,t,"runReport",query(["deviceCategory"],breakdown,10,"activeUsers"),transport)]);
  const reports=asArray(batch.reports);if(reports.length!==5)throw new GA4Error("invalid_report");
  const vals=single(obj(reports[0]),totals);
@@ -96,5 +104,34 @@ export async function ga4History(days:1|7|30,transport:Fetcher=fetch){
  const list=(r:ReturnType<typeof rows>)=>r.map(x=>({label:x.labels[0],activeUsers:x.values[0],sessions:x.values[1],pageViews:x.values[2]}));
  const md=obj(obj(reports[0]).metadata);
  return {source:"Google Analytics 4",scope:"property",updatedAt:observed(),days,timeZone:typeof md.timeZone==="string"?md.timeZone:null,totals:{totalUsers:vals[0],activeUsers:vals[1],sessions:vals[2],pageViews:vals[3],averageSessionDuration:vals[4]},daily:series(1).map(x=>({date:x.labels[0],activeUsers:x.values[0],sessions:x.values[1],pageViews:x.values[2]})),pages:series(2).map(x=>({label:x.labels[0],pageViews:x.values[0],activeUsers:x.values[1]})),countries:list(series(3)),sources:list(series(4)),devices:list(rows(devices,breakdown,["deviceCategory"])),thresholded:reports.some(x=>obj(obj(x).metadata).subjectToThresholding===true)||obj(devices.metadata).subjectToThresholding===true};
+ });
+}
+
+export async function ga4MinuteTrend(transport:Fetcher=fetch){
+ const c=config();return cached("minute:"+c.property+":"+c.email,25000,async()=>{
+ const t=await token(c,transport);
+ const d=await call(c,t,"runRealtimeReport",{dimensions:[dim("minutesAgo")],metrics:[metric("activeUsers")],limit:"30"},transport);
+ const values=rows(d,["activeUsers"],["minutesAgo"]).map(r=>({minutesAgo:Number(r.labels[0]),activeUsers:r.values[0]}));
+ if(values.some(v=>!Number.isInteger(v.minutesAgo)||v.minutesAgo<0||v.minutesAgo>29))throw new GA4Error("invalid_report");
+ return {updatedAt:observed(),minutes:values.sort((a,b)=>b.minutesAgo-a.minutesAgo)};
+ });
+}
+export async function ga4Advanced(days:1|7|30,transport:Fetcher=fetch,range?:GA4Range){
+ const c=config();return cached("advanced:"+c.property+":"+c.email+":"+days+":"+(range?range.startDate+":"+range.endDate:"preset"),300000,async()=>{
+ const t=await token(c,transport);
+ const selected=range??{startDate:days===1?"today":(days-1)+"daysAgo",endDate:"today"};
+ const shift=(v:string,n:number)=>new Date(Date.parse(v)-n*86400000).toISOString().slice(0,10);
+ const count=range?Math.round((Date.parse(range.endDate)-Date.parse(range.startDate))/86400000)+1:days;
+ const prior=range?{startDate:shift(range.startDate,count),endDate:shift(range.endDate,count)}:{startDate:(days*2-1)+"daysAgo",endDate:days+"daysAgo"};
+ const totals=["totalUsers","activeUsers","sessions","screenPageViews","averageSessionDuration"];
+ const basic=["activeUsers","sessions","screenPageViews"];
+ const q=(d:string[],m:string[],limit:number,sort?:string,dates=selected)=>({dateRanges:[dates],dimensions:d.map(dim),metrics:m.map(metric),limit:String(limit),...(sort?{orderBys:[{metric:{metricName:sort},desc:true}]}:{})});
+ const specs=[{d:[],m:totals,q:q([],totals,1,undefined,prior)},{d:["countryId","country"],m:basic,q:q(["countryId","country"],basic,250,"activeUsers")},{d:["country","city"],m:basic,q:q(["country","city"],basic,50,"activeUsers")},{d:["sessionSourceMedium","sessionCampaignName"],m:basic,q:q(["sessionSourceMedium","sessionCampaignName"],basic,50,"sessions")}];
+ const b=await call(c,t,"batchRunReports",{requests:specs.map(s=>s.q)},transport);
+ const reports=asArray(b.reports);if(reports.length!==specs.length)throw new GA4Error("invalid_report");
+ const p=single(obj(reports[0]),totals);
+ const read=(i:number)=>rows(obj(reports[i]),specs[i].m,specs[i].d);
+ const values=(v:number[])=>({activeUsers:v[0],sessions:v[1],pageViews:v[2]});
+ return {updatedAt:observed(),selected,prior,previous:{totalUsers:p[0],activeUsers:p[1],sessions:p[2],pageViews:p[3],averageSessionDuration:p[4]},countries:read(1).map(r=>({code:r.labels[0],label:r.labels[1],...values(r.values)})),cities:read(2).map(r=>({label:r.labels[1]+" · "+r.labels[0],...values(r.values)})),campaigns:read(3).map(r=>({source:r.labels[0],campaign:r.labels[1],...values(r.values)})),thresholded:reports.some(x=>obj(obj(x).metadata).subjectToThresholding===true)};
  });
 }
