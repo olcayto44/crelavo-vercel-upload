@@ -40,6 +40,11 @@ export async function prepareIsolatedCustomerVideo(){
   if(!s.user_id){const bind=await db.from("studio_video_isolated_acceptance_slots").update({user_id:user.id}).eq("slot",s.slot).is("user_id",null).select("user_id").single();if(bind.error||bind.data.user_id!==user.id)throw Error("fixture_bind_unconfirmed");}
   const existing=await db.from("studio_video_live_reservations").select("id").eq("user_id",user.id).limit(1);
   if(existing.error||existing.data?.length)throw Error("fixture_already_used");
+  // The isolated project has no production signup-profile trigger; bind only the tagged fixture.
+  const profile=await db.from("profiles").select("id,email,role").eq("id",user.id).maybeSingle();
+  if(profile.error)throw Error("fixture_profile_read_unconfirmed");
+  if(profile.data&&(profile.data.email!==email(s.slot)||profile.data.role!=="user"))throw Error("fixture_profile_conflict");
+  if(!profile.data){const made=await db.from("profiles").insert({id:user.id,email:email(s.slot),role:"user",full_name:"Isolated MAGI-2 acceptance "+s.slot});if(made.error)throw Error("fixture_profile_create_unconfirmed");}
   const w=await db.from("credit_balances").select("balance,reserved,bonus_credits,rolled_over_credits,current_subscription_credits,topup_credits").eq("user_id",user.id).maybeSingle();
   if(w.error)throw Error("fixture_wallet_unconfirmed");
   if(w.data&&(w.data.reserved!==0||w.data.rolled_over_credits!==0||w.data.current_subscription_credits!==0||w.data.topup_credits!==0||![0,600].includes(w.data.balance)||w.data.bonus_credits!==w.data.balance))throw Error("fixture_wallet_unexpected");

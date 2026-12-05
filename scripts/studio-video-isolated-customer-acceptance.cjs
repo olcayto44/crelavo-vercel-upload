@@ -12,4 +12,4 @@ async function main(){
  const result=await videoIsolatedCustomerTick();
  console.log("CUSTOMER_ISOLATED_ACCEPTANCE",JSON.stringify({state:result.state,processed:result.processed,queued:q.queued}));
 }
-main().catch(()=>{console.error("CUSTOMER_ISOLATED_ACCEPTANCE unconfirmed");process.exitCode=1});
+main().catch(e=>{const code=e instanceof Error?e.message:"";console.error("CUSTOMER_ISOLATED_ACCEPTANCE",/^fixture_[a-z_]+$|^isolated_[a-z_]+$|^prepare_requires_closed_gates$/.test(code)?code:"unconfirmed");process.exitCode=1});
