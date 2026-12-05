@@ -8,21 +8,7 @@ create table public.studio_video_void_pilot(
  user_id uuid not null references auth.users(id),
  project_id uuid not null references public.studio_projects(id),
  source_sha256 text not null check(source_sha256 ~ '^[a-f0-9]{64}$'),
- mask_sha256 text not null check(mask_sha256 ~ '^[a-f0-9]{64} not null check(request_hash ~ '^[a-f0-9]{64}$'),
- duration_ms integer not null check(duration_ms=4250),
- model text not null check(model='fal-ai/void-video-inpainting'),
- estimated_micro_usd integer not null check(estimated_micro_usd=50000),
- state text not null default 'claimed' check(state in ('claimed','submitted','processing','submission_unknown','billing_pending','technical_review','failed_review','verified_technical')),
- task_id uuid unique, receipt jsonb, output_proof jsonb,
- created_at timestamptz not null default now(),updated_at timestamptz not null default now(),
- check(state in ('claimed','submission_unknown') or task_id is not null),
- check(state<>'verified_technical' or (receipt is not null and output_proof is not null))
-);
-alter table public.studio_video_void_pilot enable row level security;
-revoke all on public.studio_video_void_pilot from public,anon,authenticated,service_role;
-grant select,insert on public.studio_video_void_pilot to service_role;
-grant update(state,task_id,receipt,output_proof,updated_at) on public.studio_video_void_pilot to service_role;
-),
+ mask_sha256 text not null check(mask_sha256 ~ '^[a-f0-9]{64}$'),
  request_hash text not null check(request_hash ~ '^[a-f0-9]{64}$'),
  duration_ms integer not null check(duration_ms=4250),
  model text not null check(model='fal-ai/void-video-inpainting'),
