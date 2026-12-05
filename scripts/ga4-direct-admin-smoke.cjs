@@ -2,7 +2,14 @@ const assert=require("node:assert/strict"),crypto=require("node:crypto"),{load}=
 const {ga4Realtime,ga4History,ga4MinuteTrend,ga4Advanced,ga4Paths,parseGA4Range,ga4PaidSearchTerms}=load("src/lib/ga4-admin.ts");
 const {searchConsoleReport,searchPeriods}=load("src/lib/search-console-admin.ts");
 const report=(metrics,dimensions=[],values=[],labels=[])=>({metricHeaders:metrics.map(name=>({name})),dimensionHeaders:dimensions.map(name=>({name})),rows:[{metricValues:values.map(value=>({value:String(value)})),dimensionValues:labels.map(value=>({value}))}],rowCount:1});
+const {registrationReport}=load("src/lib/admin-registration-report.ts");
 (async()=>{
+ const account=(id,email,created_at,extra={})=>({id,email,created_at,...extra});
+ const a=account("a","member@example.test","2026-12-04T21:01:00Z",{email_confirmed_at:"2026-12-04T21:02:00Z"}),b=account("b","other@example.test","2026-12-04T20:59:00Z");
+ const registrations=registrationReport([a,a,b,account("c","owner@example.test","2026-12-05T00:00:00Z"),account("d","admin@example.test","2026-12-05T00:00:00Z"),account("e",null,"2026-12-05T00:00:00Z",{is_anonymous:true})],[{id:"d",role:"admin"}],["OWNER@example.test"],7,new Date("2026-12-05T10:00:00Z"));
+ assert.equal(registrations.today,1);assert.equal(registrations.yesterday,1);assert.equal(registrations.totalMembers,2);assert.equal(registrations.last7,2);assert.equal(registrations.users[0].id,"a");assert.equal(registrations.users[0].confirmed,true);assert.equal(registrations.daily.length,7);
+ console.log("PASS registration report: Auth timestamp, Istanbul midnight, unique accounts, missing profile, admin and anonymous exclusion");
+
  delete process.env.GA4_PROPERTY_ID;delete process.env.GA4_SERVICE_ACCOUNT_JSON;
  let calls=0;await assert.rejects(()=>ga4Realtime(async()=>{calls++;throw Error("unexpected")}),e=>e.code==="not_configured");assert.equal(calls,0);
  const {privateKey,publicKey}=crypto.generateKeyPairSync("rsa",{modulusLength:2048});
