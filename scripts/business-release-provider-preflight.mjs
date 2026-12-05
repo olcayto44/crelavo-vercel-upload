@@ -66,7 +66,7 @@ if(process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==
  let ownerVerified=false;
  if(email){const p=await db.from("profiles").select("id").eq("email",email).limit(2);if(!p.error&&p.data?.length===1){const u=await db.auth.admin.getUserById(p.data[0].id);ownerVerified=!u.error&&!!u.data.user?.email_confirmed_at&&u.data.user.email?.trim().toLowerCase()===email;}}
  const key=process.env.WHOP_API_KEY?.trim();let checkoutReadStatus=null;
- if(key){const r=await fetch("https://api.whop.com/api/v1/checkout_configurations?account_id=biz_NzUNLBa0iKX4KW&first=1",{headers:{Authorization:"Bearer "+key,"Api-Version-Date":"2026-11-25"},redirect:"error",signal:AbortSignal.timeout(10000)});checkoutReadStatus=r.status;}
- console.log("BUSINESS OWNER PILOT: "+JSON.stringify({ownerVerified,checkoutReadStatus,privateGate:process.env.CRELAVO_BUSINESS_OWNER_CHECKOUT_LIVE==="1",billingGate:process.env.CRELAVO_BUSINESS_MANAGED_BILLING_LIVE==="1",publicGate:process.env.CRELAVO_BUSINESS_PUBLIC_SALES_LIVE==="1",starterOnly:process.env.CRELAVO_BUSINESS_CHECKOUT_APPROVED_PLAN_ID==="plan_bJ3pFDg6K49hY"}));
+ if(key){const r=await fetch("https://api.whop.com/api/v1/variants/plan_bJ3pFDg6K49hY",{headers:{Authorization:"Bearer "+key,"Api-Version-Date":"2026-11-25"},redirect:"error",signal:AbortSignal.timeout(10000)});checkoutReadStatus=r.status;}
+ console.log("BUSINESS OWNER PILOT: "+JSON.stringify({ownerVerified,hostedPlanReadStatus:checkoutReadStatus,privateGate:process.env.CRELAVO_BUSINESS_OWNER_CHECKOUT_LIVE==="1",billingGate:process.env.CRELAVO_BUSINESS_MANAGED_BILLING_LIVE==="1",publicGate:process.env.CRELAVO_BUSINESS_PUBLIC_SALES_LIVE==="1",starterOnly:process.env.CRELAVO_BUSINESS_CHECKOUT_APPROVED_PLAN_ID==="plan_bJ3pFDg6K49hY"}));
  }catch{console.log("BUSINESS OWNER PILOT: preflight unconfirmed");}
 }

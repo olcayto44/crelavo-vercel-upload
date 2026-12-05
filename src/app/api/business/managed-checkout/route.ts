@@ -1,8 +1,9 @@
 import {z} from "zod";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {noStoreJson,rateLimit,rateLimitResponse} from "@/lib/security";
-import {managedCheckoutPlans} from "@/lib/business-managed-billing";
+import {managedCheckoutPlans,managedBillingLiveEnabled} from "@/lib/business-managed-billing";
 import {businessWhopPlanById} from "@/lib/business-whop-plans";
+import {whopHostedCheckoutUrl} from "@/lib/whop";
 import {prepareBusinessCheckout,createBusinessCheckoutOnce} from "@/lib/business-whop-checkout";
 import {readBusinessConfig,businessBudget} from "@/lib/business-sales-config";
 export const dynamic="force-dynamic";
@@ -23,6 +24,22 @@ export async function POST(request:Request){try{
  const db=supabaseAdmin(),now=new Date().toISOString();
  const active=await db.from("business_creative_terms").select("id").eq("user_id",owner).in("status",["active","suspended","pending_review"]).gt("ends_at",now).limit(1);
  if(active.error||active.data?.length)return noStoreJson({error:"Existing subscription requires review."},{status:409});
+ if(managedBillingLiveEnabled()){
+ // Reuse the existing Studio hosted Whop checkout. Record a verified-account intent first.
+ const now=new Date().toISOString();
+ const prev=await db.from("business_checkout_bindings").select("id,plan_id,checkout_id").eq("user_id",owner).is("term_id",null).gt("expires_at",now).limit(2);
+ if(prev.error||prev.data.length>1)return noStoreJson({error:"Checkout requires review."},{status:409});
+ if(prev.data.length===1){
+  const b=prev.data[0];
+  if(b.plan_id!==planId||b.checkout_id!=="hosted_"+b.id)return noStoreJson({error:"Existing checkout requires review."},{status:409});
+  return noStoreJson({checkoutUrl:whopHostedCheckoutUrl(planId),activated:false});
+ }
+ const claim=await db.rpc("business_claim_managed_checkout",{p_user:owner,p_id:bindingId,p_plan:planId});
+ if(claim.error||claim.data!==true)return noStoreJson({error:"Checkout not available; review existing request."},{status:409});
+ const saved=await db.from("business_checkout_bindings").update({checkout_id:"hosted_"+bindingId}).eq("id",bindingId).eq("user_id",owner).eq("checkout_id","pending_"+bindingId).select("id").maybeSingle();
+ if(saved.error||saved.data?.id!==bindingId)return noStoreJson({error:"Checkout intent not confirmed."},{status:409});
+ return noStoreJson({checkoutUrl:whopHostedCheckoutUrl(planId),activated:false});
+ }
  const key=process.env.WHOP_API_KEY??"",pending="pending_"+bindingId;
  const checkout=await createBusinessCheckoutOnce(planId,bindingId,key,async()=>{const r=await db.rpc("business_claim_managed_checkout",{p_user:owner,p_id:bindingId,p_plan:planId});return !r.error&&r.data===true;},fetch);
  const saved=await db.from("business_checkout_bindings").update({checkout_id:checkout.checkoutId}).eq("id",bindingId).eq("user_id",owner).eq("checkout_id",pending).select("id").maybeSingle();

@@ -33,8 +33,25 @@ export async function reconcileManagedPayment(paymentId:string,membershipId:stri
  if(payment.id!==paymentId||obj(payment.membership).id!==membershipId||!["subscription_create","subscription_cycle"].includes(String(reason)))return {activated:false,reason:"payment_identity_unverified"};
  const renewal=reason==="subscription_cycle";
  const bindingId=z.string().uuid().safeParse(obj(payment.metadata).crelavo_business_binding_id);
- const b=renewal?await db.from("business_checkout_bindings").select("id,user_id,plan_id,term_id").eq("membership_id",membershipId).not("term_id","is",null).maybeSingle():bindingId.success?await db.from("business_checkout_bindings").select("id,user_id,plan_id,term_id").eq("id",bindingId.data).maybeSingle():null;
+ let b=renewal?await db.from("business_checkout_bindings").select("id,user_id,plan_id,term_id").eq("membership_id",membershipId).not("term_id","is",null).maybeSingle():bindingId.success?await db.from("business_checkout_bindings").select("id,user_id,plan_id,term_id").eq("id",bindingId.data).maybeSingle():null;
  if(b?.error)throw Error("checkout_binding_unavailable");
+ // Hosted checkout uses the same verified-email ownership model as existing Studio.
+ // Require a single matching server-recorded intent, exact provider payment, plan and payment time.
+ let hosted=false;
+ if(!renewal&&!bindingId.success&&managedBillingLiveEnabled()){
+ const email=String(obj(payment.user).email??"").trim().toLowerCase();
+ const paid=typeof payment.paid_at==="string"?Date.parse(payment.paid_at):NaN;
+ const ids=[obj(payment.plan).id,obj(payment.variant).id,payment.plan_id,payment.variant_id].filter(v=>v!==undefined&&v!==null);
+ if(!email||!Number.isFinite(paid)||!ids.length||new Set(ids).size!==1||!businessWhopPlanById(ids[0]))return {activated:false,reason:"hosted_payment_identity_unverified"};
+ const profile=await db.from("profiles").select("id").eq("email",email).limit(2);
+ if(profile.error||profile.data.length!==1)return {activated:false,reason:"hosted_account_unverified"};
+ const candidates=await db.from("business_checkout_bindings").select("id,user_id,plan_id,term_id,checkout_id,payment_id,membership_id,created_at,expires_at").eq("user_id",profile.data[0].id).eq("plan_id",String(ids[0])).lte("created_at",new Date(paid).toISOString()).gt("expires_at",new Date(paid).toISOString()).like("checkout_id","hosted_%").limit(2);
+ if(candidates.error||candidates.data.length!==1)return {activated:false,reason:"hosted_intent_unverified"};
+ const candidate=candidates.data[0];
+ if(candidate.checkout_id!=="hosted_"+candidate.id||(candidate.term_id&&(candidate.payment_id!==paymentId||candidate.membership_id!==membershipId)))return {activated:false,reason:"hosted_intent_consumed"};
+ b={data:{id:candidate.id,user_id:candidate.user_id,plan_id:candidate.plan_id,term_id:candidate.term_id},error:null,count:null,status:200,statusText:"OK"};
+ hosted=true;
+ }
  const owner=b?.data?.user_id;
  if(typeof owner!=="string"||(!managedBillingLiveEnabled()&&owner!==process.env.CRELAVO_BUSINESS_BOUND_ACTIVATION_CANARY_ID))return {activated:false,reason:"checkout_binding_unverified"};
  const u=await db.auth.admin.getUserById(owner);if(u.error||!u.data.user?.email_confirmed_at||!u.data.user.email)return {activated:false,reason:"verified_account_required"};
@@ -51,7 +68,7 @@ export async function reconcileManagedPayment(paymentId:string,membershipId:stri
  await assertBusinessPaymentJournalClear(paymentId,membershipId);
  const params={p_user:owner,p_payment:paymentId,p_membership:membershipId,p_plan:proof.planId,p_starts:m.startsAt,p_ends:m.endsAt,p_paid:m.paidAt};
  let binding:{bindingId:string;checkout:string}|null=null;
- if(!renewal){binding=await checkBoundBusinessActivation(owner,payment,proof,m);if(!binding)return {activated:false,reason:"checkout_binding_unverified"};}
+ if(!renewal){binding=hosted&&b?.data?{bindingId:b.data.id,checkout:"hosted_"+b.data.id}:await checkBoundBusinessActivation(owner,payment,proof,m);if(!binding)return {activated:false,reason:"checkout_binding_unverified"};}
  const result=await db.rpc("business_activate_managed_receipted",{...params,p_binding:binding?.bindingId??null,p_checkout:binding?.checkout??null,p_subtotal:Math.round(proof.subtotalUSD*100),p_total:Math.round(Number(payment.total)*100),p_renewal:renewal});
  if(result.error||!z.string().uuid().safeParse(result.data).success)throw Error("activation_outcome_unconfirmed");
  return {activated:true,reason:"verified_paid_term",termId:result.data};
