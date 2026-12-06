@@ -299,7 +299,47 @@ function drawVideoSettings(){
   },20000);
  }
 
- refreshQuoteButton();quotePanel.append(quoteInput,quoteButton,quoteStatus);
+ const recommendPanel=node('div');recommendPanel.style.cssText='display:grid;gap:5px;border-top:1px solid #453151;padding-top:5px';
+ recommendPanel.append(node('strong',tr?'Otomatik model önerisi':'Automatic model recommendation'));
+ const minRes=node('select');minRes.setAttribute('aria-label',tr?'En düşük çözünürlük':'Minimum resolution');
+ for(const value of ['720p','1080p']){const option=node('option',value);option.value=value;minRes.append(option)}
+ minRes.value=d.resolution==='1080p'?'1080p':'720p';
+ const audioCheck=node('input');audioCheck.type='checkbox';audioCheck.checked=!!d.audio;
+ const audioLabel=node('label');audioLabel.append(audioCheck,node('span',tr?' Doğal ses gerekli':' Native audio required'));
+ const budget=node('input');budget.type='number';budget.min='0.01';budget.max='100';budget.step='0.01';budget.value='3';budget.setAttribute('aria-label',tr?'Tahmini API maliyet sınırı USD':'Estimated API cost ceiling USD');
+ const budgetLabel=node('label');budgetLabel.append(node('span',tr?'API maliyet sınırı (USD, tahmin)':'API cost ceiling (USD, estimate)'),budget);
+ const minLabel=node('label');minLabel.append(node('span',tr?'En düşük çözünürlük':'Minimum resolution'),minRes);
+ const recommendButton=node('button',tr?'Uygun modeli öner':'Recommend compatible model');recommendButton.type='button';recommendButton.disabled=!session||busy;
+ const recommendStatus=node('div');recommendStatus.setAttribute('role','status');const applyArea=node('div');let recommending=false,revision=0;
+ const invalidateRecommendation=()=>{revision++;applyArea.replaceChildren();recommendStatus.textContent=''};
+ for(const control of [minRes,audioCheck,budget,quoteInput])control.addEventListener('input',invalidateRecommendation);
+ recommendButton.onclick=async()=>{
+  if(!session||busy||recommending||quotePending||holdBusy||referenceOperationBusy||referenceSelectionCount||Object.keys(d.refs).length||!d.quotePrompt.trim()){
+   recommendStatus.textContent=tr?'Metin tabanlı taslak girin; referanslı iş ve devam eden onay olmamalı.':'Enter a text-only draft without reference selections or an active approval.';return;
+  }
+  const amount=Number(budget.value);
+  if(!Number.isFinite(amount)||amount<0.01||amount>100){recommendStatus.textContent=tr?'Geçerli USD sınırı girin.':'Enter a valid USD ceiling.';return;}
+  invalidateRecommendation();const rev=revision,owner=session.userId,seq=epoch,identity=JSON.stringify(d),snapshot=project?.id||null;
+  const valid=()=>section.isConnected&&current.id==='video'&&session?.userId===owner&&epoch===seq&&(project?.id||null)===snapshot&&JSON.stringify(d)===identity&&rev===revision&&!referenceSelectionCount&&!referenceOperationBusy&&!holdBusy&&!quotePending;
+  const prompt=d.quotePrompt.trim()+(d.style==='auto'?'':'; Creative style: '+d.style)+(d.camera==='auto'?'':'; Camera: '+d.camera);
+  recommending=true;recommendButton.disabled=true;recommendStatus.textContent=tr?'Doğrulanmış erişim ve maliyet kontrol ediliyor…':'Checking verified access and estimated cost…';
+  try{
+   const response=await request('/api/studio/video-quote',{action:'recommend',input:{packId:d.packId,prompt,duration:d.duration,aspect:d.aspect,minimumResolution:minRes.value,requireNativeAudio:audioCheck.checked,maxProviderCostMicroUSD:Math.floor(amount*1000000)}});
+   if(!valid())return;
+   if(response.dispatchEnabled!==false||response.estimateOnly!==true||response.requiresExplicitModelApproval!==true||response.fallbackAllowed!==false)throw Error('Recommendation unverified');
+   const q=response.selected;
+   if(!q){recommendStatus.textContent=tr?'Güncel erişim kanıtı ve bütçeyle uyumlu model bulunamadı.':'No compatible model with fresh access evidence and budget.';return;}
+   const model=models.find(m=>m.id===q.modelId&&m.quoteReady&&m.durations.includes(d.duration)&&m.aspects.includes(d.aspect));
+   if(!model||q.dispatchEnabled!==false||q.packId!==d.packId||!Number.isSafeInteger(q.providerCostMicroUSD)||q.providerCostMicroUSD<=0||q.providerCostMicroUSD>Math.floor(amount*1000000)||!Number.isSafeInteger(q.packageCredits)||q.packageCredits<=0)throw Error('Recommendation unverified');
+   recommendStatus.textContent=model.label+' · '+q.packageCredits+' credits · USD '+(q.providerCostMicroUSD/1000000).toFixed(4)+' · '+(tr?'Tahmin, üretim kapalı':'Estimate, no dispatch');
+   const apply=node('button',tr?'Önerilen modeli seç':'Use recommended model');apply.type='button';
+   apply.onclick=()=>{if(!valid()||recommending||busy)return;approvedQuote=null;holdControls.replaceChildren();d.model=model.id;draw();};
+   applyArea.replaceChildren(apply);
+  }catch(error){if(valid())recommendStatus.textContent=String(error?.message||error)}
+  finally{recommending=false;if(section.isConnected)recommendButton.disabled=!session||busy}
+ };
+ recommendPanel.append(minLabel,audioLabel,budgetLabel,recommendButton,recommendStatus,applyArea);
+ refreshQuoteButton();quotePanel.append(quoteInput,quoteButton,quoteStatus,recommendPanel);
  if(window.__studioB2?.videoReservationPilot)quotePanel.append(holdControls,holdResult,holdRefresh,holdList);
  section.append(quotePanel);
  const lower=$('#workspace-lower');lower.parentNode.insertBefore(section,lower);
