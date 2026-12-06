@@ -15,6 +15,11 @@ export const adminMenu = [
     "group": "Overview"
   },
   {
+    "label": "Türkiye şehir raporu",
+    "href": "/admin/turkey-traffic",
+    "group": "Overview"
+  },
+  {
     "label": "Üyeler / aboneler",
     "href": "/admin/users",
     "group": "Overview"
@@ -57,6 +62,11 @@ export const adminMenu = [
   {
     "label": "37 kategori",
     "href": "/admin/studio-capabilities",
+    "group": "Production"
+  },
+  {
+    "label": "Üretim / maliyet tarifeleri",
+    "href": "/admin/production-tariffs",
     "group": "Production"
   },
   {

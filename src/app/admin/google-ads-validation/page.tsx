@@ -75,6 +75,6 @@ export default async function GoogleAdsValidationPage({ searchParams }: { search
       <p>ROAS: — (aynı tarih aralığı, kampanya, para birimi ve ilişkilendirme kapsamındaki gerçekleşen reklam harcaması ile satış değeri gerekli).</p>
     </section>
     <ManualAdsRoas/>
-    <p><a href="/admin/turkey-traffic">Türkiye şehir, kaynak ve UTM raporu</a></p>
+    <p><a href="/admin/turkey-traffic">Türkiye şehir, kaynak ve UTM raporu</a> · <a href="/admin/production-tariffs">Üretim ve maliyet tarifeleri</a></p>
   </AdminShell>;
 }
