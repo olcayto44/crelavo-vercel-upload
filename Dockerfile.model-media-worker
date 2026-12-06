@@ -8,7 +8,8 @@ COPY scripts/studio-video-upscale-geometry-smoke.cjs scripts/studio-video-edit-i
 COPY scripts/studio-video-special-preflight.cjs scripts/studio-video-edit-special-media-test.mjs scripts/studio-video-edit-special-media.mjs scripts/studio-video-isolated-bria-v3.cjs scripts/studio-video-isolated-scribe.cjs ./scripts/
 COPY scripts/studio-video-special-cost-smoke.cjs ./scripts/
 COPY scripts/studio-video-isolated-void.cjs ./scripts/
+COPY scripts/studio-video-void-retime-review.cjs scripts/studio-clipping-transcript-plan-smoke.cjs ./scripts/
 COPY src ./src
 USER node
-RUN node scripts/studio-video-special-cost-smoke.cjs && node scripts/studio-video-upscale-geometry-smoke.cjs && node scripts/model-media-worker-smoke.cjs && MODEL_MEDIA_WORKER_ENABLED=false node scripts/model-media-worker.cjs
+RUN node scripts/studio-clipping-transcript-plan-smoke.cjs && node scripts/studio-video-special-cost-smoke.cjs && node scripts/studio-video-upscale-geometry-smoke.cjs && node scripts/model-media-worker-smoke.cjs && MODEL_MEDIA_WORKER_ENABLED=false node scripts/model-media-worker.cjs
 CMD ["node","scripts/model-media-worker.cjs"]
