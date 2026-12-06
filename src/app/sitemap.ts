@@ -157,6 +157,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (images.length) categoryImages.set(path,images.map(src=>baseUrl+src));
     }
   }
+  for(const page of productionSeoPages){const path=productionPagePath(page),art=localizedCategoryArt(page.category,"en");if(art&&eligiblePaths.has(path)&&!categoryImages.has(path))categoryImages.set(path,[baseUrl+art.src]);}
   for (const id of Object.keys(categoryPublicPaths)) {
     const paths = categoryLanguagePaths(id);
     if (!Object.values(paths).every(path => eligiblePaths.has(path))) continue;

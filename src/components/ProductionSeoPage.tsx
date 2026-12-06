@@ -1,3 +1,4 @@
+import {localizedCategoryArt} from "@/lib/category-localized-art";
 import Link from "next/link";
 import { Header } from "@/components/Header";
 import { assistantWorkspaceHref } from "@/lib/assistant-links";
@@ -22,6 +23,7 @@ export function ProductionPageCards({ section }: { section: Page["section"] }) {
 
 export async function ProductionSeoPage({ page }: { page: Page }) {
   const siteContent = await getConfiguredSiteContentConfig();
+  const art=localizedCategoryArt(page.category,"en");
   const sectionLabel = page.section === "blog" ? "Guides" : page.section === "tools" ? "Tools" : "Alternatives";
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeProductionJsonLd(productionStructuredData(page)) }} />
@@ -34,6 +36,7 @@ export async function ProductionSeoPage({ page }: { page: Page }) {
         <div className={styles.actions}><Link className="btn" href={assistantWorkspaceHref(page.idea, page.category === "campaign" ? "social" : "media", page.category)}>Start a production brief</Link><Link className="btn secondary" href="/pricing">View pricing and credits</Link></div>
         <p className={styles.terms}>{productionOfferTerms}</p>
       </header>
+      {art&&<figure style={{margin:"24px auto",maxWidth:960}}><img src={art.src} alt={art.alt} style={{display:"block",width:"100%",height:"auto",borderRadius:16}} loading="lazy" decoding="async"/></figure>}
       <article className={styles.article} aria-label={page.label}>
         {page.sections.map(section => <section key={section.heading}><h2>{section.heading}</h2><p>{section.body}</p>{section.link && <InlineLink link={section.link} />}</section>)}
         {page.comparison && <section><h2>Compare production approaches</h2><div className={styles.tableScroll} role="region" aria-label="Workflow comparison" tabIndex={0}>

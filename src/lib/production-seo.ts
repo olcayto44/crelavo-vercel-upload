@@ -1,3 +1,4 @@
+import {localizedCategoryArt} from "./category-localized-art";
 import type { Metadata } from "next";
 import { productionOfferTerms, productionPagePath, type ProductionSeoPage } from "./production-seo-pages";
 
@@ -10,14 +11,15 @@ export function productionSiteUrl() {
 
 export function productionMetadata(page: ProductionSeoPage): Metadata {
   const url = productionSiteUrl() + productionPagePath(page);
+  const art=localizedCategoryArt(page.category,"en");
   return {
     title: { absolute: page.title }, description: page.description,
-    alternates: { canonical: url }, robots: { index: true, follow: true },
+    alternates: { canonical: url }, robots: { index: true, follow: true, googleBot:{index:true,follow:true,"max-image-preview":"large"} },
     openGraph: { title: page.title, description: page.description, url,
       type: page.section === "blog" ? "article" : "website", locale: "en_US", siteName: "Crelavo",
-      images: [{ url: productionSiteUrl() + "/showcase/ai-production-studio.webp", alt: "Crelavo AI production studio" }] },
+      ...(art?{images:[{url:productionSiteUrl()+art.src,alt:art.alt}]}:{}) },
     twitter: { card: "summary_large_image", title: page.title, description: page.description,
-      images: [productionSiteUrl() + "/showcase/ai-production-studio.webp"] }
+      ...(art?{images:[productionSiteUrl()+art.src]}:{}) }
   };
 }
 
@@ -25,6 +27,7 @@ export function productionStructuredData(page: ProductionSeoPage) {
   const site = productionSiteUrl();
   const url = site + productionPagePath(page);
   const applicationId = site + "/#production-software";
+  const art=localizedCategoryArt(page.category,"en");
   const sectionName = page.section === "blog" ? "Guides" : page.section === "tools" ? "Tools" : "Alternatives";
   return {
     "@context": "https://schema.org",
@@ -41,11 +44,12 @@ export function productionStructuredData(page: ProductionSeoPage) {
         { "@type": "ListItem", position: 3, name: page.label, item: url }
       ] },
       { "@type": "WebPage", "@id": url + "#webpage", url, name: page.title, description: page.description,
-        inLanguage: "en", about: { "@id": applicationId }, breadcrumb: { "@id": url + "#breadcrumbs" } },
+        inLanguage: "en", about: { "@id": applicationId }, breadcrumb: { "@id": url + "#breadcrumbs" }, ...(art?{primaryImageOfPage:{"@id":url+"#primaryimage"}}:{}) },
+      ...(art?[{"@type":"ImageObject","@id":url+"#primaryimage",contentUrl:site+art.src,description:art.alt}]:[]),
       ...(page.section === "blog" ? [{ "@type": "Article", "@id": url + "#article", headline: page.h1,
         description: page.description, mainEntityOfPage: { "@id": url + "#webpage" },
         author: { "@type": "Organization", name: "Crelavo", url: site }, publisher: { "@type": "Organization", name: "Crelavo", url: site },
-        image: site + "/showcase/ai-production-studio.webp", inLanguage: "en" }] : []),
+        ...(art?{image:site+art.src}:{}), inLanguage: "en" }] : []),
       { "@type": "FAQPage", "@id": url + "#faq", mainEntity: page.faq.map(item => ({
         "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer }
       })) }

@@ -21,7 +21,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: LocalizedPageProps): Promise<Metadata> {
   const { slug } = await params;
   const categoryId=turkishCategoryId(slug);
-  if(categoryId){const p=turkishCategoryProfiles[categoryId],visibility=await categoryVisibility(categoryId),canonical=publicOrigin+turkishCategoryPath(categoryId)!;if(visibility.draft)return {};const art=localizedCategoryArt(categoryId,"tr");return {title:{absolute:p.title+" | Crelavo"},description:p.description,keywords:[],alternates:{canonical,...(visibility.index?{languages:Object.fromEntries(Object.entries(categoryLanguagePaths(categoryId)).map(([tag,path])=>[tag,publicOrigin+path]))}:{})},openGraph:{title:p.title+" | Crelavo",description:p.description,url:canonical,type:"website",locale:"tr_TR",...(art?{images:[{url:publicOrigin+art.src,alt:art.alt}]}:{})},twitter:{card:art?"summary_large_image":"summary",title:p.title,description:p.description,...(art?{images:[publicOrigin+art.src]}:{})},robots:{index:visibility.index,follow:true}};}
+  if(categoryId){const p=turkishCategoryProfiles[categoryId],visibility=await categoryVisibility(categoryId),canonical=publicOrigin+turkishCategoryPath(categoryId)!;if(visibility.draft)return {};const art=localizedCategoryArt(categoryId,"tr");return {title:{absolute:p.title+" | Crelavo"},description:p.description,keywords:[],alternates:{canonical,...(visibility.index?{languages:Object.fromEntries(Object.entries(categoryLanguagePaths(categoryId)).map(([tag,path])=>[tag,publicOrigin+path]))}:{})},openGraph:{title:p.title+" | Crelavo",description:p.description,url:canonical,type:"website",locale:"tr_TR",...(art?{images:[{url:publicOrigin+art.src,alt:art.alt}]}:{})},twitter:{card:art?"summary_large_image":"summary",title:p.title,description:p.description,...(art?{images:[publicOrigin+art.src]}:{})},robots:{index:visibility.index,follow:true,googleBot:{index:visibility.index,follow:true,'max-image-preview':'large'}}};}
   const locale = "tr";
   const page = getLocalizedEuropePage(locale, slug);
   if (!page) return { title: "Localized Crelavo page" };
@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: LocalizedPageProps): Promise<
       ...(art?{images:[{url:"https://www.crelavo.com"+art.src,alt:art.alt}]}:{})
     },
     twitter:{card:art?"summary_large_image":"summary",title:page.title,description:page.description,...(art?{images:["https://www.crelavo.com"+art.src]}:{})},
-    robots: { index: true, follow: true }
+    robots: { index: true, follow: true, googleBot:{index:true,follow:true,'max-image-preview':'large'} }
   };
 }
 
