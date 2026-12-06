@@ -1,3 +1,4 @@
+import { ManualAdsRoas } from "@/components/ManualAdsRoas";
 import { supabaseAdmin } from "@/lib/supabase";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -73,5 +74,7 @@ export default async function GoogleAdsValidationPage({ searchParams }: { search
       <p>Reklam harcaması ve Google tarafından ilişkilendirilen satış değeri: henüz doğrulanmış veri yok.</p>
       <p>ROAS: — (aynı tarih aralığı, kampanya, para birimi ve ilişkilendirme kapsamındaki gerçekleşen reklam harcaması ile satış değeri gerekli).</p>
     </section>
+    <ManualAdsRoas/>
+    <p><a href="/admin/turkey-traffic">Türkiye şehir, kaynak ve UTM raporu</a></p>
   </AdminShell>;
 }
