@@ -43,6 +43,16 @@ async function paymentAudit(){
  const u=new URL("https://api.whop.com/api/v1/payments");u.searchParams.set("company_id",company);u.searchParams.set("first","1");
  const list=await fetch(u,{headers,redirect:"error",signal:AbortSignal.timeout(8000),cache:"no-store"});
  report.listStatus=list.status;const page=await list.json().catch(()=>null);
+ const safeError=p=>{const a=p?.error??{};const token=v=>typeof v==="string"&&/^[a-zA-Z0-9_]{1,80}$/.test(v)?v:null;return {code:token(a.code),type:token(a.type),param:token(a.param),mentionsPermission:typeof a.message==="string"&&/permission|scope|access denied/i.test(a.message),mentionsVersion:typeof a.message==="string"&&/version/i.test(a.message),mentionsAccount:typeof a.message==="string"&&/account|company/i.test(a.message)};};
+ if(!list.ok)report.listError=safeError(page);
+ // Compare the documented stable contract with the versioned variant contract.
+ if(!list.ok){
+  const stableHeaders={Authorization:"Bearer "+e.WHOP_API_KEY,Accept:"application/json"};
+  const v=new URL("https://api.whop.com/api/v1/payments");v.searchParams.set("company_id",company);v.searchParams.set("first","1");v.searchParams.set("order","created_at");v.searchParams.set("direction","desc");
+  const sr=await fetch(v,{headers:stableHeaders,redirect:"error",signal:AbortSignal.timeout(8000),cache:"no-store"});
+  const sp=await sr.json().catch(()=>null);report.stableListStatus=sr.status;report.stableListVerified=sr.ok&&Array.isArray(sp?.data)&&sp.data.length<=1&&sp.data.every(x=>x.company?.id===company);
+  report.stableListHasRecord=report.stableListVerified?sp.data.length===1:null;if(!sr.ok)report.stableListError=safeError(sp);
+ }
  report.listVerified=list.ok&&Array.isArray(page?.data)&&page.data.length<=1&&page.data.every(x=>(x.account?.id??x.company?.id)===company);
  report.listHasRecord=report.listVerified?page.data.length===1:null;
  const expected=new Map([["plan_ECfkkMySZHtIZ",29],["plan_A9zegHpbjxAfO",290],["plan_DTxjYMeiRPBWz",59],["plan_R3OSfDLVHI9zi",590],["plan_rkeOQU3gjmujh",130],["plan_jSBaM1LgMuaNL",1300],["plan_UtIprGEXNEooK",199],["plan_apVKry7XkvOky",1990],["plan_kmGVCrQu90NBV",10],["plan_Q0fJdHNnKGPd6",25],["plan_kkn9PeDilHc1q",60],["plan_ujLQgM3kEg0dg",9.99],["plan_fiabRYr6uWY43",99]]);
@@ -50,7 +60,7 @@ async function paymentAudit(){
  for(const row of rows){
   if(!/^pay_[A-Za-z0-9_-]{3,156}$/.test(row.whop_payment_id))continue;
   const r=await fetch("https://api.whop.com/api/v1/payments/"+encodeURIComponent(row.whop_payment_id),{headers,redirect:"error",signal:AbortSignal.timeout(8000),cache:"no-store"});
-  if(!r.ok){await r.body?.cancel().catch(()=>{});continue;}
+  if(!r.ok){const failure=await r.json().catch(()=>null);report.receiptErrors??=[];report.receiptErrors.push({status:r.status,...safeError(failure)});continue;}
   const p=await r.json();const pid=p.variant?.id??p.plan?.id??p.variant_id??p.plan_id;
   if(p.id!==row.whop_payment_id||(p.account?.id??p.company?.id)!==company||pid!==row.plan_id)continue;
   report.providerFound++;
