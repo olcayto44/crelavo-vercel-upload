@@ -1,25 +1,38 @@
 "use client";
 
 import { useState } from "react";
+import { packages, topUpPackages } from "@/lib/data";
+import { creditsForBilling } from "@/lib/credit-rollover";
+import { whopPlanIdForProduct } from "@/lib/whop";
 
 type Cycle = "monthly" | "annual";
 type Plan = {
   name: string; pill: string; monthlyPrice: string; annualPrice?: string; period?: string;
   monthlyPlan: string; annualPlan?: string; preview?: string; save?: string;
-  features: string[]; popular?: boolean; cta: string; oneTime?: boolean;
+  features: string[]; popular?: boolean; cta: string; oneTime?: boolean; annualPill?: string; annualFeatures?: string[];
 };
 
-const creditPlans: Plan[] = [
-  { name: "Pro Credits", pill: "2,500 credits / mo", monthlyPrice: "$29", annualPrice: "$290", period: "/mo", monthlyPlan: "plan_ECfkkMySZHtIZ", annualPlan: "plan_A9zegHpbjxAfO", preview: "$5", save: "Save $58 vs monthly", cta: "Start preview", features: ["Monthly credit refill", "Studio production", "Dashboard delivery", "Cancel anytime in the customer portal"] },
-  { name: "Business Credits", pill: "9,000 credits / mo", monthlyPrice: "$59", annualPrice: "$590", period: "/mo", monthlyPlan: "plan_DTxjYMeiRPBWz", annualPlan: "plan_R3OSfDLVHI9zi", preview: "$10", save: "Save $118 vs monthly", cta: "Start preview", features: ["Monthly credit refill", "Higher production volume", "Dashboard delivery", "Cancel anytime in the customer portal"] },
-  { name: "Team Credits", pill: "12,000 credits / seat", monthlyPrice: "$130", annualPrice: "$1,300", period: "/mo", monthlyPlan: "plan_rkeOQU3gjmujh", annualPlan: "plan_jSBaM1LgMuaNL", preview: "$20", save: "Save $260 vs monthly", cta: "Start preview", features: ["Per-seat monthly refill", "Team production volume", "Dashboard delivery", "Cancel anytime in the customer portal"] },
-  { name: "Ultra Credits", pill: "25,000 credits / mo", monthlyPrice: "$199", annualPrice: "$1,990", period: "/mo", monthlyPlan: "plan_UtIprGEXNEooK", annualPlan: "plan_apVKry7XkvOky", preview: "$15", save: "Save $398 vs monthly", cta: "Start preview", features: ["Highest monthly refill", "Heavy production volume", "Dashboard delivery", "Cancel anytime in the customer portal"] }
-];
-
-const packPlans: Plan[] = [
-  { name: "Creator Pack", pill: "2,500 credits", monthlyPrice: "$25", monthlyPlan: "plan_Q0fJdHNnKGPd6", cta: "Buy pack", oneTime: true, features: ["2,500 credits after payment", "Studio production", "Dashboard delivery"] },
-  { name: "Business Pack", pill: "7,000 credits", monthlyPrice: "$60", monthlyPlan: "plan_kkn9PeDilHc1q", cta: "Buy pack", oneTime: true, features: ["7,000 credits after payment", "Studio production", "Dashboard delivery"] }
-];
+// Single entitlement source shared with fulfillment; retain the currently granted
+// Business 12,000 credit allowance and the Team annual bonus. No provider plan changes.
+const formatCredits = (n: number) => n.toLocaleString("en-US");
+const formatUSD = (n: number) => "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const creditPlans: Plan[] = ["pro", "business", "team", "ultra"].map(id => {
+  const p = packages.find(x => x.id === id)!;
+  const annualUsd = p.yearlyPriceUsd ?? p.priceUsd * 10;
+  const annualCredits = creditsForBilling(p, "yearly");
+  return { name: p.name + " Credits", pill: formatCredits(p.credits) + (id === "team" ? " credits / seat / mo" : " credits / mo"),
+    annualPill: formatCredits(annualCredits) + (id === "team" ? " credits / seat / yr" : " credits / yr"),
+    monthlyPrice: formatUSD(p.priceUsd), annualPrice: formatUSD(annualUsd), period: "/mo",
+    monthlyPlan: whopPlanIdForProduct(id, "monthly"), annualPlan: whopPlanIdForProduct(id, "yearly"),
+    preview: formatUSD(p.setupFeeUsd), save: "Save " + formatUSD(p.priceUsd * 12 - annualUsd) + " vs monthly",
+    cta: "Start preview", features: ["Monthly credit refill", "Studio production", "Dashboard delivery", "Cancel anytime in the customer portal"],
+    annualFeatures: ["Annual credit allocation after confirmed subscription payment", "Studio production", "Dashboard delivery", "Cancel renewal in the customer portal"] };
+});
+// Starter remains hidden at Whop. Do not expose a checkout for that plan here.
+const packPlans: Plan[] = ["topup_creator", "topup_business"].map(id => {
+  const p = topUpPackages.find(x => x.id === id)!;
+  return { name: id === "topup_creator" ? "Creator Pack" : "Business Pack", pill: formatCredits(p.credits) + " credits", monthlyPrice: formatUSD(p.priceUsd), monthlyPlan: whopPlanIdForProduct(id, "one_time"), cta: "Buy pack", oneTime: true, features: [formatCredits(p.credits) + " credits after payment", "Studio production", "Dashboard delivery"] };
+});
 
 const dronePlans: Plan[] = [
   { name: "Drone Location Video", pill: "2,600 credits", monthlyPrice: "$299", monthlyPlan: "plan_Sm0chNhnmVKBG", cta: "Checkout", oneTime: true, features: ["Location / coordinates", "Route / path plan", "Aerial scene direction", "Dashboard delivery"] },
@@ -45,12 +58,12 @@ function PlanCard({ plan, cycle }: { plan: Plan; cycle: Cycle }) {
   const cta = annualActive && plan.name.includes("Intelligence") ? "Start yearly preview" : plan.cta;
   return <article className={`clp-card${plan.popular ? " is-popular" : ""}`}>
     {plan.popular ? <span className="clp-pop">Popular</span> : null}
-    <span className="clp-pill">{plan.pill}</span>
+    <span className="clp-pill">{annualActive && plan.annualPill ? plan.annualPill : plan.pill}</span>
     <h3>{plan.name}</h3>
     <div className="clp-price"><b>{price}</b><span>{annualActive ? "/yr" : plan.period ?? ""}</span></div>
     <p className="clp-note">{plan.oneTime ? "One-time · no renewal" : `24h preview · ${plan.preview} today`}</p>
     {annualActive && plan.save ? <p className="clp-save">{plan.save}</p> : null}
-    <ul>{plan.features.map((feature) => <li key={feature}>{feature}</li>)}</ul>     <a className="clp-cta" href={`https://whop.com/checkout/${planId}`}>{cta}</a>
+    <ul>{(annualActive && plan.annualFeatures ? plan.annualFeatures : plan.features).map((feature) => <li key={feature}>{feature}</li>)}</ul>     <a className="clp-cta" href={`https://whop.com/checkout/${planId}`}>{cta}</a>
   </article>;
 }
 
