@@ -92,6 +92,25 @@ async function requestAccessToken(raw: string, fetcher: typeof fetch) {
   return result.access_token;
 }
 
+// Keep only structured, non-sensitive diagnostic codes, never raw messages,
+ // credentials, request payloads or arbitrary metadata.
+export async function googleAdsDiagnosticCode(response: Response) {
+  const prefix = "google_datamanager_http_" + response.status;
+  const safeCode = (value: unknown) => typeof value === "string" && /^[A-Z][A-Z0-9_]{0,79}$/.test(value) ? value : "";
+  try {
+    const body = await response.json() as { error?: { status?: unknown; details?: unknown[] } };
+    const error = body.error;
+    const details = Array.isArray(error?.details) ? error.details : [];
+    const info = details.find((value): value is Record<string, unknown> =>
+      !!value && typeof value === "object" && (value as Record<string, unknown>)["@type"] === "type.googleapis.com/google.rpc.ErrorInfo");
+    const metadata = info?.metadata && typeof info.metadata === "object" ? info.metadata as Record<string, unknown> : {};
+    const consumer = typeof metadata.consumer === "string" && /^projects\/[0-9]{1,20}$/.test(metadata.consumer) ? metadata.consumer.replace("projects/", "PROJECT_") : "";
+    return [prefix, safeCode(error?.status), safeCode(info?.reason), consumer].filter(Boolean).join(":");
+  } catch {
+    return prefix;
+  }
+}
+
 // Validation-only adapter: cannot ingest a real conversion until separately
 // reviewed and explicitly enabled after the conversion action and consent
 // provenance have been verified. Do not expose this function as a public route.
@@ -108,7 +127,7 @@ export async function validateGoogleAdsPurchase(
     body: JSON.stringify(request),
     signal: AbortSignal.timeout(10000),
   });
-  if (!response.ok) throw new Error("google_datamanager_http_" + response.status);
+  if (!response.ok) throw new Error(await googleAdsDiagnosticCode(response));
   const result = await response.json() as { requestId?: string; fieldWarnings?: unknown[] };
   return { validated: true, requestId: result.requestId ?? null, warningCount: result.fieldWarnings?.length ?? 0 };
 }
