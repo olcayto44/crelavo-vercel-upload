@@ -18,8 +18,8 @@ assert(!whopLookupPaymentSucceeded({status:"pending",substatus:"succeeded"}));
 assert.deepEqual(whopCreditFulfillment(false,"already_processed"),{fulfilled:true,status:"fulfilled"});
 assert.deepEqual(whopCreditFulfillment(false,"crelavo_user_not_found"),{fulfilled:false,status:"pending_user"});
 assert.deepEqual(whopCreditFulfillment(true),{fulfilled:true,status:"fulfilled"});
-const env={VERCEL_ENV:"production",STUDIO_WHOP_ATOMIC_PURCHASE_ENABLED:"true"};
-assert(whopAtomicPurchaseEnabled(env));
+const env={VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://yahegfagwxvixjnybkaw.supabase.co",STUDIO_WHOP_ATOMIC_PURCHASE_ENABLED:"true"};
+assert(whopAtomicPurchaseEnabled(env));assert(!whopAtomicPurchaseEnabled({...env,NEXT_PUBLIC_SUPABASE_URL:"https://bwzxdxqgrgbsvndinmrv.supabase.co"}));
 assert(!whopAtomicPurchaseEnabled({...env,VERCEL_ENV:"preview"}));
 assert(!whopAtomicPurchaseEnabled({...env,STUDIO_WHOP_ATOMIC_PURCHASE_ENABLED:"false"}));
 assert(!whopAtomicPurchaseEnabled({...env,STUDIO_AGENT_ISOLATED_PREVIEW:"true"}));
@@ -27,7 +27,7 @@ const user="11111111-1111-4111-8111-111111111111",profile={id:user,email:"fixtur
 const wallet={user_id:user,balance:100,reserved:0,topup_credits:0,bonus_credits:0,current_subscription_credits:100,rolled_over_credits:0};
 const input={profile,product,billing:"one_time",credits:product.credits,paymentId:"pay_offline_atomic",membershipId:"",source:"webhook"};
 let calls=0,owner=profile.email,outcome="credited",rpcError=null,readError=null;
-const db={auth:{admin:{getUserById:async id=>({data:{user:{id,email:owner}},error:null})}},from(table){const chain={select:()=>chain,eq:()=>chain,maybeSingle:async()=>({data:wallet,error:readError}),single:async()=>table==="credit_balances"?{data:{...wallet,balance:wallet.balance+product.credits},error:null}:{data:{event_id:"fixture-event"},error:null}};return chain;},rpc:async(name,args)=>{calls++;assert.equal(name,"studio_whop_commit_credits");assert.equal(args.p_user,user);assert.equal(args.p_expected,wallet);assert.equal(args.p_update.balance,100+product.credits);assert.equal(args.p_note.split(" | ")[0],"whop:payment:"+input.paymentId);return {data:outcome,error:rpcError};}};
+const db={auth:{admin:{getUserById:async id=>({data:{user:{id,email:owner,email_confirmed_at:"2026-01-01"}},error:null})}},from(table){const chain={select:()=>chain,eq:()=>chain,maybeSingle:async()=>({data:wallet,error:readError}),single:async()=>table==="credit_balances"?{data:{...wallet,balance:wallet.balance+product.credits},error:null}:{data:{event_id:"fixture-event"},error:null}};return chain;},rpc:async(name,args)=>{calls++;assert.equal(name,"studio_whop_commit_credits");assert.equal(args.p_user,user);assert.equal(args.p_expected,wallet);assert.equal(args.p_update.balance,100+product.credits);assert.equal(args.p_note.split(" | ")[0],"whop:payment:"+input.paymentId);return {data:outcome,error:rpcError};}};
 (async()=>{
  const before={...process.env};try{
  Object.assign(process.env,env);delete process.env.STUDIO_AGENT_ISOLATED_PREVIEW;
