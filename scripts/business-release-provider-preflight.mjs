@@ -70,3 +70,27 @@ if(process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==
  console.log("BUSINESS OWNER PILOT: "+JSON.stringify({ownerVerified,hostedPlanReadStatus:checkoutReadStatus,privateGate:process.env.CRELAVO_BUSINESS_OWNER_CHECKOUT_LIVE==="1",billingGate:process.env.CRELAVO_BUSINESS_MANAGED_BILLING_LIVE==="1",publicGate:process.env.CRELAVO_BUSINESS_PUBLIC_SALES_LIVE==="1",starterOnly:process.env.CRELAVO_BUSINESS_CHECKOUT_APPROVED_PLAN_ID==="plan_bJ3pFDg6K49hY"}));
  }catch{console.log("BUSINESS OWNER PILOT: preflight unconfirmed");}
 }
+
+// Production build payment-access evidence: bounded merchant-scoped GET, no mutation.
+if(process.env.VERCEL_ENV==="production"){
+ const company=process.env.WHOP_COMPANY_ID?.trim(),key=process.env.WHOP_API_KEY?.trim();
+ const report={state:"configuration_required",paymentPresent:null,feeFieldPresent:null,paidRequests:0,creditsChanged:false};
+ if(company==="biz_NzUNLBa0iKX4KW"&&key){
+  try{
+   const u=new URL("https://api.whop.com/api/v1/payments");
+   u.searchParams.set("company_id",company);u.searchParams.set("first","1");
+   const r=await fetch(u,{method:"GET",headers:{Authorization:"Bearer "+key,Accept:"application/json"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
+   report.state="read_unconfirmed";report.httpStatus=r.status;
+   if(r.ok){
+    const reader=r.body?.getReader();if(!reader)throw Error("missing_body");
+    let size=0;const chunks=[];
+    try{for(;;){const next=await reader.read();if(next.done)break;size+=next.value.length;if(size>262144)throw Error("size");chunks.push(next.value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+    const p=JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    if(Array.isArray(p.data)&&p.data.length<=1&&typeof p.page_info?.has_next_page==="boolean"&&p.data.every(x=>x.company?.id===company&&typeof x.id==="string"&&/^pay_[A-Za-z0-9_-]+$/.test(x.id))){
+     report.state="verified_read";report.paymentPresent=p.data.length===1;report.feeFieldPresent=typeof p.data[0]?.amount_after_fees==="number"&&Number.isFinite(p.data[0].amount_after_fees);
+    }
+   }else await r.body?.cancel().catch(()=>{});
+  }catch{report.state="read_unconfirmed";}
+ }
+ console.log("CENTRAL WHOP PAYMENT READ "+JSON.stringify(report));
+}
