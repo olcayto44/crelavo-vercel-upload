@@ -91,3 +91,12 @@ assert.equal(validateVideoEditSettlementResult({state:"refunded"},"refunded").co
 for(const result of [null,{}, {state:"reconcile_required"},{state:"refunded"}])assert.throws(()=>validateVideoEditSettlementResult(result,"settled"));
 assert(worker.includes("prepareVideoEditSettlement({reservationId:id"));assert(worker.includes("validateVideoEditSettlementResult(finished,settlement.expectedState)"));
 console.log("PASS settlement admission: exact original task, bounded verified cost, private media proof, confirmed zero-cost failure, explicit terminal database response");
+
+const {videoEditStatusPhase,shouldRefreshVideoEditStatus,nextVideoEditStatusDelay}=load("src/lib/studio-video-edit-status-policy.ts");
+for(const [state,provider,verified,expected] of [["reserved",null,false,"queued"],["reserved","submitted",false,"processing"],["reserved","processing",false,"processing"],["reserved","completed_review",false,"verification"],["reserved","failed_review",false,"verification"],["reserved","submission_unknown",false,"review"],["reserved","claimed",false,"review"],["settled","completed_review",false,"review"],["settled","completed_review",true,"ready"],["settled","processing",true,"review"],["refunded","failed_review",false,"refunded"],["cancelled",null,false,"cancelled"],["unknown",null,false,"review"]])assert.equal(videoEditStatusPhase(state,provider,verified),expected);
+for(const phase of ["ready","refunded","cancelled","review"])assert.equal(shouldRefreshVideoEditStatus(phase),false);
+for(const phase of ["queued","processing","verification"])assert.equal(shouldRefreshVideoEditStatus(phase),true);
+assert.deepEqual([0,1,2,3,4,100].map(nextVideoEditStatusDelay),[10000,20000,40000,60000,60000,60000]);assert.throws(()=>nextVideoEditStatusDelay(-1));
+const editPanel=fs.readFileSync("src/components/studio/VideoEditTestPanel.tsx","utf8");
+assert(editPanel.includes("if(failures<5)schedule(nextVideoEditStatusDelay(failures))"));assert(editPanel.includes("if(shouldRefreshVideoEditStatus(phase))"));assert(editPanel.includes("clearTimeout(timer)"));assert(!editPanel.includes("setInterval(refresh"));
+console.log("PASS video edit status: verified terminal phases, bounded read-only refresh backoff, no false success or new production");
