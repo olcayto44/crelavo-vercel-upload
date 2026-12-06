@@ -1,3 +1,4 @@
+import {customerVideoUserAllowed} from "@/lib/studio-agent/customer-video-config";
 import {centralVideoQuote} from "@/lib/studio-agent/central-video-policy";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {rateLimit,rateLimitResponse} from "@/lib/security";
@@ -31,6 +32,8 @@ export async function POST(req:Request){
   if(wallet.data.balance==null||wallet.data.reserved==null||!Number.isSafeInteger(balance)||!Number.isSafeInteger(reserved)||balance<reserved||reserved<0)return reply({ok:false,code:"credit_read_failed"},503);
   const quote=centralVideoQuote(validated.data,owner,balance-reserved,{});
   if(quote.packageCredits!==tariff.data.credits||quote.providerCostMicroUSD!==tariff.data.max_micro_usd)return reply({ok:false,code:"tariff_changed"},409);
-  return reply({ok:true,modelId:quote.modelId,packId:quote.packId,packageCredits:quote.packageCredits,planHash:quote.planHash,creditCheck:quote.creditCheck,duration:4,aspect:validated.data.aspect,nativeResolution:"1080p",tariffVersion:tariff.data.version,estimateOnly:true,dispatchEnabled:false,executionReady:false,productionStarted:false,spend:false});
+  let canRequestProduction=false;
+  if(customerVideoUserAllowed(owner)){const gate=await db.from("studio_video_customer_policy").select("enabled").eq("singleton",true).maybeSingle();canRequestProduction=!gate.error&&gate.data?.enabled===true;}
+  return reply({ok:true,canRequestProduction,modelId:quote.modelId,packId:quote.packId,packageCredits:quote.packageCredits,planHash:quote.planHash,creditCheck:quote.creditCheck,duration:4,aspect:validated.data.aspect,nativeResolution:"1080p",tariffVersion:tariff.data.version,estimateOnly:true,dispatchEnabled:false,executionReady:false,productionStarted:false,spend:false});
  }catch{return reply({ok:false,code:"video_quote_unavailable"},503)}
 }

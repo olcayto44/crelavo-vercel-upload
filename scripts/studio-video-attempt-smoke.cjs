@@ -1,0 +1,21 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs"),sharp=require("sharp");
+const {centralVideoQuote}=load("src/lib/studio-agent/central-video-policy.ts");
+const {prepareStudioVideoAttempt}=load("src/lib/studio-agent/studio-video-attempt.ts");
+const {submitStudioVideoOnce,pollOriginalVideoResult}=load("src/lib/business-provider-transport.ts",{sharp:Object.assign(sharp,{default:sharp})});
+(async()=>{
+ const owner="11111111-1111-4111-8111-111111111111",id="22222222-2222-4222-8222-222222222222";
+ const input={modelId:"magi-2",packId:"controlled_1080p_video_test",prompt:"Synthetic advertisement fixture",duration:4,aspect:"16:9"};
+ const q=centralVideoQuote(input,owner,0,{});
+ const r={id,user_id:owner,quote_hash:q.planHash,pack_id:q.packId,credits:q.packageCredits,duration:4,aspect:"16:9",prompt:input.prompt,estimated_micro_usd:q.providerCostMicroUSD,state:"reserved"};
+ const a=prepareStudioVideoAttempt(r);assert.equal(a.payload.body.input.duration,4);assert.equal(a.estimateMicroUSD,320000);assert.equal(a.payload.body.input.generate_audio,true);
+ assert.notEqual(prepareStudioVideoAttempt({...r,id:"33333333-3333-4333-8333-333333333333"}).requestHash,a.requestHash);
+ assert.throws(()=>prepareStudioVideoAttempt({...r,credits:r.credits+1}));assert.throws(()=>prepareStudioVideoAttempt({...r,prompt:"Changed prompt"}));
+ let sent=0,claimed=false;
+ const claim=async h=>{assert.equal(h,a.requestHash);if(claimed)return false;claimed=true;return true};
+ const send=async(url,o)=>{sent++;assert.equal(url,"https://api.poyo.ai/api/generate/submit");assert.deepEqual(JSON.parse(o.body),a.payload.body);return Response.json({code:200,data:{task_id:"fixture_studio_task",status:"not_started",created_time:"2026-12-02T00:00:00Z"}})};
+ const result=await submitStudioVideoOnce(r,"fixture",claim,send);assert.equal(result.taskId,"fixture_studio_task");
+ await assert.rejects(()=>submitStudioVideoOnce(r,"fixture",claim,send),/not_claimed/);assert.equal(sent,1);
+ const unknown=await submitStudioVideoOnce(r,"fixture",async()=>true,async()=>{throw Error("timeout")});assert.equal(unknown.observation,"submission_unknown");assert.equal(unknown.mayResubmit,false);
+ const poll=await pollOriginalVideoResult(result.taskId,"fixture",async(url,o)=>{assert.equal(o.method,"GET");assert(url.endsWith("/fixture_studio_task"));return Response.json({code:200,data:{task_id:result.taskId,status:"finished",credits_amount:64,files:[{file_type:"video",file_url:"https://example.test/result.mp4"}]}})});assert.equal(poll.observation.observation,"terminal_review");assert.equal(poll.observation.settlementVerified,false);
+ console.log("PASS Studio MAGI-2 isolated wallet adapter: 4s, quote/payload identity, duplicate claim, ambiguous response and original task polling. No external call.");
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -159,24 +159,44 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
    if(['16:9','9:16','1:1'].includes(ratio?.[1]))aspect.value=ratio[1];
    const quoteButton=node('button',tr?'Kredi teklifini kontrol et':'Check credit quote');quoteButton.type='button';quoteButton.disabled=!session;
    const quoteResult=node('p',tr?'Bu işlem yalnızca fiyat ve bakiyeyi kontrol eder. Kredi ayrılmaz.':'This only checks price and balance. No credits are reserved.');quoteResult.setAttribute('role','status');quoteResult.style.cssText='margin:0;overflow-wrap:anywhere';
-   let quoteEpoch=0;
-   const invalidate=()=>{quoteEpoch++;quoteButton.disabled=!session;quoteResult.textContent=tr?'Yeni ayarlar için tekrar teklif alın.':'Request a new quote for the updated settings.';};
+   let quoteEpoch=0,approvedQuote=null,holdBusy=false;
+   const reserveButton=node('button',tr?'600 krediyi ayır ve üretimi sıraya al':'Reserve 600 credits and queue generation');reserveButton.type='button';reserveButton.disabled=true;
+   const history=node('div');history.style.cssText='display:grid;gap:8px';
+   const refreshButton=node('button',tr?'Üretim geçmişini yenile':'Refresh production history');refreshButton.type='button';refreshButton.disabled=!session;
+   const actionResult=node('p','');actionResult.setAttribute('role','status');
+   const currentSession=()=>quoteBox.isConnected&&session?.userId===quoteOwner&&current.id===quoteCategory;
+   const refreshHistory=async()=>{if(!currentSession()||!session)return;refreshButton.disabled=true;
+    try{const list=await request('/api/studio/video-live-reservation');if(!currentSession())return;if(!Array.isArray(list.entries))throw Error('history_unconfirmed');
+      history.replaceChildren();if(!list.entries.length)history.append(node('small',tr?'Henüz üretim yok.':'No production yet.'));
+      for(const row of list.entries){if(!/^[0-9a-f-]{36}$/i.test(row.id))continue;const card=node('div');card.style.cssText='display:grid;gap:6px;border-top:1px solid #382944;padding:10px 0';
+       const states={reserved:tr?'Sırada / inceleme':'Queued / review',settled:tr?'Tamamlandı':'Completed',cancelled:tr?'İptal edildi':'Cancelled',refunded:tr?'İade edildi':'Refunded'};
+       card.append(node('strong',(states[row.state]||row.state)+' · '+row.duration+'s · '+row.aspect),node('small',String(row.credits)+' '+(tr?'kredi':'credits')+' · '+new Date(row.created_at).toLocaleString()));
+       if(row.cancelEnabled===true){const cancel=node('button',tr?'Rezervasyonu iptal et':'Cancel reservation');cancel.type='button';cancel.onclick=async()=>{if(!currentSession()||!confirm(tr?'Bu rezervasyon iptal edilsin mi?':'Cancel this reservation?'))return;cancel.disabled=true;try{await request('/api/studio/video-live-reservation',{action:'cancel',id:row.id,confirmCancel:true});if(currentSession())await refreshHistory()}catch(_){if(currentSession())actionResult.textContent=tr?'İptal doğrulanamadı. Geçmişi kontrol edin.':'Cancellation unconfirmed. Check history.'}};card.append(cancel)}
+       if(row.downloadEnabled===true){const download=node('button',tr?'MP4 indir':'Download MP4');download.type='button';download.onclick=async()=>{download.disabled=true;try{const result=await request('/api/studio/video-live-download?id='+encodeURIComponent(row.id)+'&mode=download',{});if(!currentSession())return;const u=new URL(result.url);if(result.id!==row.id||u.protocol!=='https:'||u.hostname!=='yahegfagwxvixjnybkaw.supabase.co'||!u.pathname.startsWith('/storage/v1/object/sign/studio-video-live-private/'+quoteOwner+'/'+row.id+'/'))throw Error('invalid_delivery');const a=node('a');a.href=u.href;a.rel='noreferrer';a.download='crelavo-video.mp4';document.body.append(a);a.click();a.remove()}catch(_){if(currentSession())actionResult.textContent=tr?'Teslimat doğrulanamadı.':'Delivery unconfirmed.'}finally{download.disabled=false}};const edit=node('button',tr?'Editörde aç':'Open in editor');edit.type='button';edit.onclick=()=>{if(currentSession())openStudioVideoEditor({privateReservationId:row.id})};card.append(download,edit)}
+       history.append(card);
+      }
+    }catch(_){if(currentSession())history.replaceChildren(node('small',tr?'Geçmiş alınamadı. Daha sonra yenileyin.':'History unavailable. Refresh to retry.'))}
+    finally{if(currentSession())refreshButton.disabled=false}
+   };
+   refreshButton.onclick=refreshHistory;
+   reserveButton.onclick=async()=>{if(!currentSession()||!approvedQuote||holdBusy)return;const a=approvedQuote;if(!confirm(tr?'600 üretim kredisi ayrılacak. Onaylıyor musunuz?':'Reserve 600 production credits?'))return;holdBusy=true;reserveButton.disabled=true;quoteButton.disabled=true;prompt.disabled=true;aspect.disabled=true;try{const r=await request('/api/studio/video-live-reservation',{action:'reserve',id:a.id,quote:a.input,planHash:a.planHash,confirmHold:true});if(!currentSession())return;approvedQuote=null;actionResult.textContent=r.state==='reserved'?(tr?'Üretim sıraya alındı.':'Generation queued.'):(tr?'İşlem sonucu: ':'Request result: ')+String(r.state||'review');await refreshHistory()}catch(_){if(currentSession()){approvedQuote=null;actionResult.textContent=tr?'İşlem doğrulanamadı. Yeniden üretim istemeden önce geçmişi kontrol edin.':'Request unconfirmed. Check history before submitting again.';await refreshHistory()}}finally{if(currentSession()){holdBusy=false;quoteButton.disabled=false;prompt.disabled=false;aspect.disabled=false;reserveButton.disabled=true}}};
+   const invalidate=()=>{quoteEpoch++;approvedQuote=null;reserveButton.disabled=true;quoteButton.disabled=!session;quoteResult.textContent=tr?'Yeni ayarlar için tekrar teklif alın.':'Request a new quote for the updated settings.';};
    prompt.addEventListener('input',invalidate);aspect.addEventListener('change',invalidate);
    quoteButton.onclick=async()=>{
     const text=prompt.value.trim();if(!text){quoteResult.textContent=tr?'Video açıklaması gerekli.':'Enter a video description.';return;}
     const token=++quoteEpoch;quoteButton.disabled=true;quoteResult.textContent=tr?'Sunucu tarifesi kontrol ediliyor…':'Checking server tariff…';
     const stillCurrent=()=>quoteBox.isConnected&&quoteEpoch===token&&session?.userId===quoteOwner&&current.id===quoteCategory;
-    try{const q=await request('/api/studio/video-quote',{modelId:'magi-2',packId:'controlled_1080p_video_test',duration:4,aspect:aspect.value,prompt:text});
+    try{const input={modelId:'magi-2',packId:'controlled_1080p_video_test',duration:4,aspect:aspect.value,prompt:text};approvedQuote=null;reserveButton.disabled=true;const q=await request('/api/studio/video-quote',input);
       if(!stillCurrent())return;
       if(q.modelId!=='magi-2'||q.packageCredits!==600||q.dispatchEnabled!==false||q.spend!==false||q.productionStarted!==false)throw Error('quote_unverified');
       const balance=q.creditCheck?.ok===true?(tr?'Bakiye yeterli.':'Balance sufficient.'):(Number.isSafeInteger(q.creditCheck?.shortfall)?(tr?'Eksik kredi: ':'Credit shortfall: ')+q.creditCheck.shortfall:(tr?'Bakiye doğrulanamadı.':'Balance unconfirmed.'));
-      quoteResult.textContent=(tr?'600 üretim kredisi · ':'600 production credits · ')+balance+' '+(tr?'Üretim başlatılmadı.':'No production started.');
+      quoteResult.textContent=(tr?'600 üretim kredisi · ':'600 production credits · ')+balance+' '+(tr?'Üretim başlatılmadı.':'No production started.');if(q.canRequestProduction===true&&q.creditCheck?.ok===true&&/^[a-f0-9]{64}$/.test(q.planHash)){approvedQuote={id:crypto.randomUUID(),input,planHash:q.planHash};reserveButton.disabled=false;}else if(q.canRequestProduction!==true){quoteResult.textContent+=' '+(tr?'Ücretli üretim erişimi henüz doğrulanmadı.':'Paid generation access not yet verified.');}
     }catch(_error){if(stillCurrent())quoteResult.textContent=tr?'Teklif doğrulanamadı. Kredi tahsil edilmedi.':'Quote unavailable. No credits charged.';}
     finally{if(stillCurrent())quoteButton.disabled=false;}
    };
-   quoteBox.append(prompt,aspect,quoteButton,quoteResult);panel.append(quoteBox);
+   quoteBox.append(prompt,aspect,quoteButton,quoteResult,reserveButton,actionResult,refreshButton,history);panel.append(quoteBox);
   }
-  const status=node('small',language==='tr'?'Üretimi başlatmak için uygun model, fiyat ve açık onay gerekir. Bu ekranda video üretimi başlatılmaz.':'Production requires an available model, verified price and explicit approval. This view cannot start a new render.');
+  const status=node('small',language==='tr'?'Ücretli üretim için sunucu erişimi, doğrulanmış fiyat ve açık onay gerekir.':'Paid generation requires server access, a verified price and explicit approval.');
   status.style.color='#a99bb4';panel.append(status);
   messages.append(panel);
  }
@@ -651,7 +671,7 @@ function openStudioImageEditor(){
  root.append(frame);
 }
 addEventListener('crelavo-studio-open-image-editor',openStudioImageEditor);
-function openStudioVideoEditor(){
+function openStudioVideoEditor(options){
  if(!session||!['video','clips','video_edit','series','avatar','localization'].includes(current.kind))return;
  activeView='video-editor';
  const root=$('#aux-panel');
@@ -662,7 +682,7 @@ function openStudioVideoEditor(){
  const frame=node('iframe');
  frame.id='studio-video-editor-frame';
  frame.title='Crelavo local video timeline editor';
- frame.src='/dashboard/studio-video-editor';
+ const privateId=options?.privateReservationId;frame.src='/dashboard/studio-video-editor?uiLang='+encodeURIComponent(language)+(/^[0-9a-f-]{36}$/i.test(privateId||'')?'&privateReservationId='+encodeURIComponent(privateId):'');
  frame.setAttribute('loading','eager');
  frame.style.cssText='display:block;border:0;width:100%;height:100%;background:#110e1b';
  root.append(frame);
