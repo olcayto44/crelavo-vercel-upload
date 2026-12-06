@@ -25,17 +25,22 @@ export function WhopPaymentReconcileStatus() {
   const [message, setMessage] = useState("");
   const conversionSentRef = useRef("");
 
-  function sendConversion(label: string) {
-    if (!paymentId || conversionSentRef.current === `${label}:${paymentId}`) return;
-    conversionSentRef.current = `${label}:${paymentId}`;
-    window.gtag?.("event", "conversion", {
+  function sendConversion(label: string, amount?: { value: number; currency: "USD" }) {
+    if (!paymentId || conversionSentRef.current === `${label}:${paymentId}` || typeof window.gtag !== "function") return;
+    window.gtag("event", "conversion", {
       send_to: `${GOOGLE_ADS_CONVERSION_ID}/${label}`,
-      transaction_id: paymentId
+      transaction_id: paymentId,
+      ...(amount ?? {})
     });
+    conversionSentRef.current = `${label}:${paymentId}`;
   }
 
-  function sendPurchaseConversion() {
-    sendConversion(GOOGLE_ADS_PURCHASE_LABEL);
+  function sendPurchaseConversion(raw: unknown) {
+    if (!raw || typeof raw !== "object") return;
+    const amount = raw as { transactionId?: unknown; value?: unknown; currency?: unknown };
+    if (amount.transactionId !== paymentId || amount.currency !== "USD"
+      || typeof amount.value !== "number" || !Number.isFinite(amount.value) || amount.value <= 0) return;
+    sendConversion(GOOGLE_ADS_PURCHASE_LABEL, { value: amount.value, currency: "USD" });
   }
 
   function sendFreeTrialConversion() {
@@ -62,13 +67,13 @@ export function WhopPaymentReconcileStatus() {
       .then((payload) => {
         if (cancelled) return;
         if (payload.activated) {
-           sendPurchaseConversion();
+           sendPurchaseConversion(payload.purchaseConversion);
            setState("success");
           setMessage(`Payment verified. ${payload.credits ?? ""} credits were added to your Crelavo account.`.trim());
           return;
         }
         if (payload.reason === "already_processed") {
-           sendPurchaseConversion();
+           sendPurchaseConversion(payload.purchaseConversion);
            setState("success");
           setMessage("Payment verified. Credits for this payment were already applied to your account.");
           return;

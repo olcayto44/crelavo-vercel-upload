@@ -145,6 +145,11 @@ export const adminMenu = [
     "group": "Growth"
   },
   {
+    "label": "Google Ads bağlantı testi",
+    "href": "/admin/google-ads-validation",
+    "group": "Growth"
+  },
+  {
     "label": "Büyüme",
     "href": "/admin/growth",
     "group": "Growth"
