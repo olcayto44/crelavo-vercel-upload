@@ -1,3 +1,4 @@
+import {whopPaymentVariantId,whopPaymentAccountMatches} from "@/lib/whop-payment-state";
 import {decideWhopCreditPayment} from "@/lib/whop-credit-payment-policy";
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
 import {findWhopLegacyPurchase} from "@/lib/whop-legacy-purchase";
@@ -83,7 +84,7 @@ function paymentBillingReason(payment: WhopObject) {
 }
 
 function planIdFromPayment(payment: WhopObject) {
-  return firstString(paymentPlan(payment).id, payment.plan_id);
+  return whopPaymentVariantId(payment);
 }
 
 function customerEmail(payment: WhopObject) {
@@ -130,7 +131,8 @@ async function retrieveWhopPayment(paymentIdValue: string) {
     method: "GET",
     headers: {
       Authorization: `Bearer ${apiKey}`,
-      Accept: "application/json"
+      Accept: "application/json",
+      "Api-Version-Date":"2026-11-25"
     },
     cache: "no-store", redirect:"error", signal:AbortSignal.timeout(10000)
   });
@@ -255,6 +257,7 @@ export async function POST(request: Request) {
       return Response.json({ ok: false, reason: "payment_id_mismatch" }, { status: 400 });
     }
 
+    if(!whopPaymentAccountMatches(payment,process.env.WHOP_COMPANY_ID?.trim()))return Response.json({ok:false,reason:"payment_merchant_mismatch"},{status:403});
     // Check provider-verified ownership before revealing payment state or mutating any records.
     if (customerEmail(payment) !== owner.email) return Response.json({ ok: false, reason: "payment_owner_mismatch" }, { status: 403 });
     if (await whopReversalNoticeExists(resolvedPaymentId))return Response.json({ok:true,activated:false,reason:"payment_reversal_review_required"});
