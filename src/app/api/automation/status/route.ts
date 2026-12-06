@@ -481,6 +481,10 @@ export async function POST(request: Request) {
     // automation must not overwrite approval, files or settlement markers.
     if (String(production.production_type ?? "").toLowerCase() === "website") return Response.json({ production, websiteCoordinator: true, readOnly: true });
     if (["ready", "completed", "cancelled", "deleted"].includes(String(production.status ?? ""))) return Response.json({ production, already_closed: true });
+    if(process.env.CRELAVO_ATOMIC_LEGACY_START_ENABLED==="true"){
+      const output=production.output_json&&typeof production.output_json==="object"?production.output_json:{};
+      if(!production.started_at||["pending","waiting"].includes(String(production.approval_status))||["atomic_start_claimed","minimax_start_requested","strategy_running","scrape_analyze_running"].includes(String(production.generation_status))||(!output.visualJob&&!output.renderJob&&!output.providerJob&&!output.characterDialoguePlan&&!Array.isArray(output.visualJobs)&&!Array.isArray(output.shotJobs)))return Response.json({production,readOnly:true,automatic_retry:false});
+    }
     if (production.generation_status === "provider_outcome_reconciliation_required") return Response.json({ production, adminRecoveryRequired: true, automatic_retry: false, credits_released: 0 });
 
 
