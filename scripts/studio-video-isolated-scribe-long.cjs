@@ -2,6 +2,7 @@
 const {load:loadTs}=require("./studio-agent-test-loader.cjs"),load=f=>loadTs(f,{}, {esModuleInterop:true});
 const {isolatedCustomerVideoEnvironment,readIsolatedCustomerSlots}=load("src/lib/studio-agent/customer-video-isolated-acceptance.ts");
 const {scribeWordsToCaptions}=load("src/lib/studio-video-edit-special-provider.ts");
+const {reconcileScribeZeroLengthTokens}=load("src/lib/studio-video-scribe-clock-repair.ts");
 const {assembleVerifiedSubtitleChunks}=load("src/lib/studio-video-edit-subtitle-assembly.ts");
 const {createHash}=require("node:crypto"),{mkdtemp,readFile,rm}=require("node:fs/promises"),{tmpdir}=require("node:os"),{join}=require("node:path"),exec=require("node:util").promisify(require("node:child_process").execFile);
 const env=process.env,origin="https://bwzxdxqgrgbsvndinmrv.supabase.co",model="fal-ai/elevenlabs/speech-to-text/scribe-v2",id="scribe-v2-long-fixture-1",table="studio_video_scribe_long_pilot",limit=16000;
@@ -43,10 +44,10 @@ async function main(){
   if(!response.ok){await response.body?.cancel();await update({receipt,state:"failed_review"});log("result_review",{http:response.status,actualMicroUSD:receipt.actualMicroUSD});return;}
   const result=JSON.parse((await bytes(response,1000000)).toString("utf8"));row=await update({receipt,state:"technical_review"});log("cost_verified",{actualMicroUSD:receipt.actualMicroUSD,quantity:receipt.quantity});
   if(receipt.actualMicroUSD<=0||receipt.actualMicroUSD>limit||receipt.quantity>2||result.language_code!=="eng"||typeof result.text!=="string"||result.text.length>2000||!Array.isArray(result.words)||result.words.length>500)throw Error("RESULT_REVIEW");
-  let cues;try{cues=scribeWordsToCaptions(result,65,0)}catch(err){
+  let cues,repaired=0;try{cues=scribeWordsToCaptions(result,65,0)}catch(err){
    const words=result.words.filter(w=>w&&w.type==="word");let prior=0,overlapCount=0,maxOverlap=0,invalid=0,outside=0;
    for(const w of words){if(typeof w.start!=="number"||typeof w.end!=="number"||!Number.isFinite(w.start)||!Number.isFinite(w.end)||w.end<=w.start){invalid++;continue;}if(w.start<prior-.05){overlapCount++;maxOverlap=Math.max(maxOverlap,prior-w.start);}if(w.start<0||w.end>65.05)outside++;prior=Math.max(prior,w.end)}
-   log("word_review",{wordCount:words.length,overlapCount,maxOverlap,invalid,outside,otherTypes:[...new Set(result.words.map(w=>w?.type))].filter(t=>["word","spacing","audio_event"].includes(t)),unknownTypes:result.words.filter(w=>!["word","spacing","audio_event"].includes(w?.type)).length,reason:["Invalid word timestamps","Invalid clipped word","Caption review required","Invalid transcript word"].includes(err.message)?err.message:"review"});throw Error("WORD_REVIEW");
+   log("word_review",{wordCount:words.length,overlapCount,maxOverlap,invalid,outside,otherTypes:[...new Set(result.words.map(w=>w?.type))].filter(t=>["word","spacing","audio_event"].includes(t)),unknownTypes:result.words.filter(w=>!["word","spacing","audio_event"].includes(w?.type)).length,reason:["Invalid word timestamps","Invalid clipped word","Caption review required","Invalid transcript word"].includes(err.message)?err.message:"review"});const fixed=reconcileScribeZeroLengthTokens(result,65);repaired=fixed.repaired;cues=scribeWordsToCaptions(fixed.transcript,65,0);
   }
   const transcript=cues.map(c=>c.text).join(" ").toLowerCase();
   if(!/blue/.test(transcript)||!/bicycle/.test(transcript)||!/subtitle/.test(transcript)||!cues.length)throw Error("SPEECH_REVIEW");
@@ -57,8 +58,8 @@ async function main(){
   const object=owner+"/"+project+"/scribe-v2-long-fixture-"+hash+".srt",store=db.storage.from("studio-private");await store.upload(object,srt,{contentType:"text/plain",upsert:false,cacheControl:"0"});
   const signed=check(await store.createSignedUrl(object,60),"SIGNED"),link=new URL(signed.signedUrl);if(link.origin!==origin||link.pathname!=="/storage/v1/object/sign/studio-private/"+object||!link.searchParams.get("token"))throw Error("DELIVERY_SCOPE");
   const copy=await bytes(await fetch(link,{redirect:"error",signal:AbortSignal.timeout(20000)}),50000);if(sha(copy)!==hash||copy.length!==srt.length)throw Error("DELIVERY_HASH");
-  await update({state:"verified_technical",output_proof:{objectPath:object,sha256:hash,bytes:srt.length,cueCount:cues.length,language:"eng",durationMs:65000,knownSpeechMatched:true,private:true,sha256Verified:true}});
-  log("verified_technical",{cueCount:cues.length,knownSpeechMatched:true,private:true,sha256Verified:true,actualMicroUSD:receipt.actualMicroUSD,customerCreditCharged:false});return;
+  await update({state:"verified_technical",output_proof:{objectPath:object,sha256:hash,bytes:srt.length,cueCount:cues.length,zeroDurationTokensReconciled:repaired,semanticReviewRequired:repaired>0,language:"eng",durationMs:65000,knownSpeechMatched:true,private:true,sha256Verified:true}});
+  log("verified_technical",{cueCount:cues.length,zeroDurationTokensReconciled:repaired,semanticReviewRequired:repaired>0,knownSpeechMatched:true,private:true,sha256Verified:true,actualMicroUSD:receipt.actualMicroUSD,customerCreditCharged:false});return;
  }
  log("bounded_poll_ended",{noResubmit:true});
 }
