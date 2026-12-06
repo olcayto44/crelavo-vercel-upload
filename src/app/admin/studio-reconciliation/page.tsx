@@ -62,6 +62,17 @@ export default async function StudioReconciliationPage(){
    }
   }catch{/* unavailable is not zero */}
  }
+ // Owner-only launch evidence. Read-only; gross payment records cannot prove net credit income.
+ let launch:{fulfilled:number|null;enabledEditTariffs:number|null;customerPolicy:boolean|null;workerConfigured:boolean;dispatchConfigured:boolean;publicConfigured:boolean}|null=null;
+ if(process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"){
+  const db=supabaseAdmin();
+  const safeCount=async(table:string,column:string,value:string|boolean)=>{
+   try{const r=await db.from(table).select("*",{count:"exact",head:true}).eq(column,value).abortSignal(AbortSignal.timeout(5000));return !r.error&&typeof r.count==="number"&&Number.isSafeInteger(r.count)&&r.count>=0?r.count:null;}catch{return null}
+  };
+  const policy=async()=>{try{const r=await db.from("studio_video_customer_policy").select("enabled").eq("singleton",true).abortSignal(AbortSignal.timeout(5000)).maybeSingle();return !r.error&&typeof r.data?.enabled==="boolean"?r.data.enabled:null;}catch{return null}};
+  const [fulfilled,enabledEditTariffs,customerPolicy]=await Promise.all([safeCount("payment_fulfillments","status","fulfilled"),safeCount("studio_video_edit_tariffs","enabled",true),policy()]);
+  launch={fulfilled,enabledEditTariffs,customerPolicy,workerConfigured:process.env.CRELAVO_VIDEO_CUSTOMER_WORKER_ENABLED==="1",dispatchConfigured:process.env.CRELAVO_VIDEO_CUSTOMER_DISPATCH_ENABLED==="1",publicConfigured:process.env.CRELAVO_VIDEO_CUSTOMER_PUBLIC_ENABLED==="1"};
+ }
  const money=(value:number|null)=>value===null?"Doğrulanmadı":"$"+(value/1000000).toFixed(6);
  const observedAt=new Date().toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"});
  return <AdminShell title="Studio ödeme ve üretim mutabakatı" description="Salt okunur, site sahibine özel işlem durumları.">
@@ -79,6 +90,11 @@ export default async function StudioReconciliationPage(){
    <h2>Canlı sağlayıcı maliyet kanıtları</h2>
    <p>Kullanım kaydı, incelenmiş fatura ve tahmini ücret ayrı gösterilir. Kayıt yokluğu veya bağlantı hatası sıfır maliyet değildir. İşlem grupları ayrı defterlerden geldiğinden birleşik fatura toplamı hesaplanmaz. Probe satırları test girişimlerini içerir; sağlayıcıya ulaşıldığını ya da ücret kesildiğini tek başına kanıtlamaz.</p>
    {liveCosts===null?<p>Canlı maliyet görünümü doğrulanamadı veya bu ortamda kapalı.</p>:liveCosts.length===0?<p>Canlı sağlayıcı girişimi kaydedilmemiş.</p>:<div style={{overflowX:"auto"}}><table><thead><tr><th>Üretim</th><th>Sağlayıcı / işlem</th><th>Girişim</th><th>Kullanım USD</th><th>Fatura USD</th><th>Tahmin USD</th><th>Maliyet kanıtı eksik</th><th>Doğrulanmış tahsilat</th></tr></thead><tbody>{liveCosts.map(x=><tr key={x.lane+":"+x.provider+":"+x.operation}><td>{x.lane}</td><td>{x.provider} / {x.operation}</td><td>{x.recorded_attempts}</td><td>{money(x.usage_micro_usd)}</td><td>{money(x.invoice_micro_usd)}</td><td>{money(x.estimated_micro_usd)}</td><td>{x.unconfirmed_cost_count}</td><td>{x.verified_settlement_count}</td></tr>)}</tbody></table></div>}
+  </section>
+  <section className="card admin-wide-card">
+   <h2>Video ticari açılış kontrolü</h2>
+   <p>Canlı müşteri ödeme kanıtı, net kredi geliri, onaylı tarife, worker ve gerçek müşteri kabulü birbirinden bağımsızdır. Bu ekran hiçbir anahtarı açmaz; izole test kayıtlarını canlı satış olarak saymaz.</p>
+   {launch===null?<p>Canlı açılış verileri bu ortamda okunmaz.</p>:<div className="admin-info-grid"><div><span>Tamamlanmış Whop ödeme kaydı</span><strong>{launch.fulfilled??"Veri alınamadı"}</strong><small>Brüt kayıt, net gelir kanıtı değil</small></div><div><span>Net kredi geliri / ticari tarife</span><strong>Mutabakat gerekli</strong><small>Aktif düzenleme tarifesi: {launch.enabledEditTariffs??"Doğrulanmadı"}</small></div><div><span>Müşteri üretim politikası</span><strong>{launch.customerPolicy===null?"Doğrulanmadı":launch.customerPolicy?"Açık":"Kapalı"}</strong></div><div><span>Worker / gönderim / genel erişim anahtarı</span><strong>{[launch.workerConfigured,launch.dispatchConfigured,launch.publicConfigured].map(x=>x?"Açık":"Kapalı").join(" / ")}</strong><small>Yapılandırma, gerçek üretim testi değildir</small></div></div>}
   </section>
   <section className="card admin-wide-card">
    <h2>Video düzenleme — maliyet ve kârlılık</h2>
