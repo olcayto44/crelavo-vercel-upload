@@ -6,4 +6,6 @@ const before=JSON.stringify(a),r=reconcileScribeZeroLengthTokens(a,2);
 assert.equal(r.repaired,2);assert.equal(JSON.stringify(a),before);assert.equal(scribeWordsToCaptions(r.transcript,2)[0].text,"Hello world.");
 assert.throws(()=>reconcileScribeZeroLengthTokens({text:"x",words:[{type:"word",text:"x",start:null,end:null}]},2));
 assert.throws(()=>reconcileScribeZeroLengthTokens({text:"x",words:[{type:"word",text:"x",start:1,end:1}]},2));
+assert.throws(()=>reconcileScribeZeroLengthTokens({text:"a b",words:[{type:"word",text:"a",start:0,end:1},{type:"word",text:"b",start:.5,end:1.5}]},2),/scribe_unrecoverable_overlap/);
+assert.throws(()=>reconcileScribeZeroLengthTokens({text:"a b",words:[{type:"word",text:"a",start:0,end:1},{type:"audio_event",text:"music"},{type:"word",text:"b",start:1,end:1}]},2),/scribe_zero_length_unanchored/);
 console.log("PASS Scribe zero-duration token reconciliation; no fabricated timestamps");
