@@ -29,5 +29,48 @@ async function main(){
  }));
  console.log("CREDIT_TERMS_AUDIT_SUMMARY "+JSON.stringify({verified,total:plans.length,paidRequests:0,creditsChanged:false}));
 }
-try{await main()}catch{console.log("CREDIT_TERMS_AUDIT unconfirmed")}
+
+// Read-only actual payment and ledger audit. Never print customer IDs or payment payloads.
+async function paymentAudit(){
+ const report={state:"unconfirmed",pendingRows:0,providerFound:0,providerPaid:0,fullPrice:0,matchedVerifiedOwner:0,feeFieldPresent:0,fulfilled:0,creditsChanged:false,paidRequests:0};
+ if(e.VERCEL_ENV!=="production"||e.VERCEL_GIT_COMMIT_REF!=="audit/whop-credit-terms-20261206"||e.WHOP_COMPANY_ID!==company||!e.WHOP_API_KEY||e.NEXT_PUBLIC_SUPABASE_URL!=="https://yahegfagwxvixjnybkaw.supabase.co"||!e.SUPABASE_SERVICE_ROLE_KEY)return console.log("PAYMENT_AUDIT "+JSON.stringify({...report,state:"configuration_required"}));
+ try{
+ const {createClient}=await import("@supabase/supabase-js");
+ const db=createClient(e.NEXT_PUBLIC_SUPABASE_URL,e.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:rows,error,count}=await db.from("payment_fulfillments").select("whop_payment_id,plan_id,status,kind,user_id",{count:"exact"}).in("status",["pending_user","fulfilled"]).limit(20);
+ if(error||!Array.isArray(rows)||count!==rows.length)throw Error("ledger_scope");
+ const headers={Authorization:"Bearer "+e.WHOP_API_KEY,Accept:"application/json","Api-Version-Date":"2026-11-25"};
+ const u=new URL("https://api.whop.com/api/v1/payments");u.searchParams.set("company_id",company);u.searchParams.set("first","1");
+ const list=await fetch(u,{headers,redirect:"error",signal:AbortSignal.timeout(8000),cache:"no-store"});
+ report.listStatus=list.status;const page=await list.json().catch(()=>null);
+ report.listVerified=list.ok&&Array.isArray(page?.data)&&page.data.length<=1&&page.data.every(x=>(x.account?.id??x.company?.id)===company);
+ report.listHasRecord=report.listVerified?page.data.length===1:null;
+ const expected=new Map([["plan_ECfkkMySZHtIZ",29],["plan_A9zegHpbjxAfO",290],["plan_DTxjYMeiRPBWz",59],["plan_R3OSfDLVHI9zi",590],["plan_rkeOQU3gjmujh",130],["plan_jSBaM1LgMuaNL",1300],["plan_UtIprGEXNEooK",199],["plan_apVKry7XkvOky",1990],["plan_kmGVCrQu90NBV",10],["plan_Q0fJdHNnKGPd6",25],["plan_kkn9PeDilHc1q",60],["plan_ujLQgM3kEg0dg",9.99],["plan_fiabRYr6uWY43",99]]);
+ report.pendingRows=rows.filter(x=>x.status==="pending_user").length;report.fulfilled=rows.filter(x=>x.status==="fulfilled").length;
+ for(const row of rows){
+  if(!/^pay_[A-Za-z0-9_-]{3,156}$/.test(row.whop_payment_id))continue;
+  const r=await fetch("https://api.whop.com/api/v1/payments/"+encodeURIComponent(row.whop_payment_id),{headers,redirect:"error",signal:AbortSignal.timeout(8000),cache:"no-store"});
+  if(!r.ok){await r.body?.cancel().catch(()=>{});continue;}
+  const p=await r.json();const pid=p.variant?.id??p.plan?.id??p.variant_id??p.plan_id;
+  if(p.id!==row.whop_payment_id||(p.account?.id??p.company?.id)!==company||pid!==row.plan_id)continue;
+  report.providerFound++;
+  const valid=p.status==="paid"&&(!p.substatus||p.substatus==="succeeded")&&p.currency==="usd"&&p.refunded_amount===0&&Array.isArray(p.disputes)&&!p.disputes.length&&Array.isArray(p.refunds)&&!p.refunds.length&&p.promo_code===null;
+  if(!valid)continue;
+  report.providerPaid++;
+  if(typeof p.amount_after_fees==="number"&&Number.isFinite(p.amount_after_fees))report.feeFieldPresent++;
+  if(expected.get(pid)!==p.subtotal||typeof p.total!=="number"||p.total<p.subtotal)continue;
+  report.fullPrice++;
+  const email=typeof p.user?.email==="string"?p.user.email.trim().toLowerCase():"";
+  if(!email)continue;
+  const q=await db.from("profiles").select("id").eq("email",email).limit(2);
+  if(q.error||q.data?.length!==1)continue;
+  const auth=await db.auth.admin.getUserById(q.data[0].id);
+  if(!auth.error&&auth.data.user?.email_confirmed_at&&auth.data.user.email?.trim().toLowerCase()===email&&(!row.user_id||row.user_id===q.data[0].id))report.matchedVerifiedOwner++;
+ }
+ report.state="read_completed";
+ }catch{report.state="read_unconfirmed";}
+ console.log("PAYMENT_AUDIT "+JSON.stringify(report));
+}
+
+try{await main();await paymentAudit()}catch{console.log("CREDIT_TERMS_AUDIT unconfirmed")}
 finally{console.log("AUDIT_ONLY_STOP: intentional non-deployable build; existing production remains untouched");process.exitCode=1}
