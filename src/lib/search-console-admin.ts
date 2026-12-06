@@ -81,3 +81,16 @@ export async function searchCountryDetail(days:7|28|90,country:string,term:strin
  if(cache.size>64)cache.clear();cache.set(key,{until:Date.now()+300000,data});return data;
  })();pending.set(key,job);try{return await job}finally{pending.delete(key)}
 }
+
+/** Read the existing sitemap registration using the existing readonly Search Console scope. */
+export async function readCrelavoSitemapRegistration(transport:Fetcher=fetch){
+ const c=config(),t=await token(c,transport),sites=await call(base,t,transport);
+ const property=allowed.find(s=>sites.siteEntry?.some((e:{siteUrl:string;permissionLevel:string})=>e.siteUrl===s&&e.permissionLevel!=="siteUnverifiedUser"));
+ if(!property)throw new SearchReportError("property_access_denied");
+ const d=await call(base+"/"+encodeURIComponent(property)+"/sitemaps",t,transport);
+ const entries=d.sitemap??[];
+ if(!Array.isArray(entries))throw new SearchReportError("invalid_report");
+ const row=entries.find((r:any)=>r.path==="https://www.crelavo.com/sitemap.xml");
+ const count=(v:unknown)=>typeof v==="number"||typeof v==="string"?Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):null:null;
+ return {property,registered:!!row,lastSubmitted:typeof row?.lastSubmitted==="string"?row.lastSubmitted:null,lastDownloaded:typeof row?.lastDownloaded==="string"?row.lastDownloaded:null,pending:typeof row?.isPending==="boolean"?row.isPending:null,errors:count(row?.errors),warnings:count(row?.warnings),scope:"readonly" as const};
+}
