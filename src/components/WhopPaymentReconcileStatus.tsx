@@ -1,6 +1,7 @@
 "use client";
 
-import { readAdsChoice } from "@/lib/ads-click-consent";
+import { readAdsChoice, readConsentedClick } from "@/lib/ads-click-consent";
+import { supabaseBrowser } from "@/lib/supabase";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -41,6 +42,26 @@ export function WhopPaymentReconcileStatus() {
     if (amount.transactionId !== paymentId || amount.currency !== "USD"
       || typeof amount.value !== "number" || !Number.isFinite(amount.value) || amount.value <= 0) return;
     sendConversion(GOOGLE_ADS_PURCHASE_LABEL, { value: amount.value, currency: "USD" });
+    // Independently validate the matching consented click without changing the
+    // existing checkout, browser conversion, or credit result.
+    void validateReturnAttribution();
+  }
+
+  async function validateReturnAttribution() {
+    try {
+      const click = readConsentedClick();
+      if (!click || readAdsChoice() !== "granted") return;
+      const key = "crelavo_ads_validation:" + paymentId;
+      if (sessionStorage.getItem(key)) return;
+      const {data} = await supabaseBrowser().auth.getSession();
+      if (!data.session?.access_token || readAdsChoice() !== "granted") return;
+      const response = await fetch("/api/whop/ads-attribution",{
+        method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+data.session.access_token},
+        body:JSON.stringify({paymentId,click,consent:true})
+      });
+      const result = await response.json().catch(()=>null);
+      if (response.ok && ["validated_only","validated_with_warnings"].includes(result?.result)) sessionStorage.setItem(key,"1");
+    } catch { /* Advertising validation must never block a purchase. */ }
   }
 
   function sendFreeTrialConversion() {
