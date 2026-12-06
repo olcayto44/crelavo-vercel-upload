@@ -60,7 +60,7 @@ export function WhopPaymentReconcileStatus() {
         body:JSON.stringify({paymentId,click,consent:true})
       });
       const result = await response.json().catch(()=>null);
-      if (response.ok && ["validated_only","validated_with_warnings"].includes(result?.result)) sessionStorage.setItem(key,"1");
+      if (response.ok && result?.result === "validated_only") sessionStorage.setItem(key,"1");
     } catch { /* Advertising validation must never block a purchase. */ }
   }
 
