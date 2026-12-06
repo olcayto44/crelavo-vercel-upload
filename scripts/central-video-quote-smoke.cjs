@@ -14,3 +14,22 @@ assert.equal(centralVideoQuote({...input,modelId:"magi-2"},owner,600,{}).provide
 console.log("PASS central video quote: explicit model, server tariff, owner-bound hash, insufficient credit, no provider dispatch or fallback");
 
 assert.throws(()=>centralVideoQuote({...input,duration:11},owner,600,{}));assert.throws(()=>centralVideoQuote({...input,aspect:"1:1"},owner,600,{}));assert.throws(()=>centralVideoQuote({...input,modelId:"wan-2.2"},owner,600,{}));assert.throws(()=>centralVideoQuote({...input,modelId:"hailuo-2.3"},owner,600,{}));assert.throws(()=>centralVideoQuote({...input,modelId:"magi-2",duration:2},owner,600,{}));assert.equal(centralVideoQuote({...input,duration:2},owner,600,{}).providerCostMicroUSD,240000);console.log("PASS model-specific resolution, duration, ratio and reviewed list-price boundaries; no commercial dispatch");
+
+const {recommendCentralVideoQuote}=load("src/lib/studio-agent/central-video-policy.ts");
+const now=1800000000000,keys={POYO_API_KEY:"fixture",RUNWAY_API_KEY:"fixture",FAL_KEY:"fixture",MINIMAX_KEY:"fixture"};
+const evidence=["magi-2","runway-gen4.5","wan-2.2","hailuo-2.3"].map(modelId=>({modelId,verifiedRead:true,checkedAtMs:now-1000}));
+const auto={packId:input.packId,prompt:input.prompt,duration:8,aspect:"16:9",minimumResolution:"720p",requireNativeAudio:false,maxProviderCostMicroUSD:1000000};
+const recommend=(x=auto,e=evidence,k=keys)=>recommendCentralVideoQuote(x,owner,600,e,k,now);
+const q=recommend();assert.equal(q.selected.modelId,"magi-2");assert.deepEqual(q.eligibleModelIds,["magi-2","runway-gen4.5"]);assert.equal(q.dispatchEnabled,false);assert.equal(q.fallbackAllowed,false);assert.equal(q.requiresExplicitModelApproval,true);
+assert.deepEqual(recommend({...auto,minimumResolution:"1080p"}).eligibleModelIds,["magi-2"]);
+assert.deepEqual(recommend({...auto,requireNativeAudio:true}).eligibleModelIds,["magi-2"]);
+assert.equal(recommend({...auto,duration:2}).selected.modelId,"runway-gen4.5");
+assert.equal(recommend({...auto,maxProviderCostMicroUSD:639999}).selected,null);
+assert.equal(recommend(auto,[]).selected,null);
+assert.equal(recommend(auto,evidence.map(e=>({...e,checkedAtMs:now-300001}))).selected,null);
+assert.equal(recommend(auto,evidence.map(e=>({...e,checkedAtMs:now+1}))).selected,null);
+assert.equal(recommend(auto,evidence,{}).selected,null);
+assert.equal(recommend(auto,evidence,{RUNWAY_API_KEY:"fixture"}).selected.modelId,"runway-gen4.5");
+assert.equal(recommend({...auto,requireNativeAudio:true},evidence,{RUNWAY_API_KEY:"fixture"}).selected,null);
+assert.throws(()=>recommend({...auto,owner}));
+console.log("PASS automatic video recommendation: fresh preflight only, duration/resolution/audio/format/budget compatibility, no dispatch or silent fallback");
