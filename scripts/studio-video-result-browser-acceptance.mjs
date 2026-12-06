@@ -26,13 +26,15 @@ try{
  browser=await chromium.launch({headless:true});
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
   const ctx=await browser.newContext({viewport,acceptDownloads:true});
-  let resultCalls=0,paidCalls=0;
+  let resultCalls=0,paidCalls=0,mediaCalls=0;
+  const browserErrors=[],failedRequests=[];
+
   await ctx.addInitScript(({session})=>{localStorage.setItem("sb-bwzxdxqgrgbsvndinmrv-auth-token",JSON.stringify(session));localStorage.setItem("sb-127-auth-token",JSON.stringify(session));}, {session});
   await ctx.route("**/*",async route=>{
    const u=new URL(route.request().url()),method=route.request().method();
    if(u.origin===storage&&method==="OPTIONS")return route.fulfill({status:204,headers:{"access-control-allow-origin":origin,"access-control-allow-methods":"GET,OPTIONS","access-control-allow-headers":route.request().headers()["access-control-request-headers"]||"authorization,apikey,x-client-info,content-type"}});
    if(u.origin===storage&&u.pathname==="/auth/v1/user"&&method==="GET")return route.fulfill({json:user,headers:{"access-control-allow-origin":origin}});
-   if(u.origin===storage&&bodies.has(u.pathname)&&u.searchParams.get("token")==="fixture") {const v=bodies.get(u.pathname);return route.fulfill({status:200,body:v.data,contentType:v.mime,headers:{"access-control-allow-origin":origin}});}
+   if(u.origin===storage&&bodies.has(u.pathname)&&u.searchParams.get("token")==="fixture") {mediaCalls++;const v=bodies.get(u.pathname);return route.fulfill({status:200,body:v.data,contentType:v.mime,headers:{"access-control-allow-origin":origin}});}
    if(u.origin===storage&&method==="OPTIONS")return route.fulfill({status:204,headers:{"access-control-allow-origin":origin,"access-control-allow-methods":"GET,OPTIONS","access-control-allow-headers":"authorization,apikey,x-client-info,content-type"}});
    if(u.origin!==origin)return route.abort();
    if(u.pathname==="/api/studio/video-edit-results"&&method==="GET"){resultCalls++;const id=u.searchParams.get("id"),p=u.searchParams.get("project");if(p!==project)return route.fulfill({status:404,json:{ok:false}});const item=entries.find(x=>x.id===id);return route.fulfill({json:id?{ok:true,projectId:project,item,url:storage+"/storage/v1/object/sign/"+item.bucket+"/"+item.objectPath+"?token=fixture",expiresIn:60,dispatchEnabled:false}:{ok:true,projectId:project,items:entries,dispatchEnabled:false,isolated:true}});}
@@ -41,6 +43,8 @@ try{
    return route.continue();
   });
   const page=await ctx.newPage();page.setDefaultTimeout(60000);page.on("dialog",d=>d.accept());
+  page.on("pageerror",e=>browserErrors.push(String(e).slice(0,300)));
+  page.on("requestfailed",req=>{const u=new URL(req.url());if(u.origin===origin||u.origin===storage)failedRequests.push({path:u.pathname,error:req.failure()?.errorText});});
   const url=origin+"/studio-video-result-browser-fixture?embedded=1&studioCategory=video_clipping&studioDraftId="+project;
   const res=await page.goto(url,{waitUntil:"domcontentloaded"});assert.equal(res?.status(),200);
   // The project controls live inside a closed native details disclosure.
@@ -56,7 +60,17 @@ try{
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('[aria-label="Inspector panels"] button')).some(b=>/Effects|Efektler/.test(b.textContent||"")&&b.getAttribute("aria-pressed")==="true"));
   const load=page.getByRole("button",{name:/Load verified results|Doğrulanmış sonuçları getir/});try{await load.waitFor({state:"visible"});}catch(e){console.log("FIXTURE_STATE "+JSON.stringify(await page.evaluate(()=>({panelPresent:document.body.textContent.includes("Verified AI results"),query:location.search,scopeButtons:Array.from(document.querySelectorAll("button")).filter(b=>/Reopen cloud timeline|My cloud projects|Effects/.test(b.textContent||"")).map(b=>({label:b.textContent,disabled:b.disabled,pressed:b.getAttribute("aria-pressed")})),storedSession:!!localStorage.getItem("sb-bwzxdxqgrgbsvndinmrv-auth-token"),visibleButtons:Array.from(document.querySelectorAll("button")).filter(b=>b.getBoundingClientRect().width>0).map(b=>b.textContent?.trim()).filter(Boolean).slice(0,60)}))));throw e;}await load.click();
   const both=page.getByRole("button",{name:/Import both AI clips and captions|İki AI klibi ve altyazılarını birlikte ekle/});await both.click();
-  await page.getByText(/Verified result added and saved to the local recovery copy|Doğrulanmış sonuç eklendi ve yerel kurtarma kopyasına kaydedildi/).waitFor({state:"visible"});
+  // Read the library's terminal status, including actual import errors, rather than hiding failures behind a generic timeout.
+  const library=page.locator(".studio-setting-card").filter({has:page.getByRole("button",{name:/Load verified results|Doğrulanmış sonuçları getir/})});
+  const success=/Verified result added and saved to the local recovery copy|Doğrulanmış sonuç eklendi ve yerel kurtarma kopyasına kaydedildi/;
+  try{
+    await library.getByRole("status").filter({hasNotText:/Library updated|Sonuç kitaplığı yenilendi/}).waitFor({state:"visible"});
+    const status=await library.getByRole("status").innerText();
+    assert.match(status,success);
+  }catch(e){
+    console.log("IMPORT_DIAGNOSTICS "+JSON.stringify({viewport,resultCalls,mediaCalls,paidCalls,browserErrors:browserErrors.slice(-8),failedRequests:failedRequests.slice(-12),libraryText:await library.innerText().catch(()=>"unmounted"),workspaceStatus:await page.locator(".studio-workspace-status").allTextContents(),codec:await page.evaluate(()=>document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"'))}));
+    throw e;
+  }
   const timeline=page.locator(".studio-timeline-heading");await timeline.getByText(/2 clips|2 klip/).waitFor();
   const snapshot=()=>page.evaluate(async({owner,project})=>await new Promise((resolve,reject)=>{const req=indexedDB.open("crelavo-studio-local-video-project-v1",1);req.onerror=()=>reject(Error("idb"));req.onsuccess=()=>{const db=req.result,tx=db.transaction("projects","readonly"),r=tx.objectStore("projects").get(owner+":studio-edit:video_clipping:"+project+":recovery");r.onsuccess=()=>{const p=r.result;db.close();resolve(p?{clips:p.clips.length,cues:p.captionCues,ratio:p.ratio,bytes:p.clips.map(c=>c.file.size)}:null)};r.onerror=()=>reject(Error("idb read"));}}),{owner,project});
   const saved=await snapshot();assert.equal(saved.clips,2);assert.equal(saved.cues.length,4);assert.equal(saved.ratio,"9:16");assert(Math.abs(saved.cues[2].start-4.3)<.15);assert(saved.bytes.every(n=>n===video.length));
