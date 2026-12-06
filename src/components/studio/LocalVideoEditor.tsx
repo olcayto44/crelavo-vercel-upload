@@ -735,6 +735,35 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
       setState(incoming.length + " new clip(s) added · " + (clips.length + incoming.length) + " clips in timeline. Rearrange, trim, or remove before exporting.");
     }
   }
+  const privateImportCompleted=useRef("");
+  useEffect(()=>{
+    if(!signedIn||!projectOwner||authUser?.id!==projectOwner)return;
+    const id=new URLSearchParams(window.location.search).get("privateReservationId")||"";
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||privateImportCompleted.current===projectOwner+":"+id)return;
+    const controller=new AbortController(),owner=projectOwner;
+    void (async()=>{
+      try{
+        setState(t("Opening verified private video…","Doğrulanmış özel video açılıyor…"));
+        const client=supabaseBrowser(),{data}=await client.auth.getSession();
+        if(!data.session?.access_token||data.session.user.id!==owner||controller.signal.aborted)throw Error("session");
+        const res=await fetch("/api/studio/video-live-download?id="+encodeURIComponent(id)+"&mode=preview",{method:"POST",headers:{"Authorization":"Bearer "+data.session.access_token,"Content-Type":"application/json"},body:"{}",cache:"no-store",signal:controller.signal});
+        if(!res.ok)throw Error("delivery");
+        const proof=await res.json(),url=new URL(proof.url);
+        if(proof.id!==id||proof.mode!=="preview"||url.origin!=="https://yahegfagwxvixjnybkaw.supabase.co"||!url.pathname.startsWith("/storage/v1/object/sign/studio-video-live-private/"+owner+"/"+id+"/"))throw Error("scope");
+        const media=await fetch(url.href,{credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:controller.signal});
+        if(!media.ok||media.headers.get("content-type")?.split(";")[0]!=="video/mp4"||!media.body)throw Error("media");
+        const reader=media.body.getReader(),parts:Uint8Array<ArrayBuffer>[]=[];let size=0;
+        try{for(;;){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>50*1024*1024){await reader.cancel();throw Error("media_limit")}parts.push(new Uint8Array(part.value))}}finally{reader.releaseLock()}
+        if(size<32||controller.signal.aborted)throw Error("media_size");
+        const verified=await client.auth.getUser();
+        if(verified.error||verified.data.user?.id!==owner||controller.signal.aborted)throw Error("session_changed");
+        const transfer=new DataTransfer();transfer.items.add(new File(parts,"crelavo-magi2-"+id.slice(0,8)+".mp4",{type:"video/mp4"}));
+        await addFiles(transfer.files);
+        if(!controller.signal.aborted)privateImportCompleted.current=owner+":"+id;
+      }catch{if(!controller.signal.aborted)setState(t("Private video import could not be verified. Reopen it from production history.","Özel video aktarımı doğrulanamadı. Üretim geçmişinden yeniden açın."))}
+    })();
+    return()=>controller.abort();
+  },[signedIn,projectOwner,authUser?.id]);
   function update(id: string, patch: Partial<Clip>) {
     if (busy||projectSaving) return; rememberClips(); cleanupOutput();
     setClips(existing => existing.map(clip => clip.id !== id ? clip : { ...clip, ...patch }));
