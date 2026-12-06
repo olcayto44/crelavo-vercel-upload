@@ -19,6 +19,7 @@ COPY scripts/studio-group1-semantic-pilot.cjs ./scripts/
 COPY scripts/studio-clipping-semantic-refinement-smoke.cjs ./scripts/
 COPY scripts/studio-video-result-library-smoke.cjs ./scripts/
 COPY scripts/studio-video-result-library-acceptance.cjs ./scripts/
+COPY scripts/studio-video-cloud-result-acceptance.cjs ./scripts/
 COPY src ./src
 USER node
 RUN node scripts/studio-video-result-library-smoke.cjs && node scripts/studio-clipping-semantic-refinement-smoke.cjs && node scripts/studio-clipping-semantic-provider-smoke.cjs && node scripts/studio-video-scribe-clock-repair-smoke.cjs && node scripts/studio-clipping-smart-framing-smoke.cjs && node scripts/studio-clipping-transcript-plan-smoke.cjs && node scripts/studio-video-special-cost-smoke.cjs && node scripts/studio-video-upscale-geometry-smoke.cjs && node scripts/model-media-worker-smoke.cjs && MODEL_MEDIA_WORKER_ENABLED=false node scripts/model-media-worker.cjs
