@@ -1,3 +1,4 @@
+import {modelSeoArt} from "@/lib/model-seo-art";
 import {modelOptionIds} from "@/lib/model-options";
 import {magiGuideIds,magiGuidePath,magiGuideAlternates} from "@/lib/magi-guides";
 import {modelLocales,modelPath,modelAlternates} from "@/lib/ai-models";
@@ -157,6 +158,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (images.length) categoryImages.set(path,images.map(src=>baseUrl+src));
     }
   }
+  for(const locale of modelLocales){for(const id of ["catalog","magi-2",...modelOptionIds]){const path=modelPath(locale,id==="catalog"?undefined:id),art=modelSeoArt(id,locale);if(art&&eligiblePaths.has(path))categoryImages.set(path,[baseUrl+art.src]);}for(const id of magiGuideIds){const path=magiGuidePath(locale,id),art=modelSeoArt("magi-2",locale);if(art&&eligiblePaths.has(path))categoryImages.set(path,[baseUrl+art.src]);}}
   for(const page of productionSeoPages){const path=productionPagePath(page),art=localizedCategoryArt(page.category,"en");if(art&&eligiblePaths.has(path)&&!categoryImages.has(path))categoryImages.set(path,[baseUrl+art.src]);}
   for (const id of Object.keys(categoryPublicPaths)) {
     const paths = categoryLanguagePaths(id);

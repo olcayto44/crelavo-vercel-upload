@@ -1,0 +1,7 @@
+import {localizedCategoryArt} from "./category-localized-art";
+import type {ModelLocale} from "./ai-models";
+const categories:Record<string,string>={catalog:"studio","magi-2":"video",hailuo:"drama",runway:"cinematic_video",wan:"animation",heygen:"avatar","openai-image":"image",stability:"brand_kit","minimax-image":"virtual_model_studio",elevenlabs:"voice_clone"};
+export function modelSeoArt(id:string,locale:ModelLocale){const category=categories[id];return category?localizedCategoryArt(category,locale):undefined;}
+const notices={en:"Illustrative Crelavo portfolio image; model attribution is not verified.",tr:"Crelavo portföyünden temsili görsel; bu modelle üretildiği doğrulanmadı.",de:"Illustratives Crelavo-Portfoliobild; Modellzuordnung nicht bestätigt.",fr:"Image illustrative du portfolio Crelavo ; attribution au modèle non vérifiée.",zh:"Crelavo 作品集示意图，未验证由该模型生成。"} as const;
+export function modelArtNotice(locale:ModelLocale){return notices[locale];}
+export function modelImageGraph(url:string,title:string,description:string,locale:ModelLocale,id:string){const image=modelSeoArt(id,locale);return {"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":url+"#page",url,name:title,description,inLanguage:locale,...(image?{primaryImageOfPage:{"@id":url+"#primaryimage"}}:{})},...(image?[{"@type":"ImageObject","@id":url+"#primaryimage",contentUrl:"https://www.crelavo.com"+image.src,description:image.alt,caption:modelArtNotice(locale)}]:[])]};}
