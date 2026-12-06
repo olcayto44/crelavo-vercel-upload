@@ -9,7 +9,17 @@ function safe(value: unknown, max: number, fallback = "") {
 }
 
 function safePath(value: unknown) {
-  const path = safe(value, 500, "/").split("?")[0].split("#")[0];
+  let path = safe(value, 500, "/");
+  // Legacy clients submitted full URLs; keep only the same-site pathname.
+  if (/^\/?https?:\/\//i.test(path)) {
+    try {
+      const url = new URL(path.replace(/^\/(?=https?:\/\/)/i,""));
+      if (!["crelavo.com","www.crelavo.com"].includes(url.hostname)) return "/";
+      path = url.pathname;
+    } catch { return "/"; }
+  }
+  path = path.split("?")[0].split("#")[0];
+  if (path.startsWith("//") || path.includes("\\")) return "/";
   return path.startsWith("/") ? path : `/${path}`;
 }
 
@@ -35,9 +45,10 @@ export async function POST(request: Request) {
   if (!sessionId) return noStoreJson({ error: "Session id is required." }, { status: 400 });
 
   const path = safePath(body.path);
+  if (path === "/admin" || path.startsWith("/admin/")) return noStoreJson({ok:true,ignored:"admin_path"});
   const title = safe(body.title, 200);
-  const referrer = safe(body.referrer, 500);
-  const country = await resolveCountry(ip, request.headers.get("cf-ipcountry") || request.headers.get("x-vercel-ip-country") || request.headers.get("x-vercel-ip-country-code") || body.country);
+  const referrer = safe(body.referrer, 500).split("?")[0].split("#")[0];
+  const country = await resolveCountry(ip, request.headers.get("cf-ipcountry") || request.headers.get("x-vercel-ip-country") || request.headers.get("x-vercel-ip-country-code"));
   const attribution = {
     utmSource: safe(body.utmSource, 120),
     utmMedium: safe(body.utmMedium, 120),
@@ -55,9 +66,9 @@ export async function POST(request: Request) {
     user = await authenticatedUser(request) || await getSessionUser();
     const now = new Date().toISOString();
     const supabase = supabaseAdmin();
-    if (user?.id && user.email) await supabase.from("profiles").upsert({ id: user.id, email: user.email, full_name: null, role: "user" }, { onConflict: "id" });
+    if (user?.id && user.email) await supabase.from("profiles").upsert({ id: user.id, email: user.email, full_name: null, role: "user" }, { onConflict: "id", ignoreDuplicates: true });
     const { data: existing } = await supabase.from("visitor_sessions").select("first_seen_at").eq("anonymous_id", sessionId).maybeSingle();
-    await supabase.from("visitor_sessions").upsert({
+    const {error:sessionWriteError} = await supabase.from("visitor_sessions").upsert({
       anonymous_id: sessionId,
       user_id: user?.id ?? null,
       first_seen_at: existing?.first_seen_at ?? now,
@@ -76,7 +87,9 @@ export async function POST(request: Request) {
       country,
       updated_at: now
     }, { onConflict: "anonymous_id" });
-    await supabase.from("analytics_events").insert({ anonymous_id: sessionId, session_id: sessionId, user_id: user?.id ?? null, event_name: "heartbeat", path, occurred_at: now, metadata: { title, source: attribution.utmSource || attribution.ref || "direct" } });
+    if (sessionWriteError) throw sessionWriteError;
+    const {error:eventWriteError} = await supabase.from("analytics_events").insert({ anonymous_id: sessionId, session_id: sessionId, user_id: user?.id ?? null, event_name: "heartbeat", path, occurred_at: now, metadata: { title, source: attribution.utmSource || attribution.ref || "direct" } });
+    if (eventWriteError) throw eventWriteError;
   } catch {
     persistence = "unavailable";
   }
