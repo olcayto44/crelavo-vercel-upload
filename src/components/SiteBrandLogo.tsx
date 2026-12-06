@@ -10,7 +10,7 @@ export function SiteBrandLogo({ compact = false }: { compact?: boolean } = {}) {
     load(); window.addEventListener("crelavo:branding-updated", load);
     return () => { active = false; window.removeEventListener("crelavo:branding-updated", load); };
   }, []);
-  return <span className="crelavo-site-logo" style={{ display: "inline-flex", alignItems: "center", width: compact ? 144 : "clamp(140px, 18vw, 230px)", maxWidth: "100%", height: compact ? 40 : 64, overflow: "hidden", flexShrink: 0 }}>
+  return <span className="crelavo-site-logo" style={{ display: "inline-flex", alignItems: "center", width: compact ? 144 : "clamp(140px, 14vw, 192px)", maxWidth: "100%", height: compact ? 40 : 52, overflow: "hidden", flexShrink: 0 }}>
     {failed ? <span>{branding.alt}</span> : <img src={branding.logoUrl} alt={branding.alt} width={230} height={64} onError={() => setFailed(true)} style={{ display: "block", width: "100%", height: "100%", objectFit: branding.fit, objectPosition: "50% 48%", mixBlendMode: "lighten" }} />}
   </span>;
 }
