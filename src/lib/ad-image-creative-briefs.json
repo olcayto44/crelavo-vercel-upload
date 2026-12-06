@@ -1,0 +1,527 @@
+[
+  {
+    "category": "website",
+    "id": "website-new-1",
+    "concept": "Luxury architecture studio homepage on a laptop, minimal architectural photography",
+    "prompt": "Luxury architecture studio homepage on a laptop, minimal architectural photography. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "website",
+    "id": "website-new-2",
+    "concept": "Premium online store on desktop and phone, ceramic product photography",
+    "prompt": "Premium online store on desktop and phone, ceramic product photography. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "website",
+    "id": "website-new-3",
+    "concept": "Creative portfolio website on a desktop monitor, editorial fashion imagery",
+    "prompt": "Creative portfolio website on a desktop monitor, editorial fashion imagery. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "saas",
+    "id": "saas-new-1",
+    "concept": "Clean analytics workspace with abstract charts on desktop monitor",
+    "prompt": "Clean analytics workspace with abstract charts on desktop monitor. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "saas",
+    "id": "saas-new-2",
+    "concept": "Team collaborating around a modern SaaS dashboard in sunlit office",
+    "prompt": "Team collaborating around a modern SaaS dashboard in sunlit office. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "saas",
+    "id": "saas-new-3",
+    "concept": "Dark premium financial dashboard with clear visual data cards",
+    "prompt": "Dark premium financial dashboard with clear visual data cards. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "mobile_app",
+    "id": "mobile_app-new-1",
+    "concept": "Elegant travel app on a phone with mountain photography",
+    "prompt": "Elegant travel app on a phone with mountain photography. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "mobile_app",
+    "id": "mobile_app-new-2",
+    "concept": "Minimal fitness app on two phones with a bright studio background",
+    "prompt": "Minimal fitness app on two phones with a bright studio background. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "mobile_app",
+    "id": "mobile_app-new-3",
+    "concept": "Shopping app prototype on a phone beside neutral ceramic products",
+    "prompt": "Shopping app prototype on a phone beside neutral ceramic products. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "video",
+    "id": "video-new-1",
+    "concept": "Epic original cinematic motorbike riding through a neon-lit rainy city",
+    "prompt": "Epic original cinematic motorbike riding through a neon-lit rainy city. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "talking_video",
+    "id": "talking_video-new-1",
+    "concept": "Two fictional hosts conversing in a warmly lit podcast studio",
+    "prompt": "Two fictional hosts conversing in a warmly lit podcast studio. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "talking_video",
+    "id": "talking_video-new-2",
+    "concept": "Professional fictional presenter speaking to camera against clean studio background",
+    "prompt": "Professional fictional presenter speaking to camera against clean studio background. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "talking_video",
+    "id": "talking_video-new-3",
+    "concept": "Two fictional colleagues in a filmed interview with natural daylight",
+    "prompt": "Two fictional colleagues in a filmed interview with natural daylight. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "animation",
+    "id": "animation-new-1",
+    "concept": "Original friendly 3D robot exploring a miniature city",
+    "prompt": "Original friendly 3D robot exploring a miniature city. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "animation",
+    "id": "animation-new-2",
+    "concept": "Stylized 3D character in a colorful product demonstration scene",
+    "prompt": "Stylized 3D character in a colorful product demonstration scene. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "animation",
+    "id": "animation-new-3",
+    "concept": "Original clay-like character animation in a cozy miniature kitchen",
+    "prompt": "Original clay-like character animation in a cozy miniature kitchen. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "music_video",
+    "id": "music_video-new-1",
+    "concept": "Singer silhouette performing in a cobalt-lit concert space",
+    "prompt": "Singer silhouette performing in a cobalt-lit concert space. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "music_video",
+    "id": "music_video-new-2",
+    "concept": "Dreamlike dancer in a reflective desert at sunset",
+    "prompt": "Dreamlike dancer in a reflective desert at sunset. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "music_video",
+    "id": "music_video-new-3",
+    "concept": "Electronic music performance in an atmospheric neon tunnel",
+    "prompt": "Electronic music performance in an atmospheric neon tunnel. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "drama",
+    "id": "drama-new-1",
+    "concept": "Fictional mystery film scene with detective standing near a misty train station",
+    "prompt": "Fictional mystery film scene with detective standing near a misty train station. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "drama",
+    "id": "drama-new-2",
+    "concept": "Dramatic fictional character looking out of a rain-covered window",
+    "prompt": "Dramatic fictional character looking out of a rain-covered window. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "cinematic_video",
+    "id": "cinematic_video-new-1",
+    "concept": "Premium glass perfume bottle on dark polished stone with a soft light beam",
+    "prompt": "Premium glass perfume bottle on dark polished stone with a soft light beam. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "cinematic_video",
+    "id": "cinematic_video-new-2",
+    "concept": "Cinematic car on a coastal road in golden-hour light",
+    "prompt": "Cinematic car on a coastal road in golden-hour light. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "video_clipping",
+    "id": "video_clipping-new-1",
+    "concept": "Three visually distinct vertical travel highlight frames arranged cleanly",
+    "prompt": "Three visually distinct vertical travel highlight frames arranged cleanly. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "video_clipping",
+    "id": "video_clipping-new-2",
+    "concept": "Vertical portrait of fictional podcast host in a modern recording studio",
+    "prompt": "Vertical portrait of fictional podcast host in a modern recording studio. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "video_clipping",
+    "id": "video_clipping-new-3",
+    "concept": "Dynamic sports highlight frame of fictional runner on a stadium track",
+    "prompt": "Dynamic sports highlight frame of fictional runner on a stadium track. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "video_tools",
+    "id": "video_tools-new-1",
+    "concept": "Colorist editing a cinematic scene in a modern grading suite",
+    "prompt": "Colorist editing a cinematic scene in a modern grading suite. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "video_tools",
+    "id": "video_tools-new-2",
+    "concept": "Video editor workstation showing an original coastal landscape preview",
+    "prompt": "Video editor workstation showing an original coastal landscape preview. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "video_tools",
+    "id": "video_tools-new-3",
+    "concept": "Studio editing desk with dual monitors displaying an original fictional film scene",
+    "prompt": "Studio editing desk with dual monitors displaying an original fictional film scene. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "ad_score_checker",
+    "id": "ad_score_checker-new-1",
+    "concept": "Designer comparing two contrasting unbranded product-photo concepts on a desktop monitor",
+    "prompt": "Designer comparing two contrasting unbranded product-photo concepts on a desktop monitor. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "ad_score_checker",
+    "id": "ad_score_checker-new-2",
+    "concept": "Creative team reviewing unbranded product photos on a light table",
+    "prompt": "Creative team reviewing unbranded product photos on a light table. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "ad_score_checker",
+    "id": "ad_score_checker-new-3",
+    "concept": "Analyst looking at simplified non-numeric visual comparison charts beside ad imagery",
+    "prompt": "Analyst looking at simplified non-numeric visual comparison charts beside ad imagery. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "ai_agent",
+    "id": "ai_agent-new-1",
+    "concept": "Abstract illuminated network of connected task nodes in a dark studio",
+    "prompt": "Abstract illuminated network of connected task nodes in a dark studio. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "ai_agent",
+    "id": "ai_agent-new-2",
+    "concept": "Professional team organizing automation workflows around a modern workstation",
+    "prompt": "Professional team organizing automation workflows around a modern workstation. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "ai_agent",
+    "id": "ai_agent-new-3",
+    "concept": "Clean visual arrangement of connected document, calendar and media icons in 3D",
+    "prompt": "Clean visual arrangement of connected document, calendar and media icons in 3D. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "localization",
+    "id": "localization-new-1",
+    "concept": "Fictional video presenter surrounded by subtle globe and audio motifs",
+    "prompt": "Fictional video presenter surrounded by subtle globe and audio motifs. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "localization",
+    "id": "localization-new-2",
+    "concept": "Multilingual production team reviewing a video in a modern studio",
+    "prompt": "Multilingual production team reviewing a video in a modern studio. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "localization",
+    "id": "localization-new-3",
+    "concept": "Original travel scene presented on three screens with varied cultural context, no captions",
+    "prompt": "Original travel scene presented on three screens with varied cultural context, no captions. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "cultural_localization",
+    "id": "cultural_localization-new-1",
+    "concept": "Three regional packaging concepts for the same fictional tea product",
+    "prompt": "Three regional packaging concepts for the same fictional tea product. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "cultural_localization",
+    "id": "cultural_localization-new-2",
+    "concept": "Original travel lifestyle scene in a Japanese-inspired minimal interior",
+    "prompt": "Original travel lifestyle scene in a Japanese-inspired minimal interior. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "cultural_localization",
+    "id": "cultural_localization-new-3",
+    "concept": "Fictional product styling with Mediterranean architectural details",
+    "prompt": "Fictional product styling with Mediterranean architectural details. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "live_sales_agent",
+    "id": "live_sales_agent-new-1",
+    "concept": "Fictional virtual presenter demonstrating an unbranded skincare bottle",
+    "prompt": "Fictional virtual presenter demonstrating an unbranded skincare bottle. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "live_sales_agent",
+    "id": "live_sales_agent-new-2",
+    "concept": "Fictional livestream host presenting neutral fashion accessories",
+    "prompt": "Fictional livestream host presenting neutral fashion accessories. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "live_sales_agent",
+    "id": "live_sales_agent-new-3",
+    "concept": "Modern livestream desk with presenter and unbranded home decor",
+    "prompt": "Modern livestream desk with presenter and unbranded home decor. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "avatar",
+    "id": "avatar-new-1",
+    "concept": "Fictional friendly professional avatar in a sunlit office",
+    "prompt": "Fictional friendly professional avatar in a sunlit office. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "avatar",
+    "id": "avatar-new-2",
+    "concept": "Fictional digital fashion presenter in neutral studio lighting",
+    "prompt": "Fictional digital fashion presenter in neutral studio lighting. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "avatar",
+    "id": "avatar-new-3",
+    "concept": "Fictional virtual educational host against a soft gradient",
+    "prompt": "Fictional virtual educational host against a soft gradient. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "lip_sync",
+    "id": "lip_sync-new-1",
+    "concept": "Close-up of fictional presenter talking in a recording studio",
+    "prompt": "Close-up of fictional presenter talking in a recording studio. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "lip_sync",
+    "id": "lip_sync-new-2",
+    "concept": "Fictional animated character speaking in a bright creative scene",
+    "prompt": "Fictional animated character speaking in a bright creative scene. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "lip_sync",
+    "id": "lip_sync-new-3",
+    "concept": "Fictional actor in a dialogue scene with cinematic side lighting",
+    "prompt": "Fictional actor in a dialogue scene with cinematic side lighting. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "voice_clone",
+    "id": "voice_clone-new-1",
+    "concept": "Professional studio microphone and headphones against acoustic panels",
+    "prompt": "Professional studio microphone and headphones against acoustic panels. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "voice_clone",
+    "id": "voice_clone-new-2",
+    "concept": "Fictional voice actor reading a script in a recording booth",
+    "prompt": "Fictional voice actor reading a script in a recording booth. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "voice_clone",
+    "id": "voice_clone-new-3",
+    "concept": "Close-up of microphone with abstract subtle sound-wave light sculpture",
+    "prompt": "Close-up of microphone with abstract subtle sound-wave light sculpture. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "visual_clone",
+    "id": "visual_clone-new-1",
+    "concept": "Same original fictional character in three coordinated portrait poses",
+    "prompt": "Same original fictional character in three coordinated portrait poses. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "visual_clone",
+    "id": "visual_clone-new-2",
+    "concept": "Same fictional ceramic product in three different studio lighting setups",
+    "prompt": "Same fictional ceramic product in three different studio lighting setups. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "visual_clone",
+    "id": "visual_clone-new-3",
+    "concept": "Original mascot character with consistent appearance in three scenes",
+    "prompt": "Original mascot character with consistent appearance in three scenes. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "image",
+    "id": "image-new-1",
+    "concept": "Photorealistic original luxury ceramic product surrounded by flowers",
+    "prompt": "Photorealistic original luxury ceramic product surrounded by flowers. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "image",
+    "id": "image-new-2",
+    "concept": "Original surreal fantasy landscape with floating islands",
+    "prompt": "Original surreal fantasy landscape with floating islands. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "image",
+    "id": "image-new-3",
+    "concept": "High-end original fashion editorial with fictional model and bold color",
+    "prompt": "High-end original fashion editorial with fictional model and bold color. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "brand_kit",
+    "id": "brand_kit-new-1",
+    "concept": "Coordinated unbranded packaging with cream and forest green palette",
+    "prompt": "Coordinated unbranded packaging with cream and forest green palette. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "brand_kit",
+    "id": "brand_kit-new-2",
+    "concept": "Minimal premium stationary and packaging set with abstract geometric marks",
+    "prompt": "Minimal premium stationary and packaging set with abstract geometric marks. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "brand_kit",
+    "id": "brand_kit-new-3",
+    "concept": "Contemporary fictional coffee packaging set with warm earth-tone palette",
+    "prompt": "Contemporary fictional coffee packaging set with warm earth-tone palette. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "anime_short_film",
+    "id": "anime_short_film-new-1",
+    "concept": "Original anime character on a moonlit futuristic rooftop",
+    "prompt": "Original anime character on a moonlit futuristic rooftop. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "anime_short_film",
+    "id": "anime_short_film-new-2",
+    "concept": "Original anime traveler crossing a golden meadow",
+    "prompt": "Original anime traveler crossing a golden meadow. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "anime_short_film",
+    "id": "anime_short_film-new-3",
+    "concept": "Original anime-style fantasy town at dusk with glowing lanterns",
+    "prompt": "Original anime-style fantasy town at dusk with glowing lanterns. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "drone_video",
+    "id": "drone_video-new-1",
+    "concept": "Aerial view of a fictional winding mountain road",
+    "prompt": "Aerial view of a fictional winding mountain road. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "drone_video",
+    "id": "drone_video-new-2",
+    "concept": "Cinematic aerial view of a fictional coastal resort and turquoise sea",
+    "prompt": "Cinematic aerial view of a fictional coastal resort and turquoise sea. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "drone_video",
+    "id": "drone_video-new-3",
+    "concept": "Aerial landscape of vineyards at sunrise, no recognizable property",
+    "prompt": "Aerial landscape of vineyards at sunrise, no recognizable property. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "stickman_animation",
+    "id": "stickman_animation-new-1",
+    "concept": "Original expressive stick figure overcoming a small obstacle in clean line art",
+    "prompt": "Original expressive stick figure overcoming a small obstacle in clean line art. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "stickman_animation",
+    "id": "stickman_animation-new-2",
+    "concept": "Three original stick figure characters collaborating on a simple project",
+    "prompt": "Three original stick figure characters collaborating on a simple project. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "stickman_animation",
+    "id": "stickman_animation-new-3",
+    "concept": "Playful original stick figure on a minimalist journey through abstract landscape",
+    "prompt": "Playful original stick figure on a minimalist journey through abstract landscape. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "studio",
+    "id": "studio-new-1",
+    "concept": "Cinematic film production studio with virtual set and camera",
+    "prompt": "Cinematic film production studio with virtual set and camera. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "studio",
+    "id": "studio-new-2",
+    "concept": "Original science fiction film concept showing an expansive futuristic set",
+    "prompt": "Original science fiction film concept showing an expansive futuristic set. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "studio",
+    "id": "studio-new-3",
+    "concept": "Fictional film crew preparing a dramatic scene in a professional studio",
+    "prompt": "Fictional film crew preparing a dramatic scene in a professional studio. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  },
+  {
+    "category": "virtual_model_studio",
+    "id": "virtual_model_studio-new-1",
+    "concept": "Fictional fashion model wearing a neutral unbranded jacket in premium editorial lighting",
+    "prompt": "Fictional fashion model wearing a neutral unbranded jacket in premium editorial lighting. Original fictional concepts only; no third-party logos, no overlay text, no fake interface claims, no unverified model-output attribution; centered focal subject and ample crop-safe space; create separate 1200×1200 and 1200×628 compositions; review rights, relevance and Google Ads policies before upload.",
+    "state": "awaiting_generation"
+  }
+]
