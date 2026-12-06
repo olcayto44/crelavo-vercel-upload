@@ -26,6 +26,16 @@ export async function POST(request: Request) {
     const verified = await requireVerifiedRequestUser(request, userId);
     if (!verified.ok) return verified.response;
     if(!Number.isSafeInteger(extraCredits)||extraCredits<0)return Response.json({error:"invalid_extra_credits"},{status:400});
+    if(process.env.CRELAVO_ATOMIC_LEGACY_CREATE_ENABLED==="true"&&process.env.CRELAVO_ATOMIC_LEGACY_START_ENABLED==="true"){
+      const db=supabaseAdmin();
+      const r=await db.rpc("studio_legacy_approve",{p_user:userId,p_job:productionId,p_option:selectedOption,p_confirmed_extra:extraCredits});
+      if(r.error||!r.data)return Response.json({error:"atomic_approval_unconfirmed",automatic_retry:false},{status:503});
+      if(r.data.state==="not_found")return Response.json({error:"Production not found."},{status:404});
+      if(r.data.state==="insufficient")return Response.json({error:"Not enough credits.",available:r.data.available,required:r.data.needed,redirect:"/dashboard/credits"},{status:402});
+      if(!["answered","already_answered"].includes(r.data.state))return Response.json({error:"approval_reconciliation_required",state:r.data.state},{status:409});
+      // Approval reserves credits only. A separate explicit start action claims the work.
+      return Response.json({production:r.data.production,extra_reserved:r.data.extra_reserved??0,idempotent:r.data.state==="already_answered",provider_started:false},{headers:{"Cache-Control":"no-store"}});
+    }
     // Browser-provided extra charges cannot be trusted; paid approval requires a server-priced atomic coordinator.
     if(extraCredits>0)return Response.json({error:"paid_approval_requires_reconciliation"},{status:409});
     const supabase = supabaseAdmin();
