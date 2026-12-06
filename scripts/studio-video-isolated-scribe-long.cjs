@@ -20,7 +20,7 @@ async function billing(task,created){const url=new URL("https://api.fal.ai/v1/mo
  return {actualMicroUSD:Math.ceil(r.cost_estimate_nano_usd/1000),unit:r.unit,quantity:r.quantity,evidence:"fal-billing-event:"+sha(JSON.stringify(r))};
 }
 async function main(){
- const e=isolatedCustomerVideoEnvironment();if(!e||env.CRELAVO_VIDEO_ISOLATED_ACCEPTANCE_PAID!=="0"||env.CRELAVO_VIDEO_ISOLATED_ENHANCE!=="scribe-long-one-fixture"||!env.FAL_KEY||!env.FAL_BILLING_KEY)throw Error("GUARD");
+ const e=isolatedCustomerVideoEnvironment();if(!e||env.CRELAVO_VIDEO_ISOLATED_ACCEPTANCE_PAID!=="0"||env.CRELAVO_VIDEO_ISOLATED_ENHANCE!=="scribe-long-recover-only"||!env.FAL_KEY||!env.FAL_BILLING_KEY)throw Error("GUARD");
  const db=e.db,slots=await readIsolatedCustomerSlots(db);if(slots.length!==2||slots.some(s=>s.dispatch_approved||!s.user_id))throw Error("SLOTS");
  const owner=slots[0].user_id,u=check(await db.auth.admin.getUserById(owner),"IDENTITY").user;if(u?.email!=="magi2-customer-acceptance-1@example.com"||!u.email_confirmed_at||u.app_metadata?.crelavo_fixture!=="magi2-two-customer-v1"||u.app_metadata.fixture_slot!==1)throw Error("IDENTITY");
  const policy=check(await db.from("studio_video_customer_policy").select("enabled").eq("singleton",true).single(),"POLICY");if(policy.enabled)throw Error("POLICY");
@@ -32,30 +32,7 @@ async function main(){
  const update=async fields=>check(await db.from(table).update({...fields,updated_at:new Date().toISOString()}).eq("id",id).eq("user_id",owner).select("*").single(),"LEDGER_UPDATE");
  if(row&&(row.user_id!==owner||row.project_id!==project||row.model!==model||row.duration_ms!==65000||row.estimated_micro_usd!==limit))throw Error("LEDGER_SCOPE");
  if(row?.state==="verified_technical"){log("already_verified",{paidRequests:0});return;}
- if(!row){
-  const priceUrl=new URL("https://api.fal.ai/v1/models/pricing");priceUrl.searchParams.set("endpoint_id",model);
-  const price=await json(priceUrl,env.FAL_KEY),rate=price.prices?.[0];if(price.prices?.length!==1||rate?.endpoint_id!==model||rate.currency!=="USD"||rate.unit!=="minutes"||rate.unit_price!==.008||price.has_more!==false||price.next_cursor!==null)throw Error("PRICE");
-  const dir=await mkdtemp(join(tmpdir(),"crelavo-scribe-"));
-  let audio;
-  try{
-   const raw=join(dir,"speech.wav"),out=join(dir,"fixture.wav");
-   await exec("espeak-ng",["-v","en-us","-s","140","-w",raw,Array(8).fill("The blue bicycle is ready. This is a Crelavo subtitle test.").join(" ")],{timeout:20000,maxBuffer:100000});
-   await exec("ffmpeg",["-hide_banner","-nostdin","-v","error","-xerror","-i",raw,"-af","apad","-t","65","-ac","1","-ar","16000","-c:a","pcm_s16le",out],{timeout:20000,maxBuffer:100000});
-   audio=await readFile(out);if(audio.length<2080000||audio.length>2081000||audio.toString("ascii",0,4)!=="RIFF")throw Error("AUDIO");
-   const f=JSON.parse((await exec("ffprobe",["-v","error","-show_entries","format=duration:stream=codec_name,sample_rate,channels","-of","json",out],{timeout:15000,maxBuffer:100000})).stdout);if(Number(f.format.duration)!==65||f.streams[0].codec_name!=="pcm_s16le"||Number(f.streams[0].sample_rate)!==16000||f.streams[0].channels!==1)throw Error("AUDIO_PROOF");
-  }finally{await rm(dir,{recursive:true,force:true})}
-  const hash=sha(audio),bucket=check(await db.storage.getBucket("studio-video-edit-audio"),"BUCKET");if(bucket.public!==false)throw Error("BUCKET");
-  const store=db.storage.from("studio-video-edit-audio"),object=owner+"/"+project+"/scribe-v2-long-fixture/"+hash+".wav";
-  await store.upload(object,audio,{contentType:"audio/wav",upsert:false,cacheControl:"0"});
-  const saved=check(await store.download(object),"AUDIO_READBACK");if(saved.size!==audio.length||sha(Buffer.from(await saved.arrayBuffer()))!==hash)throw Error("AUDIO_READBACK");
-  const lifecycle=JSON.stringify({expiration_duration_seconds:3600}),init=JSON.parse((await bytes(await fetch("https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3",{method:"POST",redirect:"error",signal:AbortSignal.timeout(20000),headers:{Authorization:"Key "+env.FAL_KEY,"Content-Type":"application/json","X-Fal-Object-Lifecycle":lifecycle},body:JSON.stringify({file_name:"crelavo-speech-fixture.wav",content_type:"audio/wav"})}),65536)).toString("utf8"));
-  const upload=cdn(init.upload_url,true),file=cdn(init.file_url),put=await fetch(upload,{method:"PUT",redirect:"error",signal:AbortSignal.timeout(60000),headers:{"Content-Type":"audio/wav"},body:audio});if(!put.ok)throw Error("UPLOAD_HTTP_"+put.status);await put.body?.cancel();
-  const copy=await bytes(await fetch(file,{redirect:"error",signal:AbortSignal.timeout(20000)}),2200000);if(copy.length!==audio.length||sha(copy)!==hash)throw Error("TRANSFER");
-  const payload={audio_url:file.href,language_code:"eng",tag_audio_events:false,diarize:false},requestHash=sha(JSON.stringify({id,owner,project,model,sourceSha:hash,payload,limit}));
-  row=check(await db.from(table).insert({id,user_id:owner,project_id:project,source_sha256:hash,request_hash:requestHash,duration_ms:65000,model,estimated_micro_usd:limit}).select("*").single(),"CLAIM");
-  let task=null;try{const sent=await fetch("https://queue.fal.run/"+model,{method:"POST",redirect:"error",signal:AbortSignal.timeout(30000),headers:{Authorization:"Key "+env.FAL_KEY,"Content-Type":"application/json","X-Fal-Object-Lifecycle":lifecycle},body:JSON.stringify(payload)}),res=JSON.parse((await bytes(sent,262144)).toString("utf8"));if(uuid.test(res.request_id||""))task=res.request_id}catch{}
-  row=await update({task_id:task,state:task?"submitted":"submission_unknown"});log(row.state,{estimatedMicroUSD:limit,sourceVerified:true});if(!task)throw Error("NO_RESUBMIT");
- }
+ if(!row)throw Error("EXISTING_TASK_REQUIRED");
  if(!uuid.test(row.task_id||"")||["claimed","submission_unknown"].includes(row.state))throw Error("ORIGINAL_TASK_REQUIRED");
  const task=row.task_id,queue="https://queue.fal.run/fal-ai/elevenlabs/requests/"+task;
  for(let i=0;i<20;i++){
@@ -66,8 +43,14 @@ async function main(){
   if(!response.ok){await response.body?.cancel();await update({receipt,state:"failed_review"});log("result_review",{http:response.status,actualMicroUSD:receipt.actualMicroUSD});return;}
   const result=JSON.parse((await bytes(response,1000000)).toString("utf8"));row=await update({receipt,state:"technical_review"});log("cost_verified",{actualMicroUSD:receipt.actualMicroUSD,quantity:receipt.quantity});
   if(receipt.actualMicroUSD<=0||receipt.actualMicroUSD>limit||receipt.quantity>2||result.language_code!=="eng"||typeof result.text!=="string"||result.text.length>2000||!Array.isArray(result.words)||result.words.length>500)throw Error("RESULT_REVIEW");
-  const cues=scribeWordsToCaptions(result,65,0),transcript=cues.map(c=>c.text).join(" ").toLowerCase();
+  let cues;try{cues=scribeWordsToCaptions(result,65,0)}catch(err){
+   const words=result.words.filter(w=>w&&w.type==="word");let prior=0,overlapCount=0,maxOverlap=0,invalid=0,outside=0;
+   for(const w of words){if(typeof w.start!=="number"||typeof w.end!=="number"||!Number.isFinite(w.start)||!Number.isFinite(w.end)||w.end<=w.start){invalid++;continue;}if(w.start<prior-.05){overlapCount++;maxOverlap=Math.max(maxOverlap,prior-w.start);}if(w.start<0||w.end>65.05)outside++;prior=Math.max(prior,w.end)}
+   log("word_review",{wordCount:words.length,overlapCount,maxOverlap,invalid,outside,otherTypes:[...new Set(result.words.map(w=>w?.type))].filter(t=>["word","spacing","audio_event"].includes(t)),unknownTypes:result.words.filter(w=>!["word","spacing","audio_event"].includes(w?.type)).length,reason:["Invalid word timestamps","Invalid clipped word","Caption review required","Invalid transcript word"].includes(err.message)?err.message:"review"});throw Error("WORD_REVIEW");
+  }
+  const transcript=cues.map(c=>c.text).join(" ").toLowerCase();
   if(!/blue/.test(transcript)||!/bicycle/.test(transcript)||!/subtitle/.test(transcript)||!cues.length)throw Error("SPEECH_REVIEW");
+  log("cue_review",{cueCount:cues.length,firstStart:cues[0]?.start,lastEnd:cues.at(-1)?.end,hasControl:cues.some(c=>/[\r\n\u0000]/.test(c.text))});
   const assembled=assembleVerifiedSubtitleChunks([{chunkIndex:0,offsetMs:0,durationMs:65000,sourceSha256:row.source_sha256,quoteHash:row.request_hash,taskId:task,resultHash:sha(JSON.stringify(result)),state:"completed_review",cues}],{durationMs:65000,sourceSha256:row.source_sha256,quoteHash:row.request_hash});
   if(!assembled.editorImportEligible||!assembled.srt)throw Error("SRT_REVIEW");
   const srt=Buffer.from(assembled.srt,"utf8"),hash=sha(srt),bucket=check(await db.storage.getBucket("studio-private"),"BUCKET");if(bucket.public!==false)throw Error("BUCKET");
