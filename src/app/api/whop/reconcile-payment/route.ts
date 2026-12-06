@@ -360,7 +360,19 @@ export async function POST(request: Request) {
       });
     }
 
-    return Response.json({ ok: true, ...activation, productId: product.id, billing: mappedPlan.billing, credits, adminNotification });
+    // Only use the provider's explicit USD amount for ad revenue; never infer
+    // revenue from credit quantities, plan prices or cents heuristics.
+    const providerUsdTotal = payment.usd_total;
+    const refundedAmount = payment.refunded_amount;
+    const hasRefund = payment.auto_refunded === true || Boolean(payment.refunded_at)
+      || (typeof refundedAmount === "number" && refundedAmount > 0);
+    const purchaseConversion = (activation.activated || isAlreadyProcessed)
+      && !hasRefund && typeof providerUsdTotal === "number"
+      && Number.isFinite(providerUsdTotal) && providerUsdTotal > 0
+      ? { transactionId: resolvedPaymentId, value: providerUsdTotal, currency: "USD" as const }
+      : null;
+
+    return Response.json({ ok: true, ...activation, productId: product.id, billing: mappedPlan.billing, credits, adminNotification, purchaseConversion });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Whop payment reconciliation failed.";
     return Response.json({ ok: false, reason: "reconcile_failed", error: message }, { status: 400 });
