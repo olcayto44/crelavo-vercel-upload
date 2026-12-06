@@ -5,8 +5,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase";
 
 const SESSION_KEY = "clipora_live_session_id";
-const ATTRIBUTION_KEY = "clipora_attribution";
-const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "ref", "fbclid", "gclid", "gbraid", "wbraid"] as const;
+const ATTRIBUTION_KEY = "crelavo_session_attribution_v2";
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "ref"] as const;
 
 type AttributionPayload = {
   utmSource: string;
@@ -15,10 +15,6 @@ type AttributionPayload = {
   utmTerm: string;
   utmContent: string;
   ref: string;
-  fbclid: string;
-  gclid: string;
-  gbraid: string;
-  wbraid: string;
   landingUrl: string;
   firstTouchAt: string;
   firstTouchPath: string;
@@ -39,7 +35,7 @@ function getSessionId() {
 
 function readStoredAttribution(): AttributionPayload | null {
   try {
-    const raw = window.localStorage.getItem(ATTRIBUTION_KEY);
+    const raw = window.sessionStorage.getItem(ATTRIBUTION_KEY);
     return raw ? JSON.parse(raw) as AttributionPayload : null;
   } catch {
     return null;
@@ -52,24 +48,20 @@ function captureAttribution(searchParams: URLSearchParams | null, path: string):
   if (stored && !hasCampaignParams) return stored;
 
   const next: AttributionPayload = {
-    utmSource: searchParams?.get("utm_source") || stored?.utmSource || "",
-    utmMedium: searchParams?.get("utm_medium") || stored?.utmMedium || "",
-    utmCampaign: searchParams?.get("utm_campaign") || stored?.utmCampaign || "",
-    utmTerm: searchParams?.get("utm_term") || stored?.utmTerm || "",
-    utmContent: searchParams?.get("utm_content") || stored?.utmContent || "",
-    ref: searchParams?.get("ref") || stored?.ref || "",
-    fbclid: searchParams?.get("fbclid") || stored?.fbclid || "",
-    gclid: searchParams?.get("gclid") || stored?.gclid || "",
-    gbraid: searchParams?.get("gbraid") || stored?.gbraid || "",
-    wbraid: searchParams?.get("wbraid") || stored?.wbraid || "",
-    landingUrl: stored?.landingUrl || (typeof window !== "undefined" ? window.location.href : path),
-    firstTouchAt: stored?.firstTouchAt || new Date().toISOString(),
-    firstTouchPath: stored?.firstTouchPath || path
+    utmSource: searchParams?.get("utm_source") || (hasCampaignParams ? "" : stored?.utmSource) || "",
+    utmMedium: searchParams?.get("utm_medium") || (hasCampaignParams ? "" : stored?.utmMedium) || "",
+    utmCampaign: searchParams?.get("utm_campaign") || (hasCampaignParams ? "" : stored?.utmCampaign) || "",
+    utmTerm: searchParams?.get("utm_term") || (hasCampaignParams ? "" : stored?.utmTerm) || "",
+    utmContent: searchParams?.get("utm_content") || (hasCampaignParams ? "" : stored?.utmContent) || "",
+    ref: searchParams?.get("ref") || (hasCampaignParams ? "" : stored?.ref) || "",
+    landingUrl: hasCampaignParams ? path : stored?.landingUrl || path,
+    firstTouchAt: hasCampaignParams ? new Date().toISOString() : stored?.firstTouchAt || new Date().toISOString(),
+    firstTouchPath: hasCampaignParams ? path : stored?.firstTouchPath || path
   };
 
   if (hasCampaignParams || !stored) {
     try {
-      window.localStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(next));
+      window.sessionStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(next));
     } catch {
       // Some mobile privacy modes block storage; heartbeat should still continue.
     }
@@ -83,6 +75,8 @@ export function LiveVisitorTracker() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
+    if (pathname?.startsWith("/admin")) return;
+    try { window.localStorage.removeItem("clipora_attribution"); } catch {}
     let cancelled = false;
     const sessionId = getSessionId();
 
@@ -107,7 +101,7 @@ export function LiveVisitorTracker() {
           sessionId,
           path,
           title: document.title.slice(0, 200),
-          referrer: document.referrer.slice(0, 500),
+          referrer: document.referrer.split("?")[0].split("#")[0].slice(0, 500),
           ...attribution,
           landingUrl: attribution.landingUrl.split("?")[0].slice(0, 500)
         }),
