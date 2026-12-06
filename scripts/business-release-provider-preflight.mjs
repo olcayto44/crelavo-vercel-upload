@@ -99,7 +99,7 @@ if(process.env.VERCEL_ENV==="production"){
 // Read the same known plan IDs as checkout, using the versioned variant contract verified above.
 if(process.env.VERCEL_ENV==="production"){
  const company=process.env.WHOP_COMPANY_ID?.trim(),key=process.env.WHOP_API_KEY?.trim();
- const plans=[["pro_monthly","plan_ECfkkMySZHtIZ",29,9.99,5,0],["pro_yearly","plan_A9zegHpbjxAfO",290,99,5,0],["business_monthly","plan_DTxjYMeiRPBWz",59,59,10,10],["business_yearly","plan_R3OSfDLVHI9zi",590,590,10,10],["team_monthly","plan_rkeOQU3gjmujh",130,130,20,20],["team_yearly","plan_jSBaM1LgMuaNL",1300,1300,20,20],["ultra_monthly","plan_UtIprGEXNEooK",199,199,15,15],["ultra_yearly","plan_apVKry7XkvOky",1990,1990,15,15],["topup_creator","plan_Q0fJdHNnKGPd6",25,25,25,25],["topup_business","plan_kkn9PeDilHc1q",60,60,60,60],["topup_starter","plan_kmGVCrQu90NBV",10,10,10,10]];
+ const plans=[["pro_monthly","plan_ECfkkMySZHtIZ",29,29,5,5],["pro_yearly","plan_A9zegHpbjxAfO",290,290,5,5],["business_monthly","plan_DTxjYMeiRPBWz",59,59,10,10],["business_yearly","plan_R3OSfDLVHI9zi",590,590,10,10],["team_monthly","plan_rkeOQU3gjmujh",130,130,20,20],["team_yearly","plan_jSBaM1LgMuaNL",1300,1300,20,20],["ultra_monthly","plan_UtIprGEXNEooK",199,199,15,15],["ultra_yearly","plan_apVKry7XkvOky",1990,1990,15,15],["topup_creator","plan_Q0fJdHNnKGPd6",25,25,25,25],["topup_business","plan_kkn9PeDilHc1q",60,60,60,60],["topup_starter","plan_kmGVCrQu90NBV",10,10,10,10]];
  if(company==="biz_NzUNLBa0iKX4KW"&&key){
   for(let i=0;i<plans.length;i+=3)await Promise.all(plans.slice(i,i+3).map(async([label,id,display,backend,displayInitial,backendInitial])=>{
    const report={label,state:"read_unconfirmed"};
