@@ -1,3 +1,19 @@
+// Current v1 receipts expose flat account_id and variant_id. Reject contradictory legacy fields.
+const identityObject=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
+function exactWhopIdentity(values:unknown[],pattern:RegExp){
+ const ids=values.filter(v=>v!==null&&v!==undefined);
+ return ids.length&&ids.every(v=>typeof v==="string"&&pattern.test(v))&&new Set(ids).size===1?ids[0] as string:"";
+}
+export function whopPaymentVariantId(payment:Record<string,unknown>){
+ return exactWhopIdentity([payment.variant_id,payment.plan_id,identityObject(payment.variant).id,identityObject(payment.plan).id,identityObject(payment.plan).uid],/^plan_[A-Za-z0-9_-]{3,156}$/);
+}
+export function whopPaymentAccountId(payment:Record<string,unknown>){
+ return exactWhopIdentity([payment.account_id,payment.company_id,identityObject(payment.account).id,identityObject(payment.company).id],/^biz_[A-Za-z0-9_-]{3,156}$/);
+}
+export function whopPaymentAccountMatches(payment:Record<string,unknown>,expected:string|undefined){
+ return !!expected&&/^biz_[A-Za-z0-9_-]{3,156}$/.test(expected)&&whopPaymentAccountId(payment)===expected;
+}
+
 // Provider reversal evidence must never be treated as a new paid credit purchase.
 // Missing reversal fields on older signed webhooks are not a proof of reversal.
 export function whopPaymentHasReversal(payment:Record<string,unknown>){
@@ -41,9 +57,9 @@ export function whopLegacyPurchaseState(rows:{user_id?:unknown;type?:unknown;amo
 // Strict first-release refund policy: only a verified full one-time USD refund.
 export function whopFullTopupRefund(payment:Record<string,unknown>,expected:{paymentId:string;planId:string;email:string;priceUsd:number}){
  const obj=(v:unknown)=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
- const cents=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)&&v>0?Math.round(v*100):null;
+ const cents=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)&&v>0&&Math.abs(v*100-Math.round(v*100))<1e-6&&Number.isSafeInteger(Math.round(v*100))?Math.round(v*100):null;
  const total=cents(payment.total),refunded=cents(payment.refunded_amount),subtotal=cents(payment.subtotal),price=cents(expected.priceUsd);
- return payment.id===expected.paymentId&&obj(payment.plan).id===expected.planId&&String(obj(payment.user).email??"").trim().toLowerCase()===expected.email.trim().toLowerCase()&&
+ return payment.id===expected.paymentId&&whopPaymentVariantId(payment)===expected.planId&&String(obj(payment.user).email??"").trim().toLowerCase()===expected.email.trim().toLowerCase()&&
  payment.status==="paid"&&["refunded","auto_refunded"].includes(String(payment.substatus))&&payment.billing_reason==="one_time"&&payment.currency==="usd"&&
  price!==null&&subtotal===price&&total!==null&&total>=price&&refunded===total&&typeof payment.refunded_at==="string"&&Number.isFinite(Date.parse(payment.refunded_at))&&
  Array.isArray(payment.disputes)&&payment.disputes.length===0&&payment.dispute_alerted_at===null&&payment.promo_code===null;

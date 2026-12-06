@@ -3,6 +3,10 @@ const {whopFullTopupRefund}=load("src/lib/whop-payment-state.ts");
 const expected={paymentId:"pay_fixture",planId:"plan_fixture",email:"fixture@example.test",priceUsd:10};
 const p={id:expected.paymentId,plan:{id:expected.planId},user:{email:expected.email},status:"paid",substatus:"refunded",billing_reason:"one_time",currency:"usd",subtotal:10,total:10,refunded_amount:10,refunded_at:"2026-11-28T00:00:00Z",disputes:[],dispute_alerted_at:null,promo_code:null};
 assert(whopFullTopupRefund(p,expected));
+assert(whopFullTopupRefund({...p,plan:undefined,variant_id:expected.planId},expected));
+assert(!whopFullTopupRefund({...p,variant_id:"plan_other"},expected));
+assert(!whopFullTopupRefund({...p,refunded_amount:9.999},expected));
+assert(!whopFullTopupRefund({...p,disputes:undefined},expected));
 for(const v of [{refunded_amount:5},{substatus:"succeeded"},{currency:"eur"},{billing_reason:"subscription_cycle"},{disputes:[{}]},{user:{email:"other@example.test"}},{refunded_at:null}])assert(!whopFullTopupRefund({...p,...v},expected));
 (async()=>{
  const db=new PGlite();try{

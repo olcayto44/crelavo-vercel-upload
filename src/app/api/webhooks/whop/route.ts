@@ -1,3 +1,5 @@
+import {whopPaymentVariantId,whopPaymentAccountMatches} from "@/lib/whop-payment-state";
+import {decideWhopCreditPayment} from "@/lib/whop-credit-payment-policy";
 import {addonOrderFromEvent,addonProduct,reconcileExtraPayment} from "@/lib/business-extra-billing";
 import {flushManagedNotice} from "@/lib/business-managed-notices";
 import {reconcileManagedPayment,holdManagedAdverseEvent} from "@/lib/business-managed-billing";
@@ -191,7 +193,7 @@ function paymentBillingReason(payment: WhopObject) {
 }
 
 function planIdFromPayment(payment: WhopObject) {
-  return firstString(paymentPlan(payment).id, payment.plan_id, nestedString(payment, ["plan", "uid"]));
+  return whopPaymentVariantId(payment);
 }
 
 function customerEmail(payment: WhopObject) {
@@ -355,29 +357,8 @@ function creditsForProduct(product: Product, billing: string) {
 }
 
 function shouldAddCredits(product: Product, billing: string, payment: WhopObject) {
-  if (!product.credits || product.credits <= 0) return { add: false, reason: "no_credits_to_add" };
-
-  const amount = paymentAmount(payment);
-  const reason = paymentBillingReason(payment);
-  const status = membershipStatus(payment);
-
-  if (product.planType === "topup") return { add: true, reason: "one_time_credit_purchase" };
-
-  if (product.planType !== "subscription") return { add: false, reason: "service_subscription_no_credit_balance" };
-
-  const setupFeeUsd = "setupFeeUsd" in product && typeof product.setupFeeUsd === "number" ? product.setupFeeUsd : undefined;
-  const expectedRenewalUsd = billing === "yearly" && "yearlyPriceUsd" in product && typeof product.yearlyPriceUsd === "number" ? product.yearlyPriceUsd : billing === "yearly" ? product.priceUsd * 10 : product.priceUsd;
-  const renewalSizedPayment = amountMatchesUsd(amount, expectedRenewalUsd);
-  const setupFeePayment = typeof setupFeeUsd === "number" && setupFeeUsd > 0 && amountMatchesUsd(amount, setupFeeUsd);
-  const previewPayment = status === "trialing" || setupFeePayment || (reason === "subscription_create" && !renewalSizedPayment);
-  if (previewPayment) return { add: false, reason: setupFeeUsd === 0 ? "free_trial_started_no_full_credits" : "preview_setup_payment_no_full_credits" };
-
-  const renewalPayment = ["subscription_cycle", "subscription", "subscription_create"].includes(reason) || renewalSizedPayment;
-  if (renewalPayment) return { add: true, reason: "subscription_renewal_credits" };
-
-  return { add: false, reason: "subscription_payment_not_eligible_for_full_credits" };
+  return decideWhopCreditPayment(product,billing,payment);
 }
-
 async function profileByEmail(email: string, customerNameValue?: string | null) {
   const supabase = supabaseAdmin();
   const normalizedEmail = email.trim().toLowerCase();
@@ -491,6 +472,17 @@ async function handlePaymentSucceeded(event: string, payment: WhopObject, webhoo
   const membershipReference = membershipId(payment);
   const billingReason = paymentBillingReason(payment);
   const status = paymentStatus(payment) || membershipStatus(payment);
+  // Do not reset access, issue email/commission or write credits for an unverified amount.
+  // Managed service events have their separate verification path.
+  if(mappedPlan&&product&&product.credits>0){
+    if(!whopPaymentAccountMatches(payment,process.env.WHOP_COMPANY_ID?.trim()))return {activation:{activated:false,reason:"payment_merchant_unverified"}};
+
+    const preliminary=shouldAddCredits(product,mappedPlan.billing,payment);
+    if(!preliminary.add&&!["free_trial_started_no_full_credits","preview_setup_payment_no_full_credits"].includes(preliminary.reason)){
+      const activation={activated:false,reason:preliminary.reason};
+      return {activation,creditReconciliation:buildWhopCreditReconciliation({event,webhookId,paymentReference,customerEmail:email,activation})};
+    }
+  }
   const profile = email ? await profileByEmail(email, name) : null;
   await recordWhopAnalytics({ eventId: webhookId, eventType: event, paymentId: paymentReference, membershipId: membershipReference, customerId: providerCustomerId(payment), planId, productId: mappedPlan?.productId, userId: profile?.id, amount: product ? inferWhopAmountUsd(amount, product, mappedPlan?.billing ?? "monthly") : amount, currency: paymentCurrency(payment), status: status || "paid", billingReason }).catch(() => undefined);
   if (profile) {
@@ -654,12 +646,23 @@ async function clearCreditsAfterMembershipEnd(payment: WhopObject) {
   if (balanceReadError) throw balanceReadError;
 
   if(!balanceRow||!whopSubscriptionExpiryAllowed(balanceRow))return {skipped:true,reason:"wallet_reservation_or_balance_review_required"};
+  const termEnd=Date.parse(String(balanceRow.billing_cycle_ends_at??""));
+  if(!Number.isFinite(termEnd)||termEnd>Date.now())return {skipped:true,reason:"subscription_term_not_ended"};
+
   const endedMembership=membershipId(payment);
   if(!endedMembership)return {skipped:true,reason:"membership_identity_review_required"};
   const purchase=await supabase.from("credit_events").select("note").eq("user_id",profile.id).eq("type","purchase").ilike("note","%billing=%").order("created_at",{ascending:false}).limit(30);
   if(purchase.error)return {skipped:true,reason:"membership_identity_review_required"};
   const lastSubscription=purchase.data?.find(row=>String(row.note??"").split(" | ").some(part=>part==="billing=monthly"||part==="billing=yearly"));
   if(!lastSubscription||!String(lastSubscription.note??"").split(" | ").includes("membership="+endedMembership))return {skipped:true,reason:"membership_identity_review_required"};
+  // Candidate RPC is installed and tested in isolation only. Explicit release
+  // configuration and migration are required before enabling it in production.
+  if(process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"&&process.env.STUDIO_WHOP_ATOMIC_EXPIRY_ENABLED==="true"){
+    const result=await supabase.rpc("studio_whop_expire_subscription",{p_user:profile.id,p_membership:endedMembership,p_expected_updated_at:balanceRow.updated_at});
+    if(result.error)throw Error("subscription_expiry_unconfirmed");
+    if(result.data==="expired"||result.data==="already_expired")return {cleared:true,atomic:true,alreadyExpired:result.data==="already_expired"};
+    return {skipped:true,reason:"subscription_expiry_review_required"};
+  }
   const update = clearSubscriptionCreditBuckets({ row: balanceRow });
   const expiredAmount = Number(balanceRow?.current_subscription_credits ?? 0) + Number(balanceRow?.rolled_over_credits ?? 0);
   const { data: balance, error: balanceError } = await supabase
