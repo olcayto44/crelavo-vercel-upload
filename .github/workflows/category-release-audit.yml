@@ -48,6 +48,7 @@ jobs:
         run: |
           npm audit --audit-level=moderate
           git diff --exit-code -- package-lock.json
+      - run: node scripts/studio-magi2-quote-smoke.cjs
       - run: npm run build
       - name: Install isolated browser tooling
         run: |
