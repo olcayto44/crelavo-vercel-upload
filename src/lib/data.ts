@@ -907,6 +907,7 @@ export const whopTrialProducts = [
     billing: "Monthly",
     price: "$9.99/mo after 24-hour preview",
     priceUsd: 9.99,
+    yearlyPriceUsd: 99,
     setupFeeUsd: 0,
     credits: 2500,
     planType: "subscription",
