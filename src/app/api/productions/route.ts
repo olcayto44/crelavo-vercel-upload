@@ -1195,7 +1195,7 @@ outputPlan,
       }
     };
 
-    const shouldAutoStartProvider = !dedicatedProviderBlocked && (isProductAdVideo || ["image", "brand_kit", "visual_clone", "virtual_model_studio", "video", "campaign", "cinematic_video", "documentary", "music_video", "drama", "drone_video", "video_tools", "video_clipping", "talking_video", "avatar", "lip_sync", "animation", "anime_short_film", "stickman_animation", "animal_video", "nature_video", "planet_space_video"].includes(productionType) || /^image_/.test(packageId));
+    const shouldAutoStartProvider = !(atomicLegacyCreate && isProductAdVideo) && !dedicatedProviderBlocked && (isProductAdVideo || ["image", "brand_kit", "visual_clone", "virtual_model_studio", "video", "campaign", "cinematic_video", "documentary", "music_video", "drama", "drone_video", "video_tools", "video_clipping", "talking_video", "avatar", "lip_sync", "animation", "anime_short_film", "stickman_animation", "animal_video", "nature_video", "planet_space_video"].includes(productionType) || /^image_/.test(packageId));
     if (shouldAutoStartProvider) {
       const startUrl = `${appBaseUrl(request)}/api/automation/start`;
       const startHeaders = forwardAutomationHeaders(request);
