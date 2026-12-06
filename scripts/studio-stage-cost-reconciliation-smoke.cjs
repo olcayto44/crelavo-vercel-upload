@@ -26,7 +26,7 @@ if(process.env.VERCEL_ENV==="production"&&process.env.VERCEL_GIT_COMMIT_REF==="r
 let calls=0;const db={rpc:async(name)=>{calls++;assert.equal(name,"studio_stage_reconcile_next");return {data:{state:"ready",processed:1},error:null}}};
 assert.deepEqual(await reconcileVerifiedStageOnce(db),{state:"ready",processed:1,paidDispatch:false});assert.equal(calls,1);
 assert.deepEqual(await reconcileVerifiedStageOnce({rpc:async()=>({data:{state:"idle",processed:0},error:null})}),{state:"idle",processed:0,paidDispatch:false});
-for(const data of [null,{state:"ready",processed:0},{state:"idle",processed:1},{state:"ready",processed:2},{state:"unknown",processed:1}])await assert.rejects(()=>reconcileVerifiedStageOnce({rpc:async()=>({data,error:null})}));
+for(const data of [null,{state:"ready",processed:0},{state:"idle",processed:1},{state:"ready",processed:2},{state:"unknown",processed:1}, {state:"ready",processed:1,paidDispatch:true},{state:"ready",processed:1,paidDispatch:"false"},[]])await assert.rejects(()=>reconcileVerifiedStageOnce({rpc:async()=>({data,error:null})}));
 await assert.rejects(()=>reconcileVerifiedStageOnce({rpc:async()=>({data:null,error:"rpc failed"})}));
 const route=fs.readFileSync("src/app/api/studio/stage-worker/route.ts","utf8");
 assert(route.includes('e.scope==="production"'));assert(route.includes('reconcileVerifiedStageOnce(e.db)'));assert(route.indexOf("timingSafeEqual(Buffer")<route.indexOf("reconcileVerifiedStageOnce(e.db)"));
