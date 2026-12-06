@@ -43,13 +43,18 @@ try{
   const page=await ctx.newPage();page.setDefaultTimeout(60000);page.on("dialog",d=>d.accept());
   const url=origin+"/studio-video-result-browser-fixture?embedded=1&studioCategory=video_clipping&studioDraftId="+project;
   const res=await page.goto(url,{waitUntil:"domcontentloaded"});assert.equal(res?.status(),200);
-  const transition=page.getByRole("group",{name:"Inspector panels"}).getByRole("button",{name:/^(Effects|Efektler)$/});await transition.click();
-  const load=page.getByRole("button",{name:/Load verified results|Doğrulanmış sonuçları getir/});try{await load.waitFor({state:"visible"});}catch(e){console.log("FIXTURE_STATE "+JSON.stringify(await page.evaluate(()=>({panelPresent:document.body.innerText.includes("Verified AI results"),storedSession:!!localStorage.getItem("sb-bwzxdxqgrgbsvndinmrv-auth-token"),visibleButtons:Array.from(document.querySelectorAll("button")).filter(b=>b.getBoundingClientRect().width>0).map(b=>b.textContent?.trim()).filter(Boolean).slice(0,60)}))));throw e;}await load.click();
+  // Wait for auth-driven workspace remount before selecting the inspector.
+  await page.getByRole("button",{name:/My cloud projects|Bulut projelerim/}).waitFor({state:"visible"});
+  await page.waitForFunction(()=>!Array.from(document.querySelectorAll("button")).find(b=>/Reopen cloud timeline|Bulut projesini aç/.test(b.textContent||""))?.disabled);
+  const transition=page.getByRole("group",{name:"Inspector panels"}).getByRole("button",{name:/^(Effects|Efektler)$/});
+  await transition.click();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('[aria-label="Inspector panels"] button')).some(b=>/Effects|Efektler/.test(b.textContent||"")&&b.getAttribute("aria-pressed")==="true"));
+  const load=page.getByRole("button",{name:/Load verified results|Doğrulanmış sonuçları getir/});try{await load.waitFor({state:"visible"});}catch(e){console.log("FIXTURE_STATE "+JSON.stringify(await page.evaluate(()=>({panelPresent:document.body.textContent.includes("Verified AI results"),query:location.search,scopeButtons:Array.from(document.querySelectorAll("button")).filter(b=>/Reopen cloud timeline|My cloud projects|Effects/.test(b.textContent||"")).map(b=>({label:b.textContent,disabled:b.disabled,pressed:b.getAttribute("aria-pressed")})),storedSession:!!localStorage.getItem("sb-bwzxdxqgrgbsvndinmrv-auth-token"),visibleButtons:Array.from(document.querySelectorAll("button")).filter(b=>b.getBoundingClientRect().width>0).map(b=>b.textContent?.trim()).filter(Boolean).slice(0,60)}))));throw e;}await load.click();
   const both=page.getByRole("button",{name:/Import both AI clips and captions|İki AI klibi ve altyazılarını birlikte ekle/});await both.click();
-  await page.getByText(/Verified results imported with recovery copy|Doğrulanmış sonuçlar kurtarma kopyasıyla içe aktarıldı/).first().waitFor({state:"visible"});
+  await page.getByText(/Verified result added and saved to the local recovery copy|Doğrulanmış sonuç eklendi ve yerel kurtarma kopyasına kaydedildi/).waitFor({state:"visible"});
   const timeline=page.locator(".studio-timeline-heading");await timeline.getByText(/2 clips|2 klip/).waitFor();
   const snapshot=()=>page.evaluate(async({owner,project})=>await new Promise((resolve,reject)=>{const req=indexedDB.open("crelavo-studio-local-video-project-v1",1);req.onerror=()=>reject(Error("idb"));req.onsuccess=()=>{const db=req.result,tx=db.transaction("projects","readonly"),r=tx.objectStore("projects").get(owner+":studio-edit:video_clipping:"+project+":recovery");r.onsuccess=()=>{const p=r.result;db.close();resolve(p?{clips:p.clips.length,cues:p.captionCues,ratio:p.ratio,bytes:p.clips.map(c=>c.file.size)}:null)};r.onerror=()=>reject(Error("idb read"));}}),{owner,project});
-  const saved=await snapshot();assert.equal(saved.clips,2);assert.equal(saved.cues.length,4);assert.equal(saved.ratio,"9:16");assert(saved.cues[2].start>4.2);assert(saved.bytes.every(n=>n===video.length));
+  const saved=await snapshot();assert.equal(saved.clips,2);assert.equal(saved.cues.length,4);assert.equal(saved.ratio,"9:16");assert(Math.abs(saved.cues[2].start-4.3)<.15);assert(saved.bytes.every(n=>n===video.length));
   await page.reload({waitUntil:"domcontentloaded"});
   await page.getByRole("button",{name:/Recover auto-saved timeline|Otomatik kaydı geri yükle/}).click();
   await page.locator(".studio-timeline-heading").getByText(/2 clips|2 klip/).waitFor();
