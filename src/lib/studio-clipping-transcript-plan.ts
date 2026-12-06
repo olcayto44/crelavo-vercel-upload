@@ -25,6 +25,10 @@ export function validateTranscriptHighlights(raw:unknown,modelResult:unknown){
   if(!a||!b||h.lastCue<h.firstCue)throw Error("highlight_index_scope");
   const durationMs=b.endMs-a.startMs;
   if(durationMs<p.scope.minDurationMs||durationMs>p.scope.maxDurationMs)throw Error("highlight_length_scope");
+  // Do not present long silent gaps as continuous speech highlights.
+  const selected=p.scope.cues.slice(h.firstCue,h.lastCue+1);
+  const voicedMs=selected.reduce((total,c)=>total+c.endMs-c.startMs,0);
+  if(voicedMs/durationMs<0.5||selected.some((c,i)=>i>0&&c.startMs-selected[i-1].endMs>5000))throw Error("highlight_speech_coverage");
   return {startMs:a.startMs,endMs:b.endMs,durationMs,firstCue:h.firstCue,lastCue:h.lastCue,relevance:h.relevance,reason:h.reason,selection:"transcript_candidate" as const};
  }).sort((a,b)=>a.startMs-b.startMs);
  for(let i=1;i<windows.length;i++)if(windows[i].startMs<windows[i-1].endMs)throw Error("highlight_overlap");
