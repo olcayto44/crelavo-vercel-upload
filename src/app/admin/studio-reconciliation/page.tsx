@@ -8,6 +8,7 @@ import {isOwnerMonitorAllowed,readReconciliationMetrics} from "@/lib/studio-agen
 import {stageEnvironment} from "@/lib/studio-agent/stage-environment";
 import {summarizeStabilityPilot,normalizeStabilityEnhanceRow} from "@/lib/studio-stability-pilot-cost-report";
 import {videoEditPilotSources,summarizeVideoEditPilots} from "@/lib/studio-video-edit-admin-report";
+import {whopPaymentReadiness} from "@/lib/studio-agent/whop-readiness";
 
 export const dynamic="force-dynamic";
 export default async function StudioReconciliationPage(){
@@ -73,6 +74,7 @@ export default async function StudioReconciliationPage(){
   const [fulfilled,enabledEditTariffs,customerPolicy]=await Promise.all([safeCount("payment_fulfillments","status","fulfilled"),safeCount("studio_video_edit_tariffs","enabled",true),policy()]);
   launch={fulfilled,enabledEditTariffs,customerPolicy,workerConfigured:process.env.CRELAVO_VIDEO_CUSTOMER_WORKER_ENABLED==="1",dispatchConfigured:process.env.CRELAVO_VIDEO_CUSTOMER_DISPATCH_ENABLED==="1",publicConfigured:process.env.CRELAVO_VIDEO_CUSTOMER_PUBLIC_ENABLED==="1"};
  }
+ const whopRead=launch?await whopPaymentReadiness():null;
  const money=(value:number|null)=>value===null?"Doğrulanmadı":"$"+(value/1000000).toFixed(6);
  const observedAt=new Date().toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"});
  return <AdminShell title="Studio ödeme ve üretim mutabakatı" description="Salt okunur, site sahibine özel işlem durumları.">
@@ -93,6 +95,7 @@ export default async function StudioReconciliationPage(){
   </section>
   <section className="card admin-wide-card">
    <h2>Video ticari açılış kontrolü</h2>
+   {whopRead&&<div className="admin-info-grid"><div><span>Whop API ödeme okuma erişimi</span><strong>{whopRead.state==="verified_read"?"Doğrulandı":whopRead.state==="configuration_required"?"Şirket kimliği veya API yapılandırması gerekli":"Doğrulanmadı"}</strong><small>Salt okunur bağlantı; gerçek satış veya ödeme aktivasyonu kanıtı değildir.</small></div><div><span>Son ödeme kaydı</span><strong>{whopRead.state==="verified_read"?(whopRead.paymentRecordPresent?"Kayıt mevcut":"Kayıt bulunamadı"):"Doğrulanmadı"}</strong><small>Kesinti sonrası tutar alanı: {whopRead.state==="verified_read"?(whopRead.feeFieldPresent?"Mevcut":"Mevcut değil"):"Doğrulanmadı"}</small></div></div>}
    <p>Canlı müşteri ödeme kanıtı, net kredi geliri, onaylı tarife, worker ve gerçek müşteri kabulü birbirinden bağımsızdır. Bu ekran hiçbir anahtarı açmaz; izole test kayıtlarını canlı satış olarak saymaz.</p>
    {launch===null?<p>Canlı açılış verileri bu ortamda okunmaz.</p>:<div className="admin-info-grid"><div><span>Tamamlanmış Whop ödeme kaydı</span><strong>{launch.fulfilled??"Veri alınamadı"}</strong><small>Brüt kayıt, net gelir kanıtı değil</small></div><div><span>Net kredi geliri / ticari tarife</span><strong>Mutabakat gerekli</strong><small>Aktif düzenleme tarifesi: {launch.enabledEditTariffs??"Doğrulanmadı"}</small></div><div><span>Müşteri üretim politikası</span><strong>{launch.customerPolicy===null?"Doğrulanmadı":launch.customerPolicy?"Açık":"Kapalı"}</strong></div><div><span>Worker / gönderim / genel erişim anahtarı</span><strong>{[launch.workerConfigured,launch.dispatchConfigured,launch.publicConfigured].map(x=>x?"Açık":"Kapalı").join(" / ")}</strong><small>Yapılandırma, gerçek üretim testi değildir</small></div></div>}
   </section>
