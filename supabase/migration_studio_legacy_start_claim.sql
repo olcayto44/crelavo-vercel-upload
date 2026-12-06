@@ -18,7 +18,7 @@ begin
  or coalesce(j.extra_credit_required,0)<>0
  or a is null or a<=0 or j.request_metadata->'atomicCreateReservedCredits' is distinct from pg_catalog.to_jsonb(a)
  or j.legal_acceptance_snapshot->'accepted' is distinct from 'true'::jsonb
- or j.provider_job_id is not null
+ or nullif(pg_catalog.to_jsonb(j)->>'provider_job_id','') is not null
  or coalesce(j.output_json,'{}'::jsonb) ?| array['visualJob','renderJob','providerJob','providerJobId','provider_job_id','providerStartDiagnostic','creditResolution','finalImageUrl','finalVideoUrl']
  then return 'review_required';end if;
  select count(*) into n from public.credit_events where user_id=p_user and type='reserve' and note='legacy-production:'||p_production::text and amount=a;
