@@ -100,3 +100,14 @@ assert.deepEqual([0,1,2,3,4,100].map(nextVideoEditStatusDelay),[10000,20000,4000
 const editPanel=fs.readFileSync("src/components/studio/VideoEditTestPanel.tsx","utf8");
 assert(editPanel.includes("if(failures<5)schedule(nextVideoEditStatusDelay(failures))"));assert(editPanel.includes("if(shouldRefreshVideoEditStatus(phase))"));assert(editPanel.includes("clearTimeout(timer)"));assert(!editPanel.includes("setInterval(refresh"));
 console.log("PASS video edit status: verified terminal phases, bounded read-only refresh backoff, no false success or new production");
+
+const {reviewVideoEditTariff}=load("src/lib/studio-video-edit-tariff-review.ts");
+const priceInput={operation:"upscale",seconds:4.2,target:"1080p"};
+const evidencePlans=[{planId:"fixture-monthly",currency:"USD",grossMicroUSD:10000000,netMicroUSD:8000000,grantedCredits:1000,receiptEvidence:"a".repeat(64),verified:true},{planId:"fixture-annual",currency:"USD",grossMicroUSD:9000000,netMicroUSD:6000000,grantedCredits:1200,receiptEvidence:"b".repeat(64),verified:true}];
+const commercialTerms={version:"fixture-v1",sources:evidencePlans,requiredPlanIds:evidencePlans.map(p=>p.planId),variableOverheadMicroUSD:10000,marginBasisPoints:4000};
+const review=reviewVideoEditTariff(priceInput,commercialTerms);
+assert.equal(review.netCreditFloorMicroUSD,5000);assert.equal(review.suggestedCredits,16);assert.equal(review.commercialTariffApproved,false);assert.equal(review.dispatchEnabled,false);
+assert.equal(review.reviewHash,reviewVideoEditTariff(priceInput,{...commercialTerms,sources:[...evidencePlans].reverse()}).reviewHash);
+assert.notEqual(review.reviewHash,reviewVideoEditTariff({...priceInput,seconds:5.1},commercialTerms).reviewHash);
+for(const sources of [[evidencePlans[0]],[evidencePlans[0],{...evidencePlans[1],netMicroUSD:0}],[evidencePlans[0],{...evidencePlans[1],verified:false}],[evidencePlans[0],{...evidencePlans[1],netMicroUSD:10000000}],[evidencePlans[0],{...evidencePlans[1],receiptEvidence:evidencePlans[0].receiptEvidence}]])assert.throws(()=>reviewVideoEditTariff(priceInput,{...commercialTerms,sources}));
+console.log("PASS video-edit tariff review: complete package coverage, net credit floor, immutable review hash, zero-net and conflicting evidence denied");
