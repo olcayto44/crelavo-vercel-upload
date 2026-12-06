@@ -1,3 +1,4 @@
+import { verifiedWhopPurchase } from "@/lib/whop-verified-revenue";
 import { applyCreditPurchaseToBuckets } from "@/lib/credit-rollover";
 import { recordCreditLedger, recordPaymentFulfillment } from "@/lib/admin-operations";
 import { findPaymentProduct } from "@/lib/data";
@@ -362,14 +363,8 @@ export async function POST(request: Request) {
 
     // Only use the provider's explicit USD amount for ad revenue; never infer
     // revenue from credit quantities, plan prices or cents heuristics.
-    const providerUsdTotal = payment.usd_total;
-    const refundedAmount = payment.refunded_amount;
-    const hasRefund = payment.auto_refunded === true || Boolean(payment.refunded_at)
-      || (typeof refundedAmount === "number" && refundedAmount > 0);
     const purchaseConversion = (activation.activated || isAlreadyProcessed)
-      && !hasRefund && typeof providerUsdTotal === "number"
-      && Number.isFinite(providerUsdTotal) && providerUsdTotal > 0
-      ? { transactionId: resolvedPaymentId, value: providerUsdTotal, currency: "USD" as const }
+      ? verifiedWhopPurchase(payment, resolvedPaymentId)
       : null;
 
     return Response.json({ ok: true, ...activation, productId: product.id, billing: mappedPlan.billing, credits, adminNotification, purchaseConversion });
