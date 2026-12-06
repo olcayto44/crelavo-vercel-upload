@@ -33,3 +33,16 @@ assert.equal(recommend(auto,evidence,{RUNWAY_API_KEY:"fixture"}).selected.modelI
 assert.equal(recommend({...auto,requireNativeAudio:true},evidence,{RUNWAY_API_KEY:"fixture"}).selected,null);
 assert.throws(()=>recommend({...auto,owner}));
 console.log("PASS automatic video recommendation: fresh preflight only, duration/resolution/audio/format/budget compatibility, no dispatch or silent fallback");
+
+const {videoRecommendationEvidence,videoRecommendationRequest}=load("src/lib/studio-agent/central-video-policy.ts");
+const preflight={state:"complete",completed_at:new Date(now-1000).toISOString(),result:[{name:"poyo-magi-2",state:"verified_read",detail:{balanceSufficientForOne:true,balanceSufficientForTwo:false}},{name:"runway-gen4.5",state:"verified_read",detail:{modelListed:true,capacityListed:true}}]};
+assert.deepEqual(videoRecommendationEvidence(preflight,4,now).map(x=>x.modelId),["magi-2","runway-gen4.5"]);
+assert.deepEqual(videoRecommendationEvidence(preflight,8,now).map(x=>x.modelId),["runway-gen4.5"]);
+assert.deepEqual(videoRecommendationEvidence({...preflight,completed_at:new Date(now-300001).toISOString()},4,now),[]);
+assert.deepEqual(videoRecommendationEvidence({...preflight,result:[preflight.result[0],preflight.result[0]]},4,now),[]);
+assert.deepEqual(videoRecommendationEvidence({...preflight,state:"pending"},4,now),[]);
+assert(!videoRecommendationRequest.safeParse({action:"recommend",input:auto,evidence}).success);
+const fs=require("node:fs"),route=fs.readFileSync("src/app/api/studio/video-quote/route.ts","utf8"),client=fs.readFileSync("src/lib/studio-agent/conversation-client.ts","utf8");
+const start=route.indexOf('if(input&&typeof input==="object"&&Object.hasOwn(input,"action"))'),end=route.indexOf("const quote=centralVideoQuote(input,owner,available)",start);assert(start>0&&end>start);const recommendRoute=route.slice(start,end);assert(recommendRoute.includes("videoRecommendationEvidence(preflight.error?null:preflight.data"));assert(!recommendRoute.includes(".rpc("));assert(!recommendRoute.includes("liveMode"));
+assert(client.includes("action:'recommend'"));assert(client.includes("rev===revision"));assert(client.includes("d.model=model.id;draw()"));assert(client.includes("response.requiresExplicitModelApproval!==true"));
+console.log("PASS model recommendation API/UI wiring: verified fresh server evidence, no wallet write, explicit model selection, stale response rejection");
