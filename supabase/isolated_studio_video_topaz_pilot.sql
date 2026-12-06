@@ -1,0 +1,26 @@
+-- Isolated acceptance project ONLY. No production/customer billing changes.
+do $$ begin
+ if to_regclass('public.studio_video_isolated_acceptance_slots') is null then raise exception 'isolated_only'; end if;
+ if (select count(*) from public.studio_video_isolated_acceptance_slots)<>2 or exists(select 1 from public.studio_video_isolated_acceptance_slots where dispatch_approved or user_id is null) or exists(select 1 from public.studio_video_customer_policy where enabled) or exists(select 1 from public.studio_video_edit_reservations where state not in ('settled','refunded')) or exists(select 1 from public.studio_video_edit_tariffs where enabled) then raise exception 'isolated_gate'; end if;
+end $$;
+create table public.studio_video_topaz_pilot(
+ id text primary key check(id='topaz-enhance-fixture-1'),
+ user_id uuid not null references auth.users(id),
+ asset_id uuid not null references public.studio_video_edit_proofs(asset_id),
+ source_sha256 text not null check(source_sha256 ~ '^[a-f0-9]{64}$'),
+ request_hash text not null check(request_hash ~ '^[a-f0-9]{64}$'),
+ model text not null check(model='topaz/upscale/video/precision'),
+ estimated_micro_usd integer not null check(estimated_micro_usd=200000),
+ state text not null default 'claimed' check(state in ('claimed','submitted','processing','submission_unknown','billing_pending','technical_review','failed_review','verified_technical')),
+ task_id uuid unique,
+ receipt jsonb,
+ output_proof jsonb,
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now(),
+ check(state in ('claimed','submission_unknown') or task_id is not null),
+ check(state <> 'verified_technical' or (receipt is not null and output_proof is not null))
+);
+alter table public.studio_video_topaz_pilot enable row level security;
+revoke all on public.studio_video_topaz_pilot from public,anon,authenticated,service_role;
+grant select,insert on public.studio_video_topaz_pilot to service_role;
+grant update(state,task_id,receipt,output_proof,updated_at) on public.studio_video_topaz_pilot to service_role;
