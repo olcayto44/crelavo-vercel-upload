@@ -22,6 +22,8 @@ export function assembleVerifiedSubtitleChunks(raw:unknown,scope:{durationMs:num
  function clock(seconds:number){const n=Math.round(seconds*1000),h=Math.floor(n/3600000),m=Math.floor(n/60000)%60,s=Math.floor(n/1000)%60,ms=n%1000;return [h,m,s].map(v=>String(v).padStart(2,"0")).join(":")+","+String(ms).padStart(3,"0");}
  if(cues.some(c=>Math.round(c.end*1000)<=Math.round(c.start*1000)))throw Error("subtitle_timestamp_resolution");
  const srt=cues.map((c,i)=>String(i+1)+"\n"+clock(c.start)+" --> "+clock(c.end)+"\n"+c.text).join("\n\n")+(cues.length?"\n":"");
+ // WebVTT uses the same verified millisecond clock, with a decimal separator.
+ const vtt="WEBVTT\n\n"+cues.map((c,i)=>String(i+1)+"\n"+clock(c.start).replace(",",".")+" --> "+clock(c.end).replace(",",".")+"\n"+c.text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")).join("\n\n")+(cues.length?"\n":"");
  // A transcript is not a cost receipt. Existing timeline supports at most 500 cues.
- return {cues,srt,chunkCount:rows.length,editorImportEligible:cues.length>0&&cues.length<=500,settlementReady:false as const};
+ return {cues,srt,vtt,chunkCount:rows.length,editorImportEligible:cues.length>0&&cues.length<=500,settlementReady:false as const};
 }
