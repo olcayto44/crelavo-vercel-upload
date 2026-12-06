@@ -30,7 +30,8 @@ try{
   await ctx.addInitScript(({session})=>{localStorage.setItem("sb-bwzxdxqgrgbsvndinmrv-auth-token",JSON.stringify(session));localStorage.setItem("sb-127-auth-token",JSON.stringify(session));}, {session});
   await ctx.route("**/*",async route=>{
    const u=new URL(route.request().url()),method=route.request().method();
-   if(u.origin===storage&&u.pathname==="/auth/v1/user")return route.fulfill({json:user,headers:{"access-control-allow-origin":origin}});
+   if(u.origin===storage&&method==="OPTIONS")return route.fulfill({status:204,headers:{"access-control-allow-origin":origin,"access-control-allow-methods":"GET,OPTIONS","access-control-allow-headers":route.request().headers()["access-control-request-headers"]||"authorization,apikey,x-client-info,content-type"}});
+   if(u.origin===storage&&u.pathname==="/auth/v1/user"&&method==="GET")return route.fulfill({json:user,headers:{"access-control-allow-origin":origin}});
    if(u.origin===storage&&bodies.has(u.pathname)&&u.searchParams.get("token")==="fixture") {const v=bodies.get(u.pathname);return route.fulfill({status:200,body:v.data,contentType:v.mime,headers:{"access-control-allow-origin":origin}});}
    if(u.origin===storage&&method==="OPTIONS")return route.fulfill({status:204,headers:{"access-control-allow-origin":origin,"access-control-allow-methods":"GET,OPTIONS","access-control-allow-headers":"authorization,apikey,x-client-info,content-type"}});
    if(u.origin!==origin)return route.abort();
@@ -42,8 +43,8 @@ try{
   const page=await ctx.newPage();page.setDefaultTimeout(60000);page.on("dialog",d=>d.accept());
   const url=origin+"/studio-video-result-browser-fixture?embedded=1&studioCategory=video_clipping&studioDraftId="+project;
   const res=await page.goto(url,{waitUntil:"domcontentloaded"});assert.equal(res?.status(),200);
-  const transition=page.getByRole("button",{name:/Transitions|Geçişler/}).filter({hasText:/Transitions|Geçişler/}).first();await transition.click();
-  const load=page.getByRole("button",{name:/Load verified results|Doğrulanmış sonuçları getir/});await load.waitFor({state:"visible"});await load.click();
+  const transition=page.getByRole("group",{name:"Inspector panels"}).getByRole("button",{name:/^(Effects|Efektler)$/});await transition.click();
+  const load=page.getByRole("button",{name:/Load verified results|Doğrulanmış sonuçları getir/});try{await load.waitFor({state:"visible"});}catch(e){console.log("FIXTURE_STATE "+JSON.stringify(await page.evaluate(()=>({panelPresent:document.body.innerText.includes("Verified AI results"),storedSession:!!localStorage.getItem("sb-bwzxdxqgrgbsvndinmrv-auth-token"),visibleButtons:Array.from(document.querySelectorAll("button")).filter(b=>b.getBoundingClientRect().width>0).map(b=>b.textContent?.trim()).filter(Boolean).slice(0,60)}))));throw e;}await load.click();
   const both=page.getByRole("button",{name:/Import both AI clips and captions|İki AI klibi ve altyazılarını birlikte ekle/});await both.click();
   await page.getByText(/Verified results imported with recovery copy|Doğrulanmış sonuçlar kurtarma kopyasıyla içe aktarıldı/).first().waitFor({state:"visible"});
   const timeline=page.locator(".studio-timeline-heading");await timeline.getByText(/2 clips|2 klip/).waitFor();
