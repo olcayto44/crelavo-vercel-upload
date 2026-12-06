@@ -23,7 +23,15 @@ try{
  const user={id:owner,email:"fixture@example.invalid",aud:"authenticated",role:"authenticated",email_confirmed_at:"2026-12-06T00:00:00Z",app_metadata:{},user_metadata:{},created_at:"2026-12-06T00:00:00Z"};
  const now=Math.floor(Date.now()/1000),jwt=Buffer.from('{"alg":"HS256","typ":"JWT"}').toString("base64url")+"."+Buffer.from(JSON.stringify({sub:owner,aud:"authenticated",exp:now+3600,iat:now,role:"authenticated"})).toString("base64url")+".fixture";
  const session={access_token:jwt,refresh_token:"synthetic-refresh-token",token_type:"bearer",expires_in:3600,expires_at:now+3600,user};
- browser=await chromium.launch({headless:true});
+ // Use the installed Google Chrome (Chromium engine with proprietary H.264/AAC codecs).
+ // Playwright's bundled open-source Chromium cannot decode the actual MP4 fixture.
+ browser=await chromium.launch({channel:"chrome",headless:true});
+ const codecPage=await browser.newPage();
+ try{
+   const support=await codecPage.evaluate(()=>({video:document.createElement("video").canPlayType('video/mp4; codecs="avc1.640028"'),audio:document.createElement("audio").canPlayType('audio/mp4; codecs="mp4a.40.2"')}));
+   assert(support.video&&support.audio,"Google Chrome runner must support H.264/AAC MP4: "+JSON.stringify(support));
+   console.log("MP4_CODEC_SUPPORT "+JSON.stringify(support));
+ }finally{await codecPage.close();}
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
   const ctx=await browser.newContext({viewport,acceptDownloads:true});
   let resultCalls=0,paidCalls=0,mediaCalls=0;
