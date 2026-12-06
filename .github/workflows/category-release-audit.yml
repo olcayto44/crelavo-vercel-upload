@@ -52,6 +52,11 @@ jobs:
       - run: node scripts/studio-video-attempt-smoke.cjs
       - run: node scripts/studio-magi2-integration-smoke.cjs
       - run: node scripts/studio-magi2-runtime-readiness-smoke.cjs
+      - run: node scripts/studio-clipping-smart-framing-smoke.cjs
+      - run: node scripts/studio-clipping-transcript-plan-smoke.cjs
+      - run: node scripts/studio-clipping-semantic-refinement-smoke.cjs
+      - run: node scripts/studio-video-result-library-smoke.cjs
+      - run: node scripts/studio-edit-foundation-smoke.cjs
       - run: npm run build
       - name: Install isolated browser tooling
         run: |

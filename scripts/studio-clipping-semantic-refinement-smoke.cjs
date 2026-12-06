@@ -1,0 +1,10 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs");
+const {refineSemanticCueWindows}=load("src/lib/studio-clipping-semantic-refinement.ts");
+const {prepareTranscriptHighlights}=load("src/lib/studio-clipping-transcript-plan.ts");
+const p={sourceSha256:"a".repeat(64),transcriptSha256:"b".repeat(64),durationMs:16000,requested:2,minDurationMs:2500,maxDurationMs:6000,cues:[{startMs:0,endMs:1900,text:"First."},{startMs:2000,endMs:3900,text:"Second."},{startMs:4000,endMs:5900,text:"Third."},{startMs:6500,endMs:8500,text:"Fourth."},{startMs:9000,endMs:11000,text:"Fifth."},{startMs:12000,endMs:14500,text:"Sixth."}]};
+const h=(firstCue,lastCue)=>({firstCue,lastCue,relevance:.8,reason:"demonstration"});
+const hash=prepareTranscriptHighlights(p).requestHash,r=refineSemanticCueWindows(p,{requestHash:hash,highlights:[h(0,0),h(3,5)]});
+assert.equal(r.windows.length,2);assert.equal(r.review[0].method,"adjacent_context");assert.equal(r.review[1].method,"bounded_subrange");assert(r.windows[0].endMs<=r.windows[1].startMs);assert(r.windows.every(w=>w.durationMs>=2500&&w.durationMs<=6000));assert.equal(r.settlementReady,false);
+assert.equal(refineSemanticCueWindows(p,{requestHash:hash,highlights:[h(99,99)]}).windows.length,0);
+assert.equal(refineSemanticCueWindows(p,{requestHash:hash,highlights:[{...h(0,0),startMs:100}]}).windows.length,0);
+console.log("PASS semantic refinement: bounded adjacent context/subrange, original model evidence, no invented timestamps");
