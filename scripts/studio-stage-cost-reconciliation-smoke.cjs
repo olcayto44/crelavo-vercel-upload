@@ -15,6 +15,11 @@ const settings={contract:candidate.contract,budgetMicroUSD:400000,minimumQuality
 const recommendation=recommendCentralModel({...settings,candidates:[candidate,{...candidate,id:"cheaper-unverified",costCeilingMicroUSD:50000,reviewedTariff:false},{...candidate,id:"wrong-contract",contract:"image",costCeilingMicroUSD:1000}]});
 assert.equal(recommendation.recommended,"reviewed");assert.equal(recommendation.dispatchEnabled,false);assert.equal(recommendation.automaticFallback,false);
 assert.equal(recommendCentralModel({...settings,candidates:[{...candidate,capacityVerified:false}]}).recommended,null);
+assert.equal(recommendCentralModel({...settings,candidates:[{...candidate,accessVerified:"true"}]}).recommended,null);
+assert.equal(recommendCentralModel({...settings,candidates:[{...candidate,liveCustomerApproved:1}]}).recommended,null);
+assert.throws(()=>recommendCentralModel({...settings,candidates:[candidate,candidate]}),/invalid_candidate_identity/);
+assert.throws(()=>recommendCentralModel({...settings,mode:"unknown",candidates:[candidate]}),/invalid_selection/);
+assert.throws(()=>recommendCentralModel({...settings,candidates:[{...candidate,id:""}]}),/invalid_candidate_identity/);
 await require("./central-production-recovery.cjs").run({}).then(x=>assert.equal(x.state,"disabled"));
 console.log("PASS central recovery scope, dedicated hash authentication, independent lanes, evidence-gated model comparison, no new paid dispatch");
 if(process.env.VERCEL_ENV==="production"&&process.env.VERCEL_GIT_COMMIT_REF==="release/central-production-closure-20261205"){
