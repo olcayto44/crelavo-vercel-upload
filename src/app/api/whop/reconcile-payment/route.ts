@@ -1,3 +1,4 @@
+import {retrieveVerifiedWhopReceipt,verifiedReceiptEmail} from "@/lib/whop-verified-receipt";
 import {whopPaymentVariantId,whopPaymentAccountMatches} from "@/lib/whop-payment-state";
 import {decideWhopCreditPayment} from "@/lib/whop-credit-payment-policy";
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
@@ -88,7 +89,7 @@ function planIdFromPayment(payment: WhopObject) {
 }
 
 function customerEmail(payment: WhopObject) {
-  return firstString(paymentUser(payment).email, payment.email, payment.customer_email).toLowerCase();
+  return verifiedReceiptEmail(payment);
 }
 
 function customerName(payment: WhopObject) {
@@ -114,47 +115,6 @@ function paymentSucceeded(payment: WhopObject) {
 function shouldAddCredits(product: Product, billing: string, payment: WhopObject) {
   return decideWhopCreditPayment(product,billing,payment);
 }
-function whopApiKey() {
-  const raw = clean(process.env.WHOP_API_KEY).replace(/^['\"]|['\"]$/g, "");
-  return raw
-    .replace(/^WHOP_API_KEY\s*=\s*/i, "")
-    .replace(/^Authorization\s*:\s*/i, "")
-    .replace(/^Bearer\s+/i, "")
-    .trim();
-}
-
-async function retrieveWhopPayment(paymentIdValue: string) {
-  const apiKey = whopApiKey();
-  if (!apiKey) throw new Error("Missing WHOP_API_KEY");
-
-  const response = await fetch(`https://api.whop.com/api/v1/payments/${encodeURIComponent(paymentIdValue)}`, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      Accept: "application/json",
-      "Api-Version-Date":"2026-11-25"
-    },
-    cache: "no-store", redirect:"error", signal:AbortSignal.timeout(10000)
-  });
-
-  const text = await response.text();
-  let payload: unknown = null;
-  try {
-    payload = text ? JSON.parse(text) : null;
-  } catch {
-    payload = { raw: text };
-  }
-
-  if (!response.ok) {
-    const message = payload && typeof payload === "object" && "error" in payload
-      ? JSON.stringify((payload as WhopObject).error)
-      : text;
-    throw new Error(`Whop payment lookup failed (${response.status}): ${message}`);
-  }
-
-  return payload as WhopObject;
-}
-
 type VerifiedPaymentOwner = { id: string; email: string };
 async function profileForVerifiedOwner(owner: VerifiedPaymentOwner, customerNameValue?: string | null) {
   const supabase = supabaseAdmin();
@@ -251,7 +211,7 @@ export async function POST(request: Request) {
       return Response.json({ ok: false, reason: "missing_or_invalid_payment_id" }, { status: 400 });
     }
 
-    const payment = await retrieveWhopPayment(requestedPaymentId);
+    const payment = await retrieveVerifiedWhopReceipt(requestedPaymentId);
     const resolvedPaymentId = paymentId(payment);
     if (resolvedPaymentId !== requestedPaymentId) {
       return Response.json({ ok: false, reason: "payment_id_mismatch" }, { status: 400 });
