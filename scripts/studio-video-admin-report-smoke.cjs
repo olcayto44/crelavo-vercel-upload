@@ -23,3 +23,18 @@ assert.deepEqual(verifiedVideoEditContribution(terms),{contributionMicroUSD:6000
 const page=require("node:fs").readFileSync("src/app/admin/studio-reconciliation/page.tsx","utf8");
 assert(page.indexOf("isOwnerMonitorAllowed(session.email")<page.indexOf("videoEditPilotSources.map"));assert(page.includes('e?.scope==="isolated"'));assert(page.includes("e.db.from(source.table)"));assert(page.includes("Gerçek katkı kârı / marjı"));
 console.log("PASS isolated video-edit pilot cost report, duplicate and unavailable evidence, owner-only view, no invented commercial profit");
+
+const {whopPaymentReadiness}=load("src/lib/studio-agent/whop-readiness.ts");
+(async()=>{
+ const env={VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://yahegfagwxvixjnybkaw.supabase.co",WHOP_COMPANY_ID:"biz_fixture",WHOP_API_KEY:"fixture-secret"};
+ let calls=0;
+ const send=async(url,opts)=>{calls++;assert.equal(url.origin,"https://api.whop.com");assert.equal(url.pathname,"/api/v1/payments");assert.equal(url.searchParams.get("company_id"),"biz_fixture");assert.equal(url.searchParams.get("first"),"1");assert.equal(opts.method,"GET");assert.equal(opts.redirect,"error");return new Response(JSON.stringify({data:[{company:{id:"biz_fixture"},id:"pay_fixture",amount_after_fees:10,user:{email:"private@example.invalid"}}],page_info:{has_next_page:false}}));};
+ const good=await whopPaymentReadiness(env,send);assert.equal(good.state,"verified_read");assert.equal(good.paymentRecordPresent,true);assert.equal(good.feeFieldPresent,true);assert.equal(good.netRevenueVerified,false);assert.equal(good.creditsChanged,false);assert.equal(good.paidRequests,0);assert(!JSON.stringify(good).includes("private"));assert(!JSON.stringify(good).includes("pay_fixture"));
+ assert.equal((await whopPaymentReadiness({...env,VERCEL_ENV:"preview"},send)).state,"environment_disabled");
+ assert.equal((await whopPaymentReadiness({...env,WHOP_COMPANY_ID:""},send)).state,"configuration_required");assert.equal(calls,1);
+ assert.equal((await whopPaymentReadiness(env,async()=>new Response("",{status:403}))).state,"read_unconfirmed");
+ assert.equal((await whopPaymentReadiness(env,async()=>new Response(JSON.stringify({data:[{company:{id:"biz_wrong"},id:"pay_fixture"}],page_info:{has_next_page:false}})))).state,"read_unconfirmed");
+ const empty=await whopPaymentReadiness(env,async()=>new Response(JSON.stringify({data:[],page_info:{has_next_page:false}})));assert.equal(empty.state,"verified_read");assert.equal(empty.paymentRecordPresent,false);
+ assert(page.includes("launch?await whopPaymentReadiness():null"));
+ console.log("PASS Whop read-only merchant probe: company scoping, no PII, configuration/permission errors and no payment or credit mutation (mock transport)");
+})().catch(e=>{console.error(e);process.exitCode=1;});
