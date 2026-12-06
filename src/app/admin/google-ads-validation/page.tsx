@@ -32,7 +32,7 @@ async function validateConnection() {
     result = response.warningCount ? "warnings" : "accepted";
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (/^google_(oauth|datamanager)_http_\d{3}$/.test(message)) result = message;
+    if (/^google_(oauth|datamanager)_http_\d{3}(?::[A-Z][A-Z0-9_]{0,79}){0,3}$/.test(message)) result = message;
   }
   redirect("/admin/google-ads-validation?result=" + encodeURIComponent(result));
 }
@@ -49,7 +49,7 @@ export default async function GoogleAdsValidationPage({ searchParams }: { search
     forbidden: "Yetki gerekli.",
     failed: "Yapılandırma veya bağlantı doğrulanamadı.",
   };
-  const status = result ? (messages[result] ?? (/^google_(oauth|datamanager)_http_\d{3}$/.test(result) ? result : "Bilinmeyen sonuç")) : null;
+  const status = result ? (messages[result] ?? (/^google_(oauth|datamanager)_http_\d{3}(?::[A-Z][A-Z0-9_]{0,79}){0,3}$/.test(result) ? result : "Bilinmeyen sonuç")) : null;
   return <AdminShell title="Google Ads bağlantı testi" description="Türkiye kampanyaları için güvenli API doğrulaması">
     <section className="card admin-wide-card">
       <h2>Data Manager doğrulama testi</h2>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
-import { buildGoogleAdsPurchaseRequest, validateGoogleAdsPurchase } from "../src/lib/google-ads-data-manager.ts";
+import { buildGoogleAdsPurchaseRequest, validateGoogleAdsPurchase, googleAdsDiagnosticCode } from "../src/lib/google-ads-data-manager.ts";
 
 const purchase = { transactionId: "pay_test_only_123", eventTimestamp: new Date(Date.now()-60000).toISOString(),
   valueUsd: 19.99, adUserDataConsent: true, adPersonalizationConsent: false, gclid: "mock_test_click" };
@@ -40,3 +40,8 @@ assert.equal(calls, 2);
 assert.equal(result.validated,true);
 assert.equal(result.requestId,"mock_request");
 console.log("Data Manager purchase validation smoke: PASS (mock network only)");
+
+assert.equal(await googleAdsDiagnosticCode(Response.json({error:{status:"PERMISSION_DENIED",message:"private information",details:[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",reason:"SERVICE_DISABLED",metadata:{consumer:"projects/123456789",secret:"do not expose"}}]}},{status:403})),"google_datamanager_http_403:PERMISSION_DENIED:SERVICE_DISABLED:PROJECT_123456789");
+assert.equal(await googleAdsDiagnosticCode(new Response("not JSON",{status:403})),"google_datamanager_http_403");
+assert.equal(await googleAdsDiagnosticCode(Response.json({error:{status:"arbitrary user text",details:[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",reason:"unsafe text",metadata:{consumer:"projects/private-key"}}]}},{status:403})),"google_datamanager_http_403");
+console.log("Data Manager safe error diagnostics: PASS");
