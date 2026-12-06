@@ -54,7 +54,7 @@ const {whopPaymentReadiness}=load("src/lib/studio-agent/whop-readiness.ts");
 const catalogue=load("src/lib/data.ts"),rollover=load("src/lib/credit-rollover.ts"),whopCatalogue=load("src/lib/whop.ts");
 const auditedCreditTerms=[
  ["pro","monthly",29,5,2500],["pro","yearly",290,5,30000],
- ["business","monthly",59,10,12000],["business","yearly",590,10,144000],
+ ["business","monthly",59,10,9000],["business","yearly",590,10,108000],
  ["team","monthly",130,20,12000],["team","yearly",1300,20,174000],
  ["ultra","monthly",199,15,25000],["ultra","yearly",1990,15,300000],
  ["topup_starter","one_time",10,0,800],["topup_creator","one_time",25,0,2500],["topup_business","one_time",60,0,7000]
@@ -67,7 +67,23 @@ for(const [id,billing,price,preview,credits] of auditedCreditTerms){
  const plan=whopCatalogue.whopPlanIdForProduct(id,billing);assert(/^plan_/.test(plan)&&!checkedPlanIds.has(plan));checkedPlanIds.add(plan);
  assert.equal(whopCatalogue.whopProductForPlanId(plan).productId,id);
 }
-assert.equal(checkedPlanIds.size,11);assert.equal(catalogue.findPaymentProduct("pro_24h_free_trial").priceUsd,9.99);
+assert.equal(checkedPlanIds.size,11);
+const intro=catalogue.findPaymentProduct("pro_24h_free_trial");
+assert.equal(intro.priceUsd,9.99);assert.equal(intro.yearlyPriceUsd,99);assert.equal(intro.setupFeeUsd,0);
+for(const billing of ["monthly","yearly"]){const id=whopCatalogue.whopPlanIdForProduct(intro.id,billing);assert(/^plan_/.test(id)&&!checkedPlanIds.has(id));checkedPlanIds.add(id);}
+const serviceTerms=[["live_sales_agent_starter",249,25,10],["live_commerce_stream_pack",799,79,40],["autonomous_brand_agent",2499,119,120],["growth_intelligence_starter",179,15,null],["growth_intelligence_growth",499,29,null],["growth_intelligence_enterprise",1999,79,null]];
+for(const [id,price,preview,hours] of serviceTerms){const p=catalogue.findPaymentProduct(id);assert.equal(p.planType,"service_subscription");assert.equal(p.credits,0);assert.equal(p.priceUsd,price);assert.equal(p.setupFeeUsd,preview);if(hours!==null)assert.equal(p.fairUseHours,hours);}
+for(const [id,price,credits] of [["drone_location_video",299,2600],["drone_satellite_story",699,6800]]){const p=catalogue.findPaymentProduct(id);assert.equal(p.planType,"topup");assert.equal(p.priceUsd,price);assert.equal(p.credits,credits);}
+const {creativePackages,creativeBudget}=load("src/lib/ecommerce-creative-packages.ts");
+const {businessWhopPlans}=load("src/lib/business-whop-plans.ts");
+const businessVideoTerms=[["starter",99,950.4,10,5,5,10,1,0,1],["growth",199,1910.4,20,10,10,15,3,1,2],["premium",349,2500,40,20,15,30,5,3,2]];
+for(const [id,price,yearly,images,videos,minSeconds,maxSeconds,brands,ambassadors,revisions] of businessVideoTerms){
+ const p=creativePackages.find(x=>x.id===id);assert(p);
+ assert.deepEqual([p.price,p.images,p.videos,p.minSeconds,p.maxSeconds,p.brands,p.ambassadors,p.revisions],[price,images,videos,minSeconds,maxSeconds,brands,ambassadors,revisions]);
+ assert.equal(creativeBudget(p,"monthly").totalUSD,price);assert.equal(creativeBudget(p,"annual").totalUSD,yearly);
+ for(const term of ["monthly","annual"]){const plan=businessWhopPlans[id+"_"+term].planId;assert(!whopCatalogue.whopProductForPlanId(plan));assert(!checkedPlanIds.has(plan));checkedPlanIds.add(plan);}
+}
+console.log("PASS video-approved catalogue: distinct Intro, Studio, service and Business managed product terms; no managed plan mapped to credit fulfillment");
 const pricingSource=require("node:fs").readFileSync("src/components/PricingPageBody.tsx","utf8");
 assert(pricingSource.includes('creditsForBilling(p, "yearly")'));assert(pricingSource.includes('["topup_creator", "topup_business"].map'));assert(!pricingSource.includes('9,000 credits / mo'));
-console.log("PASS eleven credit terms match audited Whop prices, annual entitlements and shared catalogue; hidden Starter not displayed, legacy trial unchanged");
+console.log("PASS eleven credit terms match audited Whop prices, annual entitlements and shared catalogue; hidden Starter not displayed, Intro price and exact annual term preserved");
