@@ -60,7 +60,7 @@ const trLabels: Record<string,string> = {
   "Studio & editors":"Stüdyo ve editörler","Studio tools":"Stüdyo araçları","Video Editor":"Video editörü","Image Editor":"Görsel editörü","Media Library":"Medya kütüphanesi","All production categories":"Tüm üretim kategorileri","New Production":"Yeni üretim","My Productions":"Üretimlerim"
 };
 const trRoutes: Record<string,string> = {
-  "/pricing":"/tr/pricing","/ai-video-generator":"/tr/yapay-zeka-video-uretici","/tools/video-editor":"/tr/online-video-duzenleme-araclari","/tools/image-editor":"/tr/yapay-zeka-gorsel-olusturucu"
+  "/pricing":"/tr/pricing","/ai-video-generator":"/tr/yapay-zeka-video-uretici"
 };
 
 export function Header({ navLinks = defaultPublicNavLinks, languageOverride }: HeaderProps) {
@@ -96,7 +96,7 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride }: H
               </div>
             ))}
             <div className="tools-mega-group">
-              <strong>{label("Studio & editors")}</strong>
+              <strong>{label("Studio & editors")}</strong>{tr&&<><Link href="/tr/yapay-zeka-gorsel-olusturucu">Yapay zekâ görsel</Link><Link href="/tr/online-video-duzenleme-araclari">Video düzenleme araçları</Link></>}
               <Link href="/studio">Crelavo Studio</Link>
               <Link href={route("/tools/video-editor")}>{label("Video Editor")}</Link>
               <Link href={route("/tools/image-editor")}>{label("Image Editor")}</Link>
