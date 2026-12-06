@@ -1,3 +1,4 @@
+import {whopPaymentVariantId,whopPaymentAccountMatches} from "@/lib/whop-payment-state";
 import {decideWhopCreditPayment} from "@/lib/whop-credit-payment-policy";
 import {addonOrderFromEvent,addonProduct,reconcileExtraPayment} from "@/lib/business-extra-billing";
 import {flushManagedNotice} from "@/lib/business-managed-notices";
@@ -192,7 +193,7 @@ function paymentBillingReason(payment: WhopObject) {
 }
 
 function planIdFromPayment(payment: WhopObject) {
-  return firstString(paymentPlan(payment).id, payment.plan_id, nestedString(payment, ["plan", "uid"]));
+  return whopPaymentVariantId(payment);
 }
 
 function customerEmail(payment: WhopObject) {
@@ -474,6 +475,8 @@ async function handlePaymentSucceeded(event: string, payment: WhopObject, webhoo
   // Do not reset access, issue email/commission or write credits for an unverified amount.
   // Managed service events have their separate verification path.
   if(mappedPlan&&product&&product.credits>0){
+    if(!whopPaymentAccountMatches(payment,process.env.WHOP_COMPANY_ID?.trim()))return {activation:{activated:false,reason:"payment_merchant_unverified"}};
+
     const preliminary=shouldAddCredits(product,mappedPlan.billing,payment);
     if(!preliminary.add&&!["free_trial_started_no_full_credits","preview_setup_payment_no_full_credits"].includes(preliminary.reason)){
       const activation={activated:false,reason:preliminary.reason};
