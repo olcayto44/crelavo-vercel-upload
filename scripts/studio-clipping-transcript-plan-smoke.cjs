@@ -12,4 +12,6 @@ assert.throws(()=>validateTranscriptHighlights(fixture,{...answer,highlights:[{.
 assert.throws(()=>prepareTranscriptHighlights({...fixture,cues:[{startMs:0,endMs:31000,text:"outside"}]}));
 assert.throws(()=>validateTranscriptHighlights({...fixture,sourceSha256:"d".repeat(64)},answer));
 assert.throws(()=>validateTranscriptHighlights(fixture,{...answer,highlights:[{firstCue:0,lastCue:3,relevance:1,reason:"story"}]}));
+const sparse={...fixture,cues:[{startMs:0,endMs:1000,text:"First."},{startMs:9000,endMs:10000,text:"Second."}]};
+assert.throws(()=>validateTranscriptHighlights(sparse,{requestHash:prepareTranscriptHighlights(sparse).requestHash,highlights:[{firstCue:0,lastCue:1,relevance:1,reason:"story"}]}),/highlight_speech_coverage/);
 console.log("PASS transcript highlight contract: bound source/indices, no overlap or invented timestamps, dispatch disabled");
