@@ -20,6 +20,7 @@ export async function inspectTransparentWebm(bytes,options={}){
   const info=await probe(file,ffprobe,"matroska");
   const v=info.streams.find(s=>s.codec_type==="video"&&!s.disposition?.attached_pic);
   const width=Number(v?.width),height=Number(v?.height),duration=Number(info.format?.duration);
+  if(info.streams.filter(s=>s.codec_type==="video").length!==1)throw Error("WEBM_VIDEO_STREAM_SCOPE");
   if(!v||v.codec_name!=="vp9"||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width*height>8294400||Math.max(width,height)>3840||!Number.isFinite(duration)||duration<.5||duration>30.5)throw Error("WEBM_GEOMETRY_OR_CODEC_REVIEW");
   const base=["-hide_banner","-nostdin","-v","error","-xerror","-err_detect","explode","-threads","1","-max_pixels","8294400","-protocol_whitelist","file,pipe","-f","matroska","-c:v","libvpx-vp9"];
   // FFmpeg's default native VP9 decoder can drop alpha. Explicitly decode with libvpx.
@@ -33,6 +34,7 @@ export async function inspectTransparentWebm(bytes,options={}){
    let transparent=0,opaque=0;
    for(const a of stdout){if(a<=16)transparent++;if(a>=239)opaque++;}
    if(transparent>=24&&opaque>=24)framesWithMixedAlpha++;
+   else if(opaque===0||transparent===0)throw Error("ALPHA_SAMPLE_EMPTY_OR_OPAQUE");
   }
   if(framesWithMixedAlpha<Math.ceil(sampleCount*.67))throw Error("ALPHA_COVERAGE_REVIEW");
   return {geometry:{width,height,durationMs:Math.round(duration*1000),hasAudio:info.streams.some(s=>s.codec_type==="audio"),decoded:true},review:{codec:"vp9",mime:"video/webm",sampleCount,framesWithMixedAlpha,verifiedBy:"worker_decoded_alpha"},sha256:createHash("sha256").update(bytes).digest("hex"),bytes:bytes.length};
