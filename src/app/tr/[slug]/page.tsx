@@ -9,7 +9,6 @@ import {categoryPublicPaths} from "@/lib/category-public-routes";
 import {publicOrigin} from "@/lib/category-detail-meta";
 import {getConfiguredServicePage} from "@/lib/service-pages-loader";
 import {TurkishCategoryPage} from "@/components/TurkishCategoryPage";
-import {LocalizedVideoCategoryPage} from "@/components/LocalizedVideoCategoryPage";
 export const dynamic="force-dynamic";
 async function categoryVisibility(id:string){const path=categoryPublicPaths[id];const config=path.startsWith("/products/")?null:await getConfiguredServicePage(path.slice(1));return {draft:config?.status==="draft",index:config?.status!=="noindex"&&config?.includeInSitemap!==false};}
 type LocalizedPageProps = { params: Promise<{ slug: string }> };
@@ -59,5 +58,5 @@ export default async function LocalizedEuropePage({ params }: LocalizedPageProps
   const page = getLocalizedEuropePage(locale, slug);
   if (!page) notFound();
 
-  return <LocalizedVideoCategoryPage page={page}/>;
+  return <TurkishCategoryPage id="video"/>;
 }

@@ -46,12 +46,12 @@ export function GoogleAdsTag() {
   },[pathname]);
   if (!ready || pathname?.startsWith("/admin")) return null;
   const choose = (next:"granted"|"denied") => { setAdsChoice(next);setEditing(false); };
-  return <aside aria-label={tr?"Reklam ölçüm tercihleri":"Advertising measurement preferences"} style={{position:"fixed",bottom:16,right:16,zIndex:80,maxWidth:"min(340px,calc(100vw - 32px))",background:"#111827",color:"#fff",border:"1px solid #374151",borderRadius:12,padding:12,fontSize:13}}>
-    {choice && !editing ? <button type="button" onClick={()=>setEditing(true)}>{tr?"Reklam tercihleri":"Ad preferences"}</button> : <>
+  return <aside aria-label={tr?"Reklam ölçüm tercihleri":"Advertising measurement preferences"} className="crelavo-ad-preferences" style={{position:"relative",width:"100%",boxSizing:"border-box",background:"#101827",color:"#e2e8f0",borderBottom:"1px solid #263348",padding:choice&&!editing?"4px 20px":"12px 20px",fontSize:13}}>
+    {choice && !editing ? <button className="crelavo-ad-choice" style={{background:"transparent",border:0,color:"#cbd5e1",fontSize:12,padding:"6px 0",cursor:"pointer"}} type="button" onClick={()=>setEditing(true)}>{tr?"Reklam tercihleri":"Ad preferences"}</button> : <>
       <p style={{margin:"0 0 10px"}}>{tr?"Reklamların satışa etkisini ölçmek için reklam tıklama kimliğini 30 gün saklamamıza ve Google ile paylaşmamıza izin verebilirsiniz. İzin vermeden de satın alabilirsiniz.":"Allow us to store your ad click ID for 30 days and share it with Google to measure advertising sales. You can purchase without agreeing."}</p>
       <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-        <button type="button" onClick={()=>choose("denied")}>{tr?"Reddet":"Decline"}</button>
-        <button type="button" onClick={()=>choose("granted")}>{tr?"İzin ver":"Allow"}</button>
+        <button style={{border:"1px solid #64748b",borderRadius:8,background:"transparent",color:"#f8fafc",padding:"9px 16px",minHeight:40,cursor:"pointer"}} type="button" onClick={()=>choose("denied")}>{tr?"Reddet":"Decline"}</button>
+        <button style={{border:"1px solid #64748b",borderRadius:8,background:"transparent",color:"#f8fafc",padding:"9px 16px",minHeight:40,cursor:"pointer"}} type="button" onClick={()=>choose("granted")}>{tr?"İzin ver":"Allow"}</button>
       </div>
     </>}
   </aside>;

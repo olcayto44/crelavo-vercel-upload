@@ -3,30 +3,53 @@ import { SiteBrandLogo } from "@/components/SiteBrandLogo";
 import { footerSeoGroups } from "@/lib/footer-seo-links";
 import styles from "./SiteFooter.module.css";
 
-export function SiteFooter() {
+const trLabels: Record<string,string> = {
+  "AI Tools": "Yapay zekâ araçları",
+  "Creative & Alternatives": "Yaratıcı araçlar ve alternatifler",
+  "Resources & International": "Kaynaklar ve diller",
+  "Crelavo Studio": "Crelavo Stüdyo",
+  "Online Video Editor": "Çevrimiçi video editörü",
+  "Online Image Editor": "Çevrimiçi görsel editörü",
+  "Studio Media Library": "Medya kütüphanesi",
+  "AI Video Generator for E-Commerce": "E-ticaret için yapay zekâ video üreticisi",
+  "Product URL to Video AI": "Ürün bağlantısından video",
+  "AI UGC Ad Generator": "Yapay zekâ UGC reklam üreticisi",
+  "Amazon Product Video Tool AI": "Amazon ürün videosu aracı",
+  "Talking Avatars for Ads": "Reklamlar için konuşan avatarlar",
+  "Canva Alternative": "Canva alternatifi",
+  "CapCut AI Alternative": "CapCut AI alternatifi",
+  "AI Movies Generator": "Yapay zekâ film üreticisi",
+  "AI Series Creator": "Yapay zekâ dizi üreticisi",
+  "AI Music Video Generator": "Yapay zekâ müzik klibi üreticisi",
+  "Shopify Video Ad Guide": "Shopify video reklam rehberi",
+  "Amazon Video Ad Guide": "Amazon video reklam rehberi",
+  "Consistent Style AI Movie Guide": "Tutarlı tarzda yapay zekâ film rehberi"
+};
+export function SiteFooter({locale = "en"}:{locale?:"en"|"tr"} = {}) {
+  const tr = locale === "tr";
   return (
-    <footer id="cl-site-footer" className={"container footer clean-feed-section site-footer " + styles.footer} lang="en" data-no-translate>
+    <footer id="cl-site-footer" className={"container footer clean-feed-section site-footer " + styles.footer} lang={tr?"tr-TR":"en"} data-no-translate>
       <div className={styles.brandRow}>
         <a className={styles.brandLink} href="/" aria-label="Crelavo home"><SiteBrandLogo /></a>
-        <p className={styles.description}>Crelavo is an AI production studio providing live and autonomous agents for e-commerce growth.</p>
+        <p className={styles.description}>{tr?"Crelavo, yapay zekâ destekli video, görsel ve dijital içerik üretimi için bir üretim stüdyosudur.":"Crelavo is an AI production studio providing live and autonomous agents for e-commerce growth."}</p>
       </div>
       <div className={styles.columns} data-footer-seo-columns>
         {footerSeoGroups.map((group, index) => <section className={styles.group} aria-labelledby={"footer-seo-heading-" + index} key={group.title}>
-          <h2 id={"footer-seo-heading-" + index}>{group.title}</h2>
-          <nav aria-label={group.title}><ul>{group.links.map(link => <li key={link.href}><a href={link.href} hrefLang={link.hreflang} lang={link.hreflang}>{link.label}</a></li>)}</ul></nav>
+          <h2 id={"footer-seo-heading-" + index}>{tr?trLabels[group.title]||group.title:group.title}</h2>
+          <nav aria-label={group.title}><ul>{group.links.map(link => <li key={link.href}><a href={link.href} hrefLang={link.hreflang} lang={link.hreflang}>{tr?trLabels[link.label]||link.label:link.label}</a></li>)}</ul></nav>
         </section>)}
       </div>
       <div className={styles.utilityRow}>
         <details className={styles.more}>
-          <summary>More from Crelavo</summary>
+          <summary>{tr?"Crelavo hakkında daha fazlası":"More from Crelavo"}</summary>
           <nav className={styles.moreLinks} aria-label="More Crelavo services and account links">
-            <FooterStartLinks />
-            <a href="/categories">Categories</a><a href="/tools">Tools catalog</a><a href="/blog">Blog</a><a href="/alternatives">Alternatives</a><a href="/free-tools">Free tools</a><a href="/contact">Contact</a>
-            <a href="/live-sales-credits">Live Sales</a><a href="/drone-credits">Drone</a><a href="/growth-intelligence">Growth Intelligence</a><a href="/affiliate">Affiliate</a>
+            {tr?<><a href="/tr/yapay-zeka-video-uretici">Video üretimi</a><a href="/tr/yapay-zeka-gorsel-olusturucu">Görsel üretimi</a><a href="/tr/online-video-duzenleme-araclari">Video düzenleme</a><a href="/tr/pricing">Fiyatlandırma</a></>:<FooterStartLinks />}
+            <a href="/categories">{tr?"Kategoriler":"Categories"}</a><a href="/tools">{tr?"Araç kataloğu":"Tools catalog"}</a><a href="/blog">Blog</a><a href="/alternatives">{tr?"Alternatifler":"Alternatives"}</a><a href="/free-tools">{tr?"Ücretsiz araçlar":"Free tools"}</a><a href="/contact">{tr?"İletişim":"Contact"}</a>
+            <a href="/live-sales-credits">{tr?"Canlı satış":"Live Sales"}</a><a href="/drone-credits">Drone</a><a href="/growth-intelligence">{tr?"Büyüme analizi":"Growth Intelligence"}</a><a href="/affiliate">{tr?"İş ortaklığı":"Affiliate"}</a>
           </nav>
         </details>
         <div className="site-footer-payment" aria-label="Accepted card payment methods">
-          <span className="site-footer-payment-label">Secure checkout</span>
+          <span className="site-footer-payment-label">{tr?"Güvenli ödeme":"Secure checkout"}</span>
           <span className="site-footer-payment-mark"><img src="/payment/visa.svg" alt="Visa"/></span>
           <span className="site-footer-payment-mark"><img src="/payment/mastercard.svg" alt="Mastercard"/></span>
           <span className="site-footer-payment-mark"><img src="/payment/american-express.svg" alt="American Express"/></span>
@@ -49,8 +72,8 @@ export function SiteFooter() {
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.2" fill="none" stroke="currentColor" strokeWidth="2"></circle><circle cx="9.2" cy="12.8" r="1.15" fill="currentColor"></circle><circle cx="14.8" cy="12.8" r="1.15" fill="currentColor"></circle><path d="M8.6 16.1c1 .9 2.1 1.35 3.4 1.35s2.4-.45 3.4-1.35" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"></path><circle cx="17.4" cy="8.2" r="1.2" fill="currentColor"></circle><path d="M14.1 6.7 15.3 3.4 18.8 4.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"></path></svg><span>Reddit</span></a>
             </nav></div>
       <div className={styles.bottom}>
-        <span>© {new Date().getFullYear()} Crelavo. All rights reserved.</span>
-        <nav className={styles.legalLinks} aria-label="Legal policies"><a href="/terms">Terms of Service</a><a href="/privacy">Privacy Policy</a><a href="/refund-policy">Refund Policy</a><a href="/cookie-policy">Cookie Policy</a></nav>
+        <span>© {new Date().getFullYear()} Crelavo. {tr?"Tüm hakları saklıdır.":"All rights reserved."}</span>
+        <nav className={styles.legalLinks} aria-label="Legal policies"><a href="/terms">{tr?"Hizmet koşulları":"Terms of Service"}</a><a href="/privacy">{tr?"Gizlilik politikası":"Privacy Policy"}</a><a href="/refund-policy">{tr?"İade politikası":"Refund Policy"}</a><a href="/cookie-policy">{tr?"Çerez politikası":"Cookie Policy"}</a></nav>
       </div>
     </footer>
   );

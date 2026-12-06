@@ -13,6 +13,8 @@ import styles from "./MobileSiteHeader.module.css";
 export function MobileSiteHeader() {
   const pathname = usePathname();
   const { user } = useAuth();
+  const tr = pathname === "/tr" || pathname?.startsWith("/tr/");
+  const labels: Record<string,string> = {"Create":"Oluştur","Tools":"Araçlar","Pricing":"Fiyatlar","Assistant":"Asistan","Dashboard":"Panel","Studio":"Stüdyo","Video Editor":"Video editörü","Image Editor":"Görsel editörü","Media Library":"Medya kütüphanesi","Profile / Settings":"Profil / Ayarlar","Credits":"Krediler","My Productions":"Üretimlerim","Live Sales":"Canlı satış","Contact":"İletişim"};
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const visible = showMobileSiteHeader(pathname);
@@ -35,13 +37,13 @@ export function MobileSiteHeader() {
   return <>
     <header id="crelavo-mobile-header" className={styles.header} aria-label="Crelavo mobile navigation">
       <Link className={styles.brand} href="/" aria-label="Crelavo home"><SiteBrandLogo compact /></Link>
-      <div className={styles.actions}>{user && <div className={styles.account}><AuthHeaderControls /></div>}<button className={styles.menuButton} type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="crelavo-mobile-menu" aria-expanded={open} onClick={openMenu}><span aria-hidden="true">☰</span></button></div>
+      <div className={styles.actions}>{user && <div className={styles.account}><AuthHeaderControls /></div>}<button className={styles.menuButton} type="button" aria-label={tr?"Menüyü aç":"Open menu"} aria-haspopup="dialog" aria-controls="crelavo-mobile-menu" aria-expanded={open} onClick={openMenu}><span aria-hidden="true">☰</span></button></div>
     </header>
     <dialog id="crelavo-mobile-menu" ref={dialog} className={styles.drawer} aria-labelledby="crelavo-mobile-menu-title" onClose={() => setOpen(false)} onClick={event => { if (event.target === event.currentTarget) closeMenu(); }}>
       <div className={styles.drawerContent}>
-        <div className={styles.drawerHeading}><h2 id="crelavo-mobile-menu-title">Menu</h2><button className={styles.closeButton} type="button" aria-label="Close menu" onClick={closeMenu}>Close</button></div>
+        <div className={styles.drawerHeading}><h2 id="crelavo-mobile-menu-title">{tr?"Menü":"Menu"}</h2><button className={styles.closeButton} type="button" aria-label={tr?"Menüyü kapat":"Close menu"} onClick={closeMenu}>{tr?"Kapat":"Close"}</button></div>
         <div className={styles.credits}><HeaderCreditPill /></div>
-        <nav className={styles.links} aria-label="Mobile menu">{mobileNavigationLinks.map(link => <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined} onClick={closeMenu}>{link.label}</Link>)}</nav>
+        <nav className={styles.links} aria-label="Mobile menu">{mobileNavigationLinks.map(link => <Link key={link.href} href={tr&&link.href==="/pricing"?"/tr/pricing":link.href} aria-current={pathname === link.href ? "page" : undefined} onClick={closeMenu}>{tr?labels[link.label]||link.label:link.label}</Link>)}</nav>
         <div className={styles.languages} aria-label="Language pages"><LanguagePageLinks /></div>
         <div className={styles.drawerAccount}><AuthHeaderControls /></div>
       </div>
