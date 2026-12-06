@@ -50,3 +50,24 @@ const {whopPaymentReadiness}=load("src/lib/studio-agent/whop-readiness.ts");
  assert(page.includes("launch?await whopPaymentReadiness():null"));
  console.log("PASS Whop read-only merchant probe: company scoping, no PII, configuration/permission errors and no payment or credit mutation (mock transport)");
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+const catalogue=load("src/lib/data.ts"),rollover=load("src/lib/credit-rollover.ts"),whopCatalogue=load("src/lib/whop.ts");
+const auditedCreditTerms=[
+ ["pro","monthly",29,5,2500],["pro","yearly",290,5,30000],
+ ["business","monthly",59,10,12000],["business","yearly",590,10,144000],
+ ["team","monthly",130,20,12000],["team","yearly",1300,20,174000],
+ ["ultra","monthly",199,15,25000],["ultra","yearly",1990,15,300000],
+ ["topup_starter","one_time",10,0,800],["topup_creator","one_time",25,0,2500],["topup_business","one_time",60,0,7000]
+];
+const checkedPlanIds=new Set();
+for(const [id,billing,price,preview,credits] of auditedCreditTerms){
+ const product=catalogue.findPaymentProduct(id);assert(product);
+ assert.equal(billing==="yearly"?product.yearlyPriceUsd??product.priceUsd*10:product.priceUsd,price);
+ assert.equal(product.setupFeeUsd??0,preview);assert.equal(rollover.creditsForBilling(product,billing),credits);
+ const plan=whopCatalogue.whopPlanIdForProduct(id,billing);assert(/^plan_/.test(plan)&&!checkedPlanIds.has(plan));checkedPlanIds.add(plan);
+ assert.equal(whopCatalogue.whopProductForPlanId(plan).productId,id);
+}
+assert.equal(checkedPlanIds.size,11);assert.equal(catalogue.findPaymentProduct("pro_24h_free_trial").priceUsd,9.99);
+const pricingSource=require("node:fs").readFileSync("src/components/PricingPageBody.tsx","utf8");
+assert(pricingSource.includes('creditsForBilling(p, "yearly")'));assert(pricingSource.includes('["topup_creator", "topup_business"].map'));assert(!pricingSource.includes('9,000 credits / mo'));
+console.log("PASS eleven credit terms match audited Whop prices, annual entitlements and shared catalogue; hidden Starter not displayed, legacy trial unchanged");
