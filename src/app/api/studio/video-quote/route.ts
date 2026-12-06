@@ -1,7 +1,7 @@
 import {customerVideoTariff,customerVideoUserAllowed,customerVideoReadEnabled,isolatedVideoReadEnabled,isolatedVideoReadUser} from "@/lib/studio-agent/customer-video-config";
 import {liveVideoEnabled} from "@/lib/studio-agent/video-live-config";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
-import {centralVideoQuote} from "@/lib/studio-agent/central-video-policy";
+import {centralVideoQuote,recommendCentralVideoQuote,videoRecommendationEvidence,videoRecommendationRequest} from "@/lib/studio-agent/central-video-policy";
 import {rateLimit,rateLimitResponse} from "@/lib/security";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -23,7 +23,15 @@ export async function POST(req:Request){
   let input:unknown;try{input=JSON.parse(Buffer.concat(chunks).toString("utf8"))}catch{return reply({ok:false,code:"invalid_input"},400)}
   const wallet=await db.from("credit_balances").select("balance,reserved").eq("user_id",owner).maybeSingle();
   if(wallet.error||!wallet.data)return reply({ok:false,code:"credit_read_failed"},503);
-  try{const available=Number(wallet.data.balance)-Number(wallet.data.reserved);const quote=centralVideoQuote(input,owner,available);
+  try{const available=Number(wallet.data.balance)-Number(wallet.data.reserved);
+   if(input&&typeof input==="object"&&Object.hasOwn(input,"action")){
+    const request=videoRecommendationRequest.parse(input);
+    const preflight=await db.from("studio_video_provider_preflight").select("state,completed_at,result").eq("suite","video-provider-readiness-v2").maybeSingle();
+    const evidence=videoRecommendationEvidence(preflight.error?null:preflight.data,request.input.duration);
+    const result=recommendCentralVideoQuote(request.input,owner,available,evidence);
+    return reply({ok:true,...result,estimateOnly:true});
+   }
+   const quote=centralVideoQuote(input,owner,available);
    let liveMode:"owner"|"customer"|null=null;
    if(production&&liveVideoEnabled()&&owner===process.env.CRELAVO_VIDEO_LIVE_CANARY_ID&&!!process.env.ADMIN_EMAIL?.trim()&&data.user.email?.trim().toLowerCase()===process.env.ADMIN_EMAIL.trim().toLowerCase())liveMode="owner";
    else if(production&&customerVideoUserAllowed(owner)){
