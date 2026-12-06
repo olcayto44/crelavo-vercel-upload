@@ -833,7 +833,7 @@ export const packages = [
     price: "$59/mo",
     priceUsd: 59,
     setupFeeUsd: 10,
-    credits: 12000,
+    credits: 9000,
     planType: "subscription",
     monthlyStripePriceEnv: "STRIPE_PRICE_BUSINESS_MONTHLY",
     yearlyStripePriceEnv: "STRIPE_PRICE_BUSINESS_YEARLY",
@@ -847,7 +847,7 @@ export const packages = [
     relaxMode: "Fastest shared render queue for lower-priority 1080p variations while credits cover premium outputs.",
     renderQueue: "Fastest render queue",
     teamFeatures: ["Brand kit memory", "Reusable campaign templates"],
-    usage: ["Fastest render queue", "Unused credits roll over while subscription remains active, up to 36,000 credits", "Direct final production or optional controlled preview", "Enough for regular campaign and MV experiments", "Supports premium video or several standard jobs", "Best for creators and small brands"]
+    usage: ["Fastest render queue", "Unused credits roll over while subscription remains active, up to 27,000 credits", "Direct final production or optional controlled preview", "Enough for regular campaign and MV experiments", "Supports premium video or several standard jobs", "Best for creators and small brands"]
   },
   {
     id: "ultra",
