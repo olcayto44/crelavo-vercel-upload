@@ -1,3 +1,4 @@
+import { supabaseAdmin } from "@/lib/supabase";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/AdminShell";
@@ -41,6 +42,12 @@ export default async function GoogleAdsValidationPage({ searchParams }: { search
   const session = getAdminSessionPayload((await cookies()).get(ADMIN_SESSION_COOKIE)?.value);
   if (!session) return <AdminLoginPanel />;
   if (!(await ownerAllowed())) return <AdminShell title="Google Ads bağlantısı"><p>Bu işlem yalnızca site sahibine açıktır.</p></AdminShell>;
+  // Only aggregated validation information is shown; it is NOT attributed revenue.
+  let validationCount: number | null = null;
+  try {
+    const {count,error} = await supabaseAdmin().from("payment_provider_events").select("event_id",{count:"exact",head:true}).eq("provider","google_ads_validation").eq("event_type","validated_only");
+    if (!error && typeof count === "number") validationCount = count;
+  } catch { /* Show unavailable, not a fabricated zero. */ }
   const result = (await searchParams).result;
   const messages: Record<string, string> = {
     accepted: "Doğrulama isteği kabul edildi (validateOnly). Gerçek satış gönderilmedi.",
@@ -57,6 +64,14 @@ export default async function GoogleAdsValidationPage({ searchParams }: { search
       <p>Mevcut servis hesabı ile yalnızca validateOnly isteği gönderilir. Ödeme, reklam veya müşteri kaydı oluşturulmaz. Sentetik tıklama kimliği reddedilebilir; bu sonuç gerçek müşteri dönüşüm testi değildir.</p>
       {status && <p role="status">{status}</p>}
       <form action={validateConnection}><button className="btn" type="submit">API bağlantısını doğrula</button></form>
+    </section>
+    <section className="card admin-wide-card">
+      <h2>Reklam dönüşüm ve ROAS hazırlığı</h2>
+      <p>Doğrulanmış ödeme–reklam eşleşmesi: {validationCount === null ? "Veri alınamadı" : validationCount.toLocaleString("tr-TR")}</p>
+      <p>Yalnızca validateOnly kontrolünü geçen benzersiz ödeme sayısıdır; satış veya Google Ads dönüşüm adedi değildir.</p>
+      <p>Google Ads'e gerçek satış aktarımı: etkin değil.</p>
+      <p>Reklam harcaması ve Google tarafından ilişkilendirilen satış değeri: henüz doğrulanmış veri yok.</p>
+      <p>ROAS: — (aynı tarih aralığı, kampanya, para birimi ve ilişkilendirme kapsamındaki gerçekleşen reklam harcaması ile satış değeri gerekli).</p>
     </section>
   </AdminShell>;
 }
