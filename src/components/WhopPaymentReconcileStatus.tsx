@@ -1,6 +1,6 @@
 "use client";
 
-import Script from "next/script";
+import { readAdsChoice } from "@/lib/ads-click-consent";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -26,7 +26,7 @@ export function WhopPaymentReconcileStatus() {
   const conversionSentRef = useRef("");
 
   function sendConversion(label: string, amount?: { value: number; currency: "USD" }) {
-    if (!paymentId || conversionSentRef.current === `${label}:${paymentId}` || typeof window.gtag !== "function") return;
+    if (readAdsChoice() !== "granted" || !paymentId || conversionSentRef.current === `${label}:${paymentId}` || typeof window.gtag !== "function") return;
     window.gtag("event", "conversion", {
       send_to: `${GOOGLE_ADS_CONVERSION_ID}/${label}`,
       transaction_id: paymentId,
@@ -107,14 +107,6 @@ export function WhopPaymentReconcileStatus() {
 
   return (
     <>
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_CONVERSION_ID}`} strategy="afterInteractive" />
-      <Script id="google-ads-conversion" strategy="afterInteractive">
-        {`window.dataLayer = window.dataLayer || [];
-function gtag(){window.dataLayer.push(arguments);}
-window.gtag = gtag;
-gtag('js', new Date());
-gtag('config', '${GOOGLE_ADS_CONVERSION_ID}');`}
-      </Script>
       <div className="card" style={{ marginTop: 16, borderColor: state === "error" ? "rgba(248,113,113,.45)" : "rgba(148,163,184,.25)" }}>
       <p style={{ color, margin: 0 }}>{message || "Checking payment status..."}</p>
       <p style={{ color: "var(--muted)", margin: "8px 0 0", fontSize: 13 }}>Payment ID: {paymentId}</p>
