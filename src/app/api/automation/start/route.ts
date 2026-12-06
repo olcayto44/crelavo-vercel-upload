@@ -553,6 +553,13 @@ export async function POST(request: Request) {
       return Response.json({ error: "Reserved credits were already refunded for this failed production. Create a new production before starting another provider job." }, { status: 409 });
     }
 
+    // Acquire the database claim before any mutable repair, provider preflight or paid request.
+    // An uncertain claim is never retried. The status path must remain read-only until a provider result is attached.
+    if(process.env.CRELAVO_ATOMIC_LEGACY_START_ENABLED==="true"){
+      const claim=await supabase.rpc("studio_legacy_claim_start",{p_user:verifiedOwner,p_production:productionId});
+      if(claim.error||claim.data!=="claimed")return Response.json({error:"atomic_provider_start_not_claimed",state:claim.error?"unconfirmed":claim.data,automatic_retry:false,provider_started:false},{status:409});
+    }
+
     const requestMetadata = postgresSafe(currentProduction.request_metadata && typeof currentProduction.request_metadata === "object"
       ? currentProduction.request_metadata as Record<string, unknown>
       : existingOutput.requestMetadata && typeof existingOutput.requestMetadata === "object"
@@ -982,7 +989,7 @@ providerStatus: providerJob.provider === "minimax" && useMiniMaxVideoAgent ? "mi
         : "Automatic workflow started. Admin monitors failed jobs, payments, support emails and unusual requests only."
     };
 
-    if (isProductAdVideo) {
+    if (isProductAdVideo && process.env.CRELAVO_ATOMIC_LEGACY_START_ENABLED!=="true") {
       updatePayload.approval_status = "waiting";
       updatePayload.approval_question = "Which creative direction should automation use before starting ad production?";
       updatePayload.approval_options = [
