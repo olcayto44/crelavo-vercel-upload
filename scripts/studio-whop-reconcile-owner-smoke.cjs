@@ -8,14 +8,14 @@ const {POST}=load("src/app/api/whop/reconcile-payment/route.ts",{
  "@/lib/supabase":{supabaseAdmin:()=>db,bearerTokenFromRequest:r=>r.headers.get("authorization")?.replace(/^Bearer /,"")||""},
  "@/lib/studio-agent/whop-atomic-purchase":{whopAtomicPurchaseEnabled:()=>false,commitVerifiedWhopPurchase:blocked},
  "@/lib/whop-legacy-purchase":{findWhopLegacyPurchase:blocked},
- "@/lib/credit-rollover":{}, "@/lib/whop-payment-state":{whopLookupPaymentSucceeded:()=>false},
+ "@/lib/credit-rollover":{}, "@/lib/whop-payment-state":{...load("src/lib/whop-payment-state.ts"),whopLookupPaymentSucceeded:()=>false},
  "@/lib/whop-reversal-notice":{whopReversalNoticeExists:async()=>false},
  "@/lib/admin-operations":{recordCreditLedger:blocked,recordPaymentFulfillment:blocked},
  "@/lib/data":{}, "@/lib/payment-email":{}, "@/lib/whop":{}, "@/lib/whop-analytics":{recordWhopAnalytics:blocked}
 });
 (async()=>{
- const original=global.fetch,key=process.env.WHOP_API_KEY;process.env.WHOP_API_KEY="synthetic";
- global.fetch=async()=>{providerCalls++;return Response.json({id:"pay_fixture",user:{email:paymentEmail},status:"open"});};
+ const original=global.fetch,key=process.env.WHOP_API_KEY,company=process.env.WHOP_COMPANY_ID;process.env.WHOP_API_KEY="synthetic";process.env.WHOP_COMPANY_ID="biz_fixture";
+ global.fetch=async()=>{providerCalls++;return Response.json({id:"pay_fixture",account_id:"biz_fixture",variant_id:"plan_fixture",user:{email:paymentEmail},status:"open"});};
  try{
  const run=async token=>{const res=await POST(new Request("https://example.test/api/whop/reconcile-payment",{method:"POST",headers:token?{Authorization:"Bearer "+token}:{},body:JSON.stringify({payment_id:"pay_fixture"})}));return [res.status,(await res.json()).reason];};
  assert.deepEqual(await run(),[401,"authentication_required"]);assert.equal(authCalls,0);
@@ -24,5 +24,5 @@ const {POST}=load("src/app/api/whop/reconcile-payment/route.ts",{
  user=owner;paymentEmail="other@example.test";assert.deepEqual(await run("fixture"),[403,"payment_owner_mismatch"]);assert.equal(providerCalls,1);
  paymentEmail="OWNER@example.test";assert.deepEqual(await run("fixture"),[200,"payment_not_succeeded"]);assert.equal(providerCalls,2);
  assert.equal(sideEffects,0);console.log("PASS: anonymous, invalid, unverified and cross-account payment reconciliation blocked; verified owner pending payment no mutations.");
- }finally{global.fetch=original;if(key===undefined)delete process.env.WHOP_API_KEY;else process.env.WHOP_API_KEY=key;}
+ }finally{global.fetch=original;if(key===undefined)delete process.env.WHOP_API_KEY;else process.env.WHOP_API_KEY=key;if(company===undefined)delete process.env.WHOP_COMPANY_ID;else process.env.WHOP_COMPANY_ID=company;}
 })().catch(e=>{console.error(e);process.exitCode=1;});
