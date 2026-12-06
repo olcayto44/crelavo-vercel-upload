@@ -6,4 +6,6 @@ assert(r.points.every((v,i)=>v.x<=p.samples[i].left&&v.x+r.width>=p.samples[i].r
 assert.equal(planSmartVerticalFraming({...p,samples:[p.samples[0],p.samples[2]]}).mode,"blur_preserve");
 assert.equal(planSmartVerticalFraming({...p,samples:p.samples.map(s=>({...s,left:10,right:1800}))}).mode,"blur_preserve");
 assert.throws(()=>planSmartVerticalFraming({...p,samples:[{...p.samples[0],right:2000},p.samples[1],p.samples[2]]}));
+assert.equal(planSmartVerticalFraming({...p,samples:p.samples.map(s=>({...s,left:0,right:300}))}).mode,"blur_preserve");
+assert(r.points.every((v,i)=>v.x+Math.ceil(r.width*.08)<=p.samples[i].left&&v.x+r.width-Math.ceil(r.width*.08)>=p.samples[i].right));
 console.log("PASS subject-box smart framing: 9:16, bounds, coverage, motion and full-frame fallback");
