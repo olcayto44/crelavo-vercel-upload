@@ -705,6 +705,7 @@ const openVideoLabel = isImageProduction ? "Open final image" : isProjectProduct
       return;
     }
 
+    if ((option.extraCredits ?? 0) > 0 && !window.confirm(`Reserve ${option.extraCredits} additional credits for ${option.label}? No provider production starts until you explicitly start it.`)) return;
     setApprovalLoading(option.label);
     setNotice("");
     const auth = await requireVerifiedBrowserUser();
@@ -731,7 +732,7 @@ const openVideoLabel = isImageProduction ? "Open final image" : isProjectProduct
     }
 
     setStatus("success");
-    setNotice("Your choice has been saved. Automation will continue with this decision.");
+    setNotice("Your choice has been saved. Select Start Production to explicitly start the approved production.");
     window.setTimeout(() => window.location.reload(), 900);
   }
 
@@ -769,7 +770,7 @@ const openVideoLabel = isImageProduction ? "Open final image" : isProjectProduct
   }
 
   async function restartProviderJob() {
-    if (providerStarting) return;
+    if (providerStarting || needsApproval) { if(needsApproval)setProviderStartNote("Choose and confirm a creative direction first."); return; }
     setProviderStarting(true);
     setProviderStartNote(isProjectProduction ? "Preparing project package..." : "Sending production start request...");
     const auth = await requireVerifiedBrowserUser();
@@ -1110,7 +1111,7 @@ const data = await response.json().catch(() => ({}));
             <p>{production.approval_question}</p>
             <div className="production-decision-options">
               {approvalOptions.map((option) => (
-                <button className="btn secondary" type="button" key={option.label} onClick={() => submitApproval(option)} disabled={approvalLoading === option.label}>
+                <button className="btn secondary" type="button" key={option.label} onClick={() => submitApproval(option)} disabled={Boolean(approvalLoading)}>
                   <strong>{approvalLoading === option.label ? "Saving..." : option.label}</strong>
                   {option.description ? <span>{option.description}</span> : null}
                   {option.extraCredits ? <small>+{option.extraCredits.toLocaleString()} credits reserved</small> : null}
