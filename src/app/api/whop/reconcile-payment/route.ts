@@ -144,6 +144,7 @@ async function addCredits(input: {
   const profile = input.profile;
 
   const supabase = supabaseAdmin();
+  if(process.env.STUDIO_WHOP_ATOMIC_PURCHASE_ENABLED==="true"&&!whopAtomicPurchaseEnabled())throw Error("whop_atomic_environment_unverified");
   if(whopAtomicPurchaseEnabled()){
     return commitVerifiedWhopPurchase(supabase,{profile,product:input.product,billing:input.billing,credits:input.credits,paymentId:input.paymentId,membershipId:input.membershipId,source:"checkout_complete_fallback"});
   }
