@@ -2,7 +2,7 @@ import "server-only";
 import {supabaseAdmin} from "@/lib/supabase";
 import {whopProductForPlanId} from "@/lib/whop";
 import {findPaymentProduct} from "@/lib/data";
-import {whopFullTopupRefund} from "@/lib/whop-payment-state";
+import {whopFullTopupRefund,whopPaymentAccountMatches} from "@/lib/whop-payment-state";
 import {recordCreditLedger} from "@/lib/admin-operations";
 export async function applyVerifiedWhopRefund(paymentId:string|null){
  if(process.env.VERCEL_ENV!=="production"||process.env.STUDIO_WHOP_ATOMIC_PURCHASE_ENABLED!=="true"||process.env.STUDIO_WHOP_REFUND_ENABLED!=="true"||process.env.STUDIO_AGENT_ISOLATED_PREVIEW==="true")return "disabled";
@@ -16,10 +16,10 @@ export async function applyVerifiedWhopRefund(paymentId:string|null){
  if(!mapped||mapped.billing!=="one_time"||product?.planType!=="topup"||row.credits!==product.credits)return "review_required";
  const auth=await db.auth.admin.getUserById(row.user_id);
  if(auth.error||!auth.data.user?.email)return "review_required";
- const response=await fetch("https://api.whop.com/api/v1/payments/"+encodeURIComponent(paymentId),{method:"GET",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+key,Accept:"application/json"}});
+ const response=await fetch("https://api.whop.com/api/v1/payments/"+encodeURIComponent(paymentId),{method:"GET",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+key,Accept:"application/json","Api-Version-Date":"2026-11-25"}});
  if(!response.ok)return "review_required";
  const p=await response.json();
- if(!p||!whopFullTopupRefund(p,{paymentId,planId:row.plan_id,email:auth.data.user.email,priceUsd:product.priceUsd}))return "review_required";
+ if(!p||!whopPaymentAccountMatches(p,process.env.WHOP_COMPANY_ID?.trim())||!whopFullTopupRefund(p,{paymentId,planId:row.plan_id,email:auth.data.user.email,priceUsd:product.priceUsd}))return "review_required";
  const result=await db.rpc("studio_whop_reverse_unused_topup",{p_payment:paymentId,p_user:row.user_id,p_credits:row.credits,p_product:product.id});
  if(result.error)throw Error("whop_refund_storage_unconfirmed");
  if(!["reversed","already_reversed"].includes(result.data))return "review_required";
