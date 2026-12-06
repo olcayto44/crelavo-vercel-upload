@@ -53,8 +53,12 @@ async function paymentAudit(){
   const sp=await sr.json().catch(()=>null);report.stableListStatus=sr.status;report.stableListVerified=sr.ok&&Array.isArray(sp?.data)&&sp.data.length<=1&&sp.data.every(x=>(x.account?.id??x.company?.id)===company);
   report.stableListHasRecord=report.stableListVerified?sp.data.length===1:null;if(!sr.ok)report.stableListError=safeError(sp);
  }
- report.listVerified=list.ok&&Array.isArray(page?.data)&&page.data.length<=1&&page.data.every(x=>(x.account?.id??x.company?.id)===company);
+ report.listVerified=list.ok&&Array.isArray(page?.data)&&page.data.length<=1&&page.data.every(x=>{const ids=[x.account?.id,x.company?.id,x.account_id,x.company_id].filter(v=>v!=null);return ids.length>0&&ids.every(v=>v===company);});
  report.listHasRecord=report.listVerified?page.data.length===1:null;
+ const shape=(p)=>({merchantAccount:p?.account?.id===company,merchantCompany:p?.company?.id===company,merchantAccountId:p?.account_id===company,merchantCompanyId:p?.company_id===company,merchantLedger:p?.ledger_account?.account?.id===company,merchantFields:["account","account_id","company","company_id","ledger_account"].filter(k=>Object.hasOwn(p??{},k)),paymentFields:["id","variant","plan","variant_id","plan_id","status","substatus","currency","subtotal","total","amount_after_fees","net_amount","refunded_amount","refunds","disputes","promo_code","user","customer","billing_reason"].filter(k=>Object.hasOwn(p??{},k))});
+ report.listShape={data:Array.isArray(page?.data),items:Array.isArray(page?.items),payments:Array.isArray(page?.payments),dataCount:Array.isArray(page?.data)?page.data.length:null,itemsCount:Array.isArray(page?.items)?page.items.length:null,paymentsCount:Array.isArray(page?.payments)?page.payments.length:null,hasPageInfo:!!page?.page_info,first:shape(page?.data?.[0]??page?.items?.[0]??page?.payments?.[0])};
+ report.receiptShape=[];
+
  const expected=new Map([["plan_ECfkkMySZHtIZ",29],["plan_A9zegHpbjxAfO",290],["plan_DTxjYMeiRPBWz",59],["plan_R3OSfDLVHI9zi",590],["plan_rkeOQU3gjmujh",130],["plan_jSBaM1LgMuaNL",1300],["plan_UtIprGEXNEooK",199],["plan_apVKry7XkvOky",1990],["plan_kmGVCrQu90NBV",10],["plan_Q0fJdHNnKGPd6",25],["plan_kkn9PeDilHc1q",60],["plan_ujLQgM3kEg0dg",9.99],["plan_fiabRYr6uWY43",99]]);
  report.pendingRows=rows.filter(x=>x.status==="pending_user").length;report.fulfilled=rows.filter(x=>x.status==="fulfilled").length;
  for(const row of rows){
@@ -62,7 +66,8 @@ async function paymentAudit(){
   const r=await fetch("https://api.whop.com/api/v1/payments/"+encodeURIComponent(row.whop_payment_id),{headers,redirect:"error",signal:AbortSignal.timeout(8000),cache:"no-store"});
   if(!r.ok){const failure=await r.json().catch(()=>null);report.receiptErrors??=[];report.receiptErrors.push({status:r.status,...safeError(failure)});continue;}
   const p=await r.json();const pid=p.variant?.id??p.plan?.id??p.variant_id??p.plan_id;
-  if(p.id!==row.whop_payment_id||(p.account?.id??p.company?.id)!==company||pid!==row.plan_id)continue;
+  report.receiptShape.push({idMatch:p.id===row.whop_payment_id,variantMatch:pid===row.plan_id,...shape(p),paid:p.status==="paid",currencyUSD:p.currency==="usd",fullPrice:expected.get(pid)===p.subtotal});
+  if(p.id!==row.whop_payment_id||(p.account?.id??p.company?.id??p.account_id??p.company_id)!==company||pid!==row.plan_id)continue;
   report.providerFound++;
   const valid=p.status==="paid"&&(!p.substatus||p.substatus==="succeeded")&&p.currency==="usd"&&p.refunded_amount===0&&Array.isArray(p.disputes)&&!p.disputes.length&&Array.isArray(p.refunds)&&!p.refunds.length&&p.promo_code===null;
   if(!valid)continue;
