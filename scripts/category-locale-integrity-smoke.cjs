@@ -3,7 +3,13 @@ const cache=new Map();function load(file){if(cache.has(file))return cache.get(fi
 const {categoryPublicPaths,categoryWorkspace}=load("src/lib/category-public-routes.ts");const {categoryLanguagePaths,globalCategoryProfiles}=load("src/lib/category-global-content.ts");const {turkishCategoryProfiles}=load("src/lib/category-tr-content.ts");const {localizedEuropePages}=load("src/lib/localized-europe-pages.ts");const {categorySearchProfiles}=load("src/lib/category-search-profiles.ts");const {localizedCategoryUseCases}=load("src/lib/category-localized-use-cases.ts");const ids=Object.keys(categoryPublicPaths);assert.equal(ids.length,37);const seen=new Set();
 for(const id of ids){const langs=categoryLanguagePaths(id);assert.deepEqual(Object.keys(langs).sort(),["de-DE","en-US","fr-FR","tr-TR","x-default","zh-Hans"].sort());assert.equal(langs["x-default"],langs["en-US"]);for(const [lang,p] of Object.entries(langs)){if(lang==="x-default")continue;assert.ok(p.startsWith("/"));assert.ok(!seen.has(p),p);seen.add(p)}assert.match(categoryWorkspace(id),/^\/dashboard\/studio\/[a-z0-9-]+$/);assert.equal(new Set(categorySearchProfiles[id].related).size,categorySearchProfiles[id].related.length);for(const related of categorySearchProfiles[id].related)assert.ok(ids.includes(related),related);if(id!=="video"){for(const l of ["de","fr","zh"]){const uses=localizedCategoryUseCases[id][l];assert.equal(new Set(uses).size,4);assert.ok(uses.every(x=>x.trim()));const profile=globalCategoryProfiles[id][l];assert.ok(profile.title.trim()&&profile.description.trim());}assert.ok(turkishCategoryProfiles[id].question&&turkishCategoryProfiles[id].answer);}}
 assert.equal(seen.size,185);assert.equal(localizedEuropePages.length,4);for(const p of localizedEuropePages){assert.equal(categoryLanguagePaths("video")[p.hreflang],p.path);assert.ok(p.h1&&p.lead&&p.sections.length&&p.useCases.length);}
-for(const route of ["de/[slug]","fr/[slug]","tr/[slug]","zh/ai-video-generator"])assert.ok(fs.readFileSync("src/app/"+route+"/page.tsx","utf8").includes("<LocalizedVideoCategoryPage"));
+for(const route of ["de/[slug]","fr/[slug]","zh/ai-video-generator"])assert.ok(fs.readFileSync("src/app/"+route+"/page.tsx","utf8").includes("<LocalizedVideoCategoryPage"));
+const trRoute=fs.readFileSync("src/app/tr/[slug]/page.tsx","utf8"),trPage=fs.readFileSync("src/components/TurkishCategoryPage.tsx","utf8");
+assert.ok(trRoute.includes('<TurkishCategoryPage id="video"/>'));
+assert.ok(trPage.includes('id==="video"?videoProfile:turkishCategoryProfiles[id]'));
+assert.ok(trPage.includes('categoryLanguagePaths(id)'));
+assert.ok(trPage.includes('href="/tr/pricing"'));
+assert.ok(fs.existsSync("src/app/tr/pricing/page.tsx"));
 console.log("category-locale-integrity-smoke ok: 37 categories, 185 unique paths, reciprocal locale groups, valid related IDs, consistent localized video template");
 
 const {localizedCategoryArt}=load("src/lib/category-localized-art.ts");
