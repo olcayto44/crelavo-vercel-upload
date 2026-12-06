@@ -8,6 +8,9 @@ export const dynamic = "force-dynamic";
 const reply = (result:string,status=200) => Response.json({result},{status,headers:{"Cache-Control":"no-store"}});
 
 export async function POST(request: Request) {
+  // Customer-provided click metadata is not sufficient proof of attribution.
+  // Keep this experimental provider call disabled pending server-side checkout correlation.
+  if (process.env.CRELAVO_ENABLE_RETURN_AD_VALIDATION !== "1") return reply("validation_disabled",503);
   // Validation only. No billing, credit changes or real conversion ingestion.
   if (!bearerTokenFromRequest(request)) return reply("session_required",401);
   try {

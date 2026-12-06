@@ -1,3 +1,4 @@
+import { ManualAdsRoas } from "@/components/ManualAdsRoas";
 import { supabaseAdmin } from "@/lib/supabase";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -67,11 +68,13 @@ export default async function GoogleAdsValidationPage({ searchParams }: { search
     </section>
     <section className="card admin-wide-card">
       <h2>Reklam dönüşüm ve ROAS hazırlığı</h2>
-      <p>Doğrulanmış ödeme–reklam eşleşmesi: {validationCount === null ? "Veri alınamadı" : validationCount.toLocaleString("tr-TR")}</p>
-      <p>Yalnızca validateOnly kontrolünü geçen benzersiz ödeme sayısıdır; satış veya Google Ads dönüşüm adedi değildir.</p>
-      <p>Google Ads'e gerçek satış aktarımı: etkin değil.</p>
+      <p>ValidateOnly kontrolü kabul edilen benzersiz ödeme: {validationCount === null ? "Veri alınamadı" : validationCount.toLocaleString("tr-TR")}</p>
+      <p>Yalnızca validateOnly kontrolünü geçen benzersiz ödeme sayısıdır; reklam tıklamasıyla gerçek ilişkilendirme, satış veya Google Ads dönüşüm adedi değildir.</p>
+      <p>Sunucu tarafında Data Manager ile gerçek satış aktarımı: etkin değil. Mevcut tarayıcı dönüşüm etiketi ayrı çalışır.</p>
       <p>Reklam harcaması ve Google tarafından ilişkilendirilen satış değeri: henüz doğrulanmış veri yok.</p>
       <p>ROAS: — (aynı tarih aralığı, kampanya, para birimi ve ilişkilendirme kapsamındaki gerçekleşen reklam harcaması ile satış değeri gerekli).</p>
     </section>
+    <ManualAdsRoas/>
+    <p><a href="/admin/turkey-traffic">Türkiye şehir, kaynak ve UTM raporu</a></p>
   </AdminShell>;
 }
