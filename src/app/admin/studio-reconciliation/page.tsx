@@ -7,6 +7,7 @@ import {supabaseAdmin} from "@/lib/supabase";
 import {isOwnerMonitorAllowed,readReconciliationMetrics} from "@/lib/studio-agent/reconciliation-monitor";
 import {stageEnvironment} from "@/lib/studio-agent/stage-environment";
 import {summarizeStabilityPilot,normalizeStabilityEnhanceRow} from "@/lib/studio-stability-pilot-cost-report";
+import {videoEditPilotSources,summarizeVideoEditPilots} from "@/lib/studio-video-edit-admin-report";
 
 export const dynamic="force-dynamic";
 export default async function StudioReconciliationPage(){
@@ -48,6 +49,19 @@ export default async function StudioReconciliationPage(){
  const r=await supabaseAdmin().from("studio_video_provider_preflight").select("state,completed_at,result").eq("suite","video-provider-readiness-v2").maybeSingle();
  if(!r.error&&r.data?.state==="complete"&&Array.isArray(r.data.result)&&r.data.result.length===9&&r.data.result.every((v:any)=>["poyo-magi-2","runway-gen4.5","fal-wan-2.2","fal-enhance-upscale","fal-background","fal-object","fal-subtitles","fal-billing","minimax-hailuo-2.3"].includes(v.name)&&["verified_read","key_missing","configured_only","read_unconfirmed"].includes(v.state))){providerReads=r.data.result;providerReadAt=r.data.completed_at;}
  }catch{/* No readiness claim on failed reads. */}}
+ // Isolated pilot reports never use the production admin client or enter live profit totals.
+ let videoEditPilot:ReturnType<typeof summarizeVideoEditPilots>|null=null;
+ if(process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="release/video-delivery-verification-20261206"){
+  try{
+   const e=stageEnvironment();
+   if(e?.scope==="isolated"){
+    const rows=await Promise.all(videoEditPilotSources.map(async source=>{
+     try{const r=await e.db.from(source.table).select("id,model,estimated_micro_usd,state,task_id,receipt").eq("id",source.id).abortSignal(AbortSignal.timeout(5000)).maybeSingle();return r.error?null:r.data;}catch{return null;}
+    }));
+    videoEditPilot=summarizeVideoEditPilots(rows);
+   }
+  }catch{/* unavailable is not zero */}
+ }
  const money=(value:number|null)=>value===null?"Doğrulanmadı":"$"+(value/1000000).toFixed(6);
  const observedAt=new Date().toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"});
  return <AdminShell title="Studio ödeme ve üretim mutabakatı" description="Salt okunur, site sahibine özel işlem durumları.">
@@ -65,6 +79,12 @@ export default async function StudioReconciliationPage(){
    <h2>Canlı sağlayıcı maliyet kanıtları</h2>
    <p>Kullanım kaydı, incelenmiş fatura ve tahmini ücret ayrı gösterilir. Kayıt yokluğu veya bağlantı hatası sıfır maliyet değildir. İşlem grupları ayrı defterlerden geldiğinden birleşik fatura toplamı hesaplanmaz. Probe satırları test girişimlerini içerir; sağlayıcıya ulaşıldığını ya da ücret kesildiğini tek başına kanıtlamaz.</p>
    {liveCosts===null?<p>Canlı maliyet görünümü doğrulanamadı veya bu ortamda kapalı.</p>:liveCosts.length===0?<p>Canlı sağlayıcı girişimi kaydedilmemiş.</p>:<div style={{overflowX:"auto"}}><table><thead><tr><th>Üretim</th><th>Sağlayıcı / işlem</th><th>Girişim</th><th>Kullanım USD</th><th>Fatura USD</th><th>Tahmin USD</th><th>Maliyet kanıtı eksik</th><th>Doğrulanmış tahsilat</th></tr></thead><tbody>{liveCosts.map(x=><tr key={x.lane+":"+x.provider+":"+x.operation}><td>{x.lane}</td><td>{x.provider} / {x.operation}</td><td>{x.recorded_attempts}</td><td>{money(x.usage_micro_usd)}</td><td>{money(x.invoice_micro_usd)}</td><td>{money(x.estimated_micro_usd)}</td><td>{x.unconfirmed_cost_count}</td><td>{x.verified_settlement_count}</td></tr>)}</tbody></table></div>}
+  </section>
+  <section className="card admin-wide-card">
+   <h2>Video düzenleme — maliyet ve kârlılık</h2>
+   <p>Canlı maliyet kanıtları yukarıdaki video_edit satırlarından izlenir. Net tahsilatın kullanılan kredilere dağılımı, sağlayıcı maliyeti ve diğer değişken maliyetler doğrulanmadan gerçek kâr veya kâr marjı hesaplanmaz.</p>
+   <div className="admin-info-grid"><div><span>Gerçek net gelir</span><strong>Doğrulanmadı</strong></div><div><span>Gerçek katkı kârı / marjı</span><strong>Doğrulanmadı</strong></div></div>
+   {videoEditPilot&&<><h3>İzole test maliyetleri — müşteri satışı değildir</h3><div style={{overflowX:"auto"}}><table><thead><tr><th>İşlem</th><th>Model</th><th>Maliyet üst sınırı</th><th>Sağlayıcı maliyet kanıtı</th><th>Durum</th></tr></thead><tbody>{videoEditPilot.rows.map(x=><tr key={x.label}><td>{x.label}</td><td>{x.model}</td><td>{money(x.capMicroUSD)}</td><td>{money(x.actualMicroUSD)}</td><td>{x.overBudget?"Bütçe incelemesi":x.technicalVerified?"Teknik olarak doğrulandı":x.state==="unavailable"?"Veri alınamadı":"İnceleme / kanıt bekliyor"}</td></tr>)}</tbody></table></div><p>Kanıt bulunan test kayıtlarının toplamı: {videoEditPilot.missingCostCount===videoEditPilot.rows.length?"Doğrulanmadı":money(videoEditPilot.verifiedCostMicroUSD)}. Maliyet kanıtı eksik: {videoEditPilot.missingCostCount}. Bu tutar canlı fatura toplamı veya kâr değildir.</p></>}
   </section>
   <section className="card admin-wide-card"><h2>Video sağlayıcı erişimi ve tarife ön kontrolü</h2><p>Yalnız bakiye/kapasite, fiyat veya faturalama okuma kontrolü. Gerçek video çıktısı, kesin maliyet veya ticari üretim onayı değildir.</p>{providerReads===null?<p>Ön kontrol henüz doğrulanmadı.</p>:<><small>{providerReadAt}</small><table><thead><tr><th>Sağlayıcı / model</th><th>Okuma durumu</th><th>HTTP</th><th>Fiyat / birim</th></tr></thead><tbody>{providerReads.map(r=><tr key={r.name}><td>{r.name}</td><td>{({verified_read:"Okuma doğrulandı",key_missing:"Anahtar eksik",configured_only:"Yalnız yapılandırıldı",read_unconfirmed:"Okuma doğrulanmadı"} as Record<string,string>)[r.state]}</td><td>{r.httpStatus??"—"}</td><td>{typeof r.detail?.unitPriceUSD==="number"?("$"+r.detail.unitPriceUSD+" / "+String(r.detail.unit)):"—"}</td></tr>)}</tbody></table></>}</section>
   <section className="card admin-wide-card"><h2>Sağlayıcı test girişimleri · mutabakat ayrımı</h2><p>Yerel ön kontrol hatası, alınmamış görev ve maliyet kanıtı bekleyen gerçek çıktı ayrı gösterilir. Bu sınıflandırma fatura veya kredi iadesi kanıtı değildir.</p>{probeDispositions===null?<p>Durum bilgisi doğrulanamadı.</p>:probeDispositions.length===0?<p>Test kaydı bulunmuyor.</p>:<div style={{overflowX:"auto"}}><table><thead><tr><th>Sağlayıcı</th><th>Durum</th><th>Kayıt</th></tr></thead><tbody>{probeDispositions.map(r=><tr key={r.provider+":"+r.disposition}><td>{r.provider}</td><td>{dispositionLabels[r.disposition]}</td><td>{r.records}</td></tr>)}</tbody></table></div>}</section>
