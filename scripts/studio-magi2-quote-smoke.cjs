@@ -9,6 +9,7 @@ function load(file){
  const module={exports:{}};cache.set(file,module.exports);
  const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
  const localRequire=id=>{
+  if(id==='@/lib/studio-agent/magi2-runtime-readiness')return {magi2RuntimeReady:async()=>false};
   if(id==='@/lib/supabase')return {bearerTokenFromRequest:r=>r.headers.get('authorization')?.replace(/^Bearer /,'')||'',supabaseAdmin:()=>fakeDb};
   if(id==='@/lib/security')return {rateLimit:()=>({allowed:true}),rateLimitResponse:()=>new Response(null,{status:429})};
   if(id.startsWith('@/')||id.startsWith('.')){const target=id.startsWith('@/')?path.join('src',id.slice(2)):path.resolve(path.dirname(file),id);return load(target.endsWith('.ts')?target:target+'.ts')}

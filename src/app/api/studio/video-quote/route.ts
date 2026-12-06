@@ -1,3 +1,4 @@
+import {magi2RuntimeReady} from "@/lib/studio-agent/magi2-runtime-readiness";
 import {customerVideoUserAllowed} from "@/lib/studio-agent/customer-video-config";
 import {centralVideoQuote} from "@/lib/studio-agent/central-video-policy";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
@@ -33,7 +34,7 @@ export async function POST(req:Request){
   const quote=centralVideoQuote(validated.data,owner,balance-reserved,{});
   if(quote.packageCredits!==tariff.data.credits||quote.providerCostMicroUSD!==tariff.data.max_micro_usd)return reply({ok:false,code:"tariff_changed"},409);
   let canRequestProduction=false;
-  if(customerVideoUserAllowed(owner)){const gate=await db.from("studio_video_customer_policy").select("enabled").eq("singleton",true).maybeSingle();canRequestProduction=!gate.error&&gate.data?.enabled===true;}
+  if(customerVideoUserAllowed(owner)){const gate=await db.from("studio_video_customer_policy").select("enabled").eq("singleton",true).maybeSingle();canRequestProduction=!gate.error&&gate.data?.enabled===true&&await magi2RuntimeReady(db);}
   return reply({ok:true,canRequestProduction,modelId:quote.modelId,packId:quote.packId,packageCredits:quote.packageCredits,planHash:quote.planHash,creditCheck:quote.creditCheck,duration:4,aspect:validated.data.aspect,nativeResolution:"1080p",tariffVersion:tariff.data.version,estimateOnly:true,dispatchEnabled:false,executionReady:false,productionStarted:false,spend:false});
  }catch{return reply({ok:false,code:"video_quote_unavailable"},503)}
 }
