@@ -18,7 +18,8 @@ export function planSmartVerticalFraming(raw:unknown){
  for(const s of p.samples){
   if(s.right-s.left+2*marginX>w||s.bottom-s.top+2*marginY>h)return fallback;
   const x=clamp(even((s.left+s.right-w)/2),0,Math.floor((p.width-w)/2)*2),y=clamp(even((s.top+s.bottom-h)/2),0,Math.floor((p.height-h)/2)*2);
-  if(x>s.left||y>s.top||x+w<s.right||y+h<s.bottom)return fallback;
+  // Verify the requested safety margin against the actual clamped crop, not only its dimensions.
+  if(x+marginX>s.left||y+marginY>s.top||x+w-marginX<s.right||y+h-marginY<s.bottom)return fallback;
   points.push({atMs:s.atMs,x,y});
  }
  // Require smooth motion; fast jumps or unreliable tracking preserve the whole frame.
