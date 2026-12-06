@@ -7,6 +7,7 @@ const purchase = { transactionId: "pay_test_only_123", eventTimestamp: new Date(
 const config = { customerId: "7752226156", conversionActionId: "7748579258" };
 const request = buildGoogleAdsPurchaseRequest(purchase, config.customerId, config.conversionActionId);
 assert.equal(request.validateOnly, true);
+assert.deepEqual(request.destinations[0].loginAccount, {accountType: 'GOOGLE_ADS', accountId: config.customerId});
 assert.equal(request.events[0].currency, "USD");
 assert.equal(request.events[0].conversionValue, 19.99);
 assert.equal(request.events[0].transactionId, purchase.transactionId);
