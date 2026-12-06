@@ -43,9 +43,14 @@ try{
   const page=await ctx.newPage();page.setDefaultTimeout(60000);page.on("dialog",d=>d.accept());
   const url=origin+"/studio-video-result-browser-fixture?embedded=1&studioCategory=video_clipping&studioDraftId="+project;
   const res=await page.goto(url,{waitUntil:"domcontentloaded"});assert.equal(res?.status(),200);
-  // Wait for auth-driven workspace remount before selecting the inspector.
-  await page.getByRole("button",{name:/My cloud projects|Bulut projelerim/}).waitFor({state:"visible"});
-  await page.waitForFunction(()=>!Array.from(document.querySelectorAll("button")).find(b=>/Reopen cloud timeline|Bulut projesini aç/.test(b.textContent||""))?.disabled);
+  // The project controls live inside a closed native details disclosure.
+  // Wait for a real authenticated, enabled control (even while hidden), then open it as a customer would.
+  const projectMenu=page.locator(".studio-workspace-header details").filter({has:page.locator("summary").filter({hasText:/Save \/ reopen project|Projeyi kaydet \/ aç/})});
+  const reopenCloud=projectMenu.locator("button").filter({hasText:/Reopen cloud timeline|Bulut projesini aç/});
+  await reopenCloud.and(page.locator("button:enabled")).waitFor({state:"attached"});
+  await projectMenu.locator("summary").click();
+  await projectMenu.getByRole("button",{name:/My cloud projects|Bulut projelerim/}).waitFor({state:"visible"});
+  await projectMenu.locator("summary").click();
   const transition=page.getByRole("group",{name:"Inspector panels"}).getByRole("button",{name:/^(Effects|Efektler)$/});
   await transition.click();
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('[aria-label="Inspector panels"] button')).some(b=>/Effects|Efektler/.test(b.textContent||"")&&b.getAttribute("aria-pressed")==="true"));
@@ -56,7 +61,10 @@ try{
   const snapshot=()=>page.evaluate(async({owner,project})=>await new Promise((resolve,reject)=>{const req=indexedDB.open("crelavo-studio-local-video-project-v1",1);req.onerror=()=>reject(Error("idb"));req.onsuccess=()=>{const db=req.result,tx=db.transaction("projects","readonly"),r=tx.objectStore("projects").get(owner+":studio-edit:video_clipping:"+project+":recovery");r.onsuccess=()=>{const p=r.result;db.close();resolve(p?{clips:p.clips.length,cues:p.captionCues,ratio:p.ratio,bytes:p.clips.map(c=>c.file.size)}:null)};r.onerror=()=>reject(Error("idb read"));}}),{owner,project});
   const saved=await snapshot();assert.equal(saved.clips,2);assert.equal(saved.cues.length,4);assert.equal(saved.ratio,"9:16");assert(Math.abs(saved.cues[2].start-4.3)<.15);assert(saved.bytes.every(n=>n===video.length));
   await page.reload({waitUntil:"domcontentloaded"});
-  await page.getByRole("button",{name:/Recover auto-saved timeline|Otomatik kaydı geri yükle/}).click();
+  await reopenCloud.and(page.locator("button:enabled")).waitFor({state:"attached"});
+  await projectMenu.locator("summary").click();
+  await projectMenu.getByRole("button",{name:/Recover auto-saved timeline|Otomatik kaydı geri yükle/}).click();
+  await projectMenu.locator("summary").click();
   await page.locator(".studio-timeline-heading").getByText(/2 clips|2 klip/).waitFor();
   const recovered=await snapshot();assert.deepEqual(recovered,saved);
   assert(resultCalls>=5);assert.equal(paidCalls,0);
