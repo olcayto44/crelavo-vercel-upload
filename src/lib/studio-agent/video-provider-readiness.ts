@@ -13,7 +13,7 @@ async function read(url:URL|string,key:string,scheme:string,transport:typeof fet
 }
 async function probe(name:string,key:string,run:()=>Promise<{httpStatus:number;detail:Record<string,boolean|number|string>|null}>):Promise<Check>{
  if(!key.trim())return {name,state:"key_missing"};
- try{const r=await run();return {name,state:r.detail?"verified_read":"read_unconfirmed",httpStatus:r.httpStatus,...(r.detail?{detail:r.detail}:{})}}catch{return {name,state:"read_unconfirmed"}}
+ try{const r=await run();const verified=r.httpStatus>=200&&r.httpStatus<300&&r.detail!==null;return {name,state:verified?"verified_read":"read_unconfirmed",httpStatus:r.httpStatus,...(verified&&r.detail?{detail:r.detail}:{})}}catch{return {name,state:"read_unconfirmed"}}
 }
 export async function readVideoProviderReadiness(keys:{poyo:string;runway:string;fal:string;falBilling:string;minimax:string},transport:typeof fetch=fetch):Promise<Check[]>{
  const poyo=probe("poyo-magi-2",keys.poyo,async()=>{const r=await read("https://api.poyo.ai/api/user/balance",keys.poyo,"Bearer",transport);const v=z.object({code:z.literal(200),data:z.object({credits_amount:z.number().finite().nonnegative()})}).safeParse(r.data);return {httpStatus:r.httpStatus,detail:v.success?{balanceSufficientForOne:v.data.data.credits_amount>=64,balanceSufficientForTwo:v.data.data.credits_amount>=128}:null}});
