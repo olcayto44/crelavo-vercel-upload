@@ -53,7 +53,20 @@ const createGroups = [
   { title: "Grow", links: [{ label: "Brand & Social", href: "/ai-social-media-ai" }, { label: "Ad Performance", href: "/join" }, { label: "Growth Intelligence", href: "/growth-intelligence" }, { label: "Live Sales", href: "/live-sales-credits" }, { label: "Drone", href: "/drone-credits" }] }
 ];
 
+const trLabels: Record<string,string> = {
+  "Create":"Oluştur","Tools":"Araçlar","Pricing":"Fiyatlar","Assistant":"Asistan","Dashboard":"Panel",
+  "Build":"Web ve uygulama","Create Media":"Medya üretimi","Grow":"Pazarlama ve büyüme","Website Builder":"Web sitesi oluşturucu","SaaS & App Builder":"SaaS ve uygulama oluşturucu","E-commerce Builder":"E-ticaret sitesi",
+  "AI Video":"Yapay zekâ video","Product Ad Video":"Ürün reklam videosu","Social Media Content":"Sosyal medya içeriği","Brand & Social":"Marka ve sosyal medya","Ad Performance":"Reklam performansı","Growth Intelligence":"Büyüme analizi","Live Sales":"Canlı satış","Drone":"Drone",
+  "Studio & editors":"Stüdyo ve editörler","Studio tools":"Stüdyo araçları","Video Editor":"Video editörü","Image Editor":"Görsel editörü","Media Library":"Medya kütüphanesi","All production categories":"Tüm üretim kategorileri","New Production":"Yeni üretim","My Productions":"Üretimlerim"
+};
+const trRoutes: Record<string,string> = {
+  "/pricing":"/tr/pricing","/ai-video-generator":"/tr/yapay-zeka-video-uretici","/tools/video-editor":"/tr/online-video-duzenleme-araclari","/tools/image-editor":"/tr/yapay-zeka-gorsel-olusturucu"
+};
+
 export function Header({ navLinks = defaultPublicNavLinks, languageOverride }: HeaderProps) {
+  const tr = languageOverride === "tr";
+  const label = (value:string) => tr ? trLabels[value] || value : value;
+  const route = (value:string) => tr ? trRoutes[value] || value : value;
   const activeNavLinks = navLinks
     .filter((item) => item.active)
     .sort((a, b) => a.order - b.order)
@@ -74,31 +87,31 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride }: H
       </Link>
       <nav className="nav-links primary-nav-links">
         <div className="tools-mega-wrap create-mega-wrap">
-          <LocalizedNavLink className="tools-mega-trigger" href="/categories" label="Create" languageOverride={languageOverride} />
+          {tr ? <Link className="tools-mega-trigger" href="/categories">Oluştur</Link> : <LocalizedNavLink className="tools-mega-trigger" href="/categories" label="Create" languageOverride={languageOverride} />}
           <div className="tools-mega-menu create-mega-menu">
             {createGroups.map((group) => (
               <div className="tools-mega-group" key={group.title}>
-                <strong>{group.title}</strong>
-                {group.links.map((link) => <Link href={link.href} key={`${group.title}-${link.label}`}>{link.label}</Link>)}
+                <strong>{label(group.title)}</strong>
+                {group.links.map((link) => <Link href={route(link.href)} key={`${group.title}-${link.label}`}>{label(link.label)}</Link>)}
               </div>
             ))}
             <div className="tools-mega-group">
-              <strong>Studio & editors</strong>
+              <strong>{label("Studio & editors")}</strong>
               <Link href="/studio">Crelavo Studio</Link>
-              <Link href="/tools/video-editor">Video Editor</Link>
-              <Link href="/tools/image-editor">Image Editor</Link>
-              <Link href="/tools/media-library">Media Library</Link>
-              <Link href="/categories">All production categories</Link>
-              <Link href="/join">New Production</Link>
-              <Link href="/dashboard/productions">My Productions</Link>
+              <Link href={route("/tools/video-editor")}>{label("Video Editor")}</Link>
+              <Link href={route("/tools/image-editor")}>{label("Image Editor")}</Link>
+              <Link href={route("/tools/media-library")}>{label("Media Library")}</Link>
+              <Link href={route("/categories")}>{label("All production categories")}</Link>
+              <Link href={route("/join")}>{label("New Production")}</Link>
+              <Link href={route("/dashboard/productions")}>{label("My Productions")}</Link>
             </div>
           </div>
         </div>
         {activeNavLinks.map((item) => item.label === "Tools" ? (
           <div className="tools-mega-wrap" key={`${item.href}-${item.label}`}>
-            <LocalizedNavLink className="tools-mega-trigger" href="/tools" label="Tools" languageOverride={languageOverride} />
+            {tr ? <Link className="tools-mega-trigger" href="/tools">Araçlar</Link> : <LocalizedNavLink className="tools-mega-trigger" href="/tools" label="Tools" languageOverride={languageOverride} />}
             <div className="tools-mega-menu">
-              <div className="tools-mega-group"><strong>Studio tools</strong><Link href="/studio">Crelavo Studio</Link><Link href="/tools/video-editor">Video Editor</Link><Link href="/tools/image-editor">Image Editor</Link><Link href="/tools/media-library">Media Library</Link></div>
+              <div className="tools-mega-group"><strong>{label("Studio tools")}</strong><Link href="/studio">Crelavo Studio</Link><Link href={route("/tools/video-editor")}>{label("Video Editor")}</Link><Link href={route("/tools/image-editor")}>{label("Image Editor")}</Link><Link href={route("/tools/media-library")}>{label("Media Library")}</Link></div>
               {footerGroups.slice(0, 3).map((group) => (
                 <div className="tools-mega-group" key={group.title}>
                   <strong>{group.title}</strong>
@@ -107,7 +120,7 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride }: H
               ))}
             </div>
           </div>
-        ) : <LocalizedNavLink href={item.href} key={`${item.href}-${item.label}`} label={item.label} languageOverride={languageOverride} />)}
+        ) : tr ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{label(item.label)}</Link> : <LocalizedNavLink href={item.href} key={`${item.href}-${item.label}`} label={item.label} languageOverride={languageOverride} />)}
       </nav>
       <div className="nav-session-bar" aria-label="Account and credits">
         <div className="header-language-links" aria-label="Language pages">
