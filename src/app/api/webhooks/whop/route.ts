@@ -643,12 +643,23 @@ async function clearCreditsAfterMembershipEnd(payment: WhopObject) {
   if (balanceReadError) throw balanceReadError;
 
   if(!balanceRow||!whopSubscriptionExpiryAllowed(balanceRow))return {skipped:true,reason:"wallet_reservation_or_balance_review_required"};
+  const termEnd=Date.parse(String(balanceRow.billing_cycle_ends_at??""));
+  if(!Number.isFinite(termEnd)||termEnd>Date.now())return {skipped:true,reason:"subscription_term_not_ended"};
+
   const endedMembership=membershipId(payment);
   if(!endedMembership)return {skipped:true,reason:"membership_identity_review_required"};
   const purchase=await supabase.from("credit_events").select("note").eq("user_id",profile.id).eq("type","purchase").ilike("note","%billing=%").order("created_at",{ascending:false}).limit(30);
   if(purchase.error)return {skipped:true,reason:"membership_identity_review_required"};
   const lastSubscription=purchase.data?.find(row=>String(row.note??"").split(" | ").some(part=>part==="billing=monthly"||part==="billing=yearly"));
   if(!lastSubscription||!String(lastSubscription.note??"").split(" | ").includes("membership="+endedMembership))return {skipped:true,reason:"membership_identity_review_required"};
+  // Candidate RPC is installed and tested in isolation only. Explicit release
+  // configuration and migration are required before enabling it in production.
+  if(process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"&&process.env.STUDIO_WHOP_ATOMIC_EXPIRY_ENABLED==="true"){
+    const result=await supabase.rpc("studio_whop_expire_subscription",{p_user:profile.id,p_membership:endedMembership,p_expected_updated_at:balanceRow.updated_at});
+    if(result.error)throw Error("subscription_expiry_unconfirmed");
+    if(result.data==="expired"||result.data==="already_expired")return {cleared:true,atomic:true,alreadyExpired:result.data==="already_expired"};
+    return {skipped:true,reason:"subscription_expiry_review_required"};
+  }
   const update = clearSubscriptionCreditBuckets({ row: balanceRow });
   const expiredAmount = Number(balanceRow?.current_subscription_credits ?? 0) + Number(balanceRow?.rolled_over_credits ?? 0);
   const { data: balance, error: balanceError } = await supabase
