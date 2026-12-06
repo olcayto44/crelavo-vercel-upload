@@ -1,3 +1,4 @@
+import {magi2RuntimeReady} from "@/lib/studio-agent/magi2-runtime-readiness";
 import {customerVideoTariff,customerVideoUserAllowed,customerVideoReadEnabled,isolatedVideoReadEnabled,isolatedVideoReadUser} from "@/lib/studio-agent/customer-video-config";
 import {z} from "zod";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
@@ -29,7 +30,7 @@ const rd=req.body?.getReader();if(!rd)return noStoreJson({ok:false},{status:400}
 const p=input.parse(JSON.parse(Buffer.concat(parts).toString("utf8")));
 if(p.action==="cancel"){const check=await c.db.from("studio_video_live_reservations").select("id").eq("id",p.id).eq("user_id",c.owner).eq("tariff_version",c.tariff).maybeSingle();if(check.error||!check.data)return noStoreJson({ok:false,code:"reservation_not_found"},{status:404});const r=await c.db.rpc("studio_video_live_cancel",{p_user:c.owner,p_id:p.id});if(r.error)throw Error("cancel");return noStoreJson({ok:true,...r.data,dispatchEnabled:false})}
 if(!c.pilot){
- if(!customerVideoUserAllowed(c.owner))return noStoreJson({ok:false,code:"customer_dispatch_disabled"},{status:403});
+ if(!customerVideoUserAllowed(c.owner)||!await magi2RuntimeReady(c.db))return noStoreJson({ok:false,code:"customer_dispatch_disabled"},{status:403});
  const gate=await c.db.from("studio_video_customer_policy").select("enabled").eq("singleton",true).maybeSingle();
  if(gate.error||gate.data?.enabled!==true)return noStoreJson({ok:false,code:"customer_dispatch_disabled"},{status:403});
 }
