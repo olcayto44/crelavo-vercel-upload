@@ -9,7 +9,7 @@ type Input={profile:Profile;product:Product;billing:string;credits:number;paymen
 // Do not activate until all wallet writers are fenced and the SQL candidate has
 // been reviewed in a production-compatible database. Both entry points use this switch.
 export function whopAtomicPurchaseEnabled(env:NodeJS.ProcessEnv=process.env){
- return env.VERCEL_ENV==="production"&&env.STUDIO_WHOP_ATOMIC_PURCHASE_ENABLED==="true"&&env.STUDIO_AGENT_ISOLATED_PREVIEW!=="true";
+ return env.VERCEL_ENV==="production"&&env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")==="https://yahegfagwxvixjnybkaw.supabase.co"&&env.STUDIO_WHOP_ATOMIC_PURCHASE_ENABLED==="true"&&env.STUDIO_AGENT_ISOLATED_PREVIEW!=="true";
 }
 export async function commitVerifiedWhopPurchase(db:DB,input:Input){
  const {profile,product,credits,paymentId,membershipId,source}=input;
@@ -18,7 +18,7 @@ export async function commitVerifiedWhopPurchase(db:DB,input:Input){
  if(!/^pay_[A-Za-z0-9_-]{3,156}$/.test(paymentId)||!["monthly","yearly","one_time"].includes(billing)||!Number.isSafeInteger(credits)||credits<=0||credits!==creditsForBilling(product,billing))throw Error("whop_purchase_terms_review_required");
  // Recheck canonical Auth ownership. Never credit a stale profile or a browser-supplied owner.
  const auth=await db.auth.admin.getUserById(profile.id);
- if(auth.error||!auth.data.user?.email||auth.data.user.email.trim().toLowerCase()!==profile.email.trim().toLowerCase())throw Error("whop_purchase_owner_review_required");
+ if(auth.error||!auth.data.user?.email||!(auth.data.user.email_confirmed_at||auth.data.user.confirmed_at)||auth.data.user.email.trim().toLowerCase()!==profile.email.trim().toLowerCase())throw Error("whop_purchase_owner_review_required");
  const {data:wallet,error:walletError}=await db.from("credit_balances").select("*").eq("user_id",profile.id).maybeSingle();
  if(walletError)throw Error("whop_wallet_unavailable");
  const update=applyCreditPurchaseToBuckets({row:wallet,product,billing,credits});
