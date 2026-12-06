@@ -10,3 +10,16 @@ assert.equal(result.knownCostMicroUSD,320000);assert.equal(result.settledCredits
 assert.equal(result.entries[5].actualMicroUSD,null);assert.equal(result.entries[5].delivery,false);
 assert(!JSON.stringify(result).includes("fixture-owner"));assert(!JSON.stringify(result).includes("task-ok"));
 console.log("PASS: report phases, exact task cost evidence, missing cost and held/settled credits; synthetic only.");
+
+const {videoEditPilotSources,summarizeVideoEditPilots,verifiedVideoEditContribution}=load("src/lib/studio-video-edit-admin-report.ts");
+const pilots=videoEditPilotSources.map((s,i)=>({id:s.id,model:s.model,estimated_micro_usd:s.cap,state:"verified_technical",task_id:"11111111-1111-4111-8111-"+String(i+1).padStart(12,"0"),receipt:{actualMicroUSD:s.cap,evidence:"fal-billing-event:"+"a".repeat(64)},user_id:"PRIVATE_FIXTURE_OWNER"}));
+const report=summarizeVideoEditPilots(pilots);
+assert.equal(report.rows.length,7);assert.equal(report.verifiedCostMicroUSD,644000);assert.equal(report.missingCostCount,0);assert.equal(report.profitMicroUSD,null);assert.equal(report.netRevenueMicroUSD,null);
+assert(!JSON.stringify(report).includes("PRIVATE_FIXTURE_OWNER"));assert(!JSON.stringify(report).includes(pilots[0].task_id));assert(!JSON.stringify(report).includes(pilots[0].receipt.evidence));
+const mixed=summarizeVideoEditPilots([null,{...pilots[1],receipt:null},{...pilots[2],task_id:pilots[3].task_id},pilots[3],{...pilots[4],receipt:{...pilots[4].receipt,actualMicroUSD:9000}},pilots[5],pilots[6]]);
+assert.equal(mixed.missingCostCount,4);assert.equal(mixed.rows[4].overBudget,true);assert.equal(mixed.rows[4].technicalVerified,false);assert.equal(mixed.verifiedCostMicroUSD,45000);
+const terms={netRevenueMicroUSD:100000,providerCostMicroUSD:30000,otherVariableCostMicroUSD:10000,revenueVerified:true,costVerified:true};
+assert.deepEqual(verifiedVideoEditContribution(terms),{contributionMicroUSD:60000,marginPercent:60});assert.equal(verifiedVideoEditContribution({...terms,revenueVerified:false}),null);assert.equal(verifiedVideoEditContribution({...terms,otherVariableCostMicroUSD:null}),null);assert.equal(verifiedVideoEditContribution({...terms,netRevenueMicroUSD:0}).marginPercent,null);assert.equal(verifiedVideoEditContribution({...terms,netRevenueMicroUSD:10000}).contributionMicroUSD,-30000);
+const page=require("node:fs").readFileSync("src/app/admin/studio-reconciliation/page.tsx","utf8");
+assert(page.indexOf("isOwnerMonitorAllowed(session.email")<page.indexOf("videoEditPilotSources.map"));assert(page.includes('e?.scope==="isolated"'));assert(page.includes("e.db.from(source.table)"));assert(page.includes("Gerçek katkı kârı / marjı"));
+console.log("PASS isolated video-edit pilot cost report, duplicate and unavailable evidence, owner-only view, no invented commercial profit");
