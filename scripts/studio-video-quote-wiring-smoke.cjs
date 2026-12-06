@@ -77,3 +77,17 @@ assert.throws(()=>planVideoEditQueue(Array(21).fill(row),owner,queueNow));
 const worker=fs.readFileSync("scripts/studio-video-edit-run-once.mjs","utf8");
 assert(worker.includes('mode==="queue-check"'));assert(worker.includes('STUDIO_VIDEO_EDIT_PROVIDER_TEST_ENABLED!=="0"'));assert(worker.includes('planVideoEditQueue(joined,owner)'));
 console.log("PASS isolated read-only video-edit queue: scope, release caps and expiry, original-task recovery, no resubmit, no wallet writes");
+
+const {prepareVideoEditSettlement,validateVideoEditSettlementResult}=load("src/lib/studio-video-edit-settlement-policy.ts");
+const receipt={state:"receipt",taskId:task,actualMicroUSD:30000,evidence:"fal-billing-event:"+"b".repeat(64),unit:"seconds",quantity:5};
+const media={sha256:"c".repeat(64),bytes:50000,width:1920,height:1080,durationMs:4200};
+const settlement={reservationId:queueId,taskId:task,providerState:"completed_review",maxMicroUSD:36000,receipt,artifact:media};
+const paid=prepareVideoEditSettlement(settlement);assert.equal(paid.expectedState,"settled");assert.equal(paid.row.outcome,"delivered");assert.equal(paid.walletWrites,false);
+const failure={...settlement,providerState:"failed_review",receipt:{...receipt,actualMicroUSD:0},artifact:null};
+assert.equal(prepareVideoEditSettlement(failure).expectedState,"refunded");
+for(const bad of [{...settlement,artifact:null},{...settlement,receipt:{...receipt,taskId:other}},{...settlement,receipt:{...receipt,actualMicroUSD:36001}},{...settlement,receipt:{...receipt,actualMicroUSD:0}},{...settlement,receipt:{...receipt,state:"pending"}},{...settlement,receipt:{...receipt,evidence:"unverified"}},{...failure,receipt},{...failure,artifact:media}])assert.throws(()=>prepareVideoEditSettlement(bad));
+assert.equal(validateVideoEditSettlementResult({state:"settled"},"settled").confirmed,true);
+assert.equal(validateVideoEditSettlementResult({state:"refunded"},"refunded").confirmed,true);
+for(const result of [null,{}, {state:"reconcile_required"},{state:"refunded"}])assert.throws(()=>validateVideoEditSettlementResult(result,"settled"));
+assert(worker.includes("prepareVideoEditSettlement({reservationId:id"));assert(worker.includes("validateVideoEditSettlementResult(finished,settlement.expectedState)"));
+console.log("PASS settlement admission: exact original task, bounded verified cost, private media proof, confirmed zero-cost failure, explicit terminal database response");
