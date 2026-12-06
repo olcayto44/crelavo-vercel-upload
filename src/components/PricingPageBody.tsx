@@ -12,8 +12,8 @@ type Plan = {
   features: string[]; popular?: boolean; cta: string; oneTime?: boolean; annualPill?: string; annualFeatures?: string[];
 };
 
-// Single entitlement source shared with fulfillment; retain the currently granted
-// Business 12,000 credit allowance and the Team annual bonus. No provider plan changes.
+// Single entitlement source shared with fulfillment; Business standard allowance
+// is 9,000 per month as shown on the approved pricing page. No provider plan changes.
 const formatCredits = (n: number) => n.toLocaleString("en-US");
 const formatUSD = (n: number) => "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const creditPlans: Plan[] = ["pro", "business", "team", "ultra"].map(id => {
@@ -88,7 +88,7 @@ export function PricingPageBody() {
     <div className="clp-toggle-wrap"><div className="clp-toggle" role="group" aria-label="Billing cycle"><button type="button" onClick={() => setCycle("monthly")} aria-pressed={cycle === "monthly"}>Monthly</button><button type="button" onClick={() => setCycle("annual")} aria-pressed={cycle === "annual"}>Annual</button></div></div>
 
         <article className="clp-card clp-intro"><span className="clp-pill">INTRO</span><h3>Pro</h3><div className="clp-price"><b>{cycle === "annual" ? "$99" : "$9.99"}</b><span>{cycle === "annual" ? "/yr" : "/mo after 24h"}</span></div><p className="clp-note">Card required. No charge until the preview ends.</p><ul><li>24-hour preview</li><li>{cycle === "annual" ? "$99/year after the preview" : "$9.99/month after the preview"} unless cancelled</li><li>{cycle === "annual" ? "Save 17% vs monthly" : "Cancel anytime in the customer portal"}</li></ul><a className="clp-cta" href={cycle === "annual" ? "https://whop.com/checkout/plan_fiabRYr6uWY43" : "https://whop.com/checkout/ch_MTZtuBJl2OuZtL8/"}>{cycle === "annual" ? "Start Pro · $99/yr" : "Start Pro · $9.99/mo"}</a></article>
-    <PlanSection id="clp-credits" title="Production credits" subtitle="Monthly refill. 24-hour preview today, then the listed price unless cancelled." plans={creditPlans} columns={4} cycle={cycle} />
+    <PlanSection id="clp-credits" title="Production credits" subtitle={cycle === "annual" ? "Annual credit allocation after confirmed payment. 24-hour preview today, then the listed yearly price unless cancelled." : "Monthly refill. 24-hour preview today, then the listed price unless cancelled."} plans={creditPlans} columns={4} cycle={cycle} />
     <PlanSection id="clp-packs" title="One-time credit packs" subtitle="Credits added after payment. Does not renew." plans={packPlans} columns={3} cycle={cycle} />
     <PlanSection id="clp-drone" title="Drone / Satellite" subtitle="One-time packs. Credits are added after payment confirmation." plans={dronePlans} columns={2} cycle={cycle} />
     <PlanSection id="clp-live" title="Live Sales Agents" subtitle="Service hours — not production credits. 24-hour preview, then monthly. Extra provider/API usage is billed separately." plans={livePlans} columns={3} cycle={cycle} />
