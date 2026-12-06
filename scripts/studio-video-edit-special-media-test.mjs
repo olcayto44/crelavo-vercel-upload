@@ -16,6 +16,11 @@ try{
  assert.equal(good.review.framesWithMixedAlpha,5);assert.equal(good.geometry.width,160);
  await assert.rejects(()=>readFile(opaque).then(bytes=>inspectTransparentWebm(bytes,opts)));
  await assert.rejects(()=>inspectTransparentWebm(Buffer.from("fake"),opts));
+ const empty=join(dir,"empty-alpha.webm"),multi=join(dir,"multi-video.webm");
+ gen(["-f","lavfi","-i","nullsrc=s=160x120:r=10:d=2,format=yuva420p,geq=lum=100:cb=128:cr=128:a=0","-c:v","libvpx-vp9","-pix_fmt","yuva420p","-threads","1",empty]);
+ await assert.rejects(()=>readFile(empty).then(bytes=>inspectTransparentWebm(bytes,opts)),/ALPHA_SAMPLE_EMPTY_OR_OPAQUE/);
+ gen(["-i",alpha,"-i",opaque,"-map","0:v:0","-map","1:v:0","-c","copy",multi]);
+ await assert.rejects(()=>readFile(multi).then(bytes=>inspectTransparentWebm(bytes,opts)),/WEBM_VIDEO_STREAM_SCOPE/);
  gen(["-f","lavfi","-i","color=c=blue:s=160x120:r=30:d=3","-f","lavfi","-i","sine=frequency=440:sample_rate=48000:duration=3","-c:v","libx264","-threads","1","-pix_fmt","yuv420p","-c:a","aac","-shortest",video]);
  gen(["-f","lavfi","-i","color=c=blue:s=160x120:r=25:d=2","-c:v","libx264","-threads","1","-pix_fmt","yuv420p",silent]);
  const proof=await verifyVideoEditSource(await readFile(video),{...opts,includeMediaDetails:true,expectedFps:30,requireAudio:true});
