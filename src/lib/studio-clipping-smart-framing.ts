@@ -14,7 +14,7 @@ export function planSmartVerticalFraming(raw:unknown){
  // Require subject plus 8% safety margin to fit at every sampled point.
  const marginX=Math.ceil(w*.08),marginY=Math.ceil(h*.08),even=(x:number)=>Math.round(x/2)*2;
  const clamp=(v:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,v));
- const points=[];
+ const points:{atMs:number;x:number;y:number}[]=[];
  for(const s of p.samples){
   if(s.right-s.left+2*marginX>w||s.bottom-s.top+2*marginY>h)return fallback;
   const x=clamp(even((s.left+s.right-w)/2),0,Math.floor((p.width-w)/2)*2),y=clamp(even((s.top+s.bottom-h)/2),0,Math.floor((p.height-h)/2)*2);
