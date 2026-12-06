@@ -1,4 +1,4 @@
-import { verifiedWhopPurchase } from "@/lib/whop-verified-revenue";
+import { whopReportedMoney, verifiedWhopPurchase } from "@/lib/whop-verified-revenue";
 import { applyCreditPurchaseToBuckets } from "@/lib/credit-rollover";
 import { recordCreditLedger, recordPaymentFulfillment } from "@/lib/admin-operations";
 import { findPaymentProduct } from "@/lib/data";
@@ -299,7 +299,7 @@ export async function POST(request: Request) {
     const name = customerName(payment);
     const membershipReference = membershipId(payment);
     const analyticsProfile = email ? await profileByEmail(email, name) : null;
-    await recordWhopAnalytics({ eventId: `reconcile:${resolvedPaymentId}`, eventType: "checkout_complete_fallback", paymentId: resolvedPaymentId, membershipId: membershipReference, customerId: firstString(payment.customer_id, payment.customerId), planId, productId: mappedPlan?.productId, userId: analyticsProfile?.id, amount: paymentAmount(payment), currency: paymentCurrency(payment), status: paymentStatus(payment) || paymentSubstatus(payment) || "paid", billingReason: paymentBillingReason(payment) }).catch(() => undefined);
+    await recordWhopAnalytics({ eventId: `reconcile:${resolvedPaymentId}`, eventType: "checkout_complete_fallback", paymentId: resolvedPaymentId, membershipId: membershipReference, customerId: firstString(payment.customer_id, payment.customerId), planId, productId: mappedPlan?.productId, userId: analyticsProfile?.id, ...whopReportedMoney(payment), status: paymentStatus(payment) || paymentSubstatus(payment) || "paid", billingReason: paymentBillingReason(payment) }).catch(() => undefined);
 
     const adminNotificationInput = {
       eventType: "checkout_complete_fallback",
