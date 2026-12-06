@@ -72,3 +72,42 @@ export function draftSubtitleChunkCost(chunks:readonly number[]){
  if(!Array.isArray(chunks)||chunks.length<1||chunks.length>120||chunks.some(s=>!Number.isFinite(s)||s<=0||s>600)||chunks.reduce((a,b)=>a+b,0)>7200)throw Error("Invalid subtitle chunks");
  return {model:SPECIAL_EDIT_MODELS.subtitles,estimatedMicroUSD:chunks.reduce((n,s)=>n+Math.max(1,Math.ceil(s/60))*8000,0),active:false,credits:null,accountRateVerified:false};
 }
+
+// Commercial draft only. The billing basis differs between providers; never
+// treat a per-unit model as a per-second model, or approve a customer tariff here.
+export type VideoEditCommercialInput=
+ | {operation:"upscale";seconds:number;target:"1080p"|"2k"|"4k"}
+ | {operation:"enhance";seconds:number;maxProviderUnits:number}
+ | {operation:"background";seconds:number}
+ | {operation:"object";seconds:number;maxProviderUnits:number}
+ | {operation:"subtitles";seconds:number;audioChunks:readonly number[]}
+ | {operation:"semantic_clipping";seconds:number;audioChunks:readonly number[];maxSemanticMicroUSD:number};
+export type VideoEditCommercialTerms={netMicroUSDPerCredit:number;variableOverheadMicroUSD:number;marginBasisPoints:number};
+export function draftVideoEditCommercialQuote(input:VideoEditCommercialInput,terms:VideoEditCommercialTerms){
+ const long=input.operation==="subtitles"||input.operation==="semantic_clipping";
+ if(!Number.isFinite(input.seconds)||input.seconds<=0||input.seconds>(long?7200:30))throw Error("Invalid verified source duration");
+ const lines:{model:string;billingBasis:string;estimatedMicroUSD:number}[]=[];
+ const add=(model:string,billingBasis:string,estimatedMicroUSD:number)=>{
+  if(!Number.isSafeInteger(estimatedMicroUSD)||estimatedMicroUSD<=0)throw Error("Invalid provider cost bound");
+  lines.push({model,billingBasis,estimatedMicroUSD});
+ };
+ const units=(n:number)=>{if(!Number.isSafeInteger(n)||n<1||n>100000)throw Error("Verified upper unit bound required");return n;};
+ switch(input.operation){
+  case "upscale":add("fal-ai/bytedance-upscaler/upscale/video","target_adjusted_seconds",candidateVideoEditCost("upscale",input.seconds,input.target).estimatedMicroUSD);break;
+  case "enhance":add("topaz/upscale/video/precision","bounded_provider_units",units(input.maxProviderUnits)*10000);break;
+  case "background":add("bria/video/background-removal/v3","rounded_seconds",draftBriaV3Cost(input.seconds).estimatedMicroUSD);break;
+  case "object":add(SPECIAL_EDIT_MODELS.object,"bounded_provider_units",units(input.maxProviderUnits)*50000);break;
+  case "subtitles":
+  case "semantic_clipping":{
+   const chunkCost=draftSubtitleChunkCost(input.audioChunks);
+   if(Math.abs(input.audioChunks.reduce((a,b)=>a+b,0)-input.seconds)>.001)throw Error("Audio chunks do not cover verified source duration");
+   add(chunkCost.model,"rounded_minutes_per_chunk",chunkCost.estimatedMicroUSD);
+   if(input.operation==="semantic_clipping")add("openrouter/router:openai/gpt-4o-mini","explicit_inference_cost_cap",input.maxSemanticMicroUSD);
+   break;
+  }
+  default:throw Error("Unknown operation");
+ }
+ const providerCostMicroUSD=lines.reduce((n,line)=>n+line.estimatedMicroUSD,0);
+ const sale=draftVideoEditSaleCredits(providerCostMicroUSD,terms.netMicroUSDPerCredit,terms.variableOverheadMicroUSD,terms.marginBasisPoints);
+ return {operation:input.operation,lines,providerCostMicroUSD,variableOverheadMicroUSD:terms.variableOverheadMicroUSD,marginBasisPoints:terms.marginBasisPoints,suggestedCredits:sale.suggestedCredits,active:false as const,dispatchEnabled:false as const,accountRateVerified:false as const,requiresApprovedAccountTariff:true as const};
+}
