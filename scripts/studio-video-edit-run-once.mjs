@@ -3,6 +3,7 @@ import {createClient} from "@supabase/supabase-js";
 import {prepareVideoEditAttempt,submitVideoEditOnce,pollVideoEditOriginal} from "../src/lib/studio-video-edit-fal-transport.ts";
 import {readVideoEditBillingReceipt} from "../src/lib/studio-video-edit-fal-billing.ts";
 import {planVideoEditQueue} from "../src/lib/studio-video-edit-queue-policy.ts";
+import {prepareVideoEditSettlement,validateVideoEditSettlementResult} from "../src/lib/studio-video-edit-settlement-policy.ts";
 import {stageVideoEditSource,stageVideoEditResult,downloadFalVideoEditResult} from "./studio-video-edit-media-worker.mjs";
 const origin="https://bwzxdxqgrgbsvndinmrv.supabase.co",uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const checked=(r,label)=>{if(r.error||r.data==null)throw Error(label);return r.data;};
@@ -49,17 +50,17 @@ async function main(){
  const polled=await pollVideoEditOriginal(a.provider_task_id,env.FAL_KEY);
  if(polled.state!==a.state)await observe(a.request_hash,polled.state,a.provider_task_id);
  if(polled.state==="processing"){console.log('{"state":"processing"}');return;}
+ let artifact=null;
  if(polled.state==="completed_review"){
   if(!("candidate" in polled))throw Error("OUTPUT_CANDIDATE_REQUIRED");
   const bytes=await downloadFalVideoEditResult(polled.candidate.video.url);
-  await stageVideoEditResult(db,owner,id,a.provider_task_id,bytes,opts);
+  artifact=await stageVideoEditResult(db,owner,id,a.provider_task_id,bytes,opts);
  }
  if(!env.FAL_BILLING_KEY||env.STUDIO_VIDEO_EDIT_BILLING_TEST_ENABLED!=="1"){console.log('{"state":"billing_review_required"}');return;}
  const receipt=await readVideoEditBillingReceipt(a.provider_task_id,a.created_at,env.FAL_BILLING_KEY);
  if(receipt.state!=="receipt"){console.log('{"state":"billing_pending"}');return;}
- const success=polled.state==="completed_review";
- if(success?(receipt.actualMicroUSD<=0||receipt.actualMicroUSD>Number(r.estimated_micro_usd)):receipt.actualMicroUSD!==0)throw Error("COST_RECONCILIATION_REQUIRED");
- const row={reservation_id:id,task_id:a.provider_task_id,actual_micro_usd:receipt.actualMicroUSD,evidence:receipt.evidence,outcome:success?"delivered":"confirmed_failure"};
+ const settlement=prepareVideoEditSettlement({reservationId:id,taskId:a.provider_task_id,providerState:polled.state,maxMicroUSD:Number(r.estimated_micro_usd),receipt,artifact});
+ const row=settlement.row;
  const inserted=await db.from("studio_video_edit_cost_receipts").insert(row).select("reservation_id").single();
  if(inserted.error){
   const existing=checked(await db.from("studio_video_edit_cost_receipts").select("reservation_id,task_id,actual_micro_usd,evidence,outcome").eq("reservation_id",id).single(),"RECEIPT_WRITE_FAILED");
@@ -67,6 +68,7 @@ async function main(){
  }
  // A verified file, observed original task and receipt are mandatory. DB rechecks all transaction guards.
  const finished=checked(await db.rpc("studio_video_edit_test_finish",{p_user:owner,p_id:id,p_task:a.provider_task_id}),"FINISH_REVIEW_REQUIRED");
- console.log(JSON.stringify({state:finished.state}));
+ const confirmed=validateVideoEditSettlementResult(finished,settlement.expectedState);
+ console.log(JSON.stringify({state:confirmed.state}));
 }
 main().catch(e=>{console.error("Isolated edit worker: "+(/^[A-Za-z_]+(?:_HTTP_[0-9]{3})?$/.test(e.message)?e.message:"REVIEW_REQUIRED"));process.exitCode=1;});
