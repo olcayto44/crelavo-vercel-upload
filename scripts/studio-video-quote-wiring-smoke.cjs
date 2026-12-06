@@ -24,3 +24,29 @@ assert(route.includes('bwzxdxqgrgbsvndinmrv.supabase.co'));
 assert(route.includes('req.headers.get("origin")!==new URL(req.url).origin'));
 for(const part of ["videoModels||[]","videoPacks||[]","/api/studio/video-quote","!Object.keys(d.refs).length","JSON.stringify(d)===identity","q.dispatchEnabled!==false"])assert(studioConversationClientScript.includes(part),part);
 console.log("PASS: video Studio quote wiring, client script syntax, owner/model/package/prompt/format/duration hash, test canary and no dispatch. Browser acceptance pending.");
+
+const {draftVideoEditCommercialQuote}=load("src/lib/studio-video-edit-special-provider.ts");
+// Synthetic commercial terms only; never a live credit price.
+const terms={netMicroUSDPerCredit:1000,variableOverheadMicroUSD:10000,marginBasisPoints:4000};
+const cases=[
+ [{operation:"upscale",seconds:4.2,target:"1080p"},36000],
+ [{operation:"upscale",seconds:4.2,target:"2k"},72000],
+ [{operation:"upscale",seconds:4.2,target:"4k"},144000],
+ [{operation:"enhance",seconds:4.2,maxProviderUnits:20},200000],
+ [{operation:"background",seconds:4.24},250000],
+ [{operation:"object",seconds:4.25,maxProviderUnits:2},100000],
+ [{operation:"subtitles",seconds:65,audioChunks:[65]},16000],
+ [{operation:"semantic_clipping",seconds:65,audioChunks:[65],maxSemanticMicroUSD:20000},36000]
+];
+for(const [input,cost] of cases){
+ const q=draftVideoEditCommercialQuote(input,terms);
+ assert.equal(q.providerCostMicroUSD,cost);
+ assert.equal(q.suggestedCredits,Math.ceil((cost+10000)/600));
+ assert.equal(q.active,false);assert.equal(q.dispatchEnabled,false);assert.equal(q.accountRateVerified,false);
+}
+assert.throws(()=>draftVideoEditCommercialQuote({operation:"enhance",seconds:5,maxProviderUnits:0},terms));
+assert.throws(()=>draftVideoEditCommercialQuote({operation:"semantic_clipping",seconds:65,audioChunks:[60],maxSemanticMicroUSD:20000},terms));
+assert.throws(()=>draftVideoEditCommercialQuote({operation:"background",seconds:30},terms));
+assert.throws(()=>draftVideoEditCommercialQuote({operation:"object",seconds:5,maxProviderUnits:2},{...terms,netMicroUSDPerCredit:0}));
+assert.throws(()=>draftVideoEditCommercialQuote({operation:"subtitles",seconds:8,audioChunks:[8]},{...terms,marginBasisPoints:10000}));
+console.log("PASS video-edit commercial drafts: distinct billing units, combined semantic costs, rounded credits, invalid inputs and no activation");
