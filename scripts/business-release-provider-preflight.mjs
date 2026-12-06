@@ -78,15 +78,15 @@ if(process.env.VERCEL_ENV==="production"){
  if(company==="biz_NzUNLBa0iKX4KW"&&key){
   try{
    const u=new URL("https://api.whop.com/api/v1/payments");
-   u.searchParams.set("company_id",company);u.searchParams.set("first","1");
-   const r=await fetch(u,{method:"GET",headers:{Authorization:"Bearer "+key,Accept:"application/json"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
+   u.searchParams.set("account_id",company);u.searchParams.set("first","1");
+   const r=await fetch(u,{method:"GET",headers:{Authorization:"Bearer "+key,Accept:"application/json","Api-Version-Date":"2026-11-25"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
    report.state="read_unconfirmed";report.httpStatus=r.status;
    if(r.ok){
     const reader=r.body?.getReader();if(!reader)throw Error("missing_body");
     let size=0;const chunks=[];
     try{for(;;){const next=await reader.read();if(next.done)break;size+=next.value.length;if(size>262144)throw Error("size");chunks.push(next.value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
     const p=JSON.parse(Buffer.concat(chunks).toString("utf8"));
-    if(Array.isArray(p.data)&&p.data.length<=1&&typeof p.page_info?.has_next_page==="boolean"&&p.data.every(x=>x.company?.id===company&&typeof x.id==="string"&&/^pay_[A-Za-z0-9_-]+$/.test(x.id))){
+    if(Array.isArray(p.data)&&p.data.length<=1&&typeof p.page_info?.has_next_page==="boolean"&&p.data.every(x=>{const ids=[x.account_id,x.account?.id,x.company?.id].filter(v=>v!=null);return ids.length>0&&ids.every(v=>v===company)&&typeof x.id==="string"&&/^pay_[A-Za-z0-9_-]+$/.test(x.id)})){
      report.state="verified_read";report.paymentPresent=p.data.length===1;report.feeFieldPresent=typeof p.data[0]?.amount_after_fees==="number"&&Number.isFinite(p.data[0].amount_after_fees);
     }
    }else await r.body?.cancel().catch(()=>{});
