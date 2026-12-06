@@ -1,0 +1,60 @@
+// Real Chromium, actual repository editor and result import; synthetic HTTP fixture.
+// Never connect this test to a cloud database, provider or payment API.
+import assert from "node:assert/strict";
+import {chromium} from "playwright";
+import {execFileSync} from "node:child_process";
+import {mkdtemp,readFile,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {createHash} from "node:crypto";
+const origin="http://127.0.0.1:4177",owner="7e89fa4c-2017-4d03-a71a-3a00a6260001",project="7e89fa4c-2017-4d03-a71a-3a00a6260002",storage="https://bwzxdxqgrgbsvndinmrv.supabase.co";
+const dir=await mkdtemp(join(tmpdir(),"studio-video-browser-"));
+let browser;
+try{
+ const f=join(dir,"clip.mp4");
+ execFileSync("ffmpeg",["-hide_banner","-loglevel","error","-f","lavfi","-i","color=c=blue:s=720x1280:r=20:d=4.2","-f","lavfi","-i","sine=frequency=440:sample_rate=44100:duration=4.2","-t","4.2","-c:v","libx264","-threads","1","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart","-y",f]);
+ const video=await readFile(f),caption=Buffer.from("1\n00:00:00,100 --> 00:00:01,500\nFirst sentence\n\n2\n00:00:01,600 --> 00:00:03,900\nSecond sentence\n");
+ const entries=[],bodies=new Map();
+ for(let i=0;i<2;i++)for(const [kind,mime,data,ext] of [["video","video/mp4",video,"mp4"],["srt","text/plain",caption,"srt"]]){
+  const id="semantic-"+i+"-"+kind,bucket="studio-private",objectPath=owner+"/"+project+"/semantic-acceptance/"+id+"."+ext;
+  const item={id,label:"AI selected clip "+(i+1)+(kind==="srt"?" subtitles":""),bucket,objectPath,sha256:createHash("sha256").update(data).digest("hex"),bytes:data.length,mime,durationMs:4200,pairId:"semantic-"+i,reviewRequired:true};
+  entries.push(item);bodies.set("/storage/v1/object/sign/"+bucket+"/"+objectPath,{data,mime});
+ }
+ const user={id:owner,email:"fixture@example.invalid",aud:"authenticated",role:"authenticated",email_confirmed_at:"2026-12-06T00:00:00Z",app_metadata:{},user_metadata:{},created_at:"2026-12-06T00:00:00Z"};
+ const now=Math.floor(Date.now()/1000),jwt=Buffer.from('{"alg":"HS256","typ":"JWT"}').toString("base64url")+"."+Buffer.from(JSON.stringify({sub:owner,aud:"authenticated",exp:now+3600,iat:now,role:"authenticated"})).toString("base64url")+".fixture";
+ const session={access_token:jwt,refresh_token:"synthetic-refresh-token",token_type:"bearer",expires_in:3600,expires_at:now+3600,user};
+ browser=await chromium.launch({headless:true});
+ for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+  const ctx=await browser.newContext({viewport,acceptDownloads:true});
+  let resultCalls=0,paidCalls=0;
+  await ctx.addInitScript(({session})=>{localStorage.setItem("sb-bwzxdxqgrgbsvndinmrv-auth-token",JSON.stringify(session));localStorage.setItem("sb-127-auth-token",JSON.stringify(session));}, {session});
+  await ctx.route("**/*",async route=>{
+   const u=new URL(route.request().url()),method=route.request().method();
+   if(u.origin===storage&&u.pathname==="/auth/v1/user")return route.fulfill({json:user,headers:{"access-control-allow-origin":origin}});
+   if(u.origin===storage&&bodies.has(u.pathname)&&u.searchParams.get("token")==="fixture") {const v=bodies.get(u.pathname);return route.fulfill({status:200,body:v.data,contentType:v.mime,headers:{"access-control-allow-origin":origin}});}
+   if(u.origin===storage&&method==="OPTIONS")return route.fulfill({status:204,headers:{"access-control-allow-origin":origin,"access-control-allow-methods":"GET,OPTIONS","access-control-allow-headers":"authorization,apikey,x-client-info,content-type"}});
+   if(u.origin!==origin)return route.abort();
+   if(u.pathname==="/api/studio/video-edit-results"&&method==="GET"){resultCalls++;const id=u.searchParams.get("id"),p=u.searchParams.get("project");if(p!==project)return route.fulfill({status:404,json:{ok:false}});const item=entries.find(x=>x.id===id);return route.fulfill({json:id?{ok:true,projectId:project,item,url:storage+"/storage/v1/object/sign/"+item.bucket+"/"+item.objectPath+"?token=fixture",expiresIn:60,dispatchEnabled:false}:{ok:true,projectId:project,items:entries,dispatchEnabled:false,isolated:true}});}
+   if(u.pathname.startsWith("/auth/v1/")){if(method==="OPTIONS")return route.fulfill({status:204});if(u.pathname.endsWith("/user"))return route.fulfill({json:user});return route.fulfill({status:400,json:{error:"fixture blocked"}});}
+   if(u.pathname.startsWith("/api/")){if(/quote|reserve|render-jobs|worker|checkout|payment/.test(u.pathname)&&method!=="GET")paidCalls++;return route.fulfill({status:200,json:{ok:false,user:null}});}
+   return route.continue();
+  });
+  const page=await ctx.newPage();page.setDefaultTimeout(60000);page.on("dialog",d=>d.accept());
+  const url=origin+"/studio-video-result-browser-fixture?embedded=1&studioCategory=video_clipping&studioDraftId="+project;
+  const res=await page.goto(url,{waitUntil:"domcontentloaded"});assert.equal(res?.status(),200);
+  const transition=page.getByRole("button",{name:/Transitions|Geçişler/}).filter({hasText:/Transitions|Geçişler/}).first();await transition.click();
+  const load=page.getByRole("button",{name:/Load verified results|Doğrulanmış sonuçları getir/});await load.waitFor({state:"visible"});await load.click();
+  const both=page.getByRole("button",{name:/Import both AI clips and captions|İki AI klibi ve altyazılarını birlikte ekle/});await both.click();
+  await page.getByText(/Verified results imported with recovery copy|Doğrulanmış sonuçlar kurtarma kopyasıyla içe aktarıldı/).first().waitFor({state:"visible"});
+  const timeline=page.locator(".studio-timeline-heading");await timeline.getByText(/2 clips|2 klip/).waitFor();
+  const snapshot=()=>page.evaluate(async({owner,project})=>await new Promise((resolve,reject)=>{const req=indexedDB.open("crelavo-studio-local-video-project-v1",1);req.onerror=()=>reject(Error("idb"));req.onsuccess=()=>{const db=req.result,tx=db.transaction("projects","readonly"),r=tx.objectStore("projects").get(owner+":studio-edit:video_clipping:"+project+":recovery");r.onsuccess=()=>{const p=r.result;db.close();resolve(p?{clips:p.clips.length,cues:p.captionCues,ratio:p.ratio,bytes:p.clips.map(c=>c.file.size)}:null)};r.onerror=()=>reject(Error("idb read"));}}),{owner,project});
+  const saved=await snapshot();assert.equal(saved.clips,2);assert.equal(saved.cues.length,4);assert.equal(saved.ratio,"9:16");assert(saved.cues[2].start>4.2);assert(saved.bytes.every(n=>n===video.length));
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.getByRole("button",{name:/Recover auto-saved timeline|Otomatik kaydı geri yükle/}).click();
+  await page.locator(".studio-timeline-heading").getByText(/2 clips|2 klip/).waitFor();
+  const recovered=await snapshot();assert.deepEqual(recovered,saved);
+  assert(resultCalls>=5);assert.equal(paidCalls,0);
+  console.log("PASS actual Chromium editor paired MP4/SRT import, cue offsets, IndexedDB recovery and reload at "+viewport.width+"x"+viewport.height+"; fixture HTTP only");
+  await ctx.close();
+ }
+}finally{await browser?.close();await rm(dir,{recursive:true,force:true});}

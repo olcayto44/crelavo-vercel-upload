@@ -1,0 +1,60 @@
+name: Isolated verified video editor Chromium acceptance
+on:
+  push:
+    branches: [release/video-delivery-verification-20261206]
+    paths:
+      - '.github/workflows/studio-video-result-browser.yml'
+      - 'scripts/studio-video-result-browser-acceptance.mjs'
+      - 'src/components/studio/LocalVideoEditor.tsx'
+      - 'src/components/studio/VideoVerifiedResultLibrary.tsx'
+      - 'src/lib/studio-video-result-library.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-video-result-browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  local-browser:
+    if: github.ref == 'refs/heads/release/video-delivery-verification-20261206'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:4177
+      NEXT_PUBLIC_SUPABASE_URL: https://bwzxdxqgrgbsvndinmrv.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-browser-fixture-not-a-real-key
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install locked dependencies and browser tooling
+        run: |
+          npm ci
+          mkdir -p "$RUNNER_TEMP/crelavo-browser-tools"
+          npm install --prefix "$RUNNER_TEMP/crelavo-browser-tools" --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          ln -s "$RUNNER_TEMP/crelavo-browser-tools/node_modules/playwright" node_modules/playwright
+          "$RUNNER_TEMP/crelavo-browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Test actual editor against synthetic fixtures only
+        run: |
+          set -euo pipefail
+          mkdir -p src/app/studio-video-result-browser-fixture
+          cat > src/app/studio-video-result-browser-fixture/page.tsx <<'EOF'
+          import "../dashboard/studio-video-editor/video-workspace.css";
+          import LocalVideoEditor from "@/components/studio/LocalVideoEditor";
+          export default function Fixture(){return <main className="studio-tool-page"><LocalVideoEditor isolateAccount cloudSyncEnabled videoEditTestEnabled mp4Enabled={false}/></main>;}
+          EOF
+          ./node_modules/.bin/next dev --hostname 127.0.0.1 --port 4177 >/tmp/crelavo-video-browser.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; rm -rf src/app/studio-video-result-browser-fixture' EXIT
+          for i in $(seq 1 90); do
+            if curl --max-time 2 -fsS http://127.0.0.1:4177/studio-video-result-browser-fixture >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          node scripts/studio-video-result-browser-acceptance.mjs
+      - name: Boundary
+        run: echo "Real Chromium and editor UI with intercepted synthetic HTTP only; authenticated storage acceptance is separate. No paid requests."
