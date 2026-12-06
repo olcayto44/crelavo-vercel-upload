@@ -37,3 +37,20 @@ export function recommendCentralVideoQuote(raw:unknown,owner:string,available:nu
  .sort((a,b)=>a.providerCostMicroUSD!-b.providerCostMicroUSD!||a.modelId.localeCompare(b.modelId));
  return {selected:candidates[0]??null,eligibleModelIds:candidates.map(c=>c.modelId),requiresExplicitModelApproval:true as const,dispatchEnabled:false as const,fallbackAllowed:false as const};
 }
+
+ // Convert persisted, server-only read preflight results into bounded evidence.
+ // No assumption of provider availability for longer jobs beyond the probed capacity.
+export function videoRecommendationEvidence(raw:unknown,duration:number,nowMs=Date.now()){
+ const parsed=z.object({state:z.literal("complete"),completed_at:z.string(),result:z.array(z.object({name:z.string(),state:z.string(),detail:z.record(z.string(),z.unknown()).optional()})).max(20)}).safeParse(raw);
+ if(!parsed.success||!Number.isInteger(duration)||duration<2||duration>30)return [];
+ const checkedAtMs=Date.parse(parsed.data.completed_at);
+ if(!Number.isSafeInteger(checkedAtMs)||checkedAtMs>nowMs||nowMs-checkedAtMs>300000)return [];
+ const rows=parsed.data.result;
+ const unique=(name:string)=>rows.filter(x=>x.name===name).length===1?rows.find(x=>x.name===name):undefined;
+ const p=unique("poyo-magi-2"),r=unique("runway-gen4.5");
+ const evidence:{modelId:"magi-2"|"runway-gen4.5";verifiedRead:true;checkedAtMs:number}[]=[];
+ if(p?.state==="verified_read"&&(duration<=4&&p.detail?.balanceSufficientForOne===true||duration<=8&&p.detail?.balanceSufficientForTwo===true))evidence.push({modelId:"magi-2",verifiedRead:true,checkedAtMs});
+ if(r?.state==="verified_read"&&r.detail?.modelListed===true&&r.detail?.capacityListed===true)evidence.push({modelId:"runway-gen4.5",verifiedRead:true,checkedAtMs});
+ return evidence;
+}
+export const videoRecommendationRequest=z.strictObject({action:z.literal("recommend"),input:autoRequest});
