@@ -31,7 +31,19 @@ const {whopPaymentReadiness}=load("src/lib/studio-agent/whop-readiness.ts");
  const send=async(url,opts)=>{calls++;assert.equal(url.origin,"https://api.whop.com");assert.equal(url.pathname,"/api/v1/payments");assert.equal(url.searchParams.get("company_id"),"biz_fixture");assert.equal(url.searchParams.get("first"),"1");assert.equal(opts.method,"GET");assert.equal(opts.redirect,"error");return new Response(JSON.stringify({data:[{company:{id:"biz_fixture"},id:"pay_fixture",amount_after_fees:10,user:{email:"private@example.invalid"}}],page_info:{has_next_page:false}}));};
  const good=await whopPaymentReadiness(env,send);assert.equal(good.state,"verified_read");assert.equal(good.paymentRecordPresent,true);assert.equal(good.feeFieldPresent,true);assert.equal(good.netRevenueVerified,false);assert.equal(good.creditsChanged,false);assert.equal(good.paidRequests,0);assert(!JSON.stringify(good).includes("private"));assert(!JSON.stringify(good).includes("pay_fixture"));
  assert.equal((await whopPaymentReadiness({...env,VERCEL_ENV:"preview"},send)).state,"environment_disabled");
- assert.equal((await whopPaymentReadiness({...env,WHOP_COMPANY_ID:""},send)).state,"configuration_required");assert.equal(calls,1);
+ assert.equal((await whopPaymentReadiness({...env,WHOP_API_KEY:""},send)).state,"configuration_required");assert.equal(calls,1);
+ let lookupCalls=0;
+ const discover=async(url,opts)=>{
+  lookupCalls++;assert.equal(opts.method,"GET");
+  if(url.pathname.startsWith("/api/v1/plans/"))return new Response(JSON.stringify({id:url.pathname.split("/").pop(),company:{id:"biz_fixture"}}));
+  return send(url,opts);
+ };
+ const discovered=await whopPaymentReadiness({...env,WHOP_COMPANY_ID:""},discover);assert.equal(discovered.state,"verified_read");assert.equal(discovered.companyScope,"matched_plans");assert.equal(lookupCalls,3);
+ let mismatchCalls=0;
+ const mismatch=await whopPaymentReadiness({...env,WHOP_COMPANY_ID:""},async(url)=>{
+  mismatchCalls++;assert(url.pathname.startsWith("/api/v1/plans/"));return new Response(JSON.stringify({id:url.pathname.split("/").pop(),company:{id:"biz_fixture"+mismatchCalls}}));
+ });
+ assert.equal(mismatch.state,"read_unconfirmed");assert.equal(mismatchCalls,2);
  assert.equal((await whopPaymentReadiness(env,async()=>new Response("",{status:403}))).state,"read_unconfirmed");
  assert.equal((await whopPaymentReadiness(env,async()=>new Response(JSON.stringify({data:[{company:{id:"biz_wrong"},id:"pay_fixture"}],page_info:{has_next_page:false}})))).state,"read_unconfirmed");
  const empty=await whopPaymentReadiness(env,async()=>new Response(JSON.stringify({data:[],page_info:{has_next_page:false}})));assert.equal(empty.state,"verified_read");assert.equal(empty.paymentRecordPresent,false);
