@@ -70,3 +70,43 @@ if(process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==
  console.log("BUSINESS OWNER PILOT: "+JSON.stringify({ownerVerified,hostedPlanReadStatus:checkoutReadStatus,privateGate:process.env.CRELAVO_BUSINESS_OWNER_CHECKOUT_LIVE==="1",billingGate:process.env.CRELAVO_BUSINESS_MANAGED_BILLING_LIVE==="1",publicGate:process.env.CRELAVO_BUSINESS_PUBLIC_SALES_LIVE==="1",starterOnly:process.env.CRELAVO_BUSINESS_CHECKOUT_APPROVED_PLAN_ID==="plan_bJ3pFDg6K49hY"}));
  }catch{console.log("BUSINESS OWNER PILOT: preflight unconfirmed");}
 }
+
+ // Production-only, merchant-bound historical reconciliation. Read only; aggregate money
+ // from actual provider receipts without printing customer identifiers or creating credits.
+if(process.env.VERCEL_ENV==="production"&&process.env.VERCEL_GIT_COMMIT_REF==="release/billing-verified-20261206"){
+ const company=process.env.WHOP_COMPANY_ID?.trim(),key=process.env.WHOP_API_KEY?.trim();
+ const out={state:"configuration_required",paymentApiStatus:null,ledgerRows:0,matchedReceipts:0,successfulNonReversed:0,verifiedOwners:0,positiveNetReceipts:0,verifiedNetUsd:null,refundOrDispute:0,missingProof:0,paidRequests:0,creditsChanged:false};
+ if(company==="biz_NzUNLBa0iKX4KW"&&key&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"&&process.env.SUPABASE_SERVICE_ROLE_KEY){
+  const headers={Authorization:"Bearer "+key,Accept:"application/json","Api-Version-Date":"2026-11-25"};
+  const cents=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0&&Math.abs(v*100-Math.round(v*100))<0.00001&&Number.isSafeInteger(Math.round(v*100))?Math.round(v*100):null;
+  const identity=(p,fields,expected)=>{const ids=fields.map(f=>f(p)).filter(x=>x!=null);return ids.length>0&&ids.every(x=>x===expected);};
+  async function read(url){const res=await fetch(url,{method:"GET",headers,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});if(!res.ok){await res.body?.cancel().catch(()=>{});return {status:res.status,data:null};}const reader=res.body?.getReader();if(!reader)throw Error("body");let bytes=0;const chunks=[];try{for(;;){const n=await reader.read();if(n.done)break;bytes+=n.value.length;if(bytes>262144)throw Error("size");chunks.push(n.value);}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}return {status:res.status,data:JSON.parse(Buffer.concat(chunks).toString("utf8"))};}
+  try{
+   const url=new URL("https://api.whop.com/api/v1/payments");url.searchParams.set("account_id",company);url.searchParams.set("first","1");
+   const page=await read(url);out.paymentApiStatus=page.status;
+   if(page.status!==200||!Array.isArray(page.data?.data)||page.data.data.length>1||!page.data.data.every(p=>identity(p,[x=>x.account_id,x=>x.account?.id,x=>x.company?.id],company)))throw Error("merchant_scope");
+   const {createClient}=await import("@supabase/supabase-js");const db=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+   const r=await db.from("payment_fulfillments").select("whop_payment_id,plan_id,user_id,status,credits,kind",{count:"exact"}).in("status",["pending_user","fulfilled"]).limit(20);
+   if(r.error||!Array.isArray(r.data)||r.count!==r.data.length)throw Error("ledger_scope");
+   out.ledgerRows=r.data.length;let net=0;
+   for(const row of r.data){
+    if(!/^pay_[A-Za-z0-9_-]{3,156}$/.test(row.whop_payment_id)||!/^plan_[A-Za-z0-9_-]{3,156}$/.test(row.plan_id)){out.missingProof++;continue;}
+    const response=await read(new URL("https://api.whop.com/api/v1/payments/"+encodeURIComponent(row.whop_payment_id))),p=response.data;
+    if(response.status!==200||!p||p.id!==row.whop_payment_id||!identity(p,[x=>x.account_id,x=>x.account?.id,x=>x.company?.id],company)||!identity(p,[x=>x.variant_id,x=>x.variant?.id,x=>x.plan_id,x=>x.plan?.id],row.plan_id)){out.missingProof++;continue;}
+    out.matchedReceipts++;
+    const reversal=cents(p.refunded_amount)>0||["refunded","partially_refunded","auto_refunded","disputed","chargeback","refund_pending"].includes(String(p.substatus))||!!p.dispute_alerted_at||!!p.refunded_at||p.disputes?.length>0||p.refunds?.length>0;
+    if(reversal){out.refundOrDispute++;continue;}
+    if(p.status!=="paid"||p.substatus!=="succeeded"||p.currency!=="usd"||cents(p.refunded_amount)!==0||cents(p.subtotal)===null||cents(p.total)===null||cents(p.total)<cents(p.subtotal)){out.missingProof++;continue;}
+    out.successfulNonReversed++;
+    if(row.user_id&&typeof p.user?.email==="string"){const a=await db.auth.admin.getUserById(row.user_id);if(!a.error&&a.data.user?.email_confirmed_at&&a.data.user.email?.trim().toLowerCase()===p.user.email.trim().toLowerCase())out.verifiedOwners++;}
+    // Only count settled fulfilled receipts with exactly matched verified account ownership.
+    if(row.status!=="fulfilled"||!row.user_id||!Number.isSafeInteger(row.credits)||row.credits<=0)continue;
+    const a=await db.auth.admin.getUserById(row.user_id);if(a.error||!a.data.user?.email_confirmed_at||a.data.user.email?.trim().toLowerCase()!==String(p.user?.email??"").trim().toLowerCase())continue;
+    const feeNet=cents(p.amount_after_fees);if(feeNet===null||feeNet<=0||feeNet>cents(p.total))continue;
+    net+=feeNet;out.positiveNetReceipts++;
+   }
+   out.verifiedNetUsd=out.positiveNetReceipts?net/100:null;out.state="read_completed";
+  }catch{out.state="read_unconfirmed";}
+ }
+ console.log("BILLING REVENUE RECONCILIATION "+JSON.stringify(out));
+}
