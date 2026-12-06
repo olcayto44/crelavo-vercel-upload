@@ -10,6 +10,7 @@ import { defaultPublicNavLinks, type PublicNavLink } from "@/lib/site-content-co
 type HeaderProps = {
   navLinks?: PublicNavLink[];
   languageOverride?: string;
+  hideLanguageLinks?: boolean;
 };
 
 const canonicalNavLabels: Record<string, string> = {
@@ -63,7 +64,7 @@ const trRoutes: Record<string,string> = {
   "/pricing":"/tr/pricing","/ai-video-generator":"/tr/yapay-zeka-video-uretici"
 };
 
-export function Header({ navLinks = defaultPublicNavLinks, languageOverride }: HeaderProps) {
+export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hideLanguageLinks = false }: HeaderProps) {
   const tr = languageOverride === "tr";
   const label = (value:string) => tr ? trLabels[value] || value : value;
   const route = (value:string) => tr ? trRoutes[value] || value : value;
@@ -123,9 +124,9 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride }: H
         ) : tr ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{label(item.label)}</Link> : <LocalizedNavLink href={item.href} key={`${item.href}-${item.label}`} label={item.label} languageOverride={languageOverride} />)}
       </nav>
       <div className="nav-session-bar" aria-label="Account and credits">
-        <div className="header-language-links" aria-label="Language pages">
+        {!hideLanguageLinks&&<div className="header-language-links" aria-label="Language pages">
           <LanguagePageLinks />
-        </div>
+        </div>}
         <HeaderCreditPill />
         <AuthHeaderControls />
       </div>
