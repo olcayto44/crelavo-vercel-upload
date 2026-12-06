@@ -1,7 +1,8 @@
 // One isolated semantic model call on the verified synthetic long speech transcript.
 const {load:loadTs}=require("./studio-agent-test-loader.cjs"),load=f=>loadTs(f,{}, {esModuleInterop:true});
 const {isolatedCustomerVideoEnvironment,readIsolatedCustomerSlots}=load("src/lib/studio-agent/customer-video-isolated-acceptance.ts");
-const {prepareTranscriptHighlights,validateTranscriptHighlights}=load("src/lib/studio-clipping-transcript-plan.ts");
+const {prepareTranscriptHighlights}=load("src/lib/studio-clipping-transcript-plan.ts");
+const {refineSemanticCueWindows}=load("src/lib/studio-clipping-semantic-refinement.ts");
 const {clippingVideoArgs}=load("src/lib/studio-clipping-scene-plan.ts");
 const {createHash}=require("node:crypto"),{mkdtemp,readFile,writeFile,rm}=require("node:fs/promises"),{tmpdir}=require("node:os"),{join}=require("node:path"),exec=require("node:util").promisify(require("node:child_process").execFile);
 const env=process.env,origin="https://bwzxdxqgrgbsvndinmrv.supabase.co",endpoint="openrouter/router",model="openai/gpt-4o-mini",id="semantic-scribe-long-v1",table="studio_video_semantic_highlight_pilot",limit=20000;
@@ -56,13 +57,8 @@ async function main(){
    // so a copied hash in untrusted model text is not used as authorization.
    // Only retain independently valid, originally proposed cue ranges; never invent or retime them.
    let raw;try{raw=JSON.parse(result.output.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,""))}catch{log("output_shape",{chars:result.output.length,json:false});throw Error("MODEL_JSON_REVIEW")}
-   if(!raw||typeof raw!=="object"||!Array.isArray(raw.highlights)||raw.highlights.length>10||Object.keys(raw).some(k=>!["requestHash","highlights"].includes(k)))throw Error("MODEL_SHAPE_REVIEW");
-   const accepted=[],rejected=[];for(const h of raw.highlights){
-    try{const one=validateTranscriptHighlights(scope,{requestHash:plan.requestHash,highlights:[h]});if(!one.windows.length)throw Error("empty");const candidate=[...accepted,h];validateTranscriptHighlights(scope,{requestHash:plan.requestHash,highlights:candidate});accepted.push(h);if(accepted.length===scope.requested)break}
-    catch(err){rejected.push(["highlight_length_scope","highlight_index_scope","highlight_speech_coverage","highlight_overlap","highlight_result_scope"].includes(err.message)?err.message:"schema")}
-   }
-   log("model_review",{hashEchoMatched:raw.requestHash===plan.requestHash,proposed:raw.highlights.length,accepted:accepted.length,rejected,originalTaskBound:true});
-   const selection=validateTranscriptHighlights(scope,{requestHash:plan.requestHash,highlights:accepted});
+   const selection=refineSemanticCueWindows(scope,raw);
+   log("model_refinement",{hashEchoMatched:selection.hashEchoMatched,proposed:raw.highlights.length,accepted:selection.windows.length,adjustments:selection.review.map(r=>({method:r.method,originalDurationMs:r.originalDurationMs,firstCue:r.adjusted.firstCue,lastCue:r.adjusted.lastCue})),rejected:selection.rejected,originalTaskBound:true});
    if(!selection.windows.length)throw Error("NO_VALID_HIGHLIGHTS");
    const {verifyVideoEditSource}=await import("./studio-video-edit-source-proof.mjs"),clips=[];
    for(let j=0;j<selection.windows.length;j++){const w=selection.windows[j],file=join(dir,"selected-"+j+".mp4"),caption=Buffer.from(cues.slice(w.firstCue,w.lastCue+1).map((c,n)=>String(n+1)+"\n"+clock(c.startMs-w.startMs)+" --> "+clock(c.endMs-w.startMs)+"\n"+c.text).join("\n\n")+"\n");
@@ -70,7 +66,7 @@ async function main(){
     const body=await readFile(file),proof=await verifyVideoEditSource(body,{includeMediaDetails:true,requireAudio:true});if(proof.width!==720||proof.height!==1280||Math.abs(proof.duration_ms-w.durationMs)>200)throw Error("CLIP_QC");
     clips.push({startMs:w.startMs,durationMs:proof.duration_ms,reason:w.reason,cueCount:w.lastCue-w.firstCue+1,video:await save("clip-"+j,body,"video/mp4"),captions:await save("captions-"+j,caption,"text/plain")});
    }
-   await update({state:"verified_technical",output_proof:{model,provider:"fal-openrouter",resultHash:sha(JSON.stringify(result)),sourceSha256:sourceSha,transcriptSha256:sha(srt),clips,semanticReviewRequired:true,sha256Verified:true,private:true}});
+   await update({state:"verified_technical",output_proof:{model,provider:"fal-openrouter",resultHash:sha(JSON.stringify(result)),sourceSha256:sourceSha,transcriptSha256:sha(srt),clips,selectionReview:selection.review,rejected:selection.rejected,semanticReviewRequired:true,sha256Verified:true,private:true}});
    log("verified_technical",{model,clips:clips.map(({startMs,durationMs,reason,cueCount})=>({startMs,durationMs,reason,cueCount})),private:true,sha256Verified:true,actualMicroUSD:receipt.actualMicroUSD,customerCreditCharged:false,semanticReviewRequired:true});return;
   }
   log("bounded_poll_ended",{noResubmit:true});
