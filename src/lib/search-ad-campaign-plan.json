@@ -1,0 +1,337 @@
+{
+  "source": "Google Keyword Planner / connected Google Ads account",
+  "retrievedDate": "2026-12-06",
+  "currency": "TRY",
+  "note": "Estimated average monthly searches; close variants may overlap. Bid ranges are historical top-of-page estimates, not actual CPC. No Google campaign or spend created.",
+  "rows": [
+    {
+      "keyword": "higgsfield",
+      "tr": 60500,
+      "us": 201000,
+      "trLow": 2.13,
+      "trHigh": 80.03,
+      "usLow": 6.34,
+      "usHigh": 267.22
+    },
+    {
+      "keyword": "higgsfield ai",
+      "tr": 40500,
+      "us": 201000,
+      "trLow": 1.57,
+      "trHigh": 38.07,
+      "usLow": 5.16,
+      "usHigh": 223.69
+    },
+    {
+      "keyword": "kling ai",
+      "tr": 90500,
+      "us": 135000,
+      "trLow": 8.54,
+      "trHigh": 102.02,
+      "usLow": 53.54,
+      "usHigh": 426.56
+    },
+    {
+      "keyword": "pollo ai",
+      "tr": 9900,
+      "us": 40500,
+      "trLow": 4.92,
+      "trHigh": 48.45,
+      "usLow": 30.51,
+      "usHigh": 152.86
+    },
+    {
+      "keyword": "openart",
+      "tr": 8100,
+      "us": 49500,
+      "trLow": 27.22,
+      "trHigh": 170.78,
+      "usLow": 64.94,
+      "usHigh": 254.77
+    },
+    {
+      "keyword": "openart ai",
+      "tr": 4400,
+      "us": 60500,
+      "trLow": 12.22,
+      "trHigh": 112.88,
+      "usLow": 57.68,
+      "usHigh": 254.77
+    },
+    {
+      "keyword": "runway ai",
+      "tr": 3600,
+      "us": 40500,
+      "trLow": 15.54,
+      "trHigh": 138.27,
+      "usLow": 115.75,
+      "usHigh": 552.66
+    },
+    {
+      "keyword": "topview ai",
+      "tr": 3600,
+      "us": 4400,
+      "trLow": 12.77,
+      "trHigh": 147.55,
+      "usLow": 70.34,
+      "usHigh": 556.08
+    },
+    {
+      "keyword": "ai video generator",
+      "tr": 12100,
+      "us": 246000,
+      "trLow": 17.5,
+      "trHigh": 128.94,
+      "usLow": 69.1,
+      "usHigh": 311.71
+    },
+    {
+      "keyword": "ai product photography",
+      "tr": 30,
+      "us": 390,
+      "trLow": 47.66,
+      "trHigh": 346.94,
+      "usLow": 158.98,
+      "usHigh": 1088.1
+    },
+    {
+      "keyword": "ai ad video generator",
+      "tr": 20,
+      "us": 170,
+      "trLow": 50.48,
+      "trHigh": 253.91,
+      "usLow": 396.44,
+      "usHigh": 1892.2
+    },
+    {
+      "keyword": "ai influencer generator",
+      "tr": 210,
+      "us": 90500,
+      "trLow": 26.25,
+      "trHigh": 127.38,
+      "usLow": 76.02,
+      "usHigh": 346.06
+    }
+  ],
+  "groups": [
+    {
+      "name": "Rakip | Higgsfield",
+      "keywords": [
+        "higgsfield",
+        "higgsfield ai",
+        "higgsfield alternative"
+      ],
+      "category": "video",
+      "landing": "/ai-video-generator",
+      "type": "competitor",
+      "state": "draft_only",
+      "matchTypes": [
+        "EXACT",
+        "PHRASE"
+      ],
+      "launchGate": "Verify landing relevance, real production, confirmed purchase conversion, asset policy and approved budget. Competitor names are keywords only, not ad text or affiliation claims."
+    },
+    {
+      "name": "Rakip | Kling",
+      "keywords": [
+        "kling ai",
+        "kling ai alternative"
+      ],
+      "category": "video",
+      "landing": "/ai-video-generator",
+      "type": "competitor",
+      "state": "draft_only",
+      "matchTypes": [
+        "EXACT",
+        "PHRASE"
+      ],
+      "launchGate": "Verify landing relevance, real production, confirmed purchase conversion, asset policy and approved budget. Competitor names are keywords only, not ad text or affiliation claims."
+    },
+    {
+      "name": "Rakip | Pollo",
+      "keywords": [
+        "pollo ai",
+        "pollo ai alternative"
+      ],
+      "category": "video",
+      "landing": "/ai-video-generator",
+      "type": "competitor",
+      "state": "draft_only",
+      "matchTypes": [
+        "EXACT",
+        "PHRASE"
+      ],
+      "launchGate": "Verify landing relevance, real production, confirmed purchase conversion, asset policy and approved budget. Competitor names are keywords only, not ad text or affiliation claims."
+    },
+    {
+      "name": "Rakip | OpenArt",
+      "keywords": [
+        "openart ai",
+        "openart alternative"
+      ],
+      "category": "image",
+      "landing": "/products/image",
+      "type": "competitor",
+      "state": "draft_only",
+      "matchTypes": [
+        "EXACT",
+        "PHRASE"
+      ],
+      "launchGate": "Verify landing relevance, real production, confirmed purchase conversion, asset policy and approved budget. Competitor names are keywords only, not ad text or affiliation claims."
+    },
+    {
+      "name": "Rakip | Runway",
+      "keywords": [
+        "runway ai",
+        "runway ai alternative"
+      ],
+      "category": "video",
+      "landing": "/ai-video-generator",
+      "type": "competitor",
+      "state": "draft_only",
+      "matchTypes": [
+        "EXACT",
+        "PHRASE"
+      ],
+      "launchGate": "Verify landing relevance, real production, confirmed purchase conversion, asset policy and approved budget. Competitor names are keywords only, not ad text or affiliation claims."
+    },
+    {
+      "name": "Rakip | Topview",
+      "keywords": [
+        "topview ai",
+        "topview ai alternative"
+      ],
+      "category": "campaign",
+      "landing": "/ai-ecommerce-campaign-generator",
+      "type": "competitor",
+      "state": "draft_only",
+      "matchTypes": [
+        "EXACT",
+        "PHRASE"
+      ],
+      "launchGate": "Verify landing relevance, real production, confirmed purchase conversion, asset policy and approved budget. Competitor names are keywords only, not ad text or affiliation claims."
+    },
+    {
+      "name": "AI Video",
+      "keywords": [
+        "ai video generator",
+        "ai video maker",
+        "yapay zeka video oluşturma"
+      ],
+      "category": "video",
+      "landing": "/ai-video-generator",
+      "type": "service",
+      "state": "draft_only",
+      "matchTypes": [
+        "EXACT",
+        "PHRASE"
+      ],
+      "launchGate": "Verify landing relevance, real production, confirmed purchase conversion, asset policy and approved budget. Competitor names are keywords only, not ad text or affiliation claims."
+    },
+    {
+      "name": "MAGI-2",
+      "keywords": [
+        "magi 2 ai video generator",
+        "magi-2 video generator"
+      ],
+      "category": "video",
+      "landing": "/models/magi-2",
+      "type": "service",
+      "state": "draft_only",
+      "matchTypes": [
+        "EXACT",
+        "PHRASE"
+      ],
+      "launchGate": "Verify landing relevance, real production, confirmed purchase conversion, asset policy and approved budget. Competitor names are keywords only, not ad text or affiliation claims."
+    },
+    {
+      "name": "AI Image",
+      "keywords": [
+        "ai image generator",
+        "yapay zeka görsel oluşturma"
+      ],
+      "category": "image",
+      "landing": "/products/image",
+      "type": "service",
+      "state": "draft_only",
+      "matchTypes": [
+        "EXACT",
+        "PHRASE"
+      ],
+      "launchGate": "Verify landing relevance, real production, confirmed purchase conversion, asset policy and approved budget. Competitor names are keywords only, not ad text or affiliation claims."
+    },
+    {
+      "name": "AI Product Photography",
+      "keywords": [
+        "ai product photography",
+        "yapay zeka ürün fotoğrafı"
+      ],
+      "category": "virtual_model_studio",
+      "landing": "/ai-virtual-model-studio",
+      "type": "service",
+      "state": "draft_only",
+      "matchTypes": [
+        "EXACT",
+        "PHRASE"
+      ],
+      "launchGate": "Verify landing relevance, real production, confirmed purchase conversion, asset policy and approved budget. Competitor names are keywords only, not ad text or affiliation claims."
+    },
+    {
+      "name": "AI Ad Video",
+      "keywords": [
+        "ai ad video generator",
+        "yapay zeka reklam videosu"
+      ],
+      "category": "campaign",
+      "landing": "/ai-ecommerce-campaign-generator",
+      "type": "service",
+      "state": "draft_only",
+      "matchTypes": [
+        "EXACT",
+        "PHRASE"
+      ],
+      "launchGate": "Verify landing relevance, real production, confirmed purchase conversion, asset policy and approved budget. Competitor names are keywords only, not ad text or affiliation claims."
+    },
+    {
+      "name": "AI Website",
+      "keywords": [
+        "ai website builder",
+        "yapay zeka web sitesi oluşturma"
+      ],
+      "category": "website",
+      "landing": "/ai-website-builder",
+      "type": "service",
+      "state": "draft_only",
+      "matchTypes": [
+        "EXACT",
+        "PHRASE"
+      ],
+      "launchGate": "Verify landing relevance, real production, confirmed purchase conversion, asset policy and approved budget. Competitor names are keywords only, not ad text or affiliation claims."
+    },
+    {
+      "name": "AI Lip Sync",
+      "keywords": [
+        "ai lip sync generator"
+      ],
+      "category": "lip_sync",
+      "landing": "/products/lip-sync",
+      "type": "service",
+      "state": "draft_only",
+      "matchTypes": [
+        "EXACT",
+        "PHRASE"
+      ],
+      "launchGate": "Verify landing relevance, real production, confirmed purchase conversion, asset policy and approved budget. Competitor names are keywords only, not ad text or affiliation claims."
+    }
+  ],
+  "conversionGate": {
+    "existingPurchaseAction": "7748579258",
+    "state": "unverified",
+    "excludeFromSalesOptimization": [
+      "YouTube channel subscriptions",
+      "YouTube follow-on views",
+      "Pro Trial CTA Click"
+    ],
+    "requires": "verified payment event, correct currency and value, deduplicated transaction ID, campaign-specific goal"
+  }
+}
