@@ -1,3 +1,4 @@
+import {retrieveVerifiedWhopReceipt,verifiedReceiptEmail} from "@/lib/whop-verified-receipt";
 import {whopPaymentVariantId,whopPaymentAccountMatches} from "@/lib/whop-payment-state";
 import {decideWhopCreditPayment} from "@/lib/whop-credit-payment-policy";
 import {addonOrderFromEvent,addonProduct,reconcileExtraPayment} from "@/lib/business-extra-billing";
@@ -197,8 +198,7 @@ function planIdFromPayment(payment: WhopObject) {
 }
 
 function customerEmail(payment: WhopObject) {
-  const user = paymentUser(payment);
-  return firstString(user.email, payment.email, payment.customer_email).toLowerCase();
+  return verifiedReceiptEmail(payment);
 }
 
 function providerCustomerId(payment: WhopObject) {
@@ -779,9 +779,14 @@ export async function POST(request: Request) {
       const originalPaymentId=whopOriginalPaymentId(payment);
       if(!originalPaymentId)return Response.json({received:true,ignored:true,reason:"payment_id_unverified"});
       if(whopPaymentHasReversal(payment)||await whopReversalNoticeExists(originalPaymentId))return Response.json({received:true,ignored:true,reason:"payment_reversed_or_disputed"});
-      const result = await handlePaymentSucceeded(event, payment, webhookId);
-      console.log("Whop payment succeeded", result);
-      return Response.json({ received: true, result });
+      // A signed event is a notification, not a substitute for the current provider receipt.
+      const receipt=await retrieveVerifiedWhopReceipt(originalPaymentId);
+      const eventVariant=whopPaymentVariantId(payment),eventEmail=verifiedReceiptEmail(payment),receiptEmail=verifiedReceiptEmail(receipt);
+      if((eventVariant&&eventVariant!==whopPaymentVariantId(receipt))||(eventEmail&&eventEmail!==receiptEmail)||!receiptEmail||whopPaymentHasReversal(receipt)||await whopReversalNoticeExists(originalPaymentId))return Response.json({received:true,ignored:true,reason:"payment_receipt_review_required"});
+      const result=await handlePaymentSucceeded(event,receipt,webhookId);
+      const activated=!!result.activation?.activated;
+      console.info("Whop payment receipt processed",{activated});
+      return Response.json({received:true,activated});
     }
 
     if (["payment.failed", "membership.deactivated", "refund.created", "dispute.created"].includes(event)) {
