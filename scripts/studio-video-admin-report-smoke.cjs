@@ -108,3 +108,16 @@ assert.equal(decideWhopCreditPayment(topup,"one_time",{...paid,subtotal:25,total
 const wfs=require("node:fs");
 for(const file of ["src/app/api/webhooks/whop/route.ts","src/app/api/whop/reconcile-payment/route.ts"])assert(wfs.readFileSync(file,"utf8").includes("return decideWhopCreditPayment(product,billing,payment)"));
 console.log("PASS exact payment eligibility: verified preview, renewal, tax-inclusive total, topups, wrong currency, partial/refunded and missing amount rejected; synthetic only");
+
+const whopIdentity=load("src/lib/whop-payment-state.ts");
+const flatReceipt={account_id:"biz_fixture",variant_id:"plan_fixture",id:"pay_fixture_001"};
+assert.equal(whopIdentity.whopPaymentVariantId(flatReceipt),"plan_fixture");
+assert(whopIdentity.whopPaymentAccountMatches(flatReceipt,"biz_fixture"));
+assert(!whopIdentity.whopPaymentAccountMatches(flatReceipt,"biz_other"));
+assert(!whopIdentity.whopPaymentAccountMatches({...flatReceipt,company:{id:"biz_other"}},"biz_fixture"));
+assert(!whopIdentity.whopPaymentAccountMatches(flatReceipt,undefined));
+assert.equal(whopIdentity.whopPaymentVariantId({...flatReceipt,plan:{id:"plan_other"}}),"");
+assert.equal(whopIdentity.whopPaymentVariantId({plan:{id:"plan_fixture"}}),"plan_fixture");
+assert.equal(whopIdentity.whopPaymentVariantId({}),"");
+for(const f of ["src/app/api/webhooks/whop/route.ts","src/app/api/whop/reconcile-payment/route.ts"]){const code=require("node:fs").readFileSync(f,"utf8");assert(code.includes("return whopPaymentVariantId(payment)"));assert(code.includes("whopPaymentAccountMatches(payment,process.env.WHOP_COMPANY_ID?.trim())"));}
+console.log("PASS confirmed Whop flat receipt identity contract and conflict/missing merchant denial; no live credit changes");
