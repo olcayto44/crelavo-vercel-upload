@@ -87,3 +87,18 @@ console.log("PASS video-approved catalogue: distinct Intro, Studio, service and 
 const pricingSource=require("node:fs").readFileSync("src/components/PricingPageBody.tsx","utf8");
 assert(pricingSource.includes('creditsForBilling(p, "yearly")'));assert(pricingSource.includes('["topup_creator", "topup_business"].map'));assert(!pricingSource.includes('9,000 credits / mo'));
 console.log("PASS eleven credit terms match audited Whop prices, annual entitlements and shared catalogue; hidden Starter not displayed, Intro price and exact annual term preserved");
+
+const {decideWhopCreditPayment}=load("src/lib/whop-credit-payment-policy.ts");
+const paid={id:"pay_fixture_001",status:"paid",substatus:"succeeded",currency:"usd",promo_code:null,billing_reason:"subscription_cycle",membership:{status:"active"},subtotal:29,total:34.8};
+const pro=catalogue.findPaymentProduct("pro"),topup=catalogue.findPaymentProduct("topup_creator");
+assert.equal(decideWhopCreditPayment(pro,"monthly",paid).add,true);
+assert.equal(decideWhopCreditPayment(pro,"yearly",{...paid,subtotal:290,total:348}).add,true);
+assert.equal(decideWhopCreditPayment(pro,"monthly",{...paid,subtotal:5,total:6,billing_reason:"subscription_create",membership:{status:"trialing"}}).reason,"preview_setup_payment_no_full_credits");
+assert.equal(decideWhopCreditPayment(intro,"monthly",{...paid,subtotal:0,total:0,billing_reason:"subscription_create",membership:{status:"trialing"}}).reason,"free_trial_started_no_full_credits");
+for(const p of [{...paid,subtotal:1,total:1},{...paid,subtotal:2900,total:3480},{...paid,subtotal:undefined},{...paid,total:20},{...paid,currency:"eur"},{...paid,status:"failed"},{...paid,refunded_amount:1},{...paid,promo_code:"fixture"},{...paid,membership:{status:"trialing"}},{...paid,id:"hook_fixture"},{...paid,billing_reason:"one_time"}])assert.equal(decideWhopCreditPayment(pro,"monthly",p).add,false);
+assert.equal(decideWhopCreditPayment(topup,"one_time",{...paid,subtotal:25,total:30,billing_reason:"one_time"}).add,true);
+assert.equal(decideWhopCreditPayment(topup,"one_time",{...paid,subtotal:1,total:1,billing_reason:"one_time"}).add,false);
+assert.equal(decideWhopCreditPayment(topup,"one_time",{...paid,subtotal:25,total:30}).add,false);
+const wfs=require("node:fs");
+for(const file of ["src/app/api/webhooks/whop/route.ts","src/app/api/whop/reconcile-payment/route.ts"])assert(wfs.readFileSync(file,"utf8").includes("return decideWhopCreditPayment(product,billing,payment)"));
+console.log("PASS exact payment eligibility: verified preview, renewal, tax-inclusive total, topups, wrong currency, partial/refunded and missing amount rejected; synthetic only");
