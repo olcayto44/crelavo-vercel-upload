@@ -1,3 +1,4 @@
+import {decideWhopCreditPayment} from "@/lib/whop-credit-payment-policy";
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
 import {findWhopLegacyPurchase} from "@/lib/whop-legacy-purchase";
 import { applyCreditPurchaseToBuckets, creditsForBilling } from "@/lib/credit-rollover";
@@ -110,28 +111,8 @@ function paymentSucceeded(payment: WhopObject) {
 }
 
 function shouldAddCredits(product: Product, billing: string, payment: WhopObject) {
-  if (!product.credits || product.credits <= 0) return { add: false, reason: "no_credits_to_add" };
-
-  const amount = paymentAmount(payment);
-  const reason = paymentBillingReason(payment);
-  const status = membershipStatus(payment);
-
-  if (product.planType === "topup") return { add: true, reason: "one_time_credit_purchase" };
-  if (product.planType !== "subscription") return { add: false, reason: "service_subscription_no_credit_balance" };
-
-  const setupFeeUsd = "setupFeeUsd" in product && typeof product.setupFeeUsd === "number" ? product.setupFeeUsd : undefined;
-  const expectedRenewalUsd = billing === "yearly" && "yearlyPriceUsd" in product && typeof product.yearlyPriceUsd === "number" ? product.yearlyPriceUsd : billing === "yearly" ? product.priceUsd * 10 : product.priceUsd;
-  const renewalSizedPayment = amountMatchesUsd(amount, expectedRenewalUsd);
-  const setupFeePayment = typeof setupFeeUsd === "number" && setupFeeUsd > 0 && amountMatchesUsd(amount, setupFeeUsd);
-  const previewPayment = status === "trialing" || setupFeePayment || (reason === "subscription_create" && !renewalSizedPayment);
-  if (previewPayment) return { add: false, reason: setupFeeUsd === 0 ? "free_trial_started_no_full_credits" : "preview_setup_payment_no_full_credits" };
-
-  const renewalPayment = ["subscription_cycle", "subscription", "subscription_create"].includes(reason) || renewalSizedPayment;
-  if (renewalPayment) return { add: true, reason: "subscription_renewal_credits" };
-
-  return { add: false, reason: "subscription_payment_not_eligible_for_full_credits" };
+  return decideWhopCreditPayment(product,billing,payment);
 }
-
 function whopApiKey() {
   const raw = clean(process.env.WHOP_API_KEY).replace(/^['\"]|['\"]$/g, "");
   return raw
@@ -151,7 +132,7 @@ async function retrieveWhopPayment(paymentIdValue: string) {
       Authorization: `Bearer ${apiKey}`,
       Accept: "application/json"
     },
-    cache: "no-store"
+    cache: "no-store", redirect:"error", signal:AbortSignal.timeout(10000)
   });
 
   const text = await response.text();
@@ -264,12 +245,12 @@ export async function POST(request: Request) {
     const owner = { id: auth.user.id, email: ownerEmail };
     const body = await request.json().catch(() => ({}));
     const requestedPaymentId = clean(body.payment_id ?? body.paymentId ?? body.receipt_id);
-    if (!requestedPaymentId || !requestedPaymentId.startsWith("pay_")) {
+    if (!/^pay_[A-Za-z0-9_-]{3,156}$/.test(requestedPaymentId)) {
       return Response.json({ ok: false, reason: "missing_or_invalid_payment_id" }, { status: 400 });
     }
 
     const payment = await retrieveWhopPayment(requestedPaymentId);
-    const resolvedPaymentId = paymentId(payment) || requestedPaymentId;
+    const resolvedPaymentId = paymentId(payment);
     if (resolvedPaymentId !== requestedPaymentId) {
       return Response.json({ ok: false, reason: "payment_id_mismatch" }, { status: 400 });
     }
