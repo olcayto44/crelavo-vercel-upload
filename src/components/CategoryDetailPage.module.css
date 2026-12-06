@@ -10,3 +10,14 @@
 .page .heroMedia{width:100%;max-width:100%;min-width:0;min-height:0;aspect-ratio:16/10}
 @media(max-width:960px){.page .hero{grid-template-columns:minmax(0,1fr);padding:12px 0 26px;gap:24px}.page .hero h1{max-width:100%;font-size:clamp(32px,5.8vw,54px)}.page .heroMedia{max-width:100%}.page .three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.page .three{grid-template-columns:minmax(0,1fr)}}
+
+/* Shared Turkey campaign landing surface: open sections and consistent brand spacing. */
+.languageSelector{display:inline-block;position:relative;margin:0 0 12px;font-size:13px}.languageSelector summary{cursor:pointer;padding:8px 14px;border:1px solid #465067;border-radius:8px;min-height:40px}.languageSelector .related{margin-top:8px}
+.page[data-tr-landing="1"]{background:radial-gradient(ellipse at 85% 8%,#30204f55,transparent 40%),#090d1a}
+.page[data-tr-landing="1"] .hero{background:none;padding:20px 0 48px;gap:36px}
+.page[data-tr-landing="1"] .heroMedia{aspect-ratio:16/9;border-radius:18px;border-color:#33384b;background:#0d1221}
+.page[data-tr-landing="1"] .section{padding:38px 0}
+.page[data-tr-landing="1"] .section .scope{background:transparent;border:0;border-top:1px solid #353b51;border-radius:0;padding:18px 4px 8px}
+.page[data-tr-landing="1"] .section .three,.page[data-tr-landing="1"] .section .four{gap:24px}
+.page[data-tr-landing="1"] .section .step{border-top:1px solid #353b51;padding-top:16px}
+@media(max-width:760px){.page[data-tr-landing="1"] .hero{gap:22px;padding:12px 0 28px}.page[data-tr-landing="1"] .section{padding:26px 0}.page[data-tr-landing="1"] .section .three,.page[data-tr-landing="1"] .section .four{gap:14px}}
