@@ -1,3 +1,4 @@
+import { verifiedWhopPurchase, whopReportedMoney } from "../src/lib/whop-verified-revenue.ts";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { buildGoogleAdsPurchaseRequest, validateGoogleAdsPurchase, googleAdsDiagnosticCode } from "../src/lib/google-ads-data-manager.ts";
@@ -45,3 +46,16 @@ assert.equal(await googleAdsDiagnosticCode(Response.json({error:{status:"PERMISS
 assert.equal(await googleAdsDiagnosticCode(new Response("not JSON",{status:403})),"google_datamanager_http_403");
 assert.equal(await googleAdsDiagnosticCode(Response.json({error:{status:"arbitrary user text",details:[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",reason:"unsafe text",metadata:{consumer:"projects/private-key"}}]}},{status:403})),"google_datamanager_http_403");
 console.log("Data Manager safe error diagnostics: PASS");
+
+const paidAt = "2026-01-01T12:00:00.000Z";
+const paid = { id: "pay_test_001", status: "paid", substatus: "succeeded", paid_at: paidAt, usd_total: 9.99, total: 320, currency: "try", refunded_at: null, refunded_amount: null };
+assert.deepEqual(verifiedWhopPurchase(paid, paid.id), { transactionId: paid.id, value: 9.99, currency: "USD", paidAt });
+assert.deepEqual(whopReportedMoney(paid), {amount:9.99,currency:"usd"});
+assert.deepEqual(whopReportedMoney({...paid, usd_total:null}), {amount:320,currency:"try"});
+assert.deepEqual(whopReportedMoney({...paid, usd_total:null,currency:null}), {amount:null,currency:undefined});
+assert.deepEqual(whopReportedMoney({amount:999}), {amount:null,currency:undefined});
+for (const patch of [{usd_total:0},{usd_total:"9.99"},{paid_at:null},{paid_at:"2099-01-01"},{status:"open"},{substatus:"refunded"},{substatus:"partially_refunded"},{substatus:"dispute_under_review"},{refunded_amount:1},{refunded_amount:"1"},{refunded_at:paidAt},{auto_refunded:true},{disputes:[{}]}]) {
+  assert.equal(verifiedWhopPurchase({...paid,...patch},paid.id),null);
+}
+assert.equal(verifiedWhopPurchase(paid,"pay_other"),null);
+console.log("Whop verified purchase and revenue checks: PASS");
