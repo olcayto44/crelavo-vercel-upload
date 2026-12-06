@@ -408,6 +408,7 @@ async function addCredits(input: {
   if (!profile) return { activated: false, reason: "crelavo_user_not_found" };
 
   const supabase = supabaseAdmin();
+  if(process.env.STUDIO_WHOP_ATOMIC_PURCHASE_ENABLED==="true"&&!whopAtomicPurchaseEnabled())throw Error("whop_atomic_environment_unverified");
   if(whopAtomicPurchaseEnabled()){
     return commitVerifiedWhopPurchase(supabase,{profile,product:input.product,billing:input.billing,credits:input.credits,paymentId:input.paymentId,membershipId:input.membershipId,source:"webhook"});
   }
