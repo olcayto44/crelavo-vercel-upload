@@ -8,5 +8,13 @@ const {readVideoProviderReadiness}=load("src/lib/studio-agent/video-provider-rea
  };const r=await readVideoProviderReadiness({poyo:"fixture",runway:"fixture",fal:"fixture",falBilling:"fixture",minimax:"fixture"},transport);
  assert.equal(calls,5);assert.equal(r.filter(x=>x.state==="verified_read").length,5);assert.equal(r[5].state,"configured_only");assert.equal(r[0].detail.balanceSufficientForTwo,true);
  const blank=await readVideoProviderReadiness({poyo:"",runway:"",fal:"",falBilling:"",minimax:""},transport);assert.equal(calls,5);assert(blank.every(x=>x.state==="key_missing"));
+ const keys={poyo:"fixture",runway:"fixture",fal:"fixture",falBilling:"fixture",minimax:"fixture"};
+ const denied=await readVideoProviderReadiness(keys,async()=>Response.json({code:200,data:{credits_amount:128}},{status:403}));
+ assert.equal(denied.filter(x=>x.state==="read_unconfirmed").length,5);
+ assert(denied.slice(0,5).every(x=>x.httpStatus===403&&!x.detail));
+ const wrongPrice=await readVideoProviderReadiness(keys,async()=>Response.json({prices:[{endpoint_id:"wrong-model",unit_price:.01,unit:"second",currency:"USD"}],has_more:false,next_cursor:null}));
+ assert.equal(wrongPrice.filter(x=>x.state==="verified_read").length,0);
+ const unavailable=await readVideoProviderReadiness(keys,async()=>{throw Error("network unavailable")});
+ assert.equal(unavailable.filter(x=>x.state==="read_unconfirmed").length,5);
  console.log("PASS video provider read preflight: GET only, no generation, no secret or raw account record returned");
 })().catch(e=>{console.error(e);process.exitCode=1});
