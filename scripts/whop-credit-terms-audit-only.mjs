@@ -40,7 +40,7 @@ async function paymentAudit(){
  const {data:rows,error,count}=await db.from("payment_fulfillments").select("whop_payment_id,plan_id,status,kind,user_id",{count:"exact"}).in("status",["pending_user","fulfilled"]).limit(20);
  if(error||!Array.isArray(rows)||count!==rows.length)throw Error("ledger_scope");
  const headers={Authorization:"Bearer "+e.WHOP_API_KEY,Accept:"application/json","Api-Version-Date":"2026-11-25"};
- const u=new URL("https://api.whop.com/api/v1/payments");u.searchParams.set("company_id",company);u.searchParams.set("first","1");
+ const u=new URL("https://api.whop.com/api/v1/payments");u.searchParams.set("account_id",company);u.searchParams.set("first","1");
  const list=await fetch(u,{headers,redirect:"error",signal:AbortSignal.timeout(8000),cache:"no-store"});
  report.listStatus=list.status;const page=await list.json().catch(()=>null);
  const safeError=p=>{const a=p?.error??{};const token=v=>typeof v==="string"&&/^[a-zA-Z0-9_]{1,80}$/.test(v)?v:null;return {code:token(a.code),type:token(a.type),param:token(a.param),mentionsPermission:typeof a.message==="string"&&/permission|scope|access denied/i.test(a.message),mentionsVersion:typeof a.message==="string"&&/version/i.test(a.message),mentionsAccount:typeof a.message==="string"&&/account|company/i.test(a.message)};};
@@ -48,9 +48,9 @@ async function paymentAudit(){
  // Compare the documented stable contract with the versioned variant contract.
  if(!list.ok){
   const stableHeaders={Authorization:"Bearer "+e.WHOP_API_KEY,Accept:"application/json"};
-  const v=new URL("https://api.whop.com/api/v1/payments");v.searchParams.set("company_id",company);v.searchParams.set("first","1");v.searchParams.set("order","created_at");v.searchParams.set("direction","desc");
+  const v=new URL("https://api.whop.com/api/v1/payments");v.searchParams.set("account_id",company);v.searchParams.set("first","1");v.searchParams.set("order","created_at");v.searchParams.set("direction","desc");
   const sr=await fetch(v,{headers:stableHeaders,redirect:"error",signal:AbortSignal.timeout(8000),cache:"no-store"});
-  const sp=await sr.json().catch(()=>null);report.stableListStatus=sr.status;report.stableListVerified=sr.ok&&Array.isArray(sp?.data)&&sp.data.length<=1&&sp.data.every(x=>x.company?.id===company);
+  const sp=await sr.json().catch(()=>null);report.stableListStatus=sr.status;report.stableListVerified=sr.ok&&Array.isArray(sp?.data)&&sp.data.length<=1&&sp.data.every(x=>(x.account?.id??x.company?.id)===company);
   report.stableListHasRecord=report.stableListVerified?sp.data.length===1:null;if(!sr.ok)report.stableListError=safeError(sp);
  }
  report.listVerified=list.ok&&Array.isArray(page?.data)&&page.data.length<=1&&page.data.every(x=>(x.account?.id??x.company?.id)===company);
