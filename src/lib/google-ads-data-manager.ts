@@ -38,6 +38,7 @@ export function buildGoogleAdsPurchaseRequest(
   return {
     destinations: [{
       operatingAccount: { accountType: "GOOGLE_ADS", accountId: customerId },
+      loginAccount: { accountType: "GOOGLE_ADS", accountId: customerId },
       productDestinationId: conversionActionId,
     }],
     events: [{
