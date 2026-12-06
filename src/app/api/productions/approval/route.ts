@@ -1,4 +1,4 @@
-import { supabaseAdmin } from "@/lib/supabase";
+import { requireVerifiedRequestUser, supabaseAdmin } from "@/lib/supabase";
 
 function errorMessage(error: unknown, fallback: string) {
   if (error instanceof Error) return error.message;
@@ -17,17 +17,22 @@ export async function POST(request: Request) {
     const productionId = String(body.production_id ?? "").trim();
     const userId = String(body.user_id ?? "").trim();
     const selectedOption = String(body.selected_option ?? "").trim();
-    const extraCredits = Math.max(0, Number(body.extra_credits ?? 0));
+    const extraCredits = Number(body.extra_credits ?? 0);
 
     if (!productionId || !userId || !selectedOption) {
       return Response.json({ error: "production_id, user_id and selected_option are required." }, { status: 400 });
     }
 
+    const verified = await requireVerifiedRequestUser(request, userId);
+    if (!verified.ok) return verified.response;
+    if(!Number.isSafeInteger(extraCredits)||extraCredits<0)return Response.json({error:"invalid_extra_credits"},{status:400});
+    // Browser-provided extra charges cannot be trusted; paid approval requires a server-priced atomic coordinator.
+    if(extraCredits>0)return Response.json({error:"paid_approval_requires_reconciliation"},{status:409});
     const supabase = supabaseAdmin();
 
     const { data: production, error: productionError } = await supabase
       .from("production_requests")
-      .select("id, user_id, approval_status, reserved_credits")
+      .select("id, user_id, approval_status, reserved_credits, extra_credit_required, updated_at")
       .eq("id", productionId)
       .eq("user_id", userId)
       .single();
@@ -35,35 +40,8 @@ export async function POST(request: Request) {
     if (productionError) throw productionError;
     if (!production) return Response.json({ error: "Production not found." }, { status: 404 });
 
-    if (extraCredits > 0) {
-      const { data: balanceRow, error: balanceError } = await supabase
-        .from("credit_balances")
-        .select("balance, reserved")
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      if (balanceError) throw balanceError;
-
-      const balance = balanceRow?.balance ?? 0;
-      const reserved = balanceRow?.reserved ?? 0;
-      const available = balance - reserved;
-
-      if (available < extraCredits) {
-        return Response.json({ error: `Not enough credits. Required: ${extraCredits}, available: ${available}.`, redirect: "/dashboard/credits" }, { status: 402 });
-      }
-
-      const { error: reserveError } = await supabase
-        .from("credit_balances")
-        .upsert({ user_id: userId, balance, reserved: reserved + extraCredits, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-
-      if (reserveError) throw reserveError;
-
-      const { error: eventError } = await supabase
-        .from("credit_events")
-        .insert({ user_id: userId, type: "reserve", amount: extraCredits, note: `Extra approval credits for production ${productionId}: ${selectedOption}` });
-
-      if (eventError) throw eventError;
-    }
+    if(Number(production.extra_credit_required??0)>0)return Response.json({error:"paid_approval_requires_reconciliation"},{status:409});
+    if(production.approval_status==="answered")return Response.json({error:"approval_already_answered"},{status:409});
 
     const { data, error } = await supabase
       .from("production_requests")
@@ -79,11 +57,14 @@ export async function POST(request: Request) {
         updated_at: new Date().toISOString()
       })
       .eq("id", productionId)
+      .eq("user_id",userId)
+      .eq("updated_at",production.updated_at)
       .select("*")
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
 
+    if(!data)return Response.json({error:"approval_changed"},{status:409});
     return Response.json({ production: data });
   } catch (error) {
     return Response.json({ error: errorMessage(error, "Could not save approval decision") }, { status: 500 });
