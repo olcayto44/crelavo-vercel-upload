@@ -110,3 +110,11 @@ if(process.env.VERCEL_ENV==="production"&&process.env.VERCEL_GIT_COMMIT_REF==="r
  }
  console.log("BILLING REVENUE RECONCILIATION "+JSON.stringify(out));
 }
+
+// Read-only launch readiness: no new provider job, no wallet mutation.
+if(process.env.VERCEL_ENV==="production"&&process.env.VERCEL_GIT_COMMIT_REF==="release/billing-verified-20261206"){
+ const out={poyoConfigured:!!process.env.POYO_API_KEY?.trim(),poyoHttp:null,poyoMinimum64Credits:false,ffmpegAvailable:false,runwayConfigured:!!(process.env.RUNWAY_API_KEY?.trim()||process.env.RUNWAYML_API_SECRET?.trim()),minimaxConfigured:!!(process.env.MINIMAX_API_KEY?.trim()||process.env.MINIMAX_KEY?.trim()),falConfigured:!!(process.env.FAL_KEY?.trim()||process.env.FAL_API_KEY?.trim()),customerDispatch:process.env.CRELAVO_VIDEO_CUSTOMER_DISPATCH_ENABLED==="1",customerPublic:process.env.CRELAVO_VIDEO_CUSTOMER_PUBLIC_ENABLED==="1",atomicApproval:process.env.CRELAVO_ATOMIC_LEGACY_CREATE_ENABLED==="true"&&process.env.CRELAVO_ATOMIC_LEGACY_START_ENABLED==="true",atomicWhop:process.env.STUDIO_WHOP_ATOMIC_PURCHASE_ENABLED==="true",whopRefund:process.env.STUDIO_WHOP_REFUND_ENABLED==="true",paidRequests:0};
+ try{const fs=await import("node:fs"),bin=(await import("ffmpeg-static")).default;out.ffmpegAvailable=typeof bin==="string"&&fs.existsSync(bin);}catch{}
+ if(out.poyoConfigured){try{const res=await fetch("https://api.poyo.ai/api/user/balance",{method:"GET",headers:{Authorization:"Bearer "+process.env.POYO_API_KEY.trim(),Accept:"application/json"},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});out.poyoHttp=res.status;if(res.ok){const body=await res.json();out.poyoMinimum64Credits=body.code===200&&typeof body.data?.credits_amount==="number"&&body.data.credits_amount>=64;}else await res.body?.cancel().catch(()=>{});}catch{}}
+ console.log("COMMERCIAL MODEL READINESS "+JSON.stringify(out));
+}
