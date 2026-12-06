@@ -23,11 +23,16 @@ export async function GET(req:Request){
    items.push(validateResultMeta({id:key,label,bucket,objectPath:proof.objectPath,sha256:proof.sha256,bytes:proof.bytes,mime,durationMs,pairId,reviewRequired},user.id,project.data));
   };
   const read=async(table:string,key:string,assetBound=false)=>{
-   const r=await db.from(table).select(assetBound?"state,asset_id,source_sha256,receipt,output_proof":"state,project_id,receipt,output_proof").eq("id",key).eq("user_id",user.id).maybeSingle();
-   if(r.error)throw Error("pilot_read");if(!r.data)return null;
-   if(assetBound){const source=await db.from("studio_video_edit_proofs").select("asset_id").eq("asset_id",r.data.asset_id).eq("project_id",project.data).eq("user_id",user.id).eq("sha256",r.data.source_sha256).maybeSingle();if(source.error||!source.data)return null;}
-   else if(r.data.project_id!==project.data)return null;
-   return r.data;
+   if(assetBound){
+    const r=await db.from(table).select("state,asset_id,source_sha256,receipt,output_proof").eq("id",key).eq("user_id",user.id).maybeSingle();
+    if(r.error)throw Error("pilot_read");if(!r.data)return null;
+    const source=await db.from("studio_video_edit_proofs").select("asset_id").eq("asset_id",r.data.asset_id).eq("project_id",project.data).eq("user_id",user.id).eq("sha256",r.data.source_sha256).maybeSingle();
+    if(source.error||!source.data)return null;
+    return {state:r.data.state,receipt:r.data.receipt,output_proof:r.data.output_proof};
+   }
+   const r=await db.from(table).select("state,project_id,receipt,output_proof").eq("id",key).eq("user_id",user.id).maybeSingle();
+   if(r.error)throw Error("pilot_read");if(!r.data||r.data.project_id!==project.data)return null;
+   return {state:r.data.state,receipt:r.data.receipt,output_proof:r.data.output_proof};
   };
   const bria=await read("studio_video_special_bria_pilot","bria-v3-fixture-1",true);
   if(bria?.state==="verified_technical"&&bria.receipt?.actualMicroUSD===212000&&bria.output_proof?.review?.framesWithMixedAlpha===5)add("background","Transparent video (Bria V3)","studio-video-edit-results",bria.output_proof,"video/webm",bria.output_proof.geometry.durationMs,null,true,prefix+"bria-v3-fixture-1.webm");
