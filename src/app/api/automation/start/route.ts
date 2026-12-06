@@ -480,7 +480,7 @@ const productionType = ["talking_video_basic", "talking_video_multi_person", "ta
 
   const result = await supabase
     .from("production_requests")
-    .select("id, user_id, title, prompt, status, generation_status, production_type, package_id, reserved_credits, request_metadata, input_json, output_json, materials_json")
+    .select("id, user_id, title, prompt, status, generation_status, production_type, package_id, reserved_credits, request_metadata, input_json, output_json, materials_json, approval_status, approval_answer, legal_acceptance_id, legal_acceptance_snapshot")
     .eq("id", productionId)
     .single();
 
@@ -1015,6 +1015,10 @@ providerStatus: providerJob.provider === "minimax" && useMiniMaxVideoAgent ? "mi
       const ecommerceContext = ecommerceContextFrom(requestMetadata) ?? ecommerceContextFrom(inputJson) ?? ecommerceContextFrom(existingOutput);
       const productUrl = String(ecommerceContext?.productUrl ?? "").trim();
       const productBrief = String(ecommerceContext?.productBrief ?? "").trim();
+      const approval=currentProductionRecord.approval_answer&&typeof currentProductionRecord.approval_answer==="object"?currentProductionRecord.approval_answer as Record<string,unknown>:{};
+      const approvedDirection=String(approval.selectedOption??"");
+      const directionStyles:Record<string,string>={"Best-selling ad formula":"Hook, problem, solution, proof and CTA structure.","Premium brand tone":"More upscale visual language and a trust-building voice tone.","Aggressive TikTok sales angle":"Strong first-three-seconds hook and fast editing rhythm."};
+      if(process.env.CRELAVO_ATOMIC_LEGACY_START_ENABLED==="true"&&(!Object.hasOwn(directionStyles,approvedDirection)||currentProductionRecord.approval_status!=="answered"))return Response.json({error:"creative_approval_required",provider_started:false,automatic_retry:false},{status:409});
       if (!productUrl && productBrief.length < 20) {
         return Response.json({ error: "provider_required: product URL or product brief is required before campaign production can start." }, { status: 400 });
       }
@@ -1031,7 +1035,7 @@ providerStatus: providerJob.provider === "minimax" && useMiniMaxVideoAgent ? "mi
           aspectRatio: String(ecommerceContext?.aspectRatio ?? "9:16"),
           voiceDirection: String(ecommerceContext?.voiceDirection ?? "Energetic, trustworthy social ad voice"),
           subtitleStyle: String(ecommerceContext?.subtitleStyle ?? "Animated social captions"),
-          style: typeof ecommerceContext?.style === "string" ? ecommerceContext.style : undefined,
+          style: process.env.CRELAVO_ATOMIC_LEGACY_START_ENABLED==="true" ? directionStyles[approvedDirection] : typeof ecommerceContext?.style === "string" ? ecommerceContext.style : undefined,
           targetCountry: undefined,
           targetCity: undefined,
           culture: undefined
