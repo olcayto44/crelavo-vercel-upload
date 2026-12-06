@@ -124,11 +124,11 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
   panel.setAttribute('aria-label','Video production plan');
   panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #594071;border-radius:12px;background:#1b1327;display:grid;gap:8px';
   panel.appendChild(node('strong',language==='tr'?'Video üretim planı':'Video production plan'));
-  const request=[...(project?.messages||[])].reverse().find(item=>item.role==='user')?.content||'';
-  const model=request.match(/\b(runway|kling|veo|pika|minimax|fal[.]ai)\b/i);
-  const duration=request.match(/\b(\d{1,3})\s*(?:saniye|seconds?|secs?|sn)\b/i);
-  const ratio=request.match(/\b(16:9|9:16|1:1|4:5)\b/);
-  const quality=request.match(/\b(4k|1080p|720p)\b/i);
+  const promptText=[...(project?.messages||[])].reverse().find(item=>item.role==='user')?.content||'';
+  const model=promptText.match(/\b(magi-2|runway|kling|veo|pika|minimax|fal[.]ai)\b/i);
+  const duration=promptText.match(/\b(\d{1,3})\s*(?:saniye|seconds?|secs?|sn)\b/i);
+  const ratio=promptText.match(/\b(16:9|9:16|1:1|4:5)\b/);
+  const quality=promptText.match(/\b(4k|1080p|720p)\b/i);
   const row=(label,value)=>{const line=node('div');line.style.cssText='display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #382944;padding:5px 0;font-size:12px';
    const head=node('span',label);head.style.color='#ad9dbf';line.append(head,node('strong',value));panel.append(line);};
   const unset=language==='tr'?'Belirtilmedi':'Not specified';
@@ -149,6 +149,33 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
    const timeline=node('button',language==='tr'?'Sahneleri aç':'Open scenes');timeline.onclick=()=>showAux('timeline');controls.append(timeline);
   }
   panel.append(controls);
+  if(current.id==='video'){
+   const tr=language==='tr',quoteOwner=session?.userId,quoteCategory=current.id;
+   const quoteBox=node('div');quoteBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #50346a;border-radius:10px';
+   quoteBox.append(node('strong',tr?'MAGI-2 · Sunucu kredi teklifi':'MAGI-2 · Server credit quote'));
+   quoteBox.append(node('small',tr?'4 saniye · 1080p · Metinden videoya. Diğer süreler ve modeller için müşteri tarifesi doğrulanana kadar teklif kapalı.':'4 seconds · 1080p · Text to video. Other durations and models require verified customer tariffs.'));
+   const prompt=node('textarea');prompt.rows=3;prompt.maxLength=1500;prompt.value=promptText.slice(0,1500);prompt.placeholder=tr?'Video açıklamanız':'Video description';prompt.setAttribute('aria-label',prompt.placeholder);
+   const aspect=node('select');aspect.setAttribute('aria-label',tr?'En-boy oranı':'Aspect ratio');for(const value of ['16:9','9:16','1:1']){const option=node('option',value);option.value=value;aspect.append(option);}
+   if(['16:9','9:16','1:1'].includes(ratio?.[1]))aspect.value=ratio[1];
+   const quoteButton=node('button',tr?'Kredi teklifini kontrol et':'Check credit quote');quoteButton.type='button';quoteButton.disabled=!session;
+   const quoteResult=node('p',tr?'Bu işlem yalnızca fiyat ve bakiyeyi kontrol eder. Kredi ayrılmaz.':'This only checks price and balance. No credits are reserved.');quoteResult.setAttribute('role','status');quoteResult.style.cssText='margin:0;overflow-wrap:anywhere';
+   let quoteEpoch=0;
+   const invalidate=()=>{quoteEpoch++;quoteButton.disabled=!session;quoteResult.textContent=tr?'Yeni ayarlar için tekrar teklif alın.':'Request a new quote for the updated settings.';};
+   prompt.addEventListener('input',invalidate);aspect.addEventListener('change',invalidate);
+   quoteButton.onclick=async()=>{
+    const text=prompt.value.trim();if(!text){quoteResult.textContent=tr?'Video açıklaması gerekli.':'Enter a video description.';return;}
+    const token=++quoteEpoch;quoteButton.disabled=true;quoteResult.textContent=tr?'Sunucu tarifesi kontrol ediliyor…':'Checking server tariff…';
+    const stillCurrent=()=>quoteBox.isConnected&&quoteEpoch===token&&session?.userId===quoteOwner&&current.id===quoteCategory;
+    try{const q=await request('/api/studio/video-quote',{modelId:'magi-2',packId:'controlled_1080p_video_test',duration:4,aspect:aspect.value,prompt:text});
+      if(!stillCurrent())return;
+      if(q.modelId!=='magi-2'||q.packageCredits!==600||q.dispatchEnabled!==false||q.spend!==false||q.productionStarted!==false)throw Error('quote_unverified');
+      const balance=q.creditCheck?.ok===true?(tr?'Bakiye yeterli.':'Balance sufficient.'):(Number.isSafeInteger(q.creditCheck?.shortfall)?(tr?'Eksik kredi: ':'Credit shortfall: ')+q.creditCheck.shortfall:(tr?'Bakiye doğrulanamadı.':'Balance unconfirmed.'));
+      quoteResult.textContent=(tr?'600 üretim kredisi · ':'600 production credits · ')+balance+' '+(tr?'Üretim başlatılmadı.':'No production started.');
+    }catch(_error){if(stillCurrent())quoteResult.textContent=tr?'Teklif doğrulanamadı. Kredi tahsil edilmedi.':'Quote unavailable. No credits charged.';}
+    finally{if(stillCurrent())quoteButton.disabled=false;}
+   };
+   quoteBox.append(prompt,aspect,quoteButton,quoteResult);panel.append(quoteBox);
+  }
   const status=node('small',language==='tr'?'Üretimi başlatmak için uygun model, fiyat ve açık onay gerekir. Bu ekranda video üretimi başlatılmaz.':'Production requires an available model, verified price and explicit approval. This view cannot start a new render.');
   status.style.color='#a99bb4';panel.append(status);
   messages.append(panel);
