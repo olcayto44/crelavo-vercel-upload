@@ -13,7 +13,8 @@ COPY scripts/studio-video-isolated-void-auto.cjs scripts/studio-video-isolated-s
 COPY scripts/studio-video-isolated-topaz-enhance.cjs ./scripts/
 COPY scripts/studio-video-void-auto-retime-review.cjs ./scripts/
 COPY scripts/studio-video-scribe-clock-repair-smoke.cjs scripts/studio-clipping-smart-framing-smoke.cjs ./scripts/
+COPY scripts/studio-clipping-semantic-provider-smoke.cjs ./scripts/
 COPY src ./src
 USER node
-RUN node scripts/studio-video-scribe-clock-repair-smoke.cjs && node scripts/studio-clipping-smart-framing-smoke.cjs && node scripts/studio-clipping-transcript-plan-smoke.cjs && node scripts/studio-video-special-cost-smoke.cjs && node scripts/studio-video-upscale-geometry-smoke.cjs && node scripts/model-media-worker-smoke.cjs && MODEL_MEDIA_WORKER_ENABLED=false node scripts/model-media-worker.cjs
+RUN node scripts/studio-clipping-semantic-provider-smoke.cjs && node scripts/studio-video-scribe-clock-repair-smoke.cjs && node scripts/studio-clipping-smart-framing-smoke.cjs && node scripts/studio-clipping-transcript-plan-smoke.cjs && node scripts/studio-video-special-cost-smoke.cjs && node scripts/studio-video-upscale-geometry-smoke.cjs && node scripts/model-media-worker-smoke.cjs && MODEL_MEDIA_WORKER_ENABLED=false node scripts/model-media-worker.cjs
 CMD ["node","scripts/model-media-worker.cjs"]
