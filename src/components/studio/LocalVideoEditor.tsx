@@ -5,6 +5,8 @@ import { workspaceLanguages } from "@/lib/assistant-work/workspace-i18n";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { supabaseBrowser } from "@/lib/supabase";
 import VideoEditTestPanel from "@/components/studio/VideoEditTestPanel";
+import VideoVerifiedResultLibrary,{type VerifiedImport} from "@/components/studio/VideoVerifiedResultLibrary";
+import {parseVerifiedResultSrt} from "@/lib/studio-video-result-library";
 import { saveCloudTimeline, loadCloudTimeline, listCloudProjects, type CloudProjectScope, type CloudProjectSummary } from "@/lib/studio-cloud-timeline";
 import {localVideoDraftKey,localVideoProjectPrefix,localVideoProjectBase} from "@/lib/studio-local-video-draft";
 import { analyzeLocalScenes, type SceneSuggestion } from "@/lib/studio-local-scene-analysis";
@@ -910,6 +912,40 @@ function LocalVideoEditorWorkspace({videoEditTestEnabled=false,allowAnonymousLoc
     }
     return incoming.length>0;
   }
+  // Import reviewed fixture media as one bounded batch. A fresh project is required
+  // because clip-only undo does not restore separately edited subtitle layers.
+  const verifiedImportLock=useRef(false);
+  async function importVerifiedBundle(batch:VerifiedImport[],scope:CloudProjectScope){
+    if(verifiedImportLock.current||busy||mp4Busy||projectSaving||clips.length||captionCues.length||imageLayers.length||backgroundMusic||voiceover||titleOverlay)throw Error(t("Open an empty project timeline before importing verified results.","Doğrulanmış sonuçları almak için boş proje zaman çizelgesi açın."));
+    if(!batch.length||batch.length>2||batch.reduce((n,x)=>n+x.file.size+(x.captions?.file.size||0),0)>90_000_000)throw Error("Import size limit");
+    if(!window.confirm(t("Import verified test output and save a local recovery copy?","Doğrulanmış test çıktısı eklensin ve yerel kurtarma kopyası kaydedilsin mi?")))throw Error("Import cancelled");
+    verifiedImportLock.current=true;setProjectSaving(true);
+    const incoming:Clip[]=[],cues:CaptionCue[]=[];let offset=0,committed=false;
+    const key=localKey(true);
+    try{
+      for(const item of batch){
+        if(item.meta.mime==="text/plain"||item.file.type!==item.meta.mime||item.meta.bytes!==item.file.size)throw Error("Media scope mismatch");
+        const url=URL.createObjectURL(item.file);let length:number;
+        try{length=await metadata(item.file,url);if(!Number.isFinite(length)||length<=0||Math.abs(length*1000-item.meta.durationMs)>200)throw Error("Video duration mismatch");}
+        catch(e){URL.revokeObjectURL(url);throw e;}
+        incoming.push({id:crypto.randomUUID(),file:item.file,name:item.file.name,url,duration:length,start:0,end:length});
+        if(item.meta.pairId){
+          if(!item.captions||item.captions.meta.pairId!==item.meta.pairId||item.captions.meta.mime!=="text/plain")throw Error("Subtitle pair mismatch");
+          const local=parseVerifiedResultSrt(await item.captions.file.text(),Math.min(item.meta.durationMs,Math.floor(length*1000)));
+          for(const cue of local)cues.push({start:cue.start+offset,end:cue.end+offset,text:cue.text});
+        }else if(item.captions)throw Error("Unexpected subtitles");
+        offset+=length;
+      }
+      if(cues.length>500)throw Error("Subtitle limit");
+      const auth=await supabaseBrowser().auth.getUser();if(auth.error||auth.data.user?.id!==scope.owner||localKey(true)!==key||cloudProjectScope()?.projectId!==scope.projectId||files.current.length)throw Error("Project changed");
+      const nextRatio=batch.every(x=>x.meta.pairId)?"9:16":ratio;
+      // Persist the exact batch before exposing it in the editor. Do not overwrite the explicit save.
+      await saveProjectLocally({id:key,owner:scope.owner,savedAt:Date.now(),clips:incoming.map(({url,...rest})=>rest),ratio:nextRatio,resolution,fps:webmFps,quality:webmQuality,includeAudio,layerFlags,captionCues:cues,titleOverlay:"",backgroundMusic:null,musicVolume,fadeBetweenClips:false,framing:"contain",imageLayers:[],voiceover:null});
+      const verified=await supabaseBrowser().auth.getUser();if(verified.error||verified.data.user?.id!==scope.owner||localKey(true)!==key||files.current.length)throw Error("Project changed");
+      stopPreview();cleanupOutput();changeHistory({past:[],future:[]});setClips(incoming);files.current=incoming;setActive(incoming[0].id);setCaptionCues(cues);setSelectedCue(null);setSubtitleName(cues.length?"Verified AI subtitles":"");setRatio(nextRatio);setFraming("contain");setFadeBetweenClips(false);setAutoSave(true);committed=true;
+      setState(t("Verified results imported with recovery copy.","Doğrulanmış sonuçlar kurtarma kopyasıyla içe aktarıldı."));
+    }finally{if(!committed)for(const clip of incoming)URL.revokeObjectURL(clip.url);verifiedImportLock.current=false;setProjectSaving(false);}
+  }
   const embeddedImport=useRef(false);
   const embeddedDraftKey=useRef<string|null>(null);
   useEffect(()=>{
@@ -1412,7 +1448,7 @@ function LocalVideoEditorWorkspace({videoEditTestEnabled=false,allowAnonymousLoc
         </> : <small>{t("Choose a clip from the timeline.","Zaman çizelgesinden klip seçin.")}</small>}
         </div>
     <section className="studio-export-settings" aria-label="Video export settings">
-      <div hidden={inspectorTab!=="effects"}>{videoEditTestEnabled&&cloudSyncEnabled&&signedIn&&projectOwner&&["video_tools","video_clipping"].includes(studioReturnCategory)&&(()=>{try{const scope=cloudProjectScope();if(!scope)return null;return <VideoEditTestPanel key={scope.owner+":"+scope.projectId} owner={scope.owner} projectId={scope.projectId} disabled={busy||mp4Busy||projectSaving||clips.length>=30} tr={editorLanguage==="tr"} onImport={async file=>{if(cloudProjectScope()?.projectId!==scope.projectId||!(await addFiles([file],scope.owner)))throw Error("Result could not be added to this project.");}}/>;}catch{return null;}})()}<h2>{t("Scene and short-video tools","Sahne ve kısa video araçları")}</h2><div className="studio-setting-card" style={{display:"grid",gap:6}}>
+      <div hidden={inspectorTab!=="effects"}>{videoEditTestEnabled&&cloudSyncEnabled&&signedIn&&projectOwner&&["video_tools","video_clipping"].includes(studioReturnCategory)&&(()=>{try{const scope=cloudProjectScope();if(!scope)return null;return <><VideoEditTestPanel key={scope.owner+":"+scope.projectId} owner={scope.owner} projectId={scope.projectId} disabled={busy||mp4Busy||projectSaving||clips.length>=30} tr={editorLanguage==="tr"} onImport={async file=>{if(cloudProjectScope()?.projectId!==scope.projectId||!(await addFiles([file],scope.owner)))throw Error("Result could not be added to this project.");}}/><VideoVerifiedResultLibrary key={"verified:"+scope.owner+":"+scope.projectId} owner={scope.owner} projectId={scope.projectId} disabled={busy||mp4Busy||projectSaving} tr={editorLanguage==="tr"} onImport={items=>importVerifiedBundle(items,scope)}/></>;}catch{return null;}})()}<h2>{t("Scene and short-video tools","Sahne ve kısa video araçları")}</h2><div className="studio-setting-card" style={{display:"grid",gap:6}}>
          <small>{t("Local motion analysis only. It does not identify speech or semantic highlights. Media stays in your browser.","Yalnızca yerel hareket analizi. Konuşmayı veya anlamsal önemli anları algılamaz. Medya tarayıcınızda kalır.")}</small>
          <label>{t("Suggested short duration","Önerilen kısa klip süresi")}<select value={sceneSeconds} disabled={sceneScanning||busy||projectSaving} onChange={e=>setSceneSeconds(Number(e.target.value))}>{[15,30,60].map(n=><option key={n} value={n}>{n}s</option>)}</select></label>
          <button type="button" disabled={!chosen||sceneScanning||busy||mp4Busy||projectSaving} onClick={()=>void scanScenes()}>{sceneScanning?t("Analyzing…","Analiz ediliyor…"):t("Find motion-based scenes","Hareketli sahneleri bul")}</button>

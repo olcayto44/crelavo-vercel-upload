@@ -1,0 +1,16 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs");
+const {validateResultMeta,checkedResultUrl,parseVerifiedResultSrt}=load("src/lib/studio-video-result-library.ts");
+const owner="7e89fa4c-2017-4d03-a71a-3a00a6260001",project="7e89fa4c-2017-4d03-a71a-3a00a6260002",d={id:"background",label:"Transparent video",bucket:"studio-video-edit-results",objectPath:owner+"/"+project+"/bria-v3-fixture-1.webm",sha256:"a".repeat(64),bytes:939138,mime:"video/webm",durationMs:4247,pairId:null,reviewRequired:true};
+const url="https://bwzxdxqgrgbsvndinmrv.supabase.co/storage/v1/object/sign/"+d.bucket+"/"+d.objectPath+"?token=test";
+assert.equal(validateResultMeta(d,owner,project).mime,"video/webm");assert.equal(checkedResultUrl(d,owner,project,url).origin,"https://bwzxdxqgrgbsvndinmrv.supabase.co");
+assert.throws(()=>checkedResultUrl(d,owner,project,url+"&extra=1"));
+assert.throws(()=>checkedResultUrl(d,owner,project,url.replace("bwzxdxqgrgbsvndinmrv","evil")));
+assert.throws(()=>validateResultMeta({...d,objectPath:owner+"/"+project+"/../x.webm"},owner,project));
+assert.throws(()=>validateResultMeta({...d,mime:"video/mp4"},owner,project));
+assert.throws(()=>validateResultMeta(d,project,owner));
+const srt="1\n00:00:00,060 --> 00:00:01,000\nHello\n\n2\n00:00:01,000 --> 00:00:02,100\nWorld\n";
+assert.equal(parseVerifiedResultSrt(srt,2100).length,2);
+assert.throws(()=>parseVerifiedResultSrt(srt,2000));
+assert.throws(()=>parseVerifiedResultSrt(srt.replace("00:00:01,000 --> 00:00:02,100","00:00:00,500 --> 00:00:02,100"),2100));
+assert.throws(()=>parseVerifiedResultSrt(srt.replace("World","<script>"),2100));
+console.log("PASS verified result library: exact owner/path/mime, bounded SRT, scope and timing");
