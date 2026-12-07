@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {z} from "zod";
-import {videoEditWorkerOrigin} from "./studio-video-edit-worker-config";
+import {videoEditWorkerOrigin} from "./studio-video-edit-worker-config.ts";
 const model="fal-ai/bytedance-upscaler/upscale/video";
 const event=z.object({request_id:z.string(),endpoint_id:z.string(),timestamp:z.string(),cost_total:z.number().nonnegative(),cost_estimate_nano_usd:z.number().int().nonnegative(),quantity:z.number().nonnegative().nullable(),unit:z.string().nullable()});
 const page=z.object({billing_events:z.array(event).max(100),has_more:z.boolean(),next_cursor:z.string().nullable()});

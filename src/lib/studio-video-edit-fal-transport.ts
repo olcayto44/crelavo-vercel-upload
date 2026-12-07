@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {z} from "zod";
-import {videoEditWorkerOrigin} from "./studio-video-edit-worker-config";
+import {videoEditWorkerOrigin} from "./studio-video-edit-worker-config.ts";
 const isolatedOrigin="https://bwzxdxqgrgbsvndinmrv.supabase.co";
 const model="fal-ai/bytedance-upscaler",endpoint="https://queue.fal.run/"+model;
 const id=z.string().uuid(),sha=z.string().regex(/^[a-f0-9]{64}$/);
