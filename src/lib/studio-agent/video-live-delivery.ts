@@ -26,5 +26,5 @@ export async function signVerifiedStudioVideo(db:ReturnType<typeof supabaseAdmin
  if(signed.error||!signed.data?.signedUrl)throw Error("url_unverified");
  const u=new URL(signed.data.signedUrl);if(u.origin!==origin||u.pathname!=="/storage/v1/object/sign/"+bucket+"/"+a.object_path||!u.searchParams.get("token"))throw Error("url_unverified");
 
- return {id,url:u.href,expiresIn:60 as const,mode};
+ return {id,url:u.href,expiresIn:60 as const,mode,sha256:a.sha256,byteLength:a.byte_length};
 }

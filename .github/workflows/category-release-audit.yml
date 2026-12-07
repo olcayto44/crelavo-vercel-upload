@@ -59,6 +59,7 @@ jobs:
       - run: node scripts/studio-clipping-semantic-refinement-smoke.cjs
       - run: node scripts/studio-video-result-library-smoke.cjs
       - run: node scripts/studio-edit-foundation-smoke.cjs
+      - run: node scripts/studio-private-video-import-smoke.cjs
       - run: npm run build
       - name: Install isolated browser tooling
         run: |
