@@ -13,3 +13,12 @@ export function buildUpscaleDraftEstimate(raw:unknown,tariffs:unknown,scope:{own
   return {target,eligible:upscaleGeometryEligible(p.width,p.height,target),credits:seconds*t.credits_per_second};
  }),binding:false as const,paidDispatch:false as const};
 }
+
+// Read-only balance preflight. The authenticated server supplies the wallet;
+// a draft estimate is never a reservation, an approved tariff or a dispatch.
+export function upscaleDraftCreditPreflight(raw:unknown,estimate:ReturnType<typeof buildUpscaleDraftEstimate>){
+ const wallet=z.object({balance:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),reserved:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)}).safeParse(raw);
+ if(!wallet.success||wallet.data.reserved>wallet.data.balance)return {available:null,estimates:estimate.estimates.map(x=>({...x,shortfall:null}))};
+ const available=wallet.data.balance-wallet.data.reserved;
+ return {available,estimates:estimate.estimates.map(x=>({...x,shortfall:x.eligible?Math.max(0,x.credits-available):null}))};
+}
