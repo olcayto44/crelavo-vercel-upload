@@ -1,0 +1,37 @@
+name: Video media runtime acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/studio-video-edit-*.mjs'
+      - 'scripts/studio-subtitle-source-proof*.mjs'
+      - 'scripts/studio-mp4-runtime-test.mjs'
+      - 'scripts/studio-ffmpeg-compose.mjs'
+      - '.github/workflows/studio-video-editor-runtime.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install media binaries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+          ffmpeg -version
+          ffprobe -version
+      - name: Actual MP4 source integrity
+        run: node scripts/studio-video-edit-source-proof-test.mjs
+      - name: Actual alpha and audio verification
+        run: node scripts/studio-video-edit-special-media-test.mjs
+      - name: Long subtitle source and audio chunk coverage
+        run: node scripts/studio-subtitle-source-proof-test.mjs
+      - name: Actual MP4 multi-clip timeline rendering
+        run: node scripts/studio-mp4-runtime-test.mjs
+      - name: Boundary
+        run: echo "Local media fixtures only. No provider dispatch, customer credit changes, or commercial acceptance."
