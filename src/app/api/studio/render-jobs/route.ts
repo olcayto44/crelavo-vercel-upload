@@ -36,13 +36,13 @@ export async function POST(req:Request){
  if(req.headers.get("origin")!==origin)return reply({ok:false,error:"Invalid origin"},403);
  try{
   const s=await session(req);if(!s)return reply({ok:false,error:"Verified sign-in required"},401);
-  if(process.env.CRELAVO_TRACKED_MP4_ADMISSION_ENABLED!=="1"||process.env.STUDIO_RENDER_WORKER_URL!==workerOrigin||!process.env.STUDIO_RENDER_WORKER_KEY)return reply({ok:false,error:"MP4 admission is closed; no job or charge created"},503);
+  if(process.env.CRELAVO_TRACKED_MP4_ADMISSION_ENABLED!=="1"||process.env.STUDIO_RENDER_WORKER_URL!==workerOrigin||!process.env.STUDIO_TRACKED_MP4_READY_KEY)return reply({ok:false,error:"MP4 admission is closed; no job or charge created"},503);
   const reader=req.body?.getReader();if(!reader)return reply({ok:false,error:"Invalid request"},400);
   let bytes=0;const parts:Uint8Array[]=[];try{for(;;){const p=await reader.read();if(p.done)break;bytes+=p.value.byteLength;if(bytes>4096){await reader.cancel();return reply({ok:false,error:"Request too large"},413)}parts.push(p.value)}}finally{reader.releaseLock()}
   const input=bodySchema.safeParse(JSON.parse(Buffer.concat(parts).toString("utf8")));if(!input.success)return reply({ok:false,error:"Invalid request"},400);
-  const ready=await fetch(workerOrigin+"/worker/ready",{headers:{Authorization:"Bearer "+process.env.STUDIO_RENDER_WORKER_KEY},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(5000)});
+  const ready=await fetch(workerOrigin+"/worker/ready",{headers:{Authorization:"Bearer "+process.env.STUDIO_TRACKED_MP4_READY_KEY},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(5000)});
   if(!ready.ok)return reply({ok:false,error:"Worker unavailable"},503);
-  const state=await ready.json();if(state?.ok!==true||state.queueEnabled!==true)return reply({ok:false,error:"Worker unavailable"},503);
+  const state=await ready.json();if(state?.ok!==true||state.queueEnabled!==true||state.trackedMp4Ready!==true||state.contract!=="tracked-mp4-v1")return reply({ok:false,error:"Worker unavailable"},503);
   const x=input.data,result=await s.db.rpc("studio_tracked_mp4_admit",{p_user:s.user.id,p_project:x.projectId,p_version:x.timelineVersionId,p_request:x.requestId});
   if(result.error||!result.data?.id)return reply({ok:false,error:"Request not accepted; check history before retry"},409);
   return reply({ok:true,job:result.data,creditsReserved:false},202);
