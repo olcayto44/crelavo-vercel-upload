@@ -12,3 +12,5 @@ for(const key of ["RELEASE_HASH_MISMATCH","studio_video_edit_live_claim","studio
 assert(!worker.includes('.from("studio_video_edit_releases").insert'));
 assert(!worker.includes('.from("credit_balances")'));
 console.log("PASS explicit production gate, provider and billing isolation, release binding, settlement boundaries");
+
+assert(worker.indexOf("if(!a){")<worker.indexOf('rpc("studio_video_edit_live_cancel"'));assert(worker.includes("UPSCALE_EXPIRED_HOLD"));assert(worker.indexOf('rpc("studio_video_edit_live_cancel"')<worker.indexOf("stageVideoEditSource(db,owner,id,opts)"));console.log("PASS expired unclaimed reservation release boundary");
