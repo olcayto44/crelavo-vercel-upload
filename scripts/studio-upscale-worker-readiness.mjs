@@ -1,0 +1,32 @@
+// Standalone no-charge runtime check. Does not enable paid production or modify wallet/storage rows.
+import {createClient} from "@supabase/supabase-js";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+import {mkdtemp,readFile,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {verifyVideoEditSource} from "./studio-video-edit-source-proof.mjs";
+import {runUpscaleSourceQueue} from "./studio-upscale-source-queue.mjs";
+const exec=promisify(execFile),e=process.env,origin="https://yahegfagwxvixjnybkaw.supabase.co";
+async function main(){
+ if(e.CRELAVO_UPSCALE_WORKER_RELEASE==="1"||e.CRELAVO_UPSCALE_PROVIDER_ENABLED==="1"||e.CRELAVO_UPSCALE_MEDIA_ENABLED==="1"||e.CRELAVO_UPSCALE_BILLING_ENABLED==="1")throw Error("PAID_RELEASE_MUST_BE_CLOSED");
+ if(e.CRELAVO_UPSCALE_READINESS!=="1"){console.log("UPSCALE_READINESS_DISABLED");return;}
+ if(e.RAILWAY_ENVIRONMENT_ID!=="7cca3e9d-4f1a-43e2-a005-0d09c5dfed30"||e.RAILWAY_SERVICE_NAME!=="upscale-worker"||e.SUPABASE_URL?.trim().replace(/\/$/,"")!==origin||!e.SUPABASE_SERVICE_ROLE_KEY)throw Error("READINESS_SCOPE_REQUIRED");
+ const db=createClient(origin,e.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+ for(const name of ["studio-private","studio-video-edit-transfer","studio-video-edit-results"]){
+  const r=await db.storage.getBucket(name);if(r.error||r.data?.public!==false)throw Error("PRIVATE_BUCKET_REQUIRED");
+  if(name!=="studio-private"&&(Number(r.data.file_size_limit)!==50000000||r.data.allowed_mime_types?.length!==1||r.data.allowed_mime_types[0]!=="video/mp4"))throw Error("BUCKET_PROOF_REQUIRED");
+ }
+ const t=await db.from("studio_video_edit_tariffs").select("id",{count:"exact",head:true}).eq("enabled",true),q=await db.from("studio_video_edit_reservations").select("id",{count:"exact",head:true}).in("state",["reserved","reconcile_required"]);
+ if(t.error||q.error||t.count!==0||q.count!==0)throw Error("CLOSED_QUEUE_REQUIRED");
+ const dir=await mkdtemp(join(tmpdir(),"upscale-runtime-"));
+ try{
+  const path=join(dir,"fixture.mp4");
+  await exec("ffmpeg",["-hide_banner","-nostdin","-v","error","-f","lavfi","-i","testsrc2=size=320x180:rate=30","-f","lavfi","-i","sine=frequency=440:sample_rate=48000","-t","1","-c:v","libx264","-pix_fmt","yuv420p","-threads","1","-c:a","aac","-movflags","+faststart",path],{timeout:30000});
+  const p=await verifyVideoEditSource(await readFile(path),{expectedFps:30,requireAudio:true,includeMediaDetails:true});
+  if(p.width!==320||p.height!==180||p.duration_ms<950||p.duration_ms>1500||p.hasAudio!==true)throw Error("FFMPEG_PROOF_REQUIRED");
+  console.log(JSON.stringify({state:"upscale_runtime_verified",privateBuckets:3,ffmpeg:true,sourceProof:true,activeTariffs:t.count,openReservations:q.count,providerCredentialsConfigured:!!e.FAL_KEY&&!!e.FAL_BILLING_KEY,paidDispatch:false,walletWrites:false}));
+  if(e.CRELAVO_UPSCALE_SOURCE_QUEUE==="1"){const state=await runUpscaleSourceQueue(db);console.log("UPSCALE_SOURCE_"+state.toUpperCase());}
+ }finally{await rm(dir,{recursive:true,force:true});}
+}
+main().catch(err=>{console.error(/^[A-Z_]+$/.test(err.message)?err.message:"UPSCALE_READINESS_REVIEW");process.exitCode=1;});

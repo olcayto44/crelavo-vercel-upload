@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {supabaseBrowser} from "@/lib/supabase";
+import UpscaleSourcePanel from "./UpscaleSourcePanel";
 import {checkedLiveEditUrl,publicEditResult,type PublicEditResult} from "@/lib/studio-video-edit-live-results";
 export default function LiveVideoEditResults({owner,project,disabled,tr,onImport}:{owner:string;project:string;disabled:boolean;tr:boolean;onImport:(file:File,allowed:()=>boolean)=>Promise<boolean>}){
  const [items,setItems]=useState<PublicEditResult[]>([]),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[progress,setProgress]=useState(0);
@@ -24,7 +25,7 @@ export default function LiveVideoEditResults({owner,project,disabled,tr,onImport
   const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await f.arrayBuffer())),x=>x.toString(16).padStart(2,"0")).join("");
   if(h!==meta.sha256)throw Error("Hash mismatch");await check();return f;
  }
- return <div className="studio-setting-card" style={{display:"grid",gap:8}}><strong>{t("Verified Upscale results","Doğrulanmış Upscale sonuçları")}</strong>
+ return <div className="studio-setting-card" style={{display:"grid",gap:8}}><UpscaleSourcePanel owner={owner} project={project} disabled={disabled||busy} tr={tr}/><strong>{t("Verified Upscale results","Doğrulanmış Upscale sonuçları")}</strong>
  <small>{t("Only completed, settled, verified results. No new AI charge.","Yalnızca tamamlanmış, kredisi sonuçlandırılmış ve doğrulanmış çıktılar. Yeni AI ücreti yok.")}</small>
  <button type="button" disabled={disabled||busy} onClick={()=>void run(async()=>{const d=await request();if(!Array.isArray(d.items)||d.items.length>20)throw Error("List scope");setItems(d.items.map((x:unknown)=>publicEditResult.parse(x)));setMessage(d.items.length?t("Library updated.","Sonuçlar güncellendi."):t("No verified results yet.","Henüz doğrulanmış sonuç yok."))})}>{t("Load results","Sonuçları getir")}</button>
  {items.map(item=><div key={item.id} style={{display:"grid",gap:4}}><small>{item.target.toUpperCase()} · {item.width}×{item.height} · {(item.durationMs/1000).toFixed(2)} s</small><button type="button" disabled={disabled||busy} onClick={()=>void run(async()=>{const f=await fileFor(item);await check();const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(u),1000);setMessage(t("Verified download.","Doğrulanmış indirme."))})}>{t("Verify and download","Doğrula ve indir")}</button><button type="button" disabled={disabled||busy} onClick={()=>void run(async()=>{const f=await fileFor(item);if(!await onImport(f,()=>alive.current))throw Error("Import failed");setMessage(t("Added to timeline.","Zaman çizelgesine eklendi."))})}>{t("Add to timeline","Zaman çizelgesine ekle")}</button></div>)}
