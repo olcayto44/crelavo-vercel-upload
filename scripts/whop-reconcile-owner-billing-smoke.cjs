@@ -14,3 +14,5 @@ assert(webhook.includes('credits: fulfillmentComplete ? credits : 0'));
 assert(webhook.includes('status: fulfillmentComplete ? "fulfilled" : "pending_user"'));
 assert(webhook.includes("if (activation.activated && activationProfileId)")); // replay must not append a second purchase ledger entry
 console.log("PASS webhook replay fulfillment status regression guard");
+
+const fulfillment=fs.readFileSync("src/lib/admin-operations.ts","utf8");assert(fulfillment.includes("ignoreDuplicates:true"));assert(fulfillment.includes('existing.status!=="pending_user"'));assert(fulfillment.includes('.eq("status","pending_user")'));assert(fulfillment.includes('.is("user_id",null)'));assert(webhook.indexOf("const priorFulfillment=await readPaymentFulfillment(paymentReference)")<webhook.indexOf("const receiptEmailResult = await sendPaymentReceiptEmail"));assert(c.includes('priorFulfillment.status==="reversed"'));assert(c.indexOf("const priorFulfillment=await readPaymentFulfillment(resolvedPaymentId)")<c.indexOf("const activation = await addCredits"));console.log("PASS terminal fulfillment replay and owner compare-and-set contract");

@@ -1,7 +1,7 @@
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
 import { whopReportedMoney, verifiedWhopPurchase } from "@/lib/whop-verified-revenue";
 import { applyCreditPurchaseToBuckets, creditsForBilling } from "@/lib/credit-rollover";
-import { recordCreditLedger, recordPaymentFulfillment } from "@/lib/admin-operations";
+import { recordCreditLedger, recordPaymentFulfillment, readPaymentFulfillment } from "@/lib/admin-operations";
 import { findPaymentProduct } from "@/lib/data";
 import { sendAdminPaymentNotificationEmail, sendCreditActivationEmail } from "@/lib/payment-email";
 import { bearerTokenFromRequest, supabaseAdmin } from "@/lib/supabase";
@@ -345,6 +345,12 @@ export async function POST(request: Request) {
 
     if(!verifiedWhopPurchase(payment,resolvedPaymentId))return Response.json({ok:true,activated:false,reason:"verified_payment_required"});
     const credits = creditsForProduct(product, mappedPlan.billing);
+    const priorFulfillment=await readPaymentFulfillment(resolvedPaymentId);
+    if(priorFulfillment){
+      if(priorFulfillment.plan_id!==planId||(priorFulfillment.user_id&&priorFulfillment.user_id!==owner.id))return Response.json({ok:false,reason:"fulfillment_scope_conflict"},{status:409});
+      if(priorFulfillment.status==="reversed"||priorFulfillment.status==="skipped")return Response.json({ok:true,activated:false,reason:"terminal_payment_record"});
+      if(priorFulfillment.status==="fulfilled")return Response.json({ok:true,activated:false,reason:"already_processed",credits:priorFulfillment.credits});
+    }
     const activation = await addCredits({
       email,
       customerName: name,
@@ -357,7 +363,7 @@ export async function POST(request: Request) {
     });
     const activationReason = (activation as { reason?: string }).reason;
     const activationProfile = (activation as { profile?: { id?: string } }).profile;
-    await recordPaymentFulfillment({ paymentId: resolvedPaymentId, userId: activationProfile?.id ?? null, planId, productTitle: product.name, amountUsd: paymentAmount(payment), credits, kind: "credits", status: activation.activated || activationReason === "already_processed" ? "fulfilled" : "pending_user", billingReason: paymentBillingReason(payment) || activationReason || null });
+    await recordPaymentFulfillment({ paymentId: resolvedPaymentId, userId: activationProfile?.id ?? null, planId, productTitle: product.name, amountUsd: paymentAmount(payment), credits: activation.activated || activationReason === "already_processed" ? credits : 0, kind: "credits", status: activation.activated || activationReason === "already_processed" ? "fulfilled" : "pending_user", billingReason: paymentBillingReason(payment) || activationReason || null });
     if (activation.activated && activationProfile?.id) await recordCreditLedger({ userId: activationProfile.id, delta: credits, reason: "purchase", paymentId: resolvedPaymentId, note: `checkout reconciliation | package=${product.id} | billing=${mappedPlan.billing}` });
     const isAlreadyProcessed = (activation as { reason?: string }).reason === "already_processed";
     const adminNotification = isAlreadyProcessed
