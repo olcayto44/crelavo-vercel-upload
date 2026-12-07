@@ -14,3 +14,6 @@ assert(sceneProbeFilter.includes("gt(scene,0.30)"));assert.throws(()=>parseClipP
 const probe=parseClipProbe("Duration: 00:00:12.00\n[Parsed_showinfo_2] pts_time:6\n[Parsed_showinfo_2] pts_time:20");assert.deepEqual(probe,{duration:12,candidates:[6]});
 const short=planClipWindows(.5,10,60,[]);assert.equal(short.length,1);assert.equal(short[0].duration,.5);assert.equal(short[0].selection,"even_spacing");
 const legacy=require("node:fs").readFileSync("src/lib/pipelines/video-clipping-pipeline.ts","utf8");assert(legacy.includes('"-vf", sceneProbeFilter'));assert(legacy.includes("planClipWindows(sourceDurationSeconds"));assert(!legacy.includes("buildHighlightLabel"));assert(!legacy.includes("effectiveDurationSeconds"));console.log("PASS legacy clipping real scene probe and bounded windows wiring");
+
+const {sceneDecodeTime}=load("src/lib/studio-local-scene-cuts.ts");
+assert.equal(sceneDecodeTime(6,12,12),6.12);assert(sceneDecodeTime(11.99,12,12)<12);assert.throws(()=>sceneDecodeTime(12,12,12));console.log("PASS scene frame boundary seek scope");

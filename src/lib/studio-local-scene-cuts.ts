@@ -13,3 +13,10 @@ export function suggestLocalCuts(start:number,end:number,samples:readonly {time:
  let last=start-1;for(const s of samples){if(!Number.isFinite(s.time)||!Number.isFinite(s.score)||s.time<start||s.time>=end||s.time<=last||s.score<0||s.score>1)throw Error("sample_scope");last=s.time;}
  const result:{time:number;score:number}[]=[];for(const s of [...samples].sort((a,b)=>b.score-a.score)){if(s.score<.22||s.time-start<1||end-s.time<1||result.some(x=>Math.abs(x.time-s.time)<3))continue;result.push(s);if(result.length===10)break;}return result.sort((a,b)=>a.time-b.time);
 }
+
+// Sample slightly after each nominal timestamp to avoid previous-frame selection at
+// exact codec timestamp boundaries. Never seek beyond the selected section or source.
+export function sceneDecodeTime(time:number,end:number,duration:number){
+ if(![time,end,duration].every(Number.isFinite)||time<0||time>=end||time>=duration)throw Error("scene_decode_scope");
+ return time+Math.min(.12,(Math.min(end,duration)-time)/2);
+}

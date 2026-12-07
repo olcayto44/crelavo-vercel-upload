@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {frameChangeScore,localSceneSampleTimes,suggestLocalCuts} from "@/lib/studio-local-scene-cuts";
+import {frameChangeScore,localSceneSampleTimes,suggestLocalCuts,sceneDecodeTime} from "@/lib/studio-local-scene-cuts";
 function waitFor(v:HTMLVideoElement,event:"loadeddata"|"seeked",signal:AbortSignal,action:()=>void){
  return new Promise<void>((resolve,reject)=>{
   const finish=(err?:Error)=>{clearTimeout(timer);v.removeEventListener(event,success);v.removeEventListener("error",fail);signal.removeEventListener("abort",abort);err?reject(err):resolve()};
@@ -31,9 +31,12 @@ export default function LocalSceneCuts({file,start,end,disabled,tr,onCut}:{file:
    const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)throw Error("canvas");
    let previous:Uint8ClampedArray|null=null;const samples:{time:number;score:number}[]=[];
    for(let i=0;i<times.length;i++){
-    if(signal.aborted)throw Error("cancelled");const time=times[i];
-    if(Math.abs(v.currentTime-time)>.01)await waitFor(v,"seeked",signal,()=>{v.currentTime=time});
-    if(signal.aborted||v.readyState<2||Math.abs(v.currentTime-time)>.2)throw Error("frame");
+    if(signal.aborted)throw Error("cancelled");const time=times[i],decodeTime=sceneDecodeTime(time,end,v.duration);
+    if(Math.abs(v.currentTime-decodeTime)>.01)await waitFor(v,"seeked",signal,()=>{v.currentTime=decodeTime});
+    // A seek at a frame boundary can expose the preceding decoded frame. Sample slightly
+    // inside the next frame interval and allow the paused video to update its image.
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    if(signal.aborted||v.readyState<2||Math.abs(v.currentTime-decodeTime)>.2)throw Error("frame");
     ctx.drawImage(v,0,0,64,36);const frame=ctx.getImageData(0,0,64,36).data;
     if(previous)samples.push({time,score:frameChangeScore(previous,frame)});previous=frame;
     if(alive.current)setProgress(Math.round((i+1)*100/times.length));
