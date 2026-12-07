@@ -11,7 +11,7 @@ import { whopProductForPlanId } from "@/lib/whop";
 import { buildWhopCreditReconciliation } from "@/lib/whop-reconciliation";
 import { previewLimitForPlan } from "@/lib/billing-entitlements";
 import { recordWhopAnalytics } from "@/lib/whop-analytics";
-import { recordCreditLedger, recordPaymentFulfillment } from "@/lib/admin-operations";
+import { recordCreditLedger, recordPaymentFulfillment, readPaymentFulfillment } from "@/lib/admin-operations";
 
 type WhopObject = Record<string, unknown>;
 
@@ -486,11 +486,17 @@ async function handlePaymentSucceeded(event: string, payment: WhopObject, webhoo
   const email = customerEmail(payment);
   const name = customerName(payment);
   const amount = paymentAmount(payment);
-  const paymentReference = paymentId(payment) || webhookId;
+  const paymentReference = paymentId(payment);
+  if(!/^pay_[A-Za-z0-9_-]{1,156}$/.test(paymentReference))throw Error("verified_payment_reference_required");
   const membershipReference = membershipId(payment);
   const billingReason = paymentBillingReason(payment);
   const status = paymentStatus(payment) || membershipStatus(payment);
   const profile = email ? await profileByEmail(email, name) : null;
+  const priorFulfillment=await readPaymentFulfillment(paymentReference);
+  if(priorFulfillment){
+    if(priorFulfillment.plan_id!==planId||(priorFulfillment.user_id&&priorFulfillment.user_id!==profile?.id))throw Error("fulfillment_scope_conflict");
+    if(priorFulfillment.status==="fulfilled"||priorFulfillment.status==="reversed"||priorFulfillment.status==="skipped")return {activation:{activated:false,reason:"terminal_payment_record"}};
+  }
   await recordWhopAnalytics({ eventId: webhookId, eventType: event, paymentId: paymentReference, membershipId: membershipReference, customerId: providerCustomerId(payment), planId, productId: mappedPlan?.productId, userId: profile?.id, ...whopReportedMoney(payment), status: status || "paid", billingReason }).catch(() => undefined);
   if (profile) {
     await supabaseAdmin().from("profiles").update({ billing_status: "active", billing_failed_at: null, billing_restricted_at: null, billing_update_url: updatePaymentUrl(payment) || null, payment_provider_customer_id: providerCustomerId(payment) || undefined, normalized_email: email }).eq("id", profile.id);
