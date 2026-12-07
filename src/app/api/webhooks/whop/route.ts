@@ -596,15 +596,16 @@ async function handlePaymentSucceeded(event: string, payment: WhopObject, webhoo
   });
 
   const activationProfileId = "profile" in activation && activation.profile ? activation.profile.id : profile?.id ?? null;
+  const fulfillmentComplete = activation.activated || (activation.reason === "already_processed" && Boolean(activationProfileId));
   await recordPaymentFulfillment({
     paymentId: paymentReference,
     userId: activationProfileId,
     planId,
     productTitle: product.name,
     amountUsd,
-    credits: activation.activated ? credits : 0,
+    credits: fulfillmentComplete ? credits : 0,
     kind: "credits",
-    status: activation.activated ? "fulfilled" : "pending_user",
+    status: fulfillmentComplete ? "fulfilled" : "pending_user",
     billingReason,
   }).catch(() => null);
   if (activation.activated && activationProfileId) {
