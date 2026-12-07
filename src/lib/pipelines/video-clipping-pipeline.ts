@@ -7,6 +7,7 @@ import { createShotstackRender } from "@/lib/providers/shotstack";
 import { uploadProviderAsset } from "@/lib/providers/storage";
 import { createSubtitleFile } from "@/lib/providers/subtitles";
 import type { ProviderJob } from "@/lib/providers/types";
+import {sceneProbeFilter,parseClipProbe,planClipWindows} from "@/lib/studio-clipping-scene-plan";
 
 function runFfmpeg(args: string[], timeoutMs = 120000) {
   return new Promise<{ stderr: string }>((resolve, reject) => {
@@ -25,67 +26,8 @@ function runFfmpeg(args: string[], timeoutMs = 120000) {
   });
 }
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
-
 function cleanText(value: unknown, fallback = "") {
   return String(value ?? fallback).replace(/\s+/g, " ").trim() || fallback;
-}
-
-function parseDurationSeconds(stderr: string) {
-  const match = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/i);
-  if (!match) return 0;
-  const hours = Number(match[1]) || 0;
-  const minutes = Number(match[2]) || 0;
-  const seconds = Number(match[3]) || 0;
-  return hours * 3600 + minutes * 60 + seconds;
-}
-
-function parseSceneChangeTimestamps(stderr: string) {
-  const timestamps = Array.from(stderr.matchAll(/pts_time:([0-9]+(?:\.[0-9]+)?)/g))
-    .map((match) => Number(match[1]))
-    .filter((value) => Number.isFinite(value) && value >= 0);
-  return Array.from(new Set(timestamps)).sort((a, b) => a - b);
-}
-
-function pickFallbackTimestamps(sourceDuration: number, clipCount: number) {
-  const safeDuration = Math.max(clipCount * 4, sourceDuration || clipCount * 6, 15);
-  const step = safeDuration / (clipCount + 1);
-  return Array.from({ length: clipCount }, (_, index) => Number(((index + 1) * step).toFixed(2)));
-}
-
-function pickHighlightTimestamps(candidates: number[], sourceDuration: number, clipCount: number) {
-  const usableCandidates = candidates.filter((timestamp) => timestamp > 0.8 && timestamp < Math.max(1, sourceDuration - 1.2));
-  if (!usableCandidates.length) return pickFallbackTimestamps(sourceDuration, clipCount);
-
-  const selected: number[] = [];
-  const minGap = Math.max(2.5, sourceDuration / Math.max(clipCount + 2, 3) / 1.4);
-  for (const timestamp of usableCandidates) {
-    if (!selected.length || selected.every((item) => Math.abs(item - timestamp) >= minGap)) {
-      selected.push(timestamp);
-    }
-    if (selected.length >= clipCount) break;
-  }
-
-  if (selected.length < clipCount) {
-    for (const timestamp of pickFallbackTimestamps(sourceDuration, clipCount)) {
-      if (selected.every((item) => Math.abs(item - timestamp) >= minGap * 0.7)) selected.push(timestamp);
-      if (selected.length >= clipCount) break;
-    }
-  }
-
-  return selected.slice(0, clipCount).sort((a, b) => a - b);
-}
-
-function buildHighlightLabel(prompt: string, index: number) {
-  const signal = prompt.toLowerCase();
-  if (/funny|komik|eğlenceli|eglenceli/.test(signal)) return `Funny moment ${index + 1}`;
-  if (/scary|korku|horror|gerilim/.test(signal)) return `Suspense moment ${index + 1}`;
-  if (/hook|opening|intro|başlangıç|baslangic/.test(signal)) return `Strong hook ${index + 1}`;
-  if (/battle|war|warfare|aksiyon|action|fight/.test(signal)) return `Action peak ${index + 1}`;
-  if (/product|ad|promo|campaign/.test(signal)) return `Best product moment ${index + 1}`;
-  return `Highlight ${index + 1}`;
 }
 
 async function downloadSourceVideo(sourceVideoUrl: string) {
@@ -94,20 +36,15 @@ async function downloadSourceVideo(sourceVideoUrl: string) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-async function probeSourceVideo(input: { sourcePath: string; requestedClipCount: number }) {
-  const probe = await runFfmpeg(["-hide_banner", "-i", input.sourcePath, "-f", "null", "-"]);
-  const durationSeconds = parseDurationSeconds(probe.stderr);
-  const sceneCandidates = parseSceneChangeTimestamps(probe.stderr);
-  return {
-    durationSeconds,
-    sceneCandidates,
-    effectiveDurationSeconds: durationSeconds || Math.max(input.requestedClipCount * 5, 15)
-  };
+async function probeSourceVideo(sourcePath: string) {
+  const probe = await runFfmpeg(["-hide_banner", "-nostdin", "-i", sourcePath, "-map", "0:v:0", "-an", "-sn", "-dn", "-vf", sceneProbeFilter, "-f", "null", "-"]);
+  return parseClipProbe(probe.stderr);
 }
 
 async function extractClip(input: { sourcePath: string; outputPath: string; startSeconds: number; durationSeconds: number }) {
-  const safeStart = Math.max(0, Number(input.startSeconds.toFixed(2)));
-  const safeDuration = Math.max(2.5, Number(input.durationSeconds.toFixed(2)));
+  const safeStart = input.startSeconds;
+  const safeDuration = input.durationSeconds;
+  if (!Number.isFinite(safeDuration) || safeDuration < .25) throw Error("clip_duration_invalid");
   await runFfmpeg([
     "-y",
     "-ss",
@@ -139,6 +76,7 @@ export type VideoClippingHighlight = {
   startSeconds: number;
   durationSeconds: number;
   clipUrl: string;
+  selection: "scene_change" | "even_spacing";
 };
 
 export type VideoClippingRunResult = {
@@ -187,8 +125,7 @@ export async function runVideoClippingPipeline(input: {
   }
 
   const title = cleanText(input.title, "Long video clipping");
-  const prompt = cleanText(input.prompt, title);
-  const requestedClipCount = Math.max(1, Math.min(10, Number(input.requestedClipCount ?? requestMetadata.requestedClipCount ?? requestMetadata.outputCount ?? inputJson.requestedClipCount ?? inputJson.outputCount ?? 3) || 3));
+  const requestedClipCount = Math.max(1, Math.min(10, Math.floor(Number(input.requestedClipCount ?? requestMetadata.requestedClipCount ?? requestMetadata.outputCount ?? inputJson.requestedClipCount ?? inputJson.outputCount ?? 3) || 3)));
   const targetDurationSeconds = Math.max(5, Number(input.targetDurationSeconds ?? requestMetadata.outputDurationSeconds ?? inputJson.outputDurationSeconds ?? requestedClipCount * 6) || requestedClipCount * 6);
 
   const workingDir = await mkdtemp(join(tmpdir(), "crelavo-clipping-"));
@@ -196,28 +133,26 @@ export async function runVideoClippingPipeline(input: {
 
   try {
     await writeFile(sourcePath, await downloadSourceVideo(sourceVideoUrl));
-    const probe = await probeSourceVideo({ sourcePath, requestedClipCount });
-    const sourceDurationSeconds = probe.durationSeconds || probe.effectiveDurationSeconds;
-    const sceneCandidates = probe.sceneCandidates;
-    const selectedTimestamps = pickHighlightTimestamps(sceneCandidates, sourceDurationSeconds, requestedClipCount);
-    const clipDurationSeconds = clamp(targetDurationSeconds / requestedClipCount, 4.5, 12);
+    const probe = await probeSourceVideo(sourcePath);
+    const sourceDurationSeconds = probe.duration;
+    const sceneCandidates = probe.candidates;
+    const windows = planClipWindows(sourceDurationSeconds, requestedClipCount, targetDurationSeconds, sceneCandidates);
+    if (!windows.length) throw Error("clip_windows_unavailable");
 
     const captionLines: string[] = [];
     const selectedHighlights: VideoClippingHighlight[] = [];
     const clipUrls: string[] = [];
     const clipDurations: number[] = [];
 
-    for (let index = 0; index < selectedTimestamps.length; index += 1) {
-      const timestampSeconds = selectedTimestamps[index];
-      const startSeconds = clamp(timestampSeconds - clipDurationSeconds * 0.5, 0, Math.max(0, sourceDurationSeconds - clipDurationSeconds));
-      const actualDuration = clamp(Math.min(clipDurationSeconds, sourceDurationSeconds - startSeconds), 2.5, clipDurationSeconds);
+    for (let index = 0; index < windows.length; index += 1) {
+      const {timestamp:timestampSeconds,start:startSeconds,duration:actualDuration,selection} = windows[index];
       const clipPath = join(workingDir, `clip-${index + 1}.mp4`);
       await extractClip({ sourcePath, outputPath: clipPath, startSeconds, durationSeconds: actualDuration });
       const clipBytes = await readFile(clipPath);
       const clipUrl = await uploadProviderAsset(`${input.productionId}/clip-${index + 1}.mp4`, clipBytes, "video/mp4");
-      const label = buildHighlightLabel(prompt, index);
+      const label = selection === "scene_change" ? `Scene change ${index + 1}` : `Interval clip ${index + 1}`;
       captionLines.push(`${label}.`);
-      selectedHighlights.push({ index: index + 1, label, timestampSeconds, startSeconds, durationSeconds: actualDuration, clipUrl });
+      selectedHighlights.push({ index: index + 1, label, timestampSeconds, startSeconds, durationSeconds: actualDuration, clipUrl, selection });
       clipUrls.push(clipUrl);
       clipDurations.push(actualDuration);
     }
