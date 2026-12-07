@@ -6,13 +6,19 @@ const model="fal-ai/bytedance-upscaler",endpoint="https://queue.fal.run/"+model;
 const id=z.string().uuid(),sha=z.string().regex(/^[a-f0-9]{64}$/);
 const planSchema=z.strictObject({reservationId:id,owner:id,projectId:id,sourceSha:sha,quoteHash:sha,target:z.enum(["1080p","2k","4k"]),operation:z.enum(["enhance","upscale"])});
 type Send=typeof fetch;
-export function prepareVideoEditAttempt(raw:unknown,sourceUrl:string,origin=isolatedOrigin){
- const p=planSchema.parse(raw),u=new URL(sourceUrl);
+// Canonical path/hash is available before a transfer URL is signed. The worker
+// must still validate the actual signed URL and reverify bytes before dispatch.
+export function prepareVideoEditRequestIdentity(raw:unknown,origin=isolatedOrigin){
+ const p=planSchema.parse(raw);
  if(origin!==isolatedOrigin&&(origin!=="https://yahegfagwxvixjnybkaw.supabase.co"||p.operation!=="upscale"))throw Error("edit_operation_not_released");
  const expected="/storage/v1/object/sign/studio-video-edit-transfer/"+p.owner+"/"+p.projectId+"/"+p.reservationId+"/"+p.sourceSha+".mp4";
- if(u.origin!==origin||u.username||u.password||u.hash||u.pathname!==expected||[...u.searchParams.keys()].length!==1||!u.searchParams.get("token"))throw Error("edit_transfer_scope_invalid");
  const settings={target_resolution:p.target,target_fps:30,enhancement_preset:"general",enhancement_tier:"standard",fidelity:"high",bit_depth:8};
  const requestHash=createHash("sha256").update(JSON.stringify({version:"studio-video-edit-fal-v1",...p,model,settings,path:expected})).digest("hex");
+ return {p,expected,settings,requestHash};
+}
+export function prepareVideoEditAttempt(raw:unknown,sourceUrl:string,origin=isolatedOrigin){
+ const {p,expected,settings,requestHash}=prepareVideoEditRequestIdentity(raw,origin),u=new URL(sourceUrl);
+ if(u.origin!==origin||u.username||u.password||u.hash||u.pathname!==expected||[...u.searchParams.keys()].length!==1||!u.searchParams.get("token"))throw Error("edit_transfer_scope_invalid");
  return {p,requestHash,body:{video_url:sourceUrl,...settings}};
 }
 // Only the isolated worker may invoke; caller must reverify source hash and persist claim first.
