@@ -6,6 +6,9 @@ on:
       - 'scripts/studio-video-edit-*.mjs'
       - 'scripts/studio-subtitle-source-proof*.mjs'
       - 'scripts/studio-mp4-runtime-test.mjs'
+      - 'scripts/studio-clipping-scene-runtime-test.mjs'
+      - 'src/lib/studio-clipping-scene-plan.ts'
+      - 'src/lib/pipelines/video-clipping-pipeline.ts'
       - 'scripts/studio-ffmpeg-compose.mjs'
       - '.github/workflows/studio-video-editor-runtime.yml'
   workflow_dispatch:
@@ -33,5 +36,7 @@ jobs:
         run: node scripts/studio-subtitle-source-proof-test.mjs
       - name: Actual MP4 multi-clip timeline rendering
         run: node scripts/studio-mp4-runtime-test.mjs
+      - name: Actual scene-change fixture
+        run: node --experimental-strip-types scripts/studio-clipping-scene-runtime-test.mjs
       - name: Boundary
         run: echo "Local media fixtures only. No provider dispatch, customer credit changes, or commercial acceptance."
