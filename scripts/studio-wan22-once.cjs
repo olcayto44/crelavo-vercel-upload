@@ -1,23 +1,20 @@
-const {createClient}=require("@supabase/supabase-js");
-const {createHash}=require("node:crypto"),{execFileSync}=require("node:child_process"),fs=require("node:fs"),os=require("node:os"),path=require("node:path");
-const e=process.env,origin="https://bwzxdxqgrgbsvndinmrv.supabase.co",endpoint="fal-ai/wan/v2.2-a14b/text-to-video/turbo",model="wan22-turbo";
-if(e.MODEL_MEDIA_TEST_DATABASE_URL!==origin||e.MODEL_MEDIA_TEST_DATABASE_ORIGIN!==origin||e.VERCEL_ENV==="production"||e.RAILWAY_SERVICE_ID!=="01c00ca3-2ca5-4103-ab6a-5c19b1312759"||!e.FAL_KEY||!e.MODEL_MEDIA_TEST_SERVICE_KEY)throw Error("ISOLATED_WAN_SCOPE_REQUIRED");
-const db=createClient(origin,e.MODEL_MEDIA_TEST_SERVICE_KEY,{auth:{persistSession:false,autoRefreshToken:false}}),auth={Authorization:"Key "+e.FAL_KEY};
-let task=null,claimed=false,dir=null;
-async function read(url,options={},limit=250000){const r=await fetch(url,{...options,redirect:"error",signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error("HTTP_"+r.status);const reader=r.body.getReader(),chunks=[];let n=0;try{for(;;){const v=await reader.read();if(v.done)break;n+=v.value.length;if(n>limit)throw Error("BODY_LIMIT");chunks.push(Buffer.from(v.value));}}finally{await reader.cancel().catch(()=>{})}return Buffer.concat(chunks,n)}
-const json=async(url,options)=>JSON.parse((await read(url,options)).toString("utf8"));
-async function save(state,fields,from){const r=await db.from("studio_video_model_acceptance").update({state,...fields}).eq("model",model).eq("state",from).select("model").maybeSingle();if(r.error||!r.data)throw Error("EVIDENCE_SAVE_UNCONFIRMED")}
-function queueUrl(raw,id,status){const u=new URL(raw);if(u.origin!=="https://queue.fal.run"||u.username||u.password||u.search||u.hash||!/^\/fal-ai\/wan(?:\/v2\.2-a14b\/text-to-video\/turbo)?\/requests\/[a-zA-Z0-9_-]{8,160}(?:\/status)?$/.test(u.pathname)||!u.pathname.endsWith("/"+id+(status?"/status":"")))throw Error("QUEUE_URL_SCOPE");return u.href}
-(async()=>{try{
- const row=await db.from("studio_video_model_acceptance").select("state,request_id,evidence").eq("model",model).maybeSingle();
- if(row.error||row.data?.state!=="review"||row.data?.evidence?.code!=="MEDIA_GEOMETRY_REVIEW"||row.data.request_id!=="01a25261-99af-71d1-80f0-c6e7ca4e2915")throw Error("EXACT_EXISTING_TASK_REQUIRED");
- task=row.data.request_id;
- const out=await json("https://queue.fal.run/fal-ai/wan/requests/"+task,{headers:auth}),u=new URL(out.video?.url??"");
- if(u.protocol!=="https:"||u.username||u.password||u.port||!(u.hostname.endsWith(".fal.media")||u.hostname==="fal.media"))throw Error("OUTPUT_HOST_REVIEW");
- const bytes=await read(u.href,{},50000000);if(bytes.length<1024||bytes.subarray(4,8).toString()!=="ftyp")throw Error("MP4_INVALID");
- dir=fs.mkdtempSync(path.join(os.tmpdir(),"wan-proof-"));const f=path.join(dir,"proof.mp4");fs.writeFileSync(f,bytes);
- const probe=JSON.parse(execFileSync("ffprobe",["-v","error","-show_streams","-show_format","-of","json",f],{timeout:15000,encoding:"utf8"}));const v=probe.streams.find(s=>s.codec_type==="video"),duration=Number(probe.format.duration);if(!v||!Number.isInteger(v.width)||!Number.isInteger(v.height)||v.width<320||v.height<240||v.width>1280||v.height>720||Math.abs(v.width/v.height-16/9)>.08||!Number.isFinite(duration)||duration<1||duration>10)throw Error("MEDIA_GEOMETRY_REVIEW");console.log("WAN_EXISTING_GEOMETRY",{width:v.width,height:v.height,duration});
- const hash=createHash("sha256").update(bytes).digest("hex"),key="acceptance/wan22-turbo/"+task+".mp4",bucket=db.storage.from("studio-video-test-private");const up=await bucket.upload(key,bytes,{contentType:"video/mp4",upsert:false});if(up.error)throw Error("PRIVATE_UPLOAD_FAILED");
- const signed=await bucket.createSignedUrl(key,60);if(signed.error||!signed.data?.signedUrl)throw Error("PRIVATE_SIGN_FAILED");const downloaded=await read(signed.data.signedUrl,{},50000000);if(createHash("sha256").update(downloaded).digest("hex")!==hash)throw Error("SIGNED_DELIVERY_HASH_MISMATCH");
- await save("artifact_validated",{completed_at:new Date().toISOString(),evidence:{endpoint,request_id:task,quoted_micro_usd:100000,billing_state:"receipt_pending",requested_resolution:"480p",geometry_review_required:v.height!==480,bytes:bytes.length,sha256:hash,width:v.width,height:v.height,duration,private_path:key,signed_delivery:true}},"review");console.log("WAN_ARTIFACT_VALIDATED",{width:v.width,height:v.height,duration,bytes:bytes.length,receipt:"pending"});
- }catch(err){const code=/^[A-Z0-9_]{1,80}$/.test(err.message)?err.message:"REVIEW_REQUIRED";if(claimed){try{await save("review",{completed_at:new Date().toISOString(),evidence:{code,request_id:task,automatic_retry:false}},task?"submitted":"claimed")}catch{}}console.log("WAN_REVIEW",code);process.exitCode=1;}finally{if(dir)fs.rmSync(dir,{recursive:true,force:true})}})();
+const {createClient}=require("@supabase/supabase-js"),{createHash}=require("node:crypto");
+const e=process.env,origin="https://bwzxdxqgrgbsvndinmrv.supabase.co",endpoint="fal-ai/wan/v2.2-a14b/text-to-video/turbo",model="wan22-turbo",task="01a25261-99af-71d1-80f0-c6e7ca4e2915";
+if(e.MODEL_MEDIA_TEST_DATABASE_URL!==origin||e.MODEL_MEDIA_TEST_DATABASE_ORIGIN!==origin||e.VERCEL_ENV==="production"||e.RAILWAY_SERVICE_ID!=="01c00ca3-2ca5-4103-ab6a-5c19b1312759"||!e.FAL_BILLING_KEY||!e.MODEL_MEDIA_TEST_SERVICE_KEY)throw Error("ISOLATED_BILLING_SCOPE");
+(async()=>{const db=createClient(origin,e.MODEL_MEDIA_TEST_SERVICE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+ const row=await db.from("studio_video_model_acceptance").select("state,request_id,claimed_at,evidence").eq("model",model).maybeSingle();
+ if(row.error||row.data?.state!=="artifact_validated"||row.data.request_id!==task||row.data.evidence?.signed_delivery!==true)throw Error("EXACT_TASK_REQUIRED");
+ if(row.data.evidence.billing_state==="verified"){console.log("WAN_RECEIPT_ALREADY_VERIFIED");return;}
+ const start=Date.parse(row.data.claimed_at);if(!Number.isFinite(start)||start>Date.now()||Date.now()-start>604800000)throw Error("BILLING_WINDOW");
+ const u=new URL("https://api.fal.ai/v1/models/billing-events");u.searchParams.set("request_id",task);u.searchParams.set("endpoint_id",endpoint);u.searchParams.set("start",new Date(start-300000).toISOString());u.searchParams.set("end",new Date().toISOString());u.searchParams.set("limit","100");
+ const response=await fetch(u,{method:"GET",redirect:"error",signal:AbortSignal.timeout(20000),headers:{Authorization:"Key "+e.FAL_BILLING_KEY}});if(!response.ok)throw Error("BILLING_HTTP_"+response.status);
+ const data=await response.json();if(data.has_more!==false||data.next_cursor!==null||!Array.isArray(data.billing_events))throw Error("BILLING_PAGE_REVIEW");
+ if(!data.billing_events.length){console.log("WAN_BILLING_PENDING");return;}
+ if(data.billing_events.length!==1)throw Error("BILLING_MULTIPLE");
+ const v=data.billing_events[0],when=Date.parse(v.timestamp);
+ if(v.request_id!==task||v.endpoint_id!==endpoint||!Number.isFinite(when)||when<start-300000||when>Date.now()+60000||typeof v.cost_total!=="number"||!Number.isFinite(v.cost_total)||v.cost_total<=0||!Number.isSafeInteger(v.cost_estimate_nano_usd)||Math.abs(v.cost_total*1e9-v.cost_estimate_nano_usd)>1)throw Error("BILLING_MISMATCH");
+ const micro=Math.ceil(v.cost_estimate_nano_usd/1000),hash=createHash("sha256").update(JSON.stringify(v)).digest("hex");
+ const evidence={...row.data.evidence,billing_state:micro<=100000?"verified":"cost_review",actual_micro_usd:micro,receipt_hash:hash,quantity:v.quantity,unit:v.unit};
+ const saved=await db.from("studio_video_model_acceptance").update({evidence}).eq("model",model).eq("state","artifact_validated").eq("request_id",task).select("model").maybeSingle();if(saved.error||!saved.data)throw Error("BILLING_SAVE_UNCONFIRMED");
+ console.log("WAN_BILLING_EVIDENCE",{actual_micro_usd:micro,state:evidence.billing_state});
+})().catch(err=>{console.log("WAN_BILLING_REVIEW",/^[A-Z_0-9]+$/.test(err.message)?err.message:"REVIEW_REQUIRED");process.exitCode=1;});
