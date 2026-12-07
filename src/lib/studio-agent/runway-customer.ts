@@ -20,7 +20,7 @@ async function read(url:string,options:RequestInit={},limit=250000){
 }
 const json=async(url:string,options:RequestInit)=>JSON.parse((await read(url,options)).toString("utf8"));
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-async function verifyMedia(bytes:Buffer){
+export async function verifyRunwayMedia(bytes:Buffer){
  if(!ffmpeg||bytes.length<1024||bytes.length>max||bytes.subarray(4,8).toString()!=="ftyp")throw Error("runway_mp4_unverified");
  const dir=await mkdtemp(join(tmpdir(),"crelavo-runway-"));
  try{
@@ -40,7 +40,7 @@ export function parseRunwayUsage(body:unknown,id:string,startDate:string,beforeD
  const units=totals(b.results,"model","gen4.5"),tagUnits=totals(b.resultsByTag,"tag",runwayUsageTag(id));if(units!==tagUnits||units>60)throw Error("runway_usage_cost_review");
  if(units!==60)return null;return {cost:units*10000,hash:createHash("sha256").update(JSON.stringify({tag:runwayUsageTag(id),startDate,beforeDate,model:"gen4.5",units,results:b.results,resultsByTag:b.resultsByTag})).digest("hex")};
 }
-async function receipt(id:string,claimedAt:string,key:string){
+export async function readRunwayReceipt(id:string,claimedAt:string,key:string){
  const start=Date.parse(claimedAt);if(!uuid.test(id)||!Number.isFinite(start)||start>Date.now()||Date.now()-start>604800000)throw Error("runway_billing_window");
  const startDate=new Date(start).toISOString().slice(0,10),beforeDate=new Date(Date.now()+86400000).toISOString().slice(0,10),tag=runwayUsageTag(id);
  const b=await json("https://api.dev.runwayml.com/v1/organization/usage",{method:"POST",headers:{Authorization:"Bearer "+key,"X-Runway-Version":"2024-11-06","Content-Type":"application/json"},body:JSON.stringify({startDate,beforeDate,tags:[tag],groupBy:"tag:crelavo-job"})});return parseRunwayUsage(b,id,startDate,beforeDate);
@@ -67,17 +67,28 @@ export async function runwayCustomerTick(){
   await call("submit",{p_task:task.id});return "submitted";
  }
  if(j.state!=="submitted"||!key||!uuid.test(j.request_id))return "review_required";
- const task=j.request_id,result=await json("https://api.dev.runwayml.com/v1/tasks/"+task,{headers});
+ const task=j.request_id,result=j.artifact_sha?{id:task,status:"SUCCEEDED"}:await json("https://api.dev.runwayml.com/v1/tasks/"+task,{headers});
  if(result.id!==task)throw Error("runway_task_mismatch");
  if(["PENDING","RUNNING","THROTTLED"].includes(result.status))return "processing";
  if(result.status!=="SUCCEEDED")return "terminal_cost_review";
- const bill=await receipt(id,j.claimed_at,key);if(!bill)return "billing_pending";
- if(!Array.isArray(result.output)||result.output.length!==1||typeof result.output[0]!=="string")throw Error("runway_output_scope");
- const u=new URL(result.output[0]),hosts=new Set(["dnznrvs05pmza.cloudfront.net","dnf8butk8bbsy.cloudfront.net","d1y6zccyuj4x6c.cloudfront.net","d1zxmob2olb5kh.cloudfront.net","d2jqrm6oza8nb6.cloudfront.net"]);
- if(u.protocol!=="https:"||u.username||u.password||u.port||!hosts.has(u.hostname))throw Error("runway_output_host");
- const bytes=await read(u.href,{},max),sha=await verifyMedia(bytes),path=owner+"/"+id+"/"+sha+".mp4",store=await privateBucket(db);
- await store.upload(path,bytes,{contentType:"video/mp4",upsert:false,cacheControl:"0"});
- const obj=await store.download(path);if(obj.error||!obj.data||obj.data.size!==bytes.length||obj.data.type.split(";")[0]!=="video/mp4"||createHash("sha256").update(Buffer.from(await obj.data.arrayBuffer())).digest("hex")!==sha)throw Error("runway_readback");
+ 
+ let sha:string,bytes:Buffer,path:string,store=await privateBucket(db);
+ if(j.artifact_sha!==null||j.artifact_path!==null||j.artifact_bytes!==null){
+  sha=j.artifact_sha;path=j.artifact_path;
+  if(!/^[a-f0-9]{64}$/.test(sha)||path!==owner+"/"+id+"/"+sha+".mp4"||!Number.isSafeInteger(j.artifact_bytes)||j.artifact_bytes<1024||j.artifact_bytes>max)throw Error("runway_stored_proof");
+  const obj=await store.download(path);if(obj.error||!obj.data||obj.data.size!==j.artifact_bytes||obj.data.type.split(";")[0]!=="video/mp4")throw Error("runway_stored_artifact");
+  bytes=Buffer.from(await obj.data.arrayBuffer());if(createHash("sha256").update(bytes).digest("hex")!==sha)throw Error("runway_readback");
+ }else{
+  if(!Array.isArray(result.output)||result.output.length!==1||typeof result.output[0]!=="string")throw Error("runway_output_scope");
+  const u=new URL(result.output[0]),hosts=new Set(["dnznrvs05pmza.cloudfront.net","dnf8butk8bbsy.cloudfront.net","d1y6zccyuj4x6c.cloudfront.net","d1zxmob2olb5kh.cloudfront.net","d2jqrm6oza8nb6.cloudfront.net"]);
+  if(u.protocol!=="https:"||u.username||u.password||u.port||!hosts.has(u.hostname))throw Error("runway_output_host");
+  bytes=await read(u.href,{},max);sha=await verifyRunwayMedia(bytes);path=owner+"/"+id+"/"+sha+".mp4";
+  await store.upload(path,bytes,{contentType:"video/mp4",upsert:false,cacheControl:"0"});
+  const obj=await store.download(path);if(obj.error||!obj.data||obj.data.size!==bytes.length||obj.data.type.split(";")[0]!=="video/mp4"||createHash("sha256").update(Buffer.from(await obj.data.arrayBuffer())).digest("hex")!==sha)throw Error("runway_readback");
+  const saved=await db.from(table).update({artifact_sha:sha,artifact_bytes:bytes.length,artifact_path:path,updated_at:new Date().toISOString()}).eq("id",id).eq("user_id",owner).eq("state","submitted").eq("request_id",task).is("artifact_sha",null).select("id").maybeSingle();
+  if(saved.error||!saved.data)return "artifact_write_review";
+ }
+ const bill=await readRunwayReceipt(id,j.claimed_at,key);if(!bill)return "billing_pending";
  await call("settle",{p_task:task,p_receipt:bill.hash,p_cost:bill.cost,p_sha:sha,p_bytes:bytes.length});return "settled";
 }
 export async function signRunwayCustomerVideo(db:DB,owner:string,id:string,mode:"download"|"preview"){
