@@ -1,6 +1,7 @@
 import {customerVideoTariff,customerVideoUserAllowed,customerVideoReadEnabled,isolatedVideoReadEnabled,isolatedVideoReadUser,isolatedVideoReadOrigin} from "@/lib/studio-agent/customer-video-config";
 import {liveVideoEnabled,liveVideoOrigin} from "@/lib/studio-agent/video-live-config";
 import {z} from "zod";
+import {signWanCustomerVideo} from "@/lib/studio-agent/wan-customer";
 import {signVerifiedStudioVideo} from "@/lib/studio-agent/video-live-delivery";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {noStoreJson,rateLimit,rateLimitResponse} from "@/lib/security";
@@ -24,7 +25,8 @@ export async function POST(req:Request){
  const id=z.string().uuid().parse(params.get("id"));
  const mode=z.enum(["download","preview"]).parse(params.get("mode")??"download");
  
- const signed=await signVerifiedStudioVideo(db,owner,id,tariff,mode,isolated?isolatedVideoReadOrigin:origin);
+ const wan=isolated?null:await signWanCustomerVideo(db,owner,id,mode);
+ const signed=wan??await signVerifiedStudioVideo(db,owner,id,tariff,mode,isolated?isolatedVideoReadOrigin:origin);
  return noStoreJson({ok:true,...signed});
  }catch{return noStoreJson({ok:false,code:"delivery_unverified"},{status:409})}
 }

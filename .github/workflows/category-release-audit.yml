@@ -59,6 +59,8 @@ jobs:
       - run: node scripts/studio-tracked-mp4-customer-smoke.cjs
       - run: node scripts/legacy-credit-spend-atomic-smoke.cjs
       - run: node scripts/runway-once-acceptance-smoke.cjs
+      - run: node scripts/wan-customer-wallet-smoke.cjs
+      - run: node scripts/wan-customer-integration-smoke.cjs
       - run: node scripts/studio-clipping-transcript-plan-smoke.cjs
       - run: node scripts/studio-clipping-semantic-refinement-smoke.cjs
       - run: node scripts/studio-video-result-library-smoke.cjs
