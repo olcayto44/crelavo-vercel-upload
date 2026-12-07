@@ -1,4 +1,5 @@
 // Bounded operator-released production worker. No automatic admission or tariff changes.
+import {upscaleProductionWorkerScope} from "../src/lib/studio-video-edit-worker-config.ts";
 import {createClient} from "@supabase/supabase-js";
 import {prepareVideoEditAttempt,submitVideoEditOnce,pollVideoEditOriginal} from "../src/lib/studio-video-edit-fal-transport.ts";
 import {readVideoEditBillingReceipt} from "../src/lib/studio-video-edit-fal-billing.ts";
@@ -8,7 +9,7 @@ const e=process.env,origin="https://yahegfagwxvixjnybkaw.supabase.co";
 const checked=(r,label)=>{if(r.error||r.data==null)throw Error(label);return r.data;};
 async function main(){
  if(e.CRELAVO_UPSCALE_WORKER_RELEASE!=="1"){console.log("UPSCALE_WORKER_DISABLED");return;}
- if(e.SUPABASE_URL!==origin||e.RAILWAY_ENVIRONMENT_NAME!=="production"||e.CRELAVO_UPSCALE_MEDIA_ENABLED!=="1"||e.CRELAVO_UPSCALE_PROVIDER_ENABLED!=="1"||e.CRELAVO_UPSCALE_BILLING_ENABLED!=="1"||!e.SUPABASE_SERVICE_ROLE_KEY||!e.FAL_KEY||!e.FAL_BILLING_KEY)throw Error("PRODUCTION_SCOPE_REQUIRED");
+ if(!upscaleProductionWorkerScope(e)||e.CRELAVO_UPSCALE_MEDIA_ENABLED!=="1"||e.CRELAVO_UPSCALE_PROVIDER_ENABLED!=="1"||e.CRELAVO_UPSCALE_BILLING_ENABLED!=="1"||!e.SUPABASE_SERVICE_ROLE_KEY||!e.FAL_KEY||!e.FAL_BILLING_KEY)throw Error("PRODUCTION_SCOPE_REQUIRED");
  const db=createClient(origin,e.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
  for(const bucket of ["studio-private","studio-video-edit-transfer","studio-video-edit-results"]){const b=checked(await db.storage.getBucket(bucket),"PRIVATE_BUCKET_REQUIRED");if(b.public!==false)throw Error("PRIVATE_BUCKET_REQUIRED");}
  // Existing reservations only; admission remains an explicit verified customer action.
