@@ -61,6 +61,13 @@ jobs:
       - run: node scripts/studio-edit-foundation-smoke.cjs
       - run: node scripts/studio-private-video-import-smoke.cjs
       - run: node scripts/studio-cloud-scope-smoke.cjs
+      - run: node scripts/studio-upscale-worker-smoke.cjs
+      - run: node scripts/studio-upscale-storage-smoke.mjs
+      - run: node scripts/studio-upscale-storage-setup-smoke.cjs
+      - run: node --check scripts/studio-upscale-live-worker.mjs
+      - run: node --check scripts/studio-video-edit-media-worker.mjs
+      - name: Execute disabled production worker (no network)
+        run: CRELAVO_UPSCALE_WORKER_RELEASE=0 node --experimental-strip-types scripts/studio-upscale-live-worker.mjs
       - run: npm run build
       - name: Install isolated browser tooling
         run: |
