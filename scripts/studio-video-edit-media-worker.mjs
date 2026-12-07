@@ -1,8 +1,9 @@
 // Isolated worker-only immutable transfer and verified result staging. No charge or provider request here.
+import {upscaleProductionWorkerScope} from "../src/lib/studio-video-edit-worker-config.ts";
 import {verifyVideoEditSource} from "./studio-video-edit-source-proof.mjs";
 const isolated="https://bwzxdxqgrgbsvndinmrv.supabase.co",production="https://yahegfagwxvixjnybkaw.supabase.co";
 const guard=()=>{const e=process.env;if(e.SUPABASE_URL===isolated&&e.STUDIO_VIDEO_EDIT_ISOLATED_MEDIA==="1"&&e.VERCEL_ENV!=="production")return isolated;
- if(e.SUPABASE_URL===production&&e.RAILWAY_ENVIRONMENT_NAME==="production"&&e.CRELAVO_UPSCALE_WORKER_RELEASE==="1"&&e.CRELAVO_UPSCALE_MEDIA_ENABLED==="1")return production;
+ if(upscaleProductionWorkerScope(e)&&e.CRELAVO_UPSCALE_WORKER_RELEASE==="1"&&e.CRELAVO_UPSCALE_MEDIA_ENABLED==="1")return production;
  throw Error("EDIT_MEDIA_DISABLED");};
 
 const checked=(r,label)=>{if(r.error||!r.data)throw Error(label);return r.data;};
