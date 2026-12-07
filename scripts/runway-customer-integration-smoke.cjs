@@ -1,0 +1,8 @@
+const fs=require("node:fs"),assert=require("node:assert/strict"),vm=require("node:vm"),{load}=require("./studio-agent-test-loader.cjs");
+const {parseRunwayUsage,runwayUsageTag}=load("src/lib/studio-agent/runway-customer.ts",{"server-only":{},"@/lib/supabase":{supabaseAdmin:()=>{throw Error("no DB")}},"ffmpeg-static":"/fixture"});
+const id="cb713ae2-39b8-4ac5-99e3-0a130171ab9d",date="2026-12-07",end="2026-12-09",tag=runwayUsageTag(id);
+const data={results:[{date,usedCredits:[{model:"gen4.5",amount:60}]}],resultsByTag:[{date,usedCredits:[{tag,amount:60}]}]};
+assert.equal(parseRunwayUsage(data,id,date,end).cost,600000);assert.equal(parseRunwayUsage({results:[],resultsByTag:[]},id,date,end),null);assert.throws(()=>parseRunwayUsage({...data,resultsByTag:[{date,usedCredits:[{tag:"other",amount:60}]}]},id,date,end));assert.throws(()=>parseRunwayUsage({...data,results:[{date,usedCredits:[{model:"gen4.5",amount:61}]}]},id,date,end));
+const lib=fs.readFileSync("src/lib/studio-agent/runway-customer.ts","utf8"),sql=fs.readFileSync("docs/sql/runway-customer-wallet.sql","utf8"),ui=fs.readFileSync("src/lib/studio-agent/conversation-client.ts","utf8");
+assert(lib.includes('CRELAVO_RUNWAY_CUSTOMER_ENABLED==="1"'));assert(lib.indexOf('await verifyRunwayMedia(bytes)')<lib.indexOf('const bill=await readRunwayReceipt'));assert(lib.includes('await call("claim")'));assert(lib.includes('"X-Runway-Tags":runwayUsageTag(id)'));assert(sql.includes("false,1200,600000,1200000"));assert(sql.includes("runway_private_artifact_missing"));
+const start=ui.indexOf('String.raw`')+'String.raw`'.length;new vm.Script(ui.slice(start,ui.lastIndexOf('`;')));console.log("PASS Runway tagged billing, bounded customer wallet, Studio wiring; no provider spend");
