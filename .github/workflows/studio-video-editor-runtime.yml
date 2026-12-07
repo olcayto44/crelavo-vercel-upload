@@ -37,6 +37,8 @@ jobs:
         run: node scripts/studio-video-edit-special-media-test.mjs
       - name: Long subtitle source and audio chunk coverage
         run: node scripts/studio-subtitle-source-proof-test.mjs
+      - name: Actual tracked vertical MP4 with audio
+        run: node scripts/studio-tracked-mp4-runtime-test.mjs
       - name: Actual MP4 multi-clip timeline rendering
         run: node scripts/studio-mp4-runtime-test.mjs
       - name: Actual scene-change fixture
