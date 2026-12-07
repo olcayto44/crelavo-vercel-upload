@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminFinanceCards } from "@/components/AdminFinanceCards";
+import {AdminUpscaleEconomicsReview} from "@/components/AdminUpscaleEconomicsReview";
 import { supabaseAdmin } from "@/lib/supabase";
 import { productionReadinessScorePlan, providerCostLedgerPlan, providerQueueConcurrencyGuard } from "@/lib/launch-ops-readiness";
 
@@ -35,6 +36,7 @@ export default async function AdminFinancePage() {
         </div>
       </section>
 
+      <AdminUpscaleEconomicsReview />
       <section className="admin-panel-section"><AdminFinanceCards /></section>
       <section className="card admin-wide-card" style={{ marginTop: 20 }}><span className="badge">Live Whop reconciliation</span><h2>Gerçek fulfillment özeti</h2><div className="admin-info-grid"><div><span>Fulfilled</span><strong>{paid.length}</strong><small>Audit tablosundaki başarılı ödemeler</small></div><div><span>Revenue</span><strong>${paymentRevenue.toFixed(2)}</strong><small>Fulfillment amount toplamı</small></div><div><span>Pending user</span><strong>{pendingPayments}</strong><small>Email eşleşmesi bekleyen ödeme</small></div><div><span>Last sync</span><strong>{fulfillments?.[0]?.created_at ? new Date(fulfillments[0].created_at).toLocaleString("tr-TR") : "—"}</strong><small>Son audit kaydı</small></div></div></section>
 
