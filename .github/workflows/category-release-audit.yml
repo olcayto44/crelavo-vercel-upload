@@ -66,6 +66,7 @@ jobs:
       - run: node scripts/studio-upscale-storage-setup-smoke.cjs
       - run: node scripts/studio-group1-live-results-smoke.cjs
       - run: node scripts/studio-upscale-source-queue-smoke.mjs
+      - run: node scripts/studio-upscale-draft-estimate-smoke.cjs
       - run: node --check scripts/studio-upscale-worker-readiness.mjs
       - run: node --check scripts/studio-upscale-live-worker.mjs
       - run: node --check scripts/studio-video-edit-media-worker.mjs
