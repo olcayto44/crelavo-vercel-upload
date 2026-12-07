@@ -1,0 +1,6 @@
+const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs");
+const {TRACK_W:w,TRACK_H:h,extractSubjectPatch,matchSubjectPatch,trackedCrop}=load("src/lib/studio-local-subject-track.ts");
+function frame(x,y){const f=new Uint8ClampedArray(w*h*4);for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++){const p=((y+j)*w+x+i)*4;f[p]=(i*73+j*47+2000)%256;f[p+1]=(i*31+j*89+2000)%256;f[p+2]=(i*17+j*37+2000)%256;f[p+3]=255;}return f;}
+const patch=extractSubjectPatch(frame(70,40),70,40),m=matchSubjectPatch(frame(76,43),patch,70,40);assert.equal(m.x,76);assert.equal(m.y,43);assert.equal(m.error,0);assert.throws(()=>matchSubjectPatch(new Uint8ClampedArray(w*h*4),patch,70,40));
+const tr={width:1920,height:1080,start:0,end:.5,points:[{at:0,x:70/w,y:40/h},{at:.25,x:76/w,y:43/h},{at:.5,x:82/w,y:46/h}]};const a=trackedCrop(tr,0,1920,1080),b=trackedCrop(tr,.5,1920,1080);assert(a&&b&&b.x>a.x);assert.equal(a.w/a.h,9/16);assert.equal(trackedCrop(tr,1,1920,1080),null);assert.equal(trackedCrop(tr,0,1280,720),null);assert.equal(trackedCrop({...tr,points:[tr.points[0],tr.points[2]]},.2,1920,1080),null);
+console.log("PASS local subject appearance tracking, uncertainty rejection and time-varying crop");
