@@ -1,4 +1,5 @@
 import {timingSafeEqual} from "node:crypto";
+import {runwayCustomerTick} from "@/lib/studio-agent/runway-customer";
 import {wanCustomerTick} from "@/lib/studio-agent/wan-customer";
 import {runwayOnceAcceptance} from "@/lib/studio-agent/runway-once-acceptance";
 import {recordMagi2Readiness} from "@/lib/studio-agent/magi2-runtime-readiness";
@@ -20,5 +21,5 @@ export async function GET(request:Request){
  if(process.env.VERCEL_ENV!=="production"||!origins.has(new URL(request.url).origin))return reply({ok:false,state:"disabled"},403);
  try{await recordMagi2Readiness();}catch{console.warn("magi2_readiness_write_unconfirmed");}
  if(!customerVideoWorkerEnabled()){console.info("magi2_customer_worker_disabled");return reply({ok:true,state:"disabled",processed:0});}
- try{const result=await videoLiveTick({customer:true});console.info("magi2_customer_worker_tick",result.state,result.processed);if(result.processed===0){try{const state=await runwayOnceAcceptance();if(state!=="disabled"&&state!=="inactive")console.info("runway_once_acceptance",state);}catch{console.warn("runway_once_unconfirmed");}try{const state=await wanCustomerTick();if(state!=="idle"&&state!=="disabled")console.info("wan_customer_tick",state);}catch{console.warn("wan_customer_unconfirmed");}}return reply({ok:true,...result});}catch{console.warn("magi2_customer_worker_unconfirmed");return reply({ok:false,state:"customer_worker_unconfirmed"},503)}
+ try{const result=await videoLiveTick({customer:true});console.info("magi2_customer_worker_tick",result.state,result.processed);if(result.processed===0){try{const state=await runwayOnceAcceptance();if(state!=="disabled"&&state!=="inactive")console.info("runway_once_acceptance",state);}catch{console.warn("runway_once_unconfirmed");}try{const state=await wanCustomerTick();if(state!=="idle"&&state!=="disabled")console.info("wan_customer_tick",state);else{const runway=await runwayCustomerTick();if(runway!=="idle"&&runway!=="disabled")console.info("runway_customer_tick",runway);}}catch{console.warn("secondary_video_worker_unconfirmed");}}return reply({ok:true,...result});}catch{console.warn("magi2_customer_worker_unconfirmed");return reply({ok:false,state:"customer_worker_unconfirmed"},503)}
 }
