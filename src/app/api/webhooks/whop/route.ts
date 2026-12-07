@@ -1,7 +1,7 @@
 import { whopReportedMoney } from "@/lib/whop-verified-revenue";
 import crypto from "node:crypto";
 import { sendPaidAdConversions } from "@/lib/ad-conversions";
-import { applyCreditPurchaseToBuckets, clearSubscriptionCreditBuckets } from "@/lib/credit-rollover";
+import { applyCreditPurchaseToBuckets, clearSubscriptionCreditBuckets, creditsForBilling } from "@/lib/credit-rollover";
 import { findPaymentProduct } from "@/lib/data";
 import { sendAdminPaymentNotificationEmail, sendBillingFailureEmail, sendCreditActivationEmail, sendPaymentReceiptEmail } from "@/lib/payment-email";
 import { business12000LaunchAffiliateCampaign, calculatePartnerCommission, normalizePartnerCode } from "@/lib/partner-program";
@@ -341,9 +341,8 @@ function conversionSourceUrl(payment: WhopObject) {
 }
 
 function creditsForProduct(product: Product, billing: string) {
-  if (product.planType !== "subscription") return product.credits;
-  if (billing === "yearly" && "yearlyCredits" in product && typeof product.yearlyCredits === "number") return product.yearlyCredits;
-  return billing === "yearly" ? product.credits * 12 : product.credits;
+  if (billing !== "monthly" && billing !== "yearly" && billing !== "one_time") throw Error("invalid_billing_mode");
+  return creditsForBilling(product, billing);
 }
 
 function shouldAddCredits(product: Product, billing: string, payment: WhopObject) {

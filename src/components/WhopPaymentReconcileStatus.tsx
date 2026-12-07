@@ -75,10 +75,12 @@ export function WhopPaymentReconcileStatus() {
     setState("checking");
     setMessage("Verifying your payment and updating Crelavo credits...");
 
-    fetch("/api/whop/reconcile-payment", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ payment_id: paymentId })
+    supabaseBrowser().auth.getSession().then(({data,error})=>{
+      if(error||!data.session?.access_token)throw Error("Sign in with the email used for checkout to verify your credits. The payment webhook is independent.");
+      return fetch("/api/whop/reconcile-payment", {
+        method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+data.session.access_token},
+        body:JSON.stringify({payment_id:paymentId}),cache:"no-store"
+      });
     })
       .then(async (response) => {
         const payload = await response.json().catch(() => ({}));
