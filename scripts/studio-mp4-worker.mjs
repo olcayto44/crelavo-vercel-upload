@@ -167,14 +167,14 @@ function startHealthServer(state){
       res.writeHead(state.ready?200:503,{"Cache-Control":"no-store"});res.end();return;
     }
     if(req.url!=="/worker/ready"){res.writeHead(404);res.end();return;}
-    const expected=Buffer.from("Bearer "+(process.env.STUDIO_RENDER_WORKER_KEY||""));
     const supplied=Buffer.from(req.headers.authorization||"");
-    if(!process.env.STUDIO_RENDER_WORKER_KEY||expected.length!==supplied.length||!timingSafeEqual(expected,supplied)){
-      res.writeHead(401);res.end();return;
-    }
-    const ready=state.ready&&state.queueEnabled&&Date.now()-state.lastCheck<30000;
+    const matches=key=>{if(typeof key!=="string"||key.length<32)return false;const expected=Buffer.from("Bearer "+key);return expected.length===supplied.length&&timingSafeEqual(expected,supplied)};
+    const tracked=matches(process.env.STUDIO_TRACKED_MP4_READY_KEY);
+    if(!tracked&&!matches(process.env.STUDIO_RENDER_WORKER_KEY)){res.writeHead(401);res.end();return;}
+    const scope=process.env.SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"&&process.env.RAILWAY_PROJECT_ID==="e7b2949f-86f6-4edf-a929-1112959885c9"&&process.env.RAILWAY_ENVIRONMENT_ID==="7cca3e9d-4f1a-43e2-a005-0d09c5dfed30"&&process.env.RAILWAY_SERVICE_ID==="41e821f2-1471-47a6-853e-f2c1d0479fa5";
+    const ready=state.ready&&state.queueEnabled&&Date.now()-state.lastCheck<30000&&(!tracked||scope);
     res.writeHead(ready?200:503,{"Content-Type":"application/json","Cache-Control":"no-store"});
-    res.end(JSON.stringify({ok:ready,queueEnabled:state.queueEnabled}));
+    res.end(JSON.stringify({ok:ready,queueEnabled:state.queueEnabled,...(tracked?{trackedMp4Ready:ready&&scope,contract:"tracked-mp4-v1"}:{})}));
   });
   server.listen(Number(process.env.PORT||8080),"0.0.0.0");
   return server;
