@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict"),{createHash}=require("node:crypto"),{load}=require("./studio-agent-test-loader.cjs");
+const {validPrivateVideoImportProof,verifyPrivateVideoImportBytes}=load("src/lib/studio-private-video-import.ts");
+(async()=>{const owner="11111111-1111-4111-8111-111111111111",id="22222222-2222-4222-8222-222222222222",bytes=Buffer.alloc(64,9),sha256=createHash("sha256").update(bytes).digest("hex"),proof={sha256,byteLength:bytes.length};
+const url=new URL("https://yahegfagwxvixjnybkaw.supabase.co/storage/v1/object/sign/studio-video-live-private/"+owner+"/"+id+"/"+sha256+".mp4?token=fixture");
+assert.equal(validPrivateVideoImportProof(proof,owner,id,url),true);
+assert.equal(validPrivateVideoImportProof(proof,id,owner,url),false);
+assert.equal(validPrivateVideoImportProof(proof,owner,id,new URL(url.href+"&token=duplicate")),false);
+assert.equal(validPrivateVideoImportProof(proof,owner,id,new URL(url.href.replace(sha256,"0".repeat(64)))),false);
+assert.equal(validPrivateVideoImportProof({...proof,byteLength:50*1024*1024+1},owner,id,url),false);
+assert(await verifyPrivateVideoImportBytes(new Blob([bytes],{type:"video/mp4"}),proof));
+assert.equal(await verifyPrivateVideoImportBytes(new Blob([Buffer.alloc(64,8)],{type:"video/mp4"}),proof),false);
+assert.equal(await verifyPrivateVideoImportBytes(new Blob([bytes],{type:"video/webm"}),proof),false);
+console.log("PASS private MP4 exact scope, byte count and SHA-256 browser import proof")})().catch(e=>{console.error(e);process.exitCode=1});

@@ -17,7 +17,7 @@ assert(delivery.includes('r.data?.state!=="settled"')&&delivery.includes("readba
 const client=fs.readFileSync("src/lib/studio-agent/conversation-client.ts","utf8"),editor=fs.readFileSync("src/components/studio/LocalVideoEditor.tsx","utf8");
 const start=client.indexOf('String.raw`')+'String.raw`'.length;new vm.Script(client.slice(start,client.lastIndexOf('`;')));
 assert(client.includes("confirmHold:true")&&client.includes("q.canRequestProduction===true")&&client.includes("privateReservationId="));
-assert(editor.includes("privateReservationId")&&editor.includes('verified.data.user?.id!==owner')&&editor.includes("await addFiles(transfer.files)"));
+assert(editor.includes("privateReservationId")&&editor.includes('verified.data.user?.id!==owner')&&editor.includes("await addFiles(transfer.files,()=>!controller.signal.aborted)")&&editor.includes("verifyPrivateVideoImportBytes(file,proof)"));
 console.log("PASS MAGI-2 integration guard, queue and settlement contract, private delivery and editor wiring; no provider calls.");
 
 const schedule=JSON.parse(fs.readFileSync("vercel.json","utf8"));assert.equal(schedule.crons.filter(c=>c.path==="/api/studio/customer-video-worker").length,1);assert.equal(schedule.crons.find(c=>c.path==="/api/studio/customer-video-worker").schedule,"*/2 * * * *");

@@ -1,4 +1,5 @@
 "use client";
+import {validPrivateVideoImportProof,verifyPrivateVideoImportBytes} from "@/lib/studio-private-video-import";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useWorkspaceLanguage } from "@/components/assistant-work/useWorkspaceLanguage";
 import { workspaceLanguages } from "@/lib/assistant-work/workspace-i18n";
@@ -716,8 +717,8 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     output.current = null;
     setDownloadUrl(null);
   }
-  async function addFiles(list: FileList | null) {
-    if (!list?.length || busy) return;
+  async function addFiles(list: FileList | null, stillAllowed:()=>boolean=()=>true) {
+    if (!list?.length || busy || !stillAllowed()) return false;
     const incoming: Clip[] = [];
     for (const file of Array.from(list).slice(0, Math.max(0, 30 - clips.length))) {
       if ((!file.type.startsWith("video/") && !/\.(mp4|webm|mov|m4v)$/i.test(file.name)) || file.size > 2_000_000_000) {
@@ -730,10 +731,12 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
         incoming.push({ id: crypto.randomUUID(), file, name: file.name.slice(0, 130), url, duration: length, start: 0, end: length });
       } catch (error) { URL.revokeObjectURL(url); setState(error instanceof Error ? error.message : "Video unavailable."); }
     }
+    if(!stillAllowed()){for(const clip of incoming)URL.revokeObjectURL(clip.url);return false;}
     if (incoming.length) {
       rememberClips(); cleanupOutput(); setClips(existing => [...existing, ...incoming]); setActive(current => current || incoming[0].id);
       setState(incoming.length + " new clip(s) added · " + (clips.length + incoming.length) + " clips in timeline. Rearrange, trim, or remove before exporting.");
     }
+    return incoming.length>0;
   }
   const privateImportCompleted=useRef("");
   useEffect(()=>{
@@ -749,16 +752,18 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
         const res=await fetch("/api/studio/video-live-download?id="+encodeURIComponent(id)+"&mode=preview",{method:"POST",headers:{"Authorization":"Bearer "+data.session.access_token,"Content-Type":"application/json"},body:"{}",cache:"no-store",signal:controller.signal});
         if(!res.ok)throw Error("delivery");
         const proof=await res.json(),url=new URL(proof.url);
-        if(proof.id!==id||proof.mode!=="preview"||url.origin!=="https://yahegfagwxvixjnybkaw.supabase.co"||!url.pathname.startsWith("/storage/v1/object/sign/studio-video-live-private/"+owner+"/"+id+"/"))throw Error("scope");
+        if(proof.id!==id||proof.mode!=="preview"||!validPrivateVideoImportProof(proof,owner,id,url))throw Error("scope");
         const media=await fetch(url.href,{credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:controller.signal});
         if(!media.ok||media.headers.get("content-type")?.split(";")[0]!=="video/mp4"||!media.body)throw Error("media");
         const reader=media.body.getReader(),parts:Uint8Array<ArrayBuffer>[]=[];let size=0;
         try{for(;;){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>50*1024*1024){await reader.cancel();throw Error("media_limit")}parts.push(new Uint8Array(part.value))}}finally{reader.releaseLock()}
-        if(size<32||controller.signal.aborted)throw Error("media_size");
+        if(size!==proof.byteLength||controller.signal.aborted)throw Error("media_size");
+        const file=new File(parts,"crelavo-magi2-"+id.slice(0,8)+".mp4",{type:"video/mp4"});
+        if(!await verifyPrivateVideoImportBytes(file,proof)||controller.signal.aborted)throw Error("media_integrity");
         const verified=await client.auth.getUser();
         if(verified.error||verified.data.user?.id!==owner||controller.signal.aborted)throw Error("session_changed");
-        const transfer=new DataTransfer();transfer.items.add(new File(parts,"crelavo-magi2-"+id.slice(0,8)+".mp4",{type:"video/mp4"}));
-        await addFiles(transfer.files);
+        const transfer=new DataTransfer();transfer.items.add(file);
+        if(!await addFiles(transfer.files,()=>!controller.signal.aborted))throw Error("timeline_import");
         if(!controller.signal.aborted)privateImportCompleted.current=owner+":"+id;
       }catch{if(!controller.signal.aborted)setState(t("Private video import could not be verified. Reopen it from production history.","Özel video aktarımı doğrulanamadı. Üretim geçmişinden yeniden açın."))}
     })();
