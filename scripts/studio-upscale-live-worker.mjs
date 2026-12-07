@@ -28,7 +28,15 @@ async function main(){
   const observe=async(hash,state,task)=>{if(checked(await db.rpc("studio_video_edit_live_observe",{p_user:owner,p_id:id,p_hash:hash,p_state:state,p_task:task}),"OBSERVE_FAILED")!==true)throw Error("OBSERVATION_REVIEW_REQUIRED");};
   if(!a){
    // Explicit release row and exact hash mandatory; no release creation here.
-   if(!t.enabled||t.max_seconds>5||!l||Date.parse(l.expires_at)<=Date.now()||Number(l.max_micro_usd)<Number(r.estimated_micro_usd)||Number(l.max_micro_usd)>144000)continue;
+   // A reservation with no provider attempt must not hold customer credits forever.
+   // The cancellation RPC re-locks the reservation and refuses to release funds
+   // if another worker claimed it in the meantime. Never auto-refund submitted jobs.
+   if(l&&Number.isFinite(Date.parse(l.expires_at))&&Date.parse(l.expires_at)<=Date.now()){
+    const cancelled=checked(await db.rpc("studio_video_edit_live_cancel",{p_user:owner,p_id:id}),"EXPIRED_HOLD_REVIEW");
+    if(!["cancelled","provider_review","reconcile_required"].includes(cancelled.state))throw Error("EXPIRED_HOLD_REVIEW");
+    console.log("UPSCALE_EXPIRED_HOLD "+cancelled.state);return;
+   }
+   if(!t.enabled||t.max_seconds>5||!l||!Number.isFinite(Date.parse(l.expires_at))||Number(l.max_micro_usd)<Number(r.estimated_micro_usd)||Number(l.max_micro_usd)>144000)continue;
    const staged=await stageVideoEditSource(db,owner,id,opts),raw={reservationId:id,owner,projectId:r.project_id,sourceSha:r.source_sha256,quoteHash:r.quote_hash,operation:r.operation,target:r.target};
    const plan=prepareVideoEditAttempt(raw,staged.sourceUrl,origin);if(plan.requestHash!==l.request_hash)throw Error("RELEASE_HASH_MISMATCH");
    const out=await submitVideoEditOnce(raw,staged.sourceUrl,e.FAL_KEY,async hash=>checked(await db.rpc("studio_video_edit_live_claim",{p_user:owner,p_id:id,p_hash:hash,p_source_sha:staged.sourceSha}),"CLAIM_FAILED")===true);
