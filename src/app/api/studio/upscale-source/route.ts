@@ -1,7 +1,7 @@
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {rateLimit,rateLimitResponse} from "@/lib/security";
 import {z} from "zod";
-import {buildUpscaleDraftEstimate} from "@/lib/studio-upscale-draft-estimate";
+import {buildUpscaleDraftEstimate,upscaleDraftCreditPreflight} from "@/lib/studio-upscale-draft-estimate";
 export const runtime="nodejs",dynamic="force-dynamic";
 const origin="https://www.crelavo.com",dbOrigin="https://yahegfagwxvixjnybkaw.supabase.co";
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex,nofollow"}});
@@ -24,17 +24,20 @@ export async function GET(req:Request){
   const asset=new URL(req.url).searchParams.get("asset");
   if(asset!==null){
    if(!uuid.safeParse(asset).success)return reply({ok:false,code:"invalid_source"},400);
-   const [a,j,pf,t]=await Promise.all([
+   const [a,j,pf,t,w]=await Promise.all([
     db.from("studio_assets").select("id,byte_size,object_path").eq("id",asset).eq("user_id",user.id).eq("project_id",project.data).eq("kind","video").eq("bucket_id","studio-private").eq("content_type","video/mp4").maybeSingle(),
     db.from("studio_upscale_source_jobs").select("state,object_path,bytes").eq("asset_id",asset).eq("user_id",user.id).eq("project_id",project.data).order("created_at",{ascending:false}).limit(1).maybeSingle(),
     db.from("studio_video_edit_proofs").select("asset_id,project_id,user_id,width,height,duration_ms,bytes,mime,sha256,proof_version,verified_at").eq("asset_id",asset).eq("user_id",user.id).eq("project_id",project.data).maybeSingle(),
-    db.from("studio_video_edit_tariffs").select("version,operation,target,model,micro_usd_per_second,credits_per_second,min_billable_seconds,max_seconds,enabled").eq("operation","upscale").limit(4)
+    db.from("studio_video_edit_tariffs").select("version,operation,target,model,micro_usd_per_second,credits_per_second,min_billable_seconds,max_seconds,enabled").eq("operation","upscale").limit(4),
+    db.from("credit_balances").select("balance,reserved").eq("user_id",user.id).maybeSingle()
    ]);
    if(a.error||j.error||pf.error||t.error)return reply({ok:false,code:"estimate_unavailable"},503);
    if(!a.data||j.data?.state!=="verified"||j.data.object_path!==a.data.object_path||Number(j.data.bytes)!==Number(a.data.byte_size)||!pf.data)return reply({ok:false,code:"source_verification_required"},409);
    try{
     const estimate=buildUpscaleDraftEstimate({...pf.data,bytes:Number(pf.data.bytes)},t.data,{owner:user.id,project:project.data,asset,bytes:Number(a.data.byte_size)});
-    return reply({ok:true,projectId:project.data,assetId:asset,...estimate});
+    const wallet=w.error?null:w.data;
+    const creditPreflight=upscaleDraftCreditPreflight(wallet,estimate);
+    return reply({ok:true,projectId:project.data,assetId:asset,...estimate,...creditPreflight});
    }catch{return reply({ok:false,code:"estimate_unavailable"},409)}
   }
   const [r,j,g]=await Promise.all([
