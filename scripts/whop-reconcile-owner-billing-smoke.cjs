@@ -7,3 +7,10 @@ assert(c.indexOf("auth.getUser(token)",start)>start);assert(c.indexOf("auth.getU
 const ui=fs.readFileSync("src/components/WhopPaymentReconcileStatus.tsx","utf8");assert(ui.includes('Authorization:"Bearer "+data.session.access_token'));console.log("PASS shared annual grants and checkout ownership checks; offline only");
 
 require("./whop-atomic-commit-v2-smoke.cjs");
+
+const webhook=fs.readFileSync("src/app/api/webhooks/whop/route.ts","utf8");
+assert(webhook.includes('const fulfillmentComplete = activation.activated || (activation.reason === "already_processed" && Boolean(activationProfileId))'));
+assert(webhook.includes('credits: fulfillmentComplete ? credits : 0'));
+assert(webhook.includes('status: fulfillmentComplete ? "fulfilled" : "pending_user"'));
+assert(webhook.includes("if (activation.activated && activationProfileId)")); // replay must not append a second purchase ledger entry
+console.log("PASS webhook replay fulfillment status regression guard");
