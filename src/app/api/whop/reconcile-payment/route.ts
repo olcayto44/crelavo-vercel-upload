@@ -1,3 +1,4 @@
+import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
 import { whopReportedMoney, verifiedWhopPurchase } from "@/lib/whop-verified-revenue";
 import { applyCreditPurchaseToBuckets, creditsForBilling } from "@/lib/credit-rollover";
 import { recordCreditLedger, recordPaymentFulfillment } from "@/lib/admin-operations";
@@ -220,6 +221,9 @@ async function addCredits(input: {
   if (!profile || profile.id !== input.ownerId) return { activated: false, reason: "crelavo_user_not_found" };
 
   const supabase = supabaseAdmin();
+  if(whopAtomicPurchaseEnabled()){
+    return commitVerifiedWhopPurchase(supabase,{profile,product:input.product,billing:input.billing,credits:input.credits,paymentId:input.paymentId,membershipId:input.membershipId,source:"checkout_complete_fallback"});
+  }
   const idempotencyKey = `whop:payment:${input.paymentId}`;
   const { data: existingEvent, error: existingError } = await supabase
     .from("credit_events")
