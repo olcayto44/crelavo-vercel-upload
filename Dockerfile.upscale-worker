@@ -3,7 +3,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certi
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-COPY scripts/studio-upscale-source-queue.mjs scripts/studio-upscale-worker-readiness.mjs scripts/studio-upscale-live-worker.mjs scripts/studio-video-edit-media-worker.mjs scripts/studio-video-edit-source-proof.mjs ./scripts/
+COPY scripts/studio-upscale-isolated-source-acceptance.mjs scripts/studio-upscale-source-queue.mjs scripts/studio-upscale-worker-readiness.mjs scripts/studio-upscale-live-worker.mjs scripts/studio-video-edit-media-worker.mjs scripts/studio-video-edit-source-proof.mjs ./scripts/
 COPY src/lib/studio-video-edit-fal-transport.ts src/lib/studio-video-edit-fal-billing.ts src/lib/studio-video-edit-settlement-policy.ts src/lib/studio-video-edit-worker-config.ts ./src/lib/
 USER node
 CMD ["node","scripts/studio-upscale-worker-readiness.mjs"]
