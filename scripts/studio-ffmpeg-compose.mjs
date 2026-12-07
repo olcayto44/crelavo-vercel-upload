@@ -2,6 +2,8 @@
 import { spawn } from "node:child_process";
 import { writeFile, stat } from "node:fs/promises";
 import path from "node:path";
+import {execFileSync} from "node:child_process";
+import {validateMp4SubjectTrack,mp4SubjectCropFilter} from "./studio-subject-track-mp4.mjs";
 
 export async function runFfmpeg(binary, args, timeoutMs = 900_000) {
   return new Promise((resolve,reject)=>{
@@ -64,7 +66,8 @@ export function validateTimeline(timeline, userId, projectId) {
       if(!Number.isFinite(value)||value<(pan?-1:0)||value>(pan?1:.4))throw new Error("CLIP_GEOMETRY_INVALID_"+index);
       geometry[key]=value;
     }
-    return {path:item.path,start,end,rotation,speed,zoom,gain,...geometry,flipX:item.flipX===true,flipY:item.flipY===true,
+    const subjectTrack=validateMp4SubjectTrack(item.subjectTrack,start,end,ratio,{rotation,zoom,flipX:item.flipX===true,flipY:item.flipY===true,geometry});
+    return {path:item.path,start,end,rotation,speed,zoom,gain,...geometry,subjectTrack,flipX:item.flipX===true,flipY:item.flipY===true,
       seconds:Math.round((end-start)/speed*1000)/1000};
   });
   if(clips.reduce((n,c)=>n+c.seconds,0)>1200)throw new Error("TIMELINE_TOO_LONG");
@@ -138,7 +141,12 @@ export async function composeMp4({ffmpeg="ffmpeg",ffprobe="ffprobe",timeline,sou
     const background=timeline.framing==="blur"
       ?"scale="+w+":"+h+":force_original_aspect_ratio=increase,crop="+w+":"+h+",boxblur=luma_radius=12:luma_power=2,setsar=1"
       :"scale="+w+":"+h+",setsar=1,drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill";
-    const graph="[0:v:0]"+transforms.slice(0,2).join(",")+",split=2[bg][fg];[bg]"+background+"[back];[fg]"+transforms.slice(2).concat(fit,foregroundZoom,["setsar=1"]).join(",")+"[front];[back][front]overlay=x="+x+":y="+y+":shortest=1,"+finish.join(",")+"[v]";
+    let graph;
+    if(c.subjectTrack){
+      const p=JSON.parse(execFileSync(ffprobe,["-v","error","-select_streams","v:0","-show_entries","stream=width,height:stream_side_data=rotation","-of","json",input],{encoding:"utf8",timeout:10000,maxBuffer:100000})).streams?.[0];
+      if(p?.width!==c.subjectTrack.width||p?.height!==c.subjectTrack.height||p.side_data_list?.some(s=>Number(s.rotation)!==0))throw Error("TRACK_SOURCE_GEOMETRY_MISMATCH");
+      graph="[0:v:0]"+transforms.slice(0,2).concat([mp4SubjectCropFilter(c.subjectTrack,c.start,speed),"scale="+w+":"+h],finish).join(",")+"[v]";
+    }else graph="[0:v:0]"+transforms.slice(0,2).join(",")+",split=2[bg][fg];[bg]"+background+"[back];[fg]"+transforms.slice(2).concat(fit,foregroundZoom,["setsar=1"]).join(",")+"[front];[back][front]overlay=x="+x+":y="+y+":shortest=1,"+finish.join(",")+"[v]";
     args.push("-filter_complex_threads","1","-filter_complex",graph,"-map","[v]");
     args.push("-map",hasAudio?"0:a:0":"1:a:0",
       "-af",(hasAudio?"atrim=duration="+(c.end-c.start)+",asetpts=PTS-STARTPTS,"+cleanAudio+"atempo="+speed+",volume="+gain+",":"")+"aresample=48000,apad,atrim=0:"+c.seconds+",asetpts=PTS-STARTPTS",
