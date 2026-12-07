@@ -682,7 +682,7 @@ function openStudioVideoEditor(options){
  const frame=node('iframe');
  frame.id='studio-video-editor-frame';
  frame.title='Crelavo local video timeline editor';
- const privateId=options?.privateReservationId;frame.src='/dashboard/studio-video-editor?uiLang='+encodeURIComponent(language)+(/^[0-9a-f-]{36}$/i.test(privateId||'')?'&privateReservationId='+encodeURIComponent(privateId):'');
+ const privateId=options?.privateReservationId;frame.src='/dashboard/studio-video-editor?uiLang='+encodeURIComponent(language)+'&studioCategory='+encodeURIComponent(current.id)+(/^[0-9a-f-]{36}$/i.test(privateId||'')?'&privateReservationId='+encodeURIComponent(privateId):'');
  frame.setAttribute('loading','eager');
  frame.style.cssText='display:block;border:0;width:100%;height:100%;background:#110e1b';
  root.append(frame);

@@ -195,4 +195,7 @@ assert.match(source,/window.devicePixelRatio/,'fullscreen must honor display pix
  console.log('studio-video-editor persistence wiring checks passed');
 
 assert.match(source,/if\(!mp4Enabled\|\|!cloudSyncEnabled\)return;/,"Disabled cloud render must not dispatch");
-assert.match(fs.readFileSync("src/app/dashboard/studio-video-editor/page.tsx","utf8"),/cloudSyncEnabled=\{false\} mp4Enabled=\{false\}/,"Production release keeps cloud render disabled");
+const productionEditorPage=fs.readFileSync("src/app/dashboard/studio-video-editor/page.tsx","utf8");
+assert.match(productionEditorPage,/cloudSyncEnabled=\{true\} scopedCloud=\{true\} mp4Enabled=\{false\}/,"Production permits scoped storage only; paid/server render remains disabled");
+assert.match(source,/if\(!mp4Enabled\|\|!cloudSyncEnabled\)return;/,"Server render remains fail closed");
+assert.match(source,/const cloudScopeAllowed=cloudSyncEnabled&&\(!scopedCloud\|\|studioReturnCategory==="video_tools"\|\|studioReturnCategory==="video_clipping"\)/,"Cloud save and restore limited to supported categories");

@@ -5,7 +5,8 @@ import { useWorkspaceLanguage } from "@/components/assistant-work/useWorkspaceLa
 import { workspaceLanguages } from "@/lib/assistant-work/workspace-i18n";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { supabaseBrowser } from "@/lib/supabase";
-import { saveCloudTimeline, loadCloudTimeline } from "@/lib/studio-cloud-timeline";
+import { saveCloudTimeline, loadCloudTimeline, listCloudProjects, type CloudProjectScope } from "@/lib/studio-cloud-timeline";
+import { cloudTimelineScope, cloudTimelineSelectionKey } from "@/lib/studio-cloud-scope";
 import { addMediaRecorderWebmDuration } from "@/lib/studio-webm-duration";
 
 type Clip = { id: string; file: File; name: string; url: string; duration: number; start: number; end: number; rotation?: number; flipX?: boolean; flipY?: boolean; zoom?: number; gain?: number; speed?: number; cropLeft?:number; cropRight?:number; cropTop?:number; cropBottom?:number; panX?:number; panY?:number };
@@ -232,7 +233,12 @@ async function seek(video: HTMLVideoElement, at: number) {
     video.currentTime = at;
   });
 }
-export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabled=false,cloudSyncEnabled=false}:{allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean}={}) {
+type VideoEditorProps={allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean;scopedCloud?:boolean};
+export default function LocalVideoEditor(props:VideoEditorProps={}){
+ const {user}=useAuth();
+ return <LocalVideoEditorWorkspace key={props.scopedCloud?(user?.id||"signed-out"):"legacy-editor"} {...props}/>;
+}
+function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=false,cloudSyncEnabled=false,scopedCloud=false}:VideoEditorProps) {
   const [studioReturnCategory,setStudioReturnCategory]=useState("video");
   useEffect(()=>{
     const candidate=new URLSearchParams(window.location.search).get("studioCategory");
@@ -511,14 +517,31 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     }catch{setState("Could not reopen this timeline in the current browser.");}
     finally{setProjectSaving(false)}
   }
+  const cloudScopeAllowed=cloudSyncEnabled&&(!scopedCloud||studioReturnCategory==="video_tools"||studioReturnCategory==="video_clipping");
+  async function cloudScope(create:boolean):Promise<CloudProjectScope|undefined>{
+    if(!scopedCloud)return undefined;
+    const key=cloudTimelineSelectionKey(projectOwner,studioReturnCategory);
+    if(!key)throw Error("Cloud sync is available in Video Tools and Video Clipping.");
+    const a=await supabaseBrowser().auth.getUser();if(a.error||a.data.user?.id!==projectOwner||!a.data.user.email_confirmed_at)throw Error("Verified session required.");
+    let id=localStorage.getItem(key)||"";
+    if(!cloudTimelineScope(projectOwner,studioReturnCategory,id)){
+      const existing=await listCloudProjects(projectOwner,studioReturnCategory as CloudProjectScope["category"]);
+      id=existing[0]?.id||(create?crypto.randomUUID():"");
+    }
+    const scope=cloudTimelineScope(projectOwner,studioReturnCategory,id);if(!scope)throw Error("No saved cloud project.");
+    const after=await supabaseBrowser().auth.getUser();if(after.error||after.data.user?.id!==projectOwner)throw Error("Session changed.");
+    return scope;
+  }
   async function saveTimelineCloud(){
-    if(!cloudSyncEnabled)return;
+    if(!cloudScopeAllowed)return;
     if(!projectOwner||!signedIn||!clips.length||busy||projectSaving)return;
     setProjectSaving(true);setState("Uploading source clips to your private cloud…");
     try{
+      const scope=await cloudScope(true);
       const savedVersion=await saveCloudTimeline(clips,{
        ratio,resolution,fps:webmFps,quality:webmQuality,includeAudio,layerFlags,captionCues,titleOverlay,backgroundMusic,musicVolume,fadeBetweenClips,framing,voiceover,voiceStart,voiceVolume,voiceLength,imageLayers,transitionStyle,transitionDuration,audioDucking,duckLevel,audioCompressor,lowCut,noiseReduction,aiDenoise
-      });
+      },scope);
+      if(scope){const a=await supabaseBrowser().auth.getUser();if(a.error||a.data.user?.id!==scope.owner)throw Error("Session changed.");localStorage.setItem(cloudTimelineSelectionKey(scope.owner,scope.category)!,savedVersion.projectId);}
       setState("Cloud timeline version "+savedVersion.version+" saved with its source files. You can reopen it on another device.");return savedVersion;
     }catch(error){setState("Cloud save failed: "+(error instanceof Error?error.message:"Unknown error"));}
     finally{setProjectSaving(false)}
@@ -539,11 +562,13 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
     finally{setMp4Busy(false);}
   }
   async function reopenTimelineCloud(){
-    if(!cloudSyncEnabled)return;
+    if(!cloudScopeAllowed)return;
     if(!projectOwner||!signedIn||busy||projectSaving)return;
     setProjectSaving(true);setState("Downloading your latest cloud timeline…");
     try{
-      const saved=await loadCloudTimeline();
+      const scope=await cloudScope(false);
+      const saved=await loadCloudTimeline(scope);
+      if(scope){const a=await supabaseBrowser().auth.getUser();if(a.error||a.data.user?.id!==scope.owner)throw Error("Session changed.");localStorage.setItem(cloudTimelineSelectionKey(scope.owner,scope.category)!,scope.projectId);}
       const restored: Clip[]=saved.clips.map(clip=>({...clip,url:URL.createObjectURL(clip.file)}));
       changeHistory({past:[],future:[]});
       files.current=restored;setClips(restored);setActive(restored[0]?.id||null);
@@ -1030,8 +1055,8 @@ export default function LocalVideoEditor({allowAnonymousLocalSave=false,mp4Enabl
        <details style={{position:"relative",border:"1px solid #4c355d",borderRadius:8,padding:"6px 9px"}}><summary style={{cursor:"pointer",fontSize:12}}>{t("Save / reopen project","Projeyi kaydet / aç")}</summary><div style={{display:"flex",flexWrap:"wrap",gap:6,maxWidth:410,marginTop:8}}>
        <button type="button" disabled={!projectOwner||!clips.length||busy||projectSaving} onClick={()=>{void saveTimeline()}} style={{background:"#38254d",border:"1px solid #74518b",color:"#fff",padding:"6px 9px",borderRadius:8}}>{t("Save local timeline","Yerel projeyi kaydet")}</button>
        <button type="button" disabled={!projectOwner||busy||projectSaving} onClick={()=>{void reopenTimeline()}} style={{background:"#281d36",border:"1px solid #74518b",color:"#fff",padding:"9px 12px",borderRadius:9}}>{t("Reopen timeline","Projeyi aç")}</button>
-       <button type="button" disabled={!cloudSyncEnabled||!signedIn||!clips.length||busy||projectSaving} onClick={()=>{void saveTimelineCloud()}} style={{background:"#38254d",border:"1px solid #74518b",color:"#fff",padding:"9px 12px",borderRadius:9}}>Save cloud timeline (≤90 MB)</button>
-       <button type="button" disabled={!cloudSyncEnabled||!signedIn||busy||projectSaving} onClick={()=>{void reopenTimelineCloud()}} style={{background:"#281d36",border:"1px solid #74518b",color:"#fff",padding:"9px 12px",borderRadius:9}}>{t("Reopen cloud timeline","Bulut projesini aç")}</button>
+       <button type="button" disabled={!cloudScopeAllowed||!signedIn||!clips.length||busy||projectSaving} onClick={()=>{void saveTimelineCloud()}} style={{background:"#38254d",border:"1px solid #74518b",color:"#fff",padding:"9px 12px",borderRadius:9}}>Save cloud timeline (≤90 MB)</button>
+       <button type="button" disabled={!cloudScopeAllowed||!signedIn||busy||projectSaving} onClick={()=>{void reopenTimelineCloud()}} style={{background:"#281d36",border:"1px solid #74518b",color:"#fff",padding:"9px 12px",borderRadius:9}}>{t("Reopen cloud timeline","Bulut projesini aç")}</button>
        <label style={{display:"flex",gap:6,alignItems:"center",fontSize:12}}><input type="checkbox" checked={autoSave} disabled={!projectOwner||busy||projectSaving} onChange={e=>{setAutoSave(e.target.checked);if(!e.target.checked)setAutoSaveStatus("");}}/>Auto-save recovery copy (this browser)</label>
        <button type="button" disabled={!projectOwner||busy||projectSaving} onClick={()=>{void reopenTimeline(true)}}>{t("Recover auto-saved timeline","Otomatik kaydı geri yükle")}</button>
        {autoSaveStatus&&<small role="status">{autoSaveStatus}</small>}
