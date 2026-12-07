@@ -67,6 +67,7 @@ jobs:
       - run: node scripts/studio-group1-live-results-smoke.cjs
       - run: node scripts/studio-upscale-source-queue-smoke.mjs
       - run: node scripts/studio-upscale-draft-estimate-smoke.cjs
+      - run: node scripts/studio-upscale-customer-admission-smoke.cjs
       - run: node scripts/whop-reconcile-owner-billing-smoke.cjs
       - run: node scripts/upscale-credit-economics-audit-smoke.cjs
       - run: node --check scripts/studio-upscale-worker-readiness.mjs
