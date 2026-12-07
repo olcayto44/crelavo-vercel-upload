@@ -10,9 +10,11 @@ import { cloudTimelineScope, cloudTimelineSelectionKey } from "@/lib/studio-clou
 import LiveVideoEditResults from "@/components/studio/LiveVideoEditResults";
 import {fixedClipRanges} from "@/lib/studio-local-clip-ranges";
 import LocalSceneCuts from "@/components/studio/LocalSceneCuts";
+import LocalSubjectTrack from "@/components/studio/LocalSubjectTrack";
+import {trackedCrop,type SubjectTrack} from "@/lib/studio-local-subject-track";
 import { addMediaRecorderWebmDuration } from "@/lib/studio-webm-duration";
 
-type Clip = { id: string; file: File; name: string; url: string; duration: number; start: number; end: number; rotation?: number; flipX?: boolean; flipY?: boolean; zoom?: number; gain?: number; speed?: number; cropLeft?:number; cropRight?:number; cropTop?:number; cropBottom?:number; panX?:number; panY?:number };
+type Clip = { id: string; file: File; name: string; url: string; duration: number; start: number; end: number; rotation?: number; flipX?: boolean; flipY?: boolean; zoom?: number; gain?: number; speed?: number; cropLeft?:number; cropRight?:number; cropTop?:number; cropBottom?:number; panX?:number; panY?:number; subjectTrack?:SubjectTrack };
 const accept = "video/mp4,video/webm,video/quicktime,video/x-m4v";
 const sec = (n: number) => Number.isFinite(n) ? n.toFixed(1) + "s" : "—";
 const timecode=(n:number)=>{const s=Math.max(0,Math.floor(Number.isFinite(n)?n:0));return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,"0")).join(":")};
@@ -201,6 +203,12 @@ function cropRect(clip:Clip,w:number,h:number){
 function paintClip(ctx:CanvasRenderingContext2D,video:HTMLVideoElement,clip:Clip,width:number,height:number,framing:"cover"|"contain"|"blur"){
   const vw=video.videoWidth,vh=video.videoHeight;if(!vw||!vh)return;
   ctx.fillStyle="#000";ctx.fillRect(0,0,width,height);
+  if(clip.subjectTrack&&Math.abs(width/height-9/16)<.01){
+   const track=trackedCrop(clip.subjectTrack,video.currentTime,vw,vh);
+   if(track){ctx.drawImage(video,track.x,track.y,track.w,track.h,0,0,width,height);return;}
+   // Never crop to an unverified tracked position.
+   framing="blur";
+  }
   if(framing==="blur")paintBlurBackground(ctx,video,width,height);
   const crop=cropRect(clip,vw,vh),turn=(clip.rotation||0)%360,swap=Math.abs(turn)%180===90;
   const bw=swap?crop.h:crop.w,bh=swap?crop.w:crop.h;
@@ -537,6 +545,7 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
   }
   async function saveTimelineCloud(){
     if(!cloudScopeAllowed)return;
+    if(clips.some(c=>c.subjectTrack)){setState(t("Tracked crops currently support local WebM only. Remove tracking before cloud save or MP4 export.","Takipli kadraj şimdilik yalnızca yerel WebM destekler. Bulut kaydı veya MP4 için takibi kaldırın."));return;}
     if(!projectOwner||!signedIn||!clips.length||busy||projectSaving)return;
     setProjectSaving(true);setState("Uploading source clips to your private cloud…");
     try{
@@ -1185,7 +1194,9 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
         <div className="studio-inspector-tabs" role="group" aria-label="Inspector panels">{([["clip","Video"],["audio","Audio"],["effects","Effects"],["images","Images"],["text","Text"],["layers","Layers"],["export","Export"]] as const).map(([id,label])=><button type="button" key={id} aria-pressed={inspectorTab===id} onClick={()=>{if(id==="export"){stopPreview();exportDialog.current?.showModal()}else setInspectorTab(id)}}>{label}</button>)}</div>
         <div hidden={inspectorTab!=="clip"} className="studio-inspector-content">
         <h2 style={{ fontSize: 14, marginTop: 0 }}>{t("Selected clip","Seçili klip")}</h2>
-        {studioReturnCategory==="video_clipping"&&<details className="studio-property-group"><summary>{t("Local short clips","Yerel kısa klipler")}</summary><div className="studio-property-body"><small>{t("Fixed-length splitting, not AI scene detection. Source stays on your device.","Sabit süreli bölme; AI sahne seçimi değildir. Kaynak cihazınızda kalır.")}</small><select aria-label={t("Clip duration","Klip süresi")} value={splitSeconds} onChange={e=>setSplitSeconds(Number(e.target.value))}><option value={15}>15 s</option><option value={30}>30 s</option><option value={60}>60 s</option></select><button type="button" disabled={!chosen||busy||projectSaving||mp4Busy||fadeBetweenClips} onClick={splitFixed}>{t("Split selected clip","Seçili klibi böl")}</button><button type="button" disabled={busy||projectSaving||mp4Busy} onClick={()=>{stopPreview();setRatio("9:16");setFraming("blur");cleanupOutput()}}>{t("Vertical · preserve full frame","Dikey · tüm görüntüyü koru")}</button>{chosen&&<LocalSceneCuts key={chosen.id+":"+chosen.start+":"+chosen.end} file={chosen.file} start={chosen.start} end={chosen.end} disabled={busy||projectSaving||mp4Busy||fadeBetweenClips||clips.length>=30} tr={editorLanguage==="tr"} onCut={splitSceneAt}/>}</div></details>}
+        {studioReturnCategory==="video_clipping"&&<details className="studio-property-group"><summary>{t("Local short clips","Yerel kısa klipler")}</summary><div className="studio-property-body"><small>{t("Fixed-length splitting, not AI scene detection. Source stays on your device.","Sabit süreli bölme; AI sahne seçimi değildir. Kaynak cihazınızda kalır.")}</small><select aria-label={t("Clip duration","Klip süresi")} value={splitSeconds} onChange={e=>setSplitSeconds(Number(e.target.value))}><option value={15}>15 s</option><option value={30}>30 s</option><option value={60}>60 s</option></select><button type="button" disabled={!chosen||busy||projectSaving||mp4Busy||fadeBetweenClips} onClick={splitFixed}>{t("Split selected clip","Seçili klibi böl")}</button><button type="button" disabled={busy||projectSaving||mp4Busy} onClick={()=>{stopPreview();setRatio("9:16");setFraming("blur");cleanupOutput()}}>{t("Vertical · preserve full frame","Dikey · tüm görüntüyü koru")}</button>{chosen&&<LocalSceneCuts key={chosen.id+":"+chosen.start+":"+chosen.end} file={chosen.file} start={chosen.start} end={chosen.end} disabled={busy||projectSaving||mp4Busy||fadeBetweenClips||clips.length>=30} tr={editorLanguage==="tr"} onCut={splitSceneAt}/>}
+ {chosen&&<LocalSubjectTrack key={"track:"+chosen.id+":"+chosen.start+":"+chosen.end} file={chosen.file} start={chosen.start} end={chosen.end} disabled={busy||projectSaving||mp4Busy} tr={editorLanguage==="tr"} onApply={track=>{stopPreview();rememberClips();cleanupOutput();setClips(old=>old.map(c=>c.id===chosen.id?{...c,subjectTrack:track,rotation:0,flipX:false,flipY:false,zoom:1,cropLeft:0,cropRight:0,cropTop:0,cropBottom:0,panX:0,panY:0}:c));setRatio("9:16");setFraming("blur");setState(t("Tracked crop applied. Review before local export.","Takipli kadraj uygulandı. Yerel çıktıdan önce inceleyin."));}}/>}
+ {chosen?.subjectTrack&&<button type="button" disabled={busy||projectSaving||mp4Busy} onClick={()=>{stopPreview();rememberClips();cleanupOutput();setClips(old=>old.map(c=>c.id===chosen.id?{...c,subjectTrack:undefined}:c))}}>{t("Remove subject tracking","Nesne takibini kaldır")}</button>}</div></details>}
         {scopedCloud&&cloudScopeAllowed&&signedIn&&<details className="studio-property-group"><summary>{t("Cloud AI results","Bulut AI sonuçları")}</summary><div className="studio-property-body"><button type="button" disabled={busy||projectSaving||mp4Busy} onClick={()=>void openResultProject()}>{t("Open current cloud results","Mevcut bulut sonuçlarını aç")}</button>{resultProject&&<LiveVideoEditResults key={projectOwner+":"+resultProject} owner={projectOwner} project={resultProject} disabled={busy||projectSaving||mp4Busy} tr={editorLanguage==="tr"} onImport={async(file,allowed)=>{const transfer=new DataTransfer();transfer.items.add(file);return await addFiles(transfer.files,allowed)}}/>}</div></details>}
         {chosen ? <>
           <div style={{ fontSize: 11, overflowWrap: "anywhere", marginBottom: 10 }}>{chosen.name}</div>

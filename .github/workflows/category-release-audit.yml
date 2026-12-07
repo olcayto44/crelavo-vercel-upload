@@ -55,6 +55,7 @@ jobs:
       - run: node scripts/central-production-recovery.cjs --self-test
       - run: node scripts/central-recovery-contract-smoke.cjs
       - run: node scripts/studio-clipping-smart-framing-smoke.cjs
+      - run: node scripts/studio-local-subject-track-smoke.cjs
       - run: node scripts/studio-clipping-transcript-plan-smoke.cjs
       - run: node scripts/studio-clipping-semantic-refinement-smoke.cjs
       - run: node scripts/studio-video-result-library-smoke.cjs
