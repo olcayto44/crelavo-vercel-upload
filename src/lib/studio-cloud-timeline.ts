@@ -1,12 +1,14 @@
 "use client";
 import { supabaseBrowser } from "@/lib/supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {checkCloudSubjectTrack} from "@/lib/studio-tracked-render-policy";
+import type {SubjectTrack} from "@/lib/studio-local-subject-track";
 
 const BUCKET = "studio-private";
 const MAX_TOTAL = 90_000_000;
 const MAX_FILE = 90_000_000;
 const db = () => supabaseBrowser() as SupabaseClient<any>;
-type ClipAdjustments = { rotation?: number; flipX?: boolean; flipY?: boolean; zoom?: number; gain?: number; speed?: number; cropLeft?:number; cropRight?:number; cropTop?:number; cropBottom?:number; panX?:number; panY?:number };
+type ClipAdjustments = { rotation?: number; flipX?: boolean; flipY?: boolean; zoom?: number; gain?: number; speed?: number; cropLeft?:number; cropRight?:number; cropTop?:number; cropBottom?:number; panX?:number; panY?:number; subjectTrack?:SubjectTrack };
 function bounded(v:unknown,min:number,max:number,fallback=0){return typeof v==="number"&&Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback;}
 function adjustments(c: ClipAdjustments): ClipAdjustments {
  return {rotation:[0,90,180,270].includes(c.rotation??0)?c.rotation??0:0,flipX:c.flipX===true,flipY:c.flipY===true,zoom:typeof c.zoom==="number"&&Number.isFinite(c.zoom)?Math.min(3,Math.max(1,c.zoom)):1,gain:typeof c.gain==="number"&&Number.isFinite(c.gain)?Math.min(1,Math.max(0,c.gain)):1,speed:[.5,.75,1,1.25,1.5,2].includes(c.speed??1)?c.speed??1:1,cropLeft:bounded(c.cropLeft,0,.4),cropRight:bounded(c.cropRight,0,.4),cropTop:bounded(c.cropTop,0,.4),cropBottom:bounded(c.cropBottom,0,.4),panX:bounded(c.panX,-1,1),panY:bounded(c.panY,-1,1)};
@@ -76,6 +78,7 @@ async function lookupProject(uid:string) {
 export async function saveCloudTimeline(clips:CloudTimelineClip[], settings:CloudTimelineSettings,scope?:CloudProjectScope):Promise<{version:number;projectId:string;timelineVersionId:string}>{
  if(!clips.length)throw new Error("Add video clips before saving.");
  if(clips.length>30)throw new Error("Cloud timeline supports up to 30 clips.");
+ const tracks=clips.map(c=>checkCloudSubjectTrack(c.subjectTrack,c.start,c.end,settings.ratio,c));
  const layers=settings.imageLayers||[];
  if(layers.length>8)throw new Error("Cloud timeline supports up to 8 image layers.");
  const assets=[...clips.map(c=>({file:c.file,kind:"video" as const})),...(settings.backgroundMusic?[{file:settings.backgroundMusic,kind:"music" as const}]:[]),...(settings.voiceover?[{file:settings.voiceover,kind:"voice" as const}]:[]),...layers.map(layer=>({file:layer.file,kind:"image" as const}))];
@@ -112,7 +115,7 @@ export async function saveCloudTimeline(clips:CloudTimelineClip[], settings:Clou
    });
    if(assetError)throw assetError;
    if(i<clips.length) {
-    const c=clips[i];entries.push({id:c.id,name:c.name,path,mime:file.type,start:c.start,end:c.end,duration:c.duration,...adjustments(c)});
+    const c=clips[i];entries.push({id:c.id,name:c.name,path,mime:file.type,start:c.start,end:c.end,duration:c.duration,...adjustments(c),...(tracks[i]?{subjectTrack:tracks[i]}:{})});
    }else if(assets[i].kind==="music")musicPath=path;
    else if(assets[i].kind==="voice")voicePath=path;
    else {
@@ -174,7 +177,7 @@ export async function loadCloudTimeline(scope?:CloudProjectScope):Promise<Loaded
  for(const c of sources){
   const blob=await download(c.path);
   const file=new File([blob],String(c.name||"clip.mp4"),{type:c.mime||blob.type});
-  clips.push({id:String(c.id),file,name:String(c.name),duration:Number(c.duration),start:Number(c.start),end:Number(c.end),...adjustments(c)});
+  clips.push({id:String(c.id),file,name:String(c.name),duration:Number(c.duration),start:Number(c.start),end:Number(c.end),...adjustments(c),subjectTrack:checkCloudSubjectTrack(c.subjectTrack,Number(c.start),Number(c.end),String(t.ratio),c)});
  }
  let backgroundMusic:File|null=null;
  if(typeof t.musicPath==="string"){

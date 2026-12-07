@@ -545,7 +545,6 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
   }
   async function saveTimelineCloud(){
     if(!cloudScopeAllowed)return;
-    if(clips.some(c=>c.subjectTrack)){setState(t("Tracked crops currently support local WebM only. Remove tracking before cloud save or MP4 export.","Takipli kadraj şimdilik yalnızca yerel WebM destekler. Bulut kaydı veya MP4 için takibi kaldırın."));return;}
     if(!projectOwner||!signedIn||!clips.length||busy||projectSaving)return;
     setProjectSaving(true);setState("Uploading source clips to your private cloud…");
     try{
