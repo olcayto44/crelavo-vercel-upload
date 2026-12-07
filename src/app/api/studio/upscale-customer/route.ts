@@ -63,7 +63,7 @@ export async function POST(req:Request){
   if(!q.quoteAvailable||q.estimatedCostMicroUSD>144000||q.billableSeconds>5)return reply({ok:false,code:"quote_unavailable"},409);
   if(p.action==="quote")return reply({ok:true,credits:q.packageCredits,planHash:q.planHash,target:p.target,creditCheck:q.creditCheck,productionStarted:false});
   if(p.planHash!==q.planHash||p.credits!==q.packageCredits)return reply({ok:false,code:"quote_changed"},409);
-  if(!q.creditCheck.ok)return reply({ok:false,...q.creditCheck},402);
+  if(!q.creditCheck.ok)return reply(q.creditCheck,402);
   const identity=prepareVideoEditRequestIdentity({reservationId:p.id,owner:user.id,projectId:p.project,sourceSha:f.sha256,quoteHash:q.planHash,target:p.target,operation:"upscale"},dbOrigin);
   const out=await db.rpc("studio_upscale_customer_enqueue",{p_user:user.id,p_id:p.id,p_project:p.project,p_asset:p.asset,p_sha:f.sha256,p_quote:q.planHash,p_tariff:t.id,p_version:t.version,p_target:p.target,p_credits:q.packageCredits,p_cost:q.estimatedCostMicroUSD,p_request:identity.requestHash});
   if(out.error)return reply({ok:false,code:"reservation_unconfirmed_check_history"},409);
