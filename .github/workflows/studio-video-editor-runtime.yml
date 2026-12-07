@@ -6,6 +6,9 @@ on:
       - 'scripts/studio-video-edit-*.mjs'
       - 'scripts/studio-subtitle-source-proof*.mjs'
       - 'scripts/studio-mp4-runtime-test.mjs'
+      - 'scripts/studio-clipping-scene-runtime-test.mjs'
+      - 'src/lib/studio-clipping-scene-plan.ts'
+      - 'src/lib/pipelines/video-clipping-pipeline.ts'
       - 'scripts/studio-ffmpeg-compose.mjs'
       - '.github/workflows/studio-video-editor-runtime.yml'
   workflow_dispatch:
@@ -19,6 +22,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
       - name: Install media binaries
         run: |
           sudo apt-get update
@@ -33,5 +39,7 @@ jobs:
         run: node scripts/studio-subtitle-source-proof-test.mjs
       - name: Actual MP4 multi-clip timeline rendering
         run: node scripts/studio-mp4-runtime-test.mjs
+      - name: Actual scene-change fixture
+        run: node --experimental-strip-types scripts/studio-clipping-scene-runtime-test.mjs
       - name: Boundary
         run: echo "Local media fixtures only. No provider dispatch, customer credit changes, or commercial acceptance."

@@ -8,3 +8,9 @@ const out=verifiedLiveEditResult(r,a,c,j,u,p);assert.equal(out.id,id);assert.thr
 
 const {frameChangeScore,localSceneSampleTimes,suggestLocalCuts}=load("src/lib/studio-local-scene-cuts.ts");
 assert.equal(frameChangeScore(new Uint8ClampedArray([0,0,0,255]),new Uint8ClampedArray([255,255,255,255])),1);assert.equal(frameChangeScore(new Uint8ClampedArray([0,0,0,255]),new Uint8ClampedArray([0,0,0,255])),0);assert.equal(localSceneSampleTimes(0,240).length,120);assert.throws(()=>localSceneSampleTimes(0,241));assert.deepEqual(suggestLocalCuts(0,20,[{time:2,score:.1},{time:4,score:.8},{time:6,score:.4},{time:10,score:.7}]).map(x=>x.time),[4,10]);assert.throws(()=>suggestLocalCuts(0,20,[{time:21,score:.9}]));console.log("PASS bounded local visual cut suggestions");
+
+const {sceneProbeFilter,parseClipProbe,planClipWindows}=load("src/lib/studio-clipping-scene-plan.ts");
+assert(sceneProbeFilter.includes("gt(scene,0.30)"));assert.throws(()=>parseClipProbe("no duration"));
+const probe=parseClipProbe("Duration: 00:00:12.00\n[Parsed_showinfo_2] pts_time:6\n[Parsed_showinfo_2] pts_time:20");assert.deepEqual(probe,{duration:12,candidates:[6]});
+const short=planClipWindows(.5,10,60,[]);assert.equal(short.length,1);assert.equal(short[0].duration,.5);assert.equal(short[0].selection,"even_spacing");
+const legacy=require("node:fs").readFileSync("src/lib/pipelines/video-clipping-pipeline.ts","utf8");assert(legacy.includes('"-vf", sceneProbeFilter'));assert(legacy.includes("planClipWindows(sourceDurationSeconds"));assert(!legacy.includes("buildHighlightLabel"));assert(!legacy.includes("effectiveDurationSeconds"));console.log("PASS legacy clipping real scene probe and bounded windows wiring");
