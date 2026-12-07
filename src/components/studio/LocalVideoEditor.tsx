@@ -7,6 +7,8 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { supabaseBrowser } from "@/lib/supabase";
 import { saveCloudTimeline, loadCloudTimeline, listCloudProjects, type CloudProjectScope } from "@/lib/studio-cloud-timeline";
 import { cloudTimelineScope, cloudTimelineSelectionKey } from "@/lib/studio-cloud-scope";
+import LiveVideoEditResults from "@/components/studio/LiveVideoEditResults";
+import {fixedClipRanges} from "@/lib/studio-local-clip-ranges";
 import { addMediaRecorderWebmDuration } from "@/lib/studio-webm-duration";
 
 type Clip = { id: string; file: File; name: string; url: string; duration: number; start: number; end: number; rotation?: number; flipX?: boolean; flipY?: boolean; zoom?: number; gain?: number; speed?: number; cropLeft?:number; cropRight?:number; cropTop?:number; cropBottom?:number; panX?:number; panY?:number };
@@ -583,7 +585,12 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
     }catch(error){setState("Cloud reopen failed: "+(error instanceof Error?error.message:"Unknown error"));}
     finally{setProjectSaving(false)}
   }
+  const [resultProject,setResultProject]=useState("");
+  const [splitSeconds,setSplitSeconds]=useState(30);
+  useEffect(()=>{setResultProject("")},[projectOwner,studioReturnCategory]);
   const chosen = clips.find(c => c.id === active);
+  async function openResultProject(){try{const scope=await cloudScope(false);if(scope)setResultProject(scope.projectId);}catch{setState(t("Save a cloud project first.","Önce bulut projesi kaydedin."));}}
+  function splitFixed(){if(!chosen||busy||projectSaving||mp4Busy||fadeBetweenClips)return;try{const parts=fixedClipRanges(chosen.start,chosen.end,chosen.speed||1,splitSeconds,31-clips.length);stopPreview();rememberClips();cleanupOutput();const replacements=parts.map((p,i)=>({...chosen,...p,id:i===0?chosen.id:crypto.randomUUID(),name:(chosen.name+" · "+(i+1)).slice(0,130)}));setClips(old=>old.flatMap(c=>c.id===chosen.id?replacements:[c]));setState(t("Split into "+parts.length+" clips.","Video "+parts.length+" klipe bölündü."));}catch{setState(t("Choose a longer clip or fewer timeline clips.","Daha uzun bir klip seçin veya zaman çizelgesindeki klip sayısını azaltın."));}}
   const blurCanvas=useRef<HTMLCanvasElement>(null);
   const [sourceAspect,setSourceAspect]=useState(0);
   const [timelineZoom,setTimelineZoom]=useState(1);
@@ -1176,6 +1183,8 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
         <div className="studio-inspector-tabs" role="group" aria-label="Inspector panels">{([["clip","Video"],["audio","Audio"],["effects","Effects"],["images","Images"],["text","Text"],["layers","Layers"],["export","Export"]] as const).map(([id,label])=><button type="button" key={id} aria-pressed={inspectorTab===id} onClick={()=>{if(id==="export"){stopPreview();exportDialog.current?.showModal()}else setInspectorTab(id)}}>{label}</button>)}</div>
         <div hidden={inspectorTab!=="clip"} className="studio-inspector-content">
         <h2 style={{ fontSize: 14, marginTop: 0 }}>{t("Selected clip","Seçili klip")}</h2>
+        {studioReturnCategory==="video_clipping"&&<details className="studio-property-group"><summary>{t("Local short clips","Yerel kısa klipler")}</summary><div className="studio-property-body"><small>{t("Fixed-length splitting, not AI scene detection. Source stays on your device.","Sabit süreli bölme; AI sahne seçimi değildir. Kaynak cihazınızda kalır.")}</small><select aria-label={t("Clip duration","Klip süresi")} value={splitSeconds} onChange={e=>setSplitSeconds(Number(e.target.value))}><option value={15}>15 s</option><option value={30}>30 s</option><option value={60}>60 s</option></select><button type="button" disabled={!chosen||busy||projectSaving||mp4Busy||fadeBetweenClips} onClick={splitFixed}>{t("Split selected clip","Seçili klibi böl")}</button><button type="button" disabled={busy||projectSaving||mp4Busy} onClick={()=>{stopPreview();setRatio("9:16");setFraming("blur");cleanupOutput()}}>{t("Vertical · preserve full frame","Dikey · tüm görüntüyü koru")}</button></div></details>}
+        {scopedCloud&&cloudScopeAllowed&&signedIn&&<details className="studio-property-group"><summary>{t("Cloud AI results","Bulut AI sonuçları")}</summary><div className="studio-property-body"><button type="button" disabled={busy||projectSaving||mp4Busy} onClick={()=>void openResultProject()}>{t("Open current cloud results","Mevcut bulut sonuçlarını aç")}</button>{resultProject&&<LiveVideoEditResults key={projectOwner+":"+resultProject} owner={projectOwner} project={resultProject} disabled={busy||projectSaving||mp4Busy} tr={editorLanguage==="tr"} onImport={async(file,allowed)=>{const transfer=new DataTransfer();transfer.items.add(file);return await addFiles(transfer.files,allowed)}}/>}</div></details>}
         {chosen ? <>
           <div style={{ fontSize: 11, overflowWrap: "anywhere", marginBottom: 10 }}>{chosen.name}</div>
           <details className="studio-property-group"><summary>{t("Trim & duration","Kırpma ve süre")}</summary><div className="studio-property-body"><label style={{ display: "block", fontSize: 11 }}>Start (seconds)<input aria-label="Trim start" type="number" min={0} max={chosen.end - .1} step=".1" disabled={busy} value={Number(chosen.start.toFixed(1))} onChange={e => { const start = Number(e.target.value); if (Number.isFinite(start) && start >= 0 && start < chosen.end - .05) update(chosen.id, { start }); }} style={{ width: "100%" }} /></label>
