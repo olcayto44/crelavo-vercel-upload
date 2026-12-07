@@ -1,9 +1,10 @@
 import { whopReportedMoney, verifiedWhopPurchase } from "@/lib/whop-verified-revenue";
-import { applyCreditPurchaseToBuckets } from "@/lib/credit-rollover";
+import { applyCreditPurchaseToBuckets, creditsForBilling } from "@/lib/credit-rollover";
 import { recordCreditLedger, recordPaymentFulfillment } from "@/lib/admin-operations";
 import { findPaymentProduct } from "@/lib/data";
 import { sendAdminPaymentNotificationEmail, sendCreditActivationEmail } from "@/lib/payment-email";
-import { supabaseAdmin } from "@/lib/supabase";
+import { bearerTokenFromRequest, supabaseAdmin } from "@/lib/supabase";
+import {rateLimit,rateLimitResponse} from "@/lib/security";
 import { whopProductForPlanId } from "@/lib/whop";
 import { recordWhopAnalytics } from "@/lib/whop-analytics";
 
@@ -99,8 +100,8 @@ function membershipStatus(payment: WhopObject) {
 }
 
 function creditsForProduct(product: Product, billing: string) {
-  if (product.planType !== "subscription") return product.credits;
-  return billing === "yearly" ? product.credits * 12 : product.credits;
+  if (billing !== "monthly" && billing !== "yearly" && billing !== "one_time") throw Error("invalid_billing_mode");
+  return creditsForBilling(product, billing);
 }
 
 function paymentSucceeded(payment: WhopObject) {
@@ -206,6 +207,7 @@ async function profileByEmail(email: string, customerNameValue?: string | null) 
 async function addCredits(input: {
   email: string;
   customerName?: string | null;
+  ownerId: string;
   product: Product;
   billing: string;
   credits: number;
@@ -215,7 +217,7 @@ async function addCredits(input: {
   if (!input.email) return { activated: false, reason: "missing_customer_email" };
 
   const profile = await profileByEmail(input.email, input.customerName);
-  if (!profile) return { activated: false, reason: "crelavo_user_not_found" };
+  if (!profile || profile.id !== input.ownerId) return { activated: false, reason: "crelavo_user_not_found" };
 
   const supabase = supabaseAdmin();
   const idempotencyKey = `whop:payment:${input.paymentId}`;
@@ -276,18 +278,24 @@ async function addCredits(input: {
 
 export async function POST(request: Request) {
   try {
+    const token=bearerTokenFromRequest(request);
+    if(!token)return Response.json({ok:false,reason:"authentication_required"},{status:401});
+    const auth=await supabaseAdmin().auth.getUser(token),owner=auth.data.user;
+    if(auth.error||!owner?.id||!owner.email||!owner.email_confirmed_at)return Response.json({ok:false,reason:"verified_email_required"},{status:403});
+    const limit=rateLimit({key:"whop-reconcile:"+owner.id,limit:5,windowMs:60000});if(!limit.allowed)return rateLimitResponse(limit.resetAt);
     const body = await request.json().catch(() => ({}));
     const requestedPaymentId = clean(body.payment_id ?? body.paymentId ?? body.receipt_id);
-    if (!requestedPaymentId || !requestedPaymentId.startsWith("pay_")) {
+    if (!/^pay_[A-Za-z0-9_-]{1,120}$/.test(requestedPaymentId)) {
       return Response.json({ ok: false, reason: "missing_or_invalid_payment_id" }, { status: 400 });
     }
 
     const payment = await retrieveWhopPayment(requestedPaymentId);
-    const resolvedPaymentId = paymentId(payment) || requestedPaymentId;
+    const resolvedPaymentId = paymentId(payment);
     if (resolvedPaymentId !== requestedPaymentId) {
       return Response.json({ ok: false, reason: "payment_id_mismatch" }, { status: 400 });
     }
 
+    if(customerEmail(payment)!==owner.email.trim().toLowerCase())return Response.json({ok:false,reason:"payment_owner_mismatch"},{status:403});
     if (!paymentSucceeded(payment)) {
       return Response.json({ ok: true, activated: false, reason: "payment_not_succeeded", status: paymentStatus(payment), substatus: paymentSubstatus(payment) });
     }
@@ -299,6 +307,7 @@ export async function POST(request: Request) {
     const name = customerName(payment);
     const membershipReference = membershipId(payment);
     const analyticsProfile = email ? await profileByEmail(email, name) : null;
+    if(analyticsProfile?.id!==owner.id)return Response.json({ok:false,reason:"payment_owner_review_required"},{status:403});
     await recordWhopAnalytics({ eventId: `reconcile:${resolvedPaymentId}`, eventType: "checkout_complete_fallback", paymentId: resolvedPaymentId, membershipId: membershipReference, customerId: firstString(payment.customer_id, payment.customerId), planId, productId: mappedPlan?.productId, userId: analyticsProfile?.id, ...whopReportedMoney(payment), status: paymentStatus(payment) || paymentSubstatus(payment) || "paid", billingReason: paymentBillingReason(payment) }).catch(() => undefined);
 
     const adminNotificationInput = {
@@ -330,10 +339,12 @@ export async function POST(request: Request) {
       return Response.json({ ok: true, activated: false, reason: activationDecision.reason, productId: product.id, adminNotification });
     }
 
+    if(!verifiedWhopPurchase(payment,resolvedPaymentId))return Response.json({ok:true,activated:false,reason:"verified_payment_required"});
     const credits = creditsForProduct(product, mappedPlan.billing);
     const activation = await addCredits({
       email,
       customerName: name,
+      ownerId: owner.id,
       product,
       billing: mappedPlan.billing,
       credits,
@@ -369,7 +380,6 @@ export async function POST(request: Request) {
 
     return Response.json({ ok: true, ...activation, productId: product.id, billing: mappedPlan.billing, credits, adminNotification, purchaseConversion });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Whop payment reconciliation failed.";
-    return Response.json({ ok: false, reason: "reconcile_failed", error: message }, { status: 400 });
+    return Response.json({ ok: false, reason: "reconcile_failed" }, { status: 400 });
   }
 }
