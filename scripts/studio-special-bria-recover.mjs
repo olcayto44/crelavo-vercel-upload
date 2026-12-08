@@ -65,7 +65,7 @@ async function main(){
  const resultResponse=await fetch(root,opts),data=await resultResponse.json();
  let u;try{u=new URL(data.video?.url)}catch{}
  console.log(JSON.stringify({state:"bria_original_result_shape",http:resultResponse.status,keys:Object.keys(data).slice(0,12),mime:data.video?.content_type??null,host:u?.hostname??null,hasWarning:!!data.warning,providerRequests:0}));
- if(!resultResponse.ok||data.warning||!u||u.protocol!=="https:"||u.username||u.password||u.port||u.hash||!["fal.media","v3.fal.media","v3b.fal.media","bria-datasets.s3.us-east-1.amazonaws.com"].includes(u.hostname)||!["video/webm","application/octet-stream",undefined,null].includes(data.video?.content_type))throw Error("PILOT_ORIGINAL_OUTPUT_REVIEW");
+ if(!resultResponse.ok||data.warning||!u||u.protocol!=="https:"||u.username||u.password||u.port||u.hash||!["fal.media","v3.fal.media","v3b.fal.media","bria-datasets.s3.us-east-1.amazonaws.com","temp.bria.ai"].includes(u.hostname)||!["video/webm","application/octet-stream",undefined,null].includes(data.video?.content_type))throw Error("PILOT_ORIGINAL_OUTPUT_REVIEW");
  const out={candidate:{url:u.href}};
  const dir=await mkdtemp(join(tmpdir(),"crelavo-bria-recover-"));
  try{
