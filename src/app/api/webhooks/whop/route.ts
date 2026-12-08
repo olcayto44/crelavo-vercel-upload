@@ -2,7 +2,7 @@ import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio
 import { whopReportedMoney } from "@/lib/whop-verified-revenue";
 import crypto from "node:crypto";
 import { sendPaidAdConversions } from "@/lib/ad-conversions";
-import { applyCreditPurchaseToBuckets, clearSubscriptionCreditBuckets, creditsForBilling } from "@/lib/credit-rollover";
+import { applyCreditPurchaseToBuckets, creditsForBilling } from "@/lib/credit-rollover";
 import { findPaymentProduct } from "@/lib/data";
 import { sendAdminPaymentNotificationEmail, sendBillingFailureEmail, sendCreditActivationEmail, sendPaymentReceiptEmail } from "@/lib/payment-email";
 import { business12000LaunchAffiliateCampaign, calculatePartnerCommission, normalizePartnerCode } from "@/lib/partner-program";
@@ -650,33 +650,14 @@ async function clearCreditsAfterMembershipEnd(payment: WhopObject) {
   const profile = await profileByEmail(email, customerName(payment));
   if (!profile) return { skipped: true, reason: "crelavo_user_not_found" };
 
-  const supabase = supabaseAdmin();
-  const { data: balanceRow, error: balanceReadError } = await supabase
-    .from("credit_balances")
-    .select("balance, reserved, current_subscription_credits, rolled_over_credits, topup_credits, bonus_credits, billing_cycle_ends_at")
-    .eq("user_id", profile.id)
-    .maybeSingle();
-  if (balanceReadError) throw balanceReadError;
-
-  const update = clearSubscriptionCreditBuckets({ row: balanceRow });
-  const expiredAmount = Number(balanceRow?.current_subscription_credits ?? 0) + Number(balanceRow?.rolled_over_credits ?? 0);
-  const { data: balance, error: balanceError } = await supabase
-    .from("credit_balances")
-    .upsert({ user_id: profile.id, ...update }, { onConflict: "user_id" })
-    .select("balance, reserved, current_subscription_credits, rolled_over_credits, topup_credits, bonus_credits, subscription_status, updated_at")
-    .single();
-  if (balanceError) throw balanceError;
-
-  if (expiredAmount > 0) {
-    await supabase.from("credit_events").insert({
-      user_id: profile.id,
-      type: "adjustment",
-      amount: -expiredAmount,
-      note: `Subscription credits expired after Whop membership end | membership=${membershipId(payment) || "unknown"}`
-    });
-  }
-
-  return { cleared: true, profile, balance, expiredAmount };
+  const mapped=whopProductForPlanId(planIdFromPayment(payment));
+  const product=mapped?findPaymentProduct(mapped.productId):null;
+  const membership=membershipId(payment);
+  if(!mapped||!membership||product?.planType!=="subscription"||!["monthly","yearly"].includes(mapped.billing))return {skipped:true,reason:"membership_review"};
+  const result=await supabaseAdmin().rpc("studio_whop_expire_subscription_credits",{p_user:profile.id,p_membership:membership,p_product:product.id,p_billing:mapped.billing});
+  if(result.error)throw Error("membership_expiration_unconfirmed");
+  if(result.data?.state==="cleared"||result.data?.state==="already_cleared")return {cleared:true,profile,balance:result.data.balance,expiredAmount:result.data.expiredAmount};
+  return {skipped:true,reason:result.data?.state||"membership_review"};
 }
 
 async function handleAttentionEvent(event: string, payment: WhopObject, webhookId: string) {
