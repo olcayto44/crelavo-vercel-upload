@@ -2,22 +2,24 @@ import "server-only";
 import {supabaseAdmin} from "@/lib/supabase";
 import {whopProductForPlanId} from "@/lib/whop";
 import {verifiedWhopPurchase} from "@/lib/whop-verified-revenue";
-const key="whop_historical_reference_audit_v1";
+const key="whop_historical_reference_audit_v2";
 type Obj=Record<string,unknown>;
 const obj=(v:unknown):Obj=>v&&typeof v==="object"&&!Array.isArray(v)?v as Obj:{};
 const str=(v:unknown)=>typeof v==="string"?v.trim():"";
 const valid=(v:string,prefix:"mem"|"pay")=>new RegExp("^"+prefix+"_[A-Za-z0-9_-]{3,156}$").test(v);
 const fresh=(v:unknown)=>{const t=Date.parse(str(v)),age=Date.now()-t;return Number.isFinite(age)&&age>=0&&age<86400000;};
-type Counts={total:number,apiVerified:number,ownerVerified:number,planVerified:number,eligibleEvidence:number,unconfirmed:number};
-const counts=():Counts=>({total:0,apiVerified:0,ownerVerified:0,planVerified:0,eligibleEvidence:0,unconfirmed:0});
+type Counts={total:number,apiVerified:number,ownerVerified:number,planVerified:number,eligibleEvidence:number,unconfirmed:number;http:Record<string,number>;idMismatch:number;missingEmail:number;missingPlan:number};
+const counts=():Counts=>({total:0,apiVerified:0,ownerVerified:0,planVerified:0,eligibleEvidence:0,unconfirmed:0,http:{},idMismatch:0,missingEmail:0,missingPlan:0});
 type Db=ReturnType<typeof supabaseAdmin>;
-async function retrieve(type:"memberships"|"payments",id:string,apiKey:string){
+async function retrieve(type:"memberships"|"payments",id:string,apiKey:string,c:Counts){
  const r=await fetch("https://api.whop.com/api/v1/"+type+"/"+encodeURIComponent(id),{method:"GET",headers:{Authorization:"Bearer "+apiKey,Accept:"application/json"},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)});
+ c.http[String(r.status)]=(c.http[String(r.status)]??0)+1;
  if(!r.ok)return null;
- const data=obj(await r.json());return data.id===id?data:null;
+ const data=obj(await r.json());if(data.id!==id){c.idMismatch++;return null;}return data;
 }
 async function ownerVerified(db:Db,data:Obj,expected:string|null){
- const email=str(obj(data.user).email).toLowerCase();
+ const emails=[str(obj(data.user).email),str(data.customer_email)].filter(Boolean).map(e=>e.toLowerCase());
+ const email=new Set(emails).size===1?emails[0]:"";
  if(!email||email.length>320)return false;
  const p=await db.from("profiles").select("id").eq("email",email).maybeSingle();
  if(p.error||!p.data?.id||(expected&&p.data.id!==expected))return false;
@@ -48,15 +50,18 @@ export async function recordWhopHistoricalEvidence(db:Db=supabaseAdmin()){
   c.total++;
   try{
    if(e.ambiguous)return;
-   const data=await retrieve(type,id,apiKey);if(!data)return;c.apiVerified++;
-   const plan=str(obj(data.plan).id),mapped=whopProductForPlanId(plan);
+   const data=await retrieve(type,id,apiKey,c);if(!data)return;c.apiVerified++;
+   const plans=[str(obj(data.plan).id),str(data.plan_id),str(data.variant_id)].filter(Boolean);
+   const plan=new Set(plans).size===1?plans[0]:"",mapped=whopProductForPlanId(plan);
+   if(!plan)c.missingPlan++;
+   if(!str(obj(data.user).email)&&!str(data.customer_email))c.missingEmail++;
    const planOk=!!mapped&&!!e.plan&&plan===e.plan;
    if(planOk)c.planVerified++;
    const ownerOk=await ownerVerified(db,data,e.owner);if(ownerOk)c.ownerVerified++;
    const end=Date.parse(str(data.renewal_period_end));
    const evidence=type==="memberships"?Number.isFinite(end)&&end<=Date.now()&&!!str(data.canceled_at):!!verifiedWhopPurchase(data,id);
    if(planOk&&ownerOk&&evidence)c.eligibleEvidence++;
-  }catch{/* aggregate only; no provider response or identifying data */}
+  }catch{c.http.exception=(c.http.exception??0)+1;/* aggregate only; no provider response or identifying data */}
   finally{ /* unconfirmed is derived below */ }
  };
  // Small parallel batches keep the video worker time budget bounded. Maximum 12 lookups per pass.
