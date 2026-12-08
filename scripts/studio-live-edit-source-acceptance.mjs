@@ -27,7 +27,7 @@ async function main(){
   const s=checked(await client.auth.signInWithPassword({email,password}),"FIXTURE_SIGN_IN");sessionToken=s.session.access_token;
   if(s.user.id!==owner||!s.user.email_confirmed_at)throw Error("FIXTURE_SESSION");
   project=randomUUID();const asset=randomUUID(),version=randomUUID(),requestId=randomUUID();
-  const path=owner+"/"+project+"/tracked-source.mp4";
+  const path=owner+"/"+project+"/"+asset+".mp4";
   checked(await admin.from("studio_projects").insert({id:project,user_id:owner,category:"video_tools",title:"Synthetic production acceptance only",status:"draft"}).select("id").single(),"LIVE_PROJECT");
   checked(await admin.storage.from("studio-private").upload(path,data,{contentType:"video/mp4",upsert:false}),"LIVE_UPLOAD");paths.push(path);
   checked(await admin.from("studio_assets").insert({id:asset,user_id:owner,project_id:project,kind:"video",label:"Synthetic red-blue source",bucket_id:"studio-private",object_path:path,content_type:"video/mp4",byte_size:data.length}).select("id").single(),"LIVE_ASSET");
@@ -50,6 +50,7 @@ async function main(){
   const closed=await call("POST","/api/studio/upscale-customer",{action:"quote",project,asset,target:"1080p"});
   if(closed.status!==403||closed.data.code!=="upscale_commercial_closed")throw Error("LIVE_COMMERCIAL_GATE");
   const admitted=await call("POST","/api/studio/upscale-source",{project,asset});
+  console.log(JSON.stringify({state:"live_source_admission",http:admitted.status,admissionState:admitted.data.state??null,providerRequests:0}));
   if(admitted.status!==200||admitted.data.ok!==true||admitted.data.state!=="queued"||admitted.data.paidDispatch!==false)throw Error("LIVE_SOURCE_ADMISSION");
   active=true;
   const replay=await call("POST","/api/studio/upscale-source",{project,asset});
@@ -63,12 +64,12 @@ async function main(){
   const q=checked(await admin.from("studio_upscale_source_jobs").select("state").eq("user_id",owner).eq("project_id",project).eq("asset_id",asset),"SOURCE_JOB_COUNT");
   if(q.length!==1||q[0].state!=="verified"||before!==await getWallet())throw Error("LIVE_SOURCE_REPLAY_OR_WALLET");
   console.log(JSON.stringify({state:"live_upscale_source_verified",width:estimate.data.width,height:estimate.data.height,durationMs:estimate.data.durationMs,estimates:estimate.data.estimates.map(x=>({target:x.target,credits:x.credits})),oneJob:true,walletUnchanged:true,providerRequests:0}));
- }finally{
+ }catch(err){console.error(/^[A-Z_]+$/.test(err.message)?err.message:"LIVE_SOURCE_UNEXPECTED");throw err;}finally{
   // Revoke temporary session first; only delete owned synthetic fixtures, never active jobs.
   if(sessionToken)await client.auth.signOut({scope:"global"}).catch(()=>{});
   if(owner&&!active){
    if(paths.length){const r=await admin.storage.from("studio-private").remove(paths);if(r.error)throw Error("FIXTURE_STORAGE_CLEANUP");}
-   if(project){const q=await admin.from("studio_upscale_source_jobs").delete().eq("project_id",project).eq("user_id",owner);if(q.error)throw Error("FIXTURE_SOURCE_JOB_CLEANUP");const r=await admin.from("studio_projects").delete().eq("id",project).eq("user_id",owner);if(r.error)throw Error("FIXTURE_PROJECT_CLEANUP");}
+   if(project){const q=await admin.from("studio_upscale_source_jobs").select("id,state").eq("project_id",project).eq("user_id",owner);if(q.error||q.data?.some(x=>["queued","claimed"].includes(x.state)))throw Error("FIXTURE_SOURCE_ACTIVE");const r=await admin.from("studio_projects").delete().eq("id",project).eq("user_id",owner);if(r.error)throw Error("FIXTURE_PROJECT_CLEANUP");}
    const r=await admin.auth.admin.deleteUser(owner);if(r.error)throw Error("FIXTURE_ACCOUNT_CLEANUP");
    cleaned=true;
   }
