@@ -244,17 +244,18 @@ async function seek(video: HTMLVideoElement, at: number) {
     video.currentTime = at;
   });
 }
-type VideoEditorProps={allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean;scopedCloud?:boolean};
+type VideoEditorProps={allowAnonymousLocalSave?:boolean;mp4Enabled?:boolean;cloudSyncEnabled?:boolean;scopedCloud?:boolean;trackedMp4Pilot?:boolean};
 export default function LocalVideoEditor(props:VideoEditorProps={}){
  const {user}=useAuth();
  return <LocalVideoEditorWorkspace key={props.scopedCloud?(user?.id||"signed-out"):"legacy-editor"} {...props}/>;
 }
-function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=false,cloudSyncEnabled=false,scopedCloud=false}:VideoEditorProps) {
+function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled:mp4Configured=false,cloudSyncEnabled=false,scopedCloud=false,trackedMp4Pilot=false}:VideoEditorProps) {
   const [studioReturnCategory,setStudioReturnCategory]=useState("video");
   useEffect(()=>{
     const candidate=new URLSearchParams(window.location.search).get("studioCategory");
     if(candidate&&/^[a-z0-9_]{1,40}$/.test(candidate))setStudioReturnCategory(candidate);
   },[]);
+  const mp4Enabled=mp4Configured&&(!trackedMp4Pilot||studioReturnCategory==="video_clipping");
   const {user:authUser,openAuth}=useAuth();
   const [projectOwner,setProjectOwner] = useState("");
   const [signedIn,setSignedIn] = useState(false);
@@ -561,6 +562,7 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
     if(!mp4Enabled||!cloudSyncEnabled)return;
     if(mp4Busy||projectSaving||busy||!signedIn||!clips.length)return;
 
+    if(trackedMp4Pilot&&(ratio!=="9:16"||clips.length>3||clips.some(c=>!c.subjectTrack||c.file.type!=="video/mp4"||c.end-c.start>30)||clips.reduce((n,c)=>n+c.file.size,0)>50000000||clips.reduce((n,c)=>n+(c.end-c.start)/(c.speed??1),0)>30||backgroundMusic||voiceover||imageLayers.length||titleOverlay.trim()||captionCues.length||aiDenoise||noiseReduction||fadeBetweenClips||![480,720].includes(resolution)||webmFps>30)){setMp4Message(t("Pilot: 9:16, 480/720p, up to 30 fps, 1–3 tracked MP4 clips, 30 seconds, 50 MB; no overlays, music or voice. Use WebM otherwise.","Pilot: 9:16, 480/720p, en fazla 30 fps, 1–3 takipli MP4 klip, 30 saniye, 50 MB; yazı, müzik veya seslendirme katmanı yok. Diğer projeler için WebM kullanın."));return;}
     if(fadeBetweenClips&&!["black","crossfade"].includes(transitionStyle)){setMp4Message("This transition currently supports WebM only.");return;}
     setMp4Busy(true);setMp4Message("Saving an exact cloud snapshot for MP4...");
     try{
@@ -1348,7 +1350,7 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
         <button type="button" aria-pressed={exportFormat==="mp4"} disabled={!mp4Enabled||busy||mp4Busy||projectSaving} onClick={()=>setExportFormat("mp4")}><strong>MP4</strong><small>{mp4Enabled?t("H.264 + AAC · Cloud rendering","H.264 + AAC · Bulutta üretim"):t("Not enabled","Henüz etkin değil")}</small></button>
         <button type="button" aria-pressed={exportFormat==="webm"} disabled={busy||mp4Busy||projectSaving} onClick={()=>setExportFormat("webm")}><strong>WebM</strong><small>{t("Browser rendering · Local","Tarayıcıda yerel üretim")}</small></button>
       </div>
-      <p className="studio-format-help">{exportFormat==="mp4"?t("MP4 is recommended for sharing. Sign in and save up to 90 MB of source files to your private cloud project.","MP4 paylaşım için önerilir. Giriş yapın ve toplam 90 MB'a kadar kaynak dosyayı özel bulut projenize kaydedin."):t("WebM renders on this device. AI noise removal and true crossfade require MP4.","WebM bu cihazda üretilir. AI ses temizleme ve gerçek çapraz geçiş MP4 gerektirir.")}</p>
+      <p className="studio-format-help">{exportFormat==="mp4"?trackedMp4Pilot?t("Free tracked MP4 pilot: 9:16, 480/720p, up to 30 fps, 1–3 clips, 30 seconds, 50 MB. One request per account per 24 hours; four globally. No overlays or extra soundtracks.","Ücretsiz sınırlı akıllı kadraj MP4 pilotu: 9:16, 480/720p, en fazla 30 fps, 1–3 klip, 30 saniye, 50 MB. Hesap başına 24 saatte bir, toplam dört istek. Ek katman veya ses dosyası yok."):t("MP4 is recommended for sharing. Sign in and save up to 90 MB of source files to your private cloud project.","MP4 paylaşım için önerilir. Giriş yapın ve toplam 90 MB'a kadar kaynak dosyayı özel bulut projenize kaydedin."):t("WebM renders on this device. AI noise removal and true crossfade require MP4.","WebM bu cihazda üretilir. AI ses temizleme ve gerçek çapraz geçiş MP4 gerektirir.")}</p>
       <div className="studio-export-basics">
         <label className="studio-setting-field">{t("Ratio","En-boy oranı")}
           <select disabled={busy||mp4Busy||projectSaving} value={ratio} onChange={e=>{setRatio(e.target.value as typeof ratio);cleanupOutput()}}>
@@ -1388,7 +1390,7 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled=fal
         {downloadUrl&&exportFormat==="webm"&&<div className={"studio-render-result"+(largeResult?" is-expanded":"")}><strong role="status">{exportResult}</strong><video controls playsInline preload="metadata" src={downloadUrl}/><div className="studio-result-view-controls"><button type="button" onClick={()=>setLargeResult(v=>!v)}>{largeResult?t("Compact preview","Küçük önizleme"):t("Larger preview","Büyük önizleme")}</button><button type="button" onClick={e=>fullscreenResult(e.currentTarget)}>{t("Fullscreen","Tam ekran")}</button></div><div className="studio-result-download"><a href={downloadUrl} download={fileBase+".webm"}>{t("Download WebM","WebM indir")}</a></div></div>}
         {mp4Preview&&signedIn&&exportFormat==="mp4"&&<div className={"studio-render-result"+(largeResult?" is-expanded":"")}><strong>{t("MP4 output preview","MP4 çıktı önizlemesi")}</strong><video controls playsInline preload="metadata" src={mp4Preview.url} onError={()=>setMp4Message(t("Preview expired or unavailable. Open it again.","Önizleme süresi doldu veya kullanılamıyor. Yeniden açın."))}/><div className="studio-result-view-controls"><button type="button" onClick={()=>setLargeResult(v=>!v)}>{largeResult?t("Compact preview","Küçük önizleme"):t("Larger preview","Büyük önizleme")}</button><button type="button" onClick={e=>fullscreenResult(e.currentTarget)}>{t("Fullscreen","Tam ekran")}</button></div><div className="studio-result-download"><button type="button" onClick={()=>void downloadMp4(mp4Preview.id)}>{t("Download MP4","MP4 indir")}</button></div></div>}
         {mp4Message&&<small role="status">{mp4Message}</small>}
-        <details className="studio-export-help"><summary>{t("Format & storage limits","Format ve depolama sınırları")}</summary><small>{t("MP4 uses private cloud rendering (90 MB total source files). WebM renders locally. Titles and subtitles are burned into the output. AI noise reduction and true crossfade require MP4. Use media you have rights to.","MP4 özel bulut üretimi kullanır (toplam 90 MB kaynak dosya). WebM yerel olarak üretilir. Başlıklar ve altyazılar videoya işlenir. AI ses temizleme ve gerçek çapraz geçiş MP4 gerektirir. Kullanım hakkınız olan medyaları kullanın.")}</small></details>
+        <details className="studio-export-help"><summary>{t("Format & storage limits","Format ve depolama sınırları")}</summary><small>{trackedMp4Pilot?t("Tracked MP4 pilot: private cloud rendering, 50 MB and 30 seconds maximum. WebM renders locally.","Akıllı kadraj MP4 pilotu: özel bulut üretimi, en fazla 50 MB ve 30 saniye. WebM yerel üretilir."):t("MP4 uses private cloud rendering (90 MB total source files). WebM renders locally. Titles and subtitles are burned into the output. AI noise reduction and true crossfade require MP4. Use media you have rights to.","MP4 özel bulut üretimi kullanır (toplam 90 MB kaynak dosya). WebM yerel olarak üretilir. Başlıklar ve altyazılar videoya işlenir. AI ses temizleme ve gerçek çapraz geçiş MP4 gerektirir. Kullanım hakkınız olan medyaları kullanın.")}</small></details>
         {signedIn&&(exportFormat==="mp4"||mp4Jobs.length>0)&&<div className="studio-mp4-jobs">
           <div className="studio-mp4-jobs-heading"><strong>{t("MP4 export history","MP4 çıktı geçmişi")}</strong><button type="button" disabled={mp4Busy} onClick={()=>void refreshMp4Jobs()}>{t("Refresh","Yenile")}</button></div>
           {!mp4Jobs.length&&<small>{t("No cloud exports yet.","Henüz bulut çıktısı yok.")}</small>}

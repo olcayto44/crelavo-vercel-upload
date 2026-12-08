@@ -1,5 +1,6 @@
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {z} from "zod";
+import {checkTrackedMp4PilotTimeline} from "@/lib/studio-tracked-render-policy";
 export const runtime="nodejs",dynamic="force-dynamic";
 const origin="https://www.crelavo.com",dbOrigin="https://yahegfagwxvixjnybkaw.supabase.co",workerOrigin="https://mp4-worker-staging.up.railway.app";
 const uuid=z.string().uuid(),bodySchema=z.strictObject({projectId:uuid,timelineVersionId:uuid,requestId:uuid});
@@ -40,10 +41,17 @@ export async function POST(req:Request){
   const reader=req.body?.getReader();if(!reader)return reply({ok:false,error:"Invalid request"},400);
   let bytes=0;const parts:Uint8Array[]=[];try{for(;;){const p=await reader.read();if(p.done)break;bytes+=p.value.byteLength;if(bytes>4096){await reader.cancel();return reply({ok:false,error:"Request too large"},413)}parts.push(p.value)}}finally{reader.releaseLock()}
   const input=bodySchema.safeParse(JSON.parse(Buffer.concat(parts).toString("utf8")));if(!input.success)return reply({ok:false,error:"Invalid request"},400);
+  const x=input.data;
+  const old=await s.db.from("studio_render_jobs").select("id,status,project_id,timeline_version_id").eq("user_id",s.user.id).eq("request_id",x.requestId).maybeSingle();
+  if(old.error)return reply({ok:false,error:"History unavailable"},503);
+  if(old.data){if(old.data.project_id!==x.projectId||old.data.timeline_version_id!==x.timelineVersionId)return reply({ok:false,error:"Request conflict"},409);return reply({ok:true,job:{id:old.data.id,status:old.data.status},creditsReserved:false},202);}
+  const v=await s.db.from("studio_timeline_versions").select("timeline").eq("id",x.timelineVersionId).eq("project_id",x.projectId).eq("user_id",s.user.id).maybeSingle();
+  if(v.error||!v.data)return reply({ok:false,error:"Timeline not found"},404);
+  try{checkTrackedMp4PilotTimeline(v.data.timeline)}catch{return reply({ok:false,error:"Tracked MP4 pilot limits: 9:16, 480/720p, 1–3 MP4 clips, 30 seconds, no overlays or extra audio."},409);}
   const ready=await fetch(workerOrigin+"/worker/ready",{headers:{Authorization:"Bearer "+process.env.STUDIO_TRACKED_MP4_READY_KEY},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(5000)});
   if(!ready.ok)return reply({ok:false,error:"Worker unavailable"},503);
   const state=await ready.json();if(state?.ok!==true||state.queueEnabled!==true||state.trackedMp4Ready!==true||state.contract!=="tracked-mp4-v1")return reply({ok:false,error:"Worker unavailable"},503);
-  const x=input.data,result=await s.db.rpc("studio_tracked_mp4_admit",{p_user:s.user.id,p_project:x.projectId,p_version:x.timelineVersionId,p_request:x.requestId});
+  const result=await s.db.rpc("studio_tracked_mp4_admit",{p_user:s.user.id,p_project:x.projectId,p_version:x.timelineVersionId,p_request:x.requestId});
   if(result.error||!result.data?.id)return reply({ok:false,error:"Request not accepted; check history before retry"},409);
   return reply({ok:true,job:result.data,creditsReserved:false},202);
  }catch{return reply({ok:false,error:"Request unavailable; check history before retry"},503)}
