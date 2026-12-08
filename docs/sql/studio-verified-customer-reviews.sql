@@ -23,12 +23,12 @@ revoke all on schema crelavo_review_private from public,anon,authenticated,servi
 grant usage on schema crelavo_review_private to service_role;
 -- Only returns a boolean to the trusted server role; no user rows are exposed.
 create or replace function crelavo_review_private.eligible_account(p_user uuid)
-returns boolean language sql stable security definer set search_path='' as $
+returns boolean language sql stable security definer set search_path='' as $$
  select exists(select 1 from auth.users u where u.id=p_user and u.email_confirmed_at is not null
  and not(coalesce(u.raw_app_meta_data,'{}'::jsonb) ? 'crelavo_fixture')
  and coalesce(u.raw_app_meta_data->>'role','')<>'admin'
  and coalesce(u.email,'') not like '%@example.com')
-$;
+$$;
 revoke all on function crelavo_review_private.eligible_account(uuid) from public,anon,authenticated,service_role;
 grant execute on function crelavo_review_private.eligible_account(uuid) to service_role;
 create or replace function public.studio_review_eligible(p_user uuid)
