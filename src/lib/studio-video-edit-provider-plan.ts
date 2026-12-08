@@ -1,3 +1,4 @@
+import {scribeWordsToCaptions} from "./studio-video-edit-special-provider";
 // Provider payload preparation only; no network, reservation, or execution.
 export const VIDEO_EDIT_MODELS={
  enhance:"fal-ai/bytedance-upscaler/upscale/video",
@@ -38,31 +39,8 @@ export function planVideoEdit(source:Source,request:EditRequest){
  return {operation:request.operation,model:VIDEO_EDIT_MODELS[request.operation],settings,executionReady:false,estimatedCostMicroUSD:null,requires:["verified_media_ownership","verified_provider_tariff","explicit_credit_reservation_and_approval","private_reference_delivery","verified_output_and_settlement"]};
 }
 export type TimedCaption={start:number;end:number;text:string};
-// Scribe V2 exposes word timestamps rather than ready-made subtitle segments.
-// Bounded grouping; reject malformed timestamps instead of inventing timings.
-export function normalizeScribeWords(value:unknown,duration:number):TimedCaption[]{
- if(!Number.isFinite(duration)||duration<=0||duration>7200||!value||typeof value!=="object")throw Error("Invalid Scribe transcript");
- const rows=(value as {words?:unknown}).words;
- if(!Array.isArray(rows)||rows.length>100000)throw Error("Invalid Scribe words");
- const cues:TimedCaption[]=[];let current:TimedCaption|null=null,previousEnd=0;
- const flush=()=>{if(current){cues.push(current);current=null;if(cues.length>500)throw Error("Transcript requires chunked subtitle review");}};
- for(const raw of rows){
-  if(!raw||typeof raw!=="object")throw Error("Invalid Scribe word");
-  const w=raw as Record<string,unknown>;
-  if(w.type==="spacing"||w.type==="audio_event")continue;
-  if(w.type!=="word"||typeof w.text!=="string"||!w.text.trim()||w.text.trim().length>160||typeof w.start!=="number"||typeof w.end!=="number"||!Number.isFinite(w.start)||!Number.isFinite(w.end)||w.start<0||w.end<=w.start||w.start<previousEnd-.05||w.start>=duration||w.end>duration+.25)throw Error("Invalid Scribe word timing");
-  const text=w.text.trim().replace(/\s+/g," "),start=Math.max(previousEnd,w.start),end=Math.min(duration,w.end);
-  if(end<=start)throw Error("Invalid Scribe word interval");
-  if(current&&(start-current.end>.8||end-current.start>6||current.text.length+1+text.length>84))flush();
-  if(current){const cue:TimedCaption=current;current={start:cue.start,end,text:cue.text+" "+text};}
-  else current={start,end,text};
-  previousEnd=end;
-  if(/[.!?。！？]$/.test(text))flush();
- }
- flush();return cues;
-}
 export function normalizeCaptionSegments(value:unknown,duration:number):TimedCaption[]{
- if(value&&typeof value==="object"&&Array.isArray((value as {words?:unknown}).words))return normalizeScribeWords(value,duration);
+ if(value&&typeof value==="object"&&Array.isArray((value as {words?:unknown}).words))return scribeWordsToCaptions(value,duration);
  if(!Number.isFinite(duration)||duration<=0||!value||typeof value!=="object"||!Array.isArray((value as {segments?:unknown}).segments))throw Error("Invalid timed transcript");
  const rows=(value as {segments:unknown[]}).segments;
  if(rows.length>500)throw Error("Transcript requires chunked subtitle review");
