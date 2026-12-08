@@ -139,7 +139,9 @@ assert.match(client,/specs\.provider/,'assistant must use persisted provider');
 assert.match(client,/specs\.durationSeconds/,'assistant must use persisted video duration');
 assert.match(workspace,/const video=make\('video'\);video\.preload='metadata'/,'variant cards must load real preview frames instead of plain buttons');
 assert.ok(view.includes("document.querySelector('#project-title').textContent=current.label"),'initial category heading must not flicker between brief and project');
-assert.match(localEditor,/function parseSrt\(source: string\)/,'SRT parser must be available');
+const captionParser=read('src/lib/studio-editor-caption-import.ts');
+assert.match(captionParser,/export function parseSrt\(source: string\)/,'SRT parser must be available');
+assert.match(localEditor,/import \{parseSrt,type CaptionCue\} from "@\/lib\/studio-editor-caption-import"/,'Editor uses the shared parser');
 assert.match(localEditor,/function paintOverlay\(/,'captions and titles need real canvas render');
 assert.match(localEditor,/captionAt\(captionCues,at\)/,'SRT cues must be burned into output');
 assert.match(localEditor,/musicSource\.start\(\)/,'licensed background track must be rendered');
@@ -147,8 +149,8 @@ assert.match(localEditor,/audio\.decodeAudioData\(await backgroundMusic\.arrayBu
 assert.match(localEditor,/if \(audio && includeAudio\)/,'source-audio mute must work with background track');
 assert.ok(localEditor.indexOf('destination.stream.getAudioTracks()') <
  localEditor.indexOf('new MediaRecorder(stream'),'MediaRecorder must be constructed after audio tracks are attached');
-assert.match(localEditor,/source\.replace\(\/\\r\/g/,'SRT text must normalize CRLF');
-assert.match(localEditor,/\.split\(\/\\n\\s\*\\n\/\)/,'SRT parser must detect blank-line-separated cues');
+assert.match(captionParser,/source\.replace\(\/\\r\/g/,'SRT text must normalize CRLF');
+assert.match(captionParser,/\.split\(\/\\n\\s\*\\n\/\)/,'SRT parser must detect blank-line-separated cues');
 assert.match(localEditor,/fadeBetweenClips/,'timeline must expose fade transition controls');
 assert.match(localEditor,/inputGain\.gain\.linearRampToValueAtTime/,'clip audio gain fades should align with visual transitions');
 assert.match(localEditor,/paintOverlay\(ctx,width,height,captionAt\(captionCues,at\),true\)/,'caption cues must be painted on real rendered frames');
