@@ -44,6 +44,7 @@ export function MobileSiteHeader() {
         <div className={styles.drawerHeading}><h2 id="crelavo-mobile-menu-title">{tr?"Menü":"Menu"}</h2><button className={styles.closeButton} type="button" aria-label={tr?"Menüyü kapat":"Close menu"} onClick={closeMenu}>{tr?"Kapat":"Close"}</button></div>
         <div className={styles.credits}><HeaderCreditPill /></div>
         <nav className={styles.links} aria-label="Mobile menu">{mobileNavigationLinks.map(link => <Link key={link.href} href={tr&&link.href==="/pricing"?"/tr/pricing":link.href} aria-current={pathname === link.href ? "page" : undefined} onClick={closeMenu}>{tr?labels[link.label]||link.label:link.label}</Link>)}</nav>
+        <nav className={styles.links}><Link href={tr?"/tr/models":"/models"} onClick={closeMenu}>{tr?"Yapay zekâ modelleri":"AI Models"}</Link></nav>
         <div className={styles.languages} aria-label="Language pages"><LanguagePageLinks /></div>
         <div className={styles.drawerAccount}><AuthHeaderControls /></div>
       </div>

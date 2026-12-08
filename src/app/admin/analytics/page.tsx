@@ -1,3 +1,4 @@
+import { AdminNotFoundReport } from "@/components/AdminNotFoundReport";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminLiveVisitorsCard } from "@/components/AdminLiveVisitorsCard";
 import { analyticsEnvVariables, analyticsReadinessChecklist, buildTrackedUrl, paidTrafficChannelPlan, trackingEventDefinitions } from "@/lib/analytics-tracking";
@@ -29,6 +30,7 @@ export default function AdminAnalyticsPage() {
       </section>
 
       <section className="admin-panel-section"><AdminLiveVisitorsCard /></section>
+      <AdminNotFoundReport />
 
       <section className="card admin-wide-card" style={{ marginTop: 20 }}>
         <span className="badge">Event taxonomy</span>

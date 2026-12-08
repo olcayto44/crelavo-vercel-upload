@@ -1,3 +1,4 @@
+import {modelLocales,publicModels,modelPath,modelAlternates} from "@/lib/public-model-routes";
 import {localizedCategoryArt,localizedWebsiteConcepts} from "@/lib/category-localized-art";
 import { studioSurfaces } from "@/lib/studio-surfaces";
 import {publicVideoMetadata} from "@/lib/video-public-metadata";
@@ -157,7 +158,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const languages = Object.fromEntries(Object.entries(paths).map(([tag, path]) => [tag, baseUrl + path]));
     for (const path of Object.values(paths)) languageAlternates.set(path, languages);
   }
-  return eligible.map((route) => ({
+  const modelRoutes:MetadataRoute.Sitemap=modelLocales.flatMap(locale=>[undefined,...publicModels.map(m=>m.id)].map(id=>({url:baseUrl+modelPath(locale,id),changeFrequency:"monthly" as const,priority:.75,alternates:{languages:Object.fromEntries(Object.entries(modelAlternates(id)).map(([tag,path])=>[tag,baseUrl+path]))}})));
+  return [...eligible.map((route) => ({
       url: `${baseUrl}${route.path}`,
       ...(route.lastModified?{lastModified:route.lastModified}:{}),
       changeFrequency: route.changeFrequency,
@@ -165,5 +167,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...(categoryImages.has(route.path)?{images:categoryImages.get(route.path)!}:{}),
       ...(languageAlternates.has(route.path) ? {alternates: {languages: languageAlternates.get(route.path)!}} : {}),
       ...(videoEntries.get(route.path)?{videos:[{title:videoEntries.get(route.path)!.name,description:videoEntries.get(route.path)!.description,thumbnail_loc:videoEntries.get(route.path)!.thumbnailUrl,content_loc:videoEntries.get(route.path)!.contentUrl,publication_date:videoEntries.get(route.path)!.uploadDate}]}:{})
-    }));
+    })),...modelRoutes];
 }

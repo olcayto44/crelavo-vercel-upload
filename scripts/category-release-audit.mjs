@@ -8,7 +8,7 @@ await mkdir(out, { recursive: true });
 const xmlRes = await fetch(new URL("/sitemap.xml", base), {redirect:"manual"});
 if (!xmlRes.ok) throw new Error("Sitemap HTTP "+xmlRes.status);
 const xml = await xmlRes.text();
-const groups = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m=>m[1]).filter(x=>x.includes('hreflang="x-default"'));
+const groups = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m=>m[1]).filter(x=>x.includes('hreflang="x-default"')&&!/\/models(?:\/[^<]+)?<\/loc>/.test(x));
 if(groups.length !== 185) throw new Error("Expected 185 localized category sitemap entries; received "+groups.length);
 const paths = groups.map(g=>new URL(g.match(/<loc>(.*?)<\/loc>/s)[1]).pathname);
 if(new Set(paths).size!==185) throw new Error("Duplicate category URLs");
