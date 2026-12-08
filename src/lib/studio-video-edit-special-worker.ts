@@ -3,7 +3,7 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {createHash} from "node:crypto";
 import {z} from "zod";
-import {prepareSpecialEditAttempt,submitSpecialEditOnce,pollSpecialEditOriginal} from "./studio-video-edit-special-transport";
+import {prepareSpecialEditAttempt,submitSpecialEditOnce,pollSpecialEditOriginal} from "./studio-video-edit-special-transport.ts";
 const uuid=z.string().uuid(),sha=z.string().regex(/^[a-f0-9]{64}$/),origin="https://bwzxdxqgrgbsvndinmrv.supabase.co";
 const jobSchema=z.object({id:uuid,user_id:uuid,project_id:uuid,asset_id:uuid,operation:z.enum(["enhance","background","object","subtitles"]),request_hash:sha,source_sha256:sha,state:z.string(),provider_task_id:uuid.nullable(),max_micro_usd:z.number().int().min(1).max(500000),operator_approved:z.boolean(),release_expires_at:z.string()});
 type Job=z.infer<typeof jobSchema>;
