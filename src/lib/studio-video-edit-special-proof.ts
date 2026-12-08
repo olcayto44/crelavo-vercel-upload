@@ -31,3 +31,9 @@ export function combineTimedTranscript(chunks:unknown,duration:number):TimedCapt
  if(Math.abs(end-span)>.05||cues.length>500||cues.some(c=>c.end<=c.start))throw Error("transcript_review_required");
  return cues;
 }
+
+export function verifyEnhanceTechnicalResult(source:unknown,output:unknown){
+ const s=geometry.parse(source),o=geometry.parse(output);
+ if(s.width!==o.width||s.height!==o.height||Math.abs(s.durationMs-o.durationMs)>500||s.hasAudio&&!o.hasAudio)throw Error("enhance_media_mismatch");
+ return {technicalProof:true,sameResolution:true,semanticReviewRequired:true,settlementReady:false as const};
+}
