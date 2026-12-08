@@ -1,0 +1,11 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),{load}=require("./studio-agent-test-loader.cjs");
+const {publicVideoMetadata}=load("src/lib/video-public-metadata.ts");
+const origin="https://www.crelavo.com",base={id:"fixture",title:"Fixture",description:"Fixture only",videoUrl:"https://cdn.example.com/demo.mp4",imageUrl:"/showcase/demo.webp",uploadDate:"2026-08-16T00:00:00Z"};
+assert.equal(publicVideoMetadata(base,origin).contentUrl,base.videoUrl);
+for(const url of ["/api/heygen?action=brand_avatar_proxy",origin+"/dashboard/video.mp4","https://files.example.com/demo.mp4?Expires=1787416123&Signature=fixture","https://cdn.example.com/demo.mp4?X-Amz-Signature=fixture","https://project.supabase.co/storage/v1/object/sign/private/demo.mp4?token=fixture","http://cdn.example.com/demo.mp4"])assert.equal(publicVideoMetadata({...base,videoUrl:url},origin),null);
+assert.equal(publicVideoMetadata({...base,imageUrl:"https://cdn.example.com/demo.webp?token=fixture"},origin),null);
+assert.equal(publicVideoMetadata({...base,videoUrl:"/showcase/demo.mp4"},origin).contentUrl,origin+"/showcase/demo.mp4");
+const api=fs.readFileSync("src/app/api/heygen/route.ts","utf8");const retired=api.slice(api.indexOf('if (action === "brand_avatar_proxy")'),api.indexOf('if (action === "voices")'));assert(retired.includes("status: 410")&&!retired.includes("await fetch")&&!retired.includes("Signature="));
+const robots=fs.readFileSync("src/app/robots.ts","utf8");assert(robots.includes('"/api"'));
+const sitemap=fs.readFileSync("src/app/sitemap.ts","utf8");assert(sitemap.includes("publicVideoMetadata(v,baseUrl)")&&sitemap.includes('path: `/free-tools/${tool.slug}`')&&sitemap.includes('path: `/products/${page.slug}`'));
+console.log("PASS retired avatar proxy, stable public video metadata, signed URL exclusion and public page sitemap paths");
