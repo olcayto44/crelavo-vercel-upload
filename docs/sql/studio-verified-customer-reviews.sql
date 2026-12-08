@@ -39,7 +39,7 @@ language sql stable security invoker set search_path='' as $$
  where r.user_id=p_user and r.state='settled' and c.actual_micro_usd>0 and c.actual_micro_usd<=r.estimated_micro_usd
  and r.operation in ('upscale','enhance','background','object','subtitles') and a.object_path=r.user_id::text||'/'||r.project_id::text||'/'||r.id::text||'.mp4'
  and exists(select 1 from auth.users u where u.id=p_user and u.email_confirmed_at is not null and not(coalesce(u.raw_app_meta_data,'{}'::jsonb) ? 'crelavo_fixture') and coalesce(u.email,'') not like '%@example.com')
- order by completed_at desc limit 50
+ order by 4 desc limit 50
 $$;
 create or replace function public.studio_review_submit(p_user uuid,p_kind text,p_source uuid,p_rating integer,p_author text,p_text text)
 returns text language plpgsql security invoker set search_path='' as $$
