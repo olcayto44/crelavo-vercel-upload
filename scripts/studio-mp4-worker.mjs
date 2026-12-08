@@ -167,14 +167,14 @@ function startHealthServer(state){
       res.writeHead(state.ready?200:503,{"Cache-Control":"no-store"});res.end();return;
     }
     if(req.url!=="/worker/ready"){res.writeHead(404);res.end();return;}
-    const expected=Buffer.from("Bearer "+(process.env.STUDIO_RENDER_WORKER_KEY||""));
     const supplied=Buffer.from(req.headers.authorization||"");
-    if(!process.env.STUDIO_RENDER_WORKER_KEY||expected.length!==supplied.length||!timingSafeEqual(expected,supplied)){
-      res.writeHead(401);res.end();return;
-    }
-    const ready=state.ready&&state.queueEnabled&&Date.now()-state.lastCheck<30000;
+    const matches=key=>{if(typeof key!=="string"||key.length<32)return false;const expected=Buffer.from("Bearer "+key);return expected.length===supplied.length&&timingSafeEqual(expected,supplied)};
+    const tracked=matches(process.env.STUDIO_TRACKED_MP4_READY_KEY);
+    if(!tracked&&!matches(process.env.STUDIO_RENDER_WORKER_KEY)){res.writeHead(401);res.end();return;}
+    const scope=process.env.SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"&&process.env.RAILWAY_PROJECT_ID==="e7b2949f-86f6-4edf-a929-1112959885c9"&&process.env.RAILWAY_ENVIRONMENT_ID==="7cca3e9d-4f1a-43e2-a005-0d09c5dfed30"&&process.env.RAILWAY_SERVICE_ID==="41e821f2-1471-47a6-853e-f2c1d0479fa5";
+    const ready=state.ready&&state.queueEnabled&&Date.now()-state.lastCheck<30000&&(!tracked||scope);
     res.writeHead(ready?200:503,{"Content-Type":"application/json","Cache-Control":"no-store"});
-    res.end(JSON.stringify({ok:ready,queueEnabled:state.queueEnabled}));
+    res.end(JSON.stringify({ok:ready,queueEnabled:state.queueEnabled,...(tracked?{trackedMp4Ready:ready&&scope,contract:"tracked-mp4-v1"}:{})}));
   });
   server.listen(Number(process.env.PORT||8080),"0.0.0.0");
   return server;
@@ -212,26 +212,6 @@ async function runHostedWorker(){
       }catch{state.ready=false;process.stderr.write("STUDIO_WORKER_QUEUE_RETRY\n");await wait(8000);}
     }
   }finally{state.ready=false;server.close();}
-}
-// Explicit one-job rehearsal, never polls a live or shared queue.
-export async function runIsolatedFixtureJob(jobId,owner,projectId) {
-  const target=new URL(process.env.SUPABASE_URL||"");
-  if(target.origin!=="https://bwzxdxqgrgbsvndinmrv.supabase.co"||target.pathname!=="/"||target.username||target.password||target.search||target.hash||process.env.STUDIO_MP4_ISOLATED_FIXTURE!=="1")
-    throw Error("ISOLATED_TEST_REQUIRED");
-  const db=makeDb();
-  await checkConnection(db);
-  const {data:project,error:projectError}=await db.from("studio_projects").select("id").eq("id",projectId).eq("user_id",owner).eq("category","mp4_isolated_fixture").maybeSingle();
-  if(projectError||!project)throw Error("FIXTURE_PROJECT_REQUIRED");
-  const {data:job,error}=await db.from("studio_render_jobs").update({
-    status:"processing",worker_id:workerId,attempt_count:1,started_at:new Date().toISOString(),
-    updated_at:new Date().toISOString(),lease_expires_at:new Date(Date.now()+leaseMinutes*60_000).toISOString()
-  }).eq("id",jobId).eq("user_id",owner).eq("project_id",projectId).eq("status","queued").eq("attempt_count",0).eq("max_attempts",1)
-    .select("id,user_id,project_id,timeline_version_id,attempt_count,max_attempts").maybeSingle();
-  if(error||!job)throw Error("FIXTURE_JOB_NOT_CLAIMED");
-  await processJob(db,job);
-  const {data:result,error:readError}=await db.from("studio_render_jobs").select("status,output_path,output_bucket,error_code").eq("id",jobId).eq("user_id",owner).eq("project_id",projectId).single();
-  if(readError||result?.status!=="ready")throw Error(result?.error_code||"FIXTURE_RENDER_FAILED");
-  return result;
 }
 export async function runWorker({once=false}={}) {
   const db=makeDb();
