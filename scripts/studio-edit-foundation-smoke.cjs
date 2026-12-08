@@ -99,3 +99,17 @@ require("./legacy-video-indexing-smoke.cjs");
 }
 
 require("./customer-review-smoke.cjs");
+
+(async()=>{
+ const {pollSpecialEditOriginal}=load("src/lib/studio-video-edit-special-transport.ts");
+ const env={SUPABASE_URL:"https://bwzxdxqgrgbsvndinmrv.supabase.co",STUDIO_SPECIAL_EDIT_ISOLATED_PROVIDER_ENABLED:"1",VERCEL_ENV:"preview"};
+ const taskId="11111111-1111-4111-8111-111111111111";
+ const check=async(operation,host)=>{
+  const root="https://queue.fal.run/"+(operation==="background"?"bria/video":"topaz/upscale")+"/requests/"+taskId;
+  return pollSpecialEditOriginal(operation,taskId,"fixture",2,async(url)=>url===root+"/status"?Response.json({request_id:taskId,status:"COMPLETED",response_url:root}):Response.json({video:{url:"https://"+host+"/result.webm",content_type:null,file_size:null},warning:null}),env);
+ };
+ assert.equal((await check("background","temp.bria.ai")).candidate.mime,"video/webm");
+ await assert.rejects(()=>check("enhance","temp.bria.ai"),/OUTPUT_SCOPE/);
+ await assert.rejects(()=>check("background","temp.bria.ai.example.com"),/OUTPUT_SCOPE/);
+ console.log("PASS original Bria host and nullable metadata, cross-model and deceptive domain rejection");
+})().catch(e=>{console.error(e);process.exitCode=1});
