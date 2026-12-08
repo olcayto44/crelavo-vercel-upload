@@ -1,3 +1,4 @@
+import CustomerReviewPanel from "@/components/CustomerReviewPanel";
 import { DashboardAccountStyles } from "@/components/DashboardAccountStyles";
 import { DashboardFooter } from "@/components/DashboardFooter";
 
@@ -139,6 +140,7 @@ export default function MyProductionsPage() {
         </p>
 
         <div className="cdx-grid">
+          <CustomerReviewPanel />
           <article className="cdx-card">
             <h2>Start production</h2>
             <p>Open the filled AI Video assistant. Type and category stay selected.</p>
