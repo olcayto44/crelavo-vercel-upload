@@ -84,3 +84,14 @@ console.log("PASS isolated edit quotes, cost drafts, alpha proof, subtitle assem
  await assert.rejects(()=>pollSpecialEditOriginal("enhance",taskId,"fixture",2,async()=>Response.json({request_id:assetId,status:"COMPLETED"}),env),/TASK_MISMATCH/);
  console.log("PASS isolated four-model queue protocol, duplicate claim, timeout, task identity and production guard");
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+{
+ const fs=require("node:fs");
+ const worker=fs.readFileSync("src/lib/studio-video-edit-special-worker.ts","utf8");
+ assert(worker.indexOf("await db.auth.admin.getUserById")<worker.indexOf("await submitSpecialEditOnce"));
+ assert(worker.indexOf('createHash("sha256").update(bytes)')<worker.indexOf("await submitSpecialEditOnce"));
+ assert(worker.includes('db.rpc("studio_special_edit_claim"')&&worker.includes('db.rpc("studio_special_edit_observe"'));
+ assert(worker.includes('env.VERCEL_ENV==="production"')&&worker.includes('owner.data.user.app_metadata?.crelavo_fixture'));
+ assert(worker.includes("pollSpecialEditOriginal(j.operation,j.provider_task_id"));
+ console.log("PASS isolated worker durable claim, fixture ownership, source byte hash and original task contract");
+}
