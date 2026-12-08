@@ -1,4 +1,5 @@
 // One-shot isolated Topaz and VOID acceptance. Synthetic media only; never touch customer wallets.
+import {parseSrt} from "../src/lib/studio-editor-caption-import.ts";
 import {createClient} from "@supabase/supabase-js";
 import {createHash} from "node:crypto";
 import {execFile} from "node:child_process";
@@ -65,7 +66,8 @@ async function main(){
    const [srt,vtt]=await Promise.all(["srt","vtt"].map(ext=>db.storage.from("studio-private").download(prefix+"/captions."+ext)));
    const s=Buffer.from(await checked(srt,"PILOT_SRT_REQUIRED").arrayBuffer()),v=Buffer.from(await checked(vtt,"PILOT_VTT_REQUIRED").arrayBuffer());
    if(s.length!==ev.srtBytes||v.length!==ev.vttBytes||!v.toString().startsWith("WEBVTT")||!s.toString().includes("-->"))throw Error("PILOT_CAPTION_INVALID");
-   console.log(JSON.stringify({state:"real_caption_files_verified",srtBytes:s.length,vttBytes:v.length,providerRequests:0}));continue;
+   const cues=parseSrt(s.toString("utf8"));if(!cues.length||cues.length!==ev.cues||cues.some(x=>x.end>ev.seconds+.05||x.end<=x.start))throw Error("PILOT_EDITOR_CAPTION_IMPORT");
+   console.log(JSON.stringify({state:"real_caption_editor_parser_verified",srtBytes:s.length,vttBytes:v.length,cues:cues.length,editorParser:true,providerRequests:0}));continue;
   }
   const src=checked(await db.from("studio_assets").select("object_path,byte_size").eq("id",j.asset_id).eq("user_id",j.user_id).eq("project_id",j.project_id).eq("bucket_id","studio-private").single(),"PILOT_SOURCE_REQUIRED");
   const input=Buffer.from(await checked(await db.storage.from("studio-private").download(src.object_path),"PILOT_SOURCE_DOWNLOAD").arrayBuffer());
