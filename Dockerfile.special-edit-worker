@@ -1,0 +1,9 @@
+FROM node:24-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+COPY src/lib/studio-video-edit-special-worker.ts src/lib/studio-video-edit-special-transport.ts src/lib/studio-video-edit-special-provider.ts ./src/lib/
+COPY scripts/studio-special-edit-worker-readiness.mjs ./scripts/
+USER node
+CMD ["node","scripts/studio-special-edit-worker-readiness.mjs"]
