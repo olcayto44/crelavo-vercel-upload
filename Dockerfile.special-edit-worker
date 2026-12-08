@@ -16,3 +16,5 @@ COPY --chown=node:node scripts/studio-live-tracked-mp4-acceptance.mjs ./scripts/
 COPY --chown=node:node scripts/studio-special-live-storage-acceptance.mjs ./scripts/
 
 COPY --chown=node:node scripts/studio-live-edit-source-acceptance.mjs ./scripts/
+
+COPY --chown=node:node scripts/studio-special-customer-fixture-stage.mjs ./scripts/
