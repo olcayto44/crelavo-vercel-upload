@@ -11,3 +11,13 @@ assert(await verifyPrivateVideoImportBytes(new Blob([bytes],{type:"video/mp4"}),
 assert.equal(await verifyPrivateVideoImportBytes(new Blob([Buffer.alloc(64,8)],{type:"video/mp4"}),proof),false);
 assert.equal(await verifyPrivateVideoImportBytes(new Blob([bytes],{type:"video/webm"}),proof),false);
 console.log("PASS private MP4 exact scope, byte count and SHA-256 browser import proof")})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{const {validUpscaleEditorImportProof,verifyPrivateVideoImportBytes}=load("src/lib/studio-private-video-import.ts");
+ const owner="11111111-1111-4111-8111-111111111111",project="22222222-2222-4222-8222-222222222222",id="33333333-3333-4333-8333-333333333333",bytes=Buffer.alloc(64,5),sha256=createHash("sha256").update(bytes).digest("hex"),proof={id,sha256,byteLength:bytes.length,mime:"video/mp4"};
+ const url=new URL("https://yahegfagwxvixjnybkaw.supabase.co/storage/v1/object/sign/studio-video-edit-results/"+owner+"/"+project+"/"+id+".mp4?token=fixture");
+ assert(validUpscaleEditorImportProof(proof,owner,project,id,url));
+ assert(!validUpscaleEditorImportProof(proof,owner,id,project,url));assert(!validUpscaleEditorImportProof({...proof,id:project},owner,project,id,url));
+ assert(!validUpscaleEditorImportProof(proof,owner,project,id,new URL(url.href+"&token=duplicate")));
+ assert(await verifyPrivateVideoImportBytes(new Blob([bytes],{type:"video/mp4"}),proof));
+ assert(!await verifyPrivateVideoImportBytes(new Blob([Buffer.alloc(64,6)],{type:"video/mp4"}),proof));
+ console.log("PASS settled Upscale editor handoff scope and byte integrity");
+})().catch(e=>{console.error(e);process.exitCode=1});
