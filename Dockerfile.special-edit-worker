@@ -4,7 +4,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY src/lib/studio-video-edit-special-worker.ts src/lib/studio-video-edit-special-transport.ts src/lib/studio-video-edit-special-provider.ts ./src/lib/
-COPY scripts/studio-special-edit-worker-readiness.mjs scripts/studio-special-scribe-real-pilot.mjs scripts/studio-special-bria-real-pilot.mjs scripts/studio-special-bria-recover.mjs scripts/studio-video-edit-source-proof.mjs ./scripts/
+COPY scripts/studio-special-edit-worker-readiness.mjs scripts/studio-special-scribe-real-pilot.mjs scripts/studio-special-bria-real-pilot.mjs scripts/studio-special-bria-recover.mjs scripts/studio-special-topaz-void-pilot.mjs scripts/studio-video-edit-source-proof.mjs ./scripts/
 COPY src/lib/studio-video-edit-subtitle-assembly.ts ./src/lib/
 USER node
 CMD ["node","scripts/studio-special-edit-worker-readiness.mjs"]
