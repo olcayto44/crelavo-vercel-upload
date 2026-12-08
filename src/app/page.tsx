@@ -1,3 +1,4 @@
+import {getPublicCustomerReviews,customerReviewSchema,safeJsonLd} from "@/lib/customer-reviews";
 import type { Metadata } from "next";
 import { StudioDiscovery } from "@/components/StudioDiscovery";
 import { Header } from "@/components/Header";
@@ -229,8 +230,10 @@ export default async function HomePage() {
   const heroVideos = configuredShowcaseVideos.filter((video) => video.heroEnabled).sort((a, b) => (a.heroOrder ?? a.order) - (b.heroOrder ?? b.order));
   const activeHeroVideos = heroVideos.length ? heroVideos : configuredShowcaseVideos.slice(0, 1);
   const siteContent = await getConfiguredSiteContentConfig();
+  const reviews=await getPublicCustomerReviews();
+  const reviewSchema=customerReviewSchema(reviews);
   return <>
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareApplicationJsonLd) }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd({...softwareApplicationJsonLd,...reviewSchema}) }} />
     <Header navLinks={siteContent.navLinks} />
     <main className="public-home-page"><style id="clh-css" dangerouslySetInnerHTML={{ __html: css }} />
       <script dangerouslySetInnerHTML={{ __html: `console.log("CL HERO", ${JSON.stringify(activeHeroVideos.map((v) => v.id + "|" + v.heroEnabled + "|" + v.heroOrder + "|" + (v.videoUrl ?? "-")))});` }} /><section id="clh">
@@ -238,6 +241,7 @@ export default async function HomePage() {
         <div className="wrap wall" id="clh-films"><span className="kicker">Showcase</span><h2>The work hits first. Copy comes second.</h2><p className="sub">Muted playback. Every film opens its full Crelavo example.</p><HomeShowcaseGrid films={films} /><a className="more" href="/showcase/explore-samples">Browse all {films.length} samples →</a></div>
         <div className="wrap paths"><span className="kicker">Start with one outcome</span><h2>Pick the job. The studio opens the path.</h2><p className="sub">Omni Assistant is the production door. Credits only move after scope is visible.</p><div className="grid-3"><a className="card" href="/join?idea=Sell+internationally"><span>01</span><h3>Sell internationally</h3><p>Localize hooks, visuals and campaign direction for another market before you buy more traffic.</p></a><a className="card" href="/free-tools/ad-performance-score-checker"><span>02</span><h3>Test an existing ad</h3><p>Run the free AI Ad Scorer on hook, CTA and proof before you spend production credits.</p></a><a className="card" href="/studio"><span>03</span><h3>Create from scratch</h3><p>Product video, landing page, campaign pack or launch asset from one brief.</p></a></div></div>
         <div className="wrap"><StudioDiscovery /></div>
+        {reviews.length>0&&<section className="wrap" aria-label="Verified customer reviews"><span className="kicker">Customer reviews</span><h2>{(reviews.reduce((sum,r)=>sum+r.rating,0)/reviews.length).toFixed(2)} / 5 · {reviews.length} verified customer ratings</h2><p className="sub">Reviews of Crelavo Studio from customers with verified completed work.</p><div className="grid-3">{reviews.map((r,i)=><article className="card" key={i}><strong>{r.rating}/5 · {r.author_name}</strong><p>{r.category.replaceAll("_"," ")} · {r.created_at.slice(0,10)}</p>{r.review_text&&<p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{r.review_text}</p>}</article>)}</div></section>}
         <div className="wrap packs-head"><span className="kicker">Packages</span><h2>Choose the right way in.</h2><div className="packs"><a className="pack intro" href="/pricing"><span>PRO</span><strong>$9.99/mo</strong><p>24-hour preview, then monthly unless cancelled.</p></a><a className="pack" href="/live-sales-credits"><span>Live Sales</span><strong>from $249/mo</strong><p>Service hours, not production credits.</p></a><a className="pack" href="/drone-credits"><span>Drone</span><strong>from $299</strong><p>One-time location and aerial production.</p></a><a className="pack" href="/growth-intelligence"><span>Growth</span><strong>from $179/mo</strong><p>Competitor monitoring and intelligence reports.</p></a></div></div>
 
       </section>
