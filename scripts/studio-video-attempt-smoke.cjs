@@ -6,8 +6,8 @@ const {submitStudioVideoOnce,pollOriginalVideoResult}=load("src/lib/business-pro
  const owner="11111111-1111-4111-8111-111111111111",id="22222222-2222-4222-8222-222222222222";
  const input={modelId:"magi-2",packId:"controlled_1080p_video_test",prompt:"Synthetic advertisement fixture",duration:4,aspect:"16:9"};
  const q=centralVideoQuote(input,owner,0,{});
- const r={id,user_id:owner,quote_hash:q.planHash,pack_id:q.packId,credits:q.packageCredits,duration:4,aspect:"16:9",prompt:input.prompt,estimated_micro_usd:q.providerCostMicroUSD,state:"reserved"};
- const a=prepareStudioVideoAttempt(r);assert.equal(a.payload.body.input.duration,4);assert.equal(a.estimateMicroUSD,320000);assert.equal(a.payload.body.input.generate_audio,true);
+ const r={id,user_id:owner,quote_hash:q.planHash,pack_id:q.packId,credits:q.packageCredits,duration:4,aspect:"16:9",prompt:input.prompt,estimated_micro_usd:input.duration*80000,state:"reserved"};
+ assert.equal(q.providerCostMicroUSD,280000);assert.throws(()=>prepareStudioVideoAttempt({...r,estimated_micro_usd:280000}));const a=prepareStudioVideoAttempt(r);assert.equal(a.payload.body.input.duration,4);assert.equal(a.estimateMicroUSD,320000);assert.equal(a.payload.body.input.generate_audio,true);
  assert.notEqual(prepareStudioVideoAttempt({...r,id:"33333333-3333-4333-8333-333333333333"}).requestHash,a.requestHash);
  assert.throws(()=>prepareStudioVideoAttempt({...r,credits:r.credits+1}));assert.throws(()=>prepareStudioVideoAttempt({...r,prompt:"Changed prompt"}));
  let sent=0,claimed=false;

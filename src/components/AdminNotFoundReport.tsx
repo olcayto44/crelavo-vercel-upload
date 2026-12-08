@@ -1,0 +1,9 @@
+"use client";
+import {useEffect,useState} from "react";
+import {adminApiHeaders,getStoredAdminApiToken} from "@/lib/admin-client-auth";
+import {supabaseBrowser} from "@/lib/supabase";
+type Row={path:string;views:number;lastSeen:string;sources:string[]};
+export function AdminNotFoundReport(){const [data,setData]=useState<{rows:Row[];truncated:boolean}|null>(null),[error,setError]=useState("");
+ useEffect(()=>{let stopped=false;async function load(){try{const {data}=await supabaseBrowser().auth.getUser();const r=await fetch("/api/admin/not-found-report",{cache:"no-store",headers:adminApiHeaders(data.user?.email||"",getStoredAdminApiToken())});const j=await r.json();if(!r.ok||!Array.isArray(j.rows))throw Error("404 report unavailable");if(!stopped){setData(j);setError("")}}catch{if(!stopped)setError("404 report unavailable / access required")}}void load();const timer=window.setInterval(load,60000);return()=>{stopped=true;window.clearInterval(timer)}},[]);
+ return <section className="card admin-wide-card" style={{marginTop:20}}><h2>404 · Broken page URLs</h2><p>Last 7 days · client-reported page-not-found views, not unique visitors. Query strings excluded.</p>{error?<p>{error}</p>:!data?<p>Loading…</p>:!data.rows.length?<p>No new 404 events recorded yet.</p>:<div style={{overflowX:"auto"}}><table><thead><tr><th>Path</th><th>Views</th><th>Last seen</th><th>Referring domains</th></tr></thead><tbody>{data.rows.map(row=><tr key={row.path}><td style={{overflowWrap:"anywhere"}}>{row.path}</td><td>{row.views}</td><td>{new Date(row.lastSeen).toLocaleString()}</td><td>{row.sources.join(", ")}</td></tr>)}</tbody></table>{data.truncated&&<p>Most recent 1,000 events only.</p>}</div>}</section>;
+}

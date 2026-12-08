@@ -6,7 +6,7 @@ const schema=z.strictObject({id:z.string().uuid(),user_id:z.string().uuid(),quot
 export function prepareStudioVideoAttempt(raw:unknown){
  const r=schema.parse(raw);
  const quote=centralVideoQuote({modelId:"magi-2",packId:r.pack_id,prompt:r.prompt,duration:r.duration,aspect:r.aspect},r.user_id,0,{});
- if(quote.planHash!==r.quote_hash||quote.packageCredits!==r.credits||quote.providerCostMicroUSD!==r.estimated_micro_usd)throw Error("studio_video_quote_changed");
+ if(quote.planHash!==r.quote_hash||quote.packageCredits!==r.credits||quote.providerCostMicroUSD!==r.duration*70000||r.estimated_micro_usd!==r.duration*80000)throw Error("studio_video_quote_changed");
  const payload=preparePoyoMagi({mode:"text",prompt:r.prompt,duration:r.duration,ratio:r.aspect,audio:true,assets:[]},"https://crelavo.com");
  const requestHash=createHash("sha256").update(JSON.stringify({version:"studio-video-poyo-v1",owner:r.user_id,reservation:r.id,quoteHash:r.quote_hash,payload})).digest("hex");
  return {reservationId:r.id,owner:r.user_id,quoteHash:r.quote_hash,requestHash,payload,estimateMicroUSD:r.estimated_micro_usd,dispatchEnabled:false as const};

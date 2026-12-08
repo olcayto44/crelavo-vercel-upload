@@ -34,8 +34,8 @@ if(!c.pilot){
  const gate=await c.db.from("studio_video_customer_policy").select("enabled").eq("singleton",true).maybeSingle();
  if(gate.error||gate.data?.enabled!==true)return noStoreJson({ok:false,code:"customer_dispatch_disabled"},{status:403});
 }
-const q=centralVideoQuote(p.quote,c.owner,0);if(q.planHash!==p.planHash||q.packageCredits!==600||q.providerCostMicroUSD!==320000)throw Error("quote");
-const attempt=prepareStudioVideoAttempt({id:p.id,user_id:c.owner,quote_hash:q.planHash,pack_id:q.packId,credits:q.packageCredits,duration:p.quote.duration,aspect:p.quote.aspect,prompt:p.quote.prompt,estimated_micro_usd:q.providerCostMicroUSD,state:"reserved"});
+const q=centralVideoQuote(p.quote,c.owner,0);if(q.planHash!==p.planHash||q.packageCredits!==600||q.providerCostMicroUSD!==280000)throw Error("quote");
+const attempt=prepareStudioVideoAttempt({id:p.id,user_id:c.owner,quote_hash:q.planHash,pack_id:q.packId,credits:q.packageCredits,duration:p.quote.duration,aspect:p.quote.aspect,prompt:p.quote.prompt,estimated_micro_usd:320000,state:"reserved"});
 const r=await c.db.rpc("studio_video_live_enqueue",{p_user:c.owner,p_id:p.id,p_quote:q.planHash,p_tariff:c.tariff,p_pack:q.packId,p_duration:p.quote.duration,p_aspect:p.quote.aspect,p_prompt:p.quote.prompt,p_request:attempt.requestHash});if(r.error){const code=r.error.message;if(["video_customer_daily_limit","video_customer_disabled","video_tariff_unapproved","video_existing_hold","video_single_pilot_limit"].includes(code))return noStoreJson({ok:false,code,productionStarted:false},{status:409});throw Error("enqueue");}
 return noStoreJson({ok:true,...r.data,dispatchEnabled:false});
 }catch{return noStoreJson({ok:false,code:"video_request_unconfirmed_check_history"},{status:409})}}

@@ -112,7 +112,7 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hid
           <div className="tools-mega-wrap" key={`${item.href}-${item.label}`}>
             {tr ? <Link className="tools-mega-trigger" href="/tools">Araçlar</Link> : <LocalizedNavLink className="tools-mega-trigger" href="/tools" label="Tools" languageOverride={languageOverride} />}
             <div className="tools-mega-menu">
-              <div className="tools-mega-group"><strong>{label("Studio tools")}</strong><Link href="/studio">Crelavo Studio</Link><Link href={route("/tools/video-editor")}>{label("Video Editor")}</Link><Link href={route("/tools/image-editor")}>{label("Image Editor")}</Link><Link href={route("/tools/media-library")}>{label("Media Library")}</Link></div>
+              <div className="tools-mega-group"><strong>{label("Studio tools")}</strong><Link href="/studio">Crelavo Studio</Link><Link href={["tr","de","fr","zh"].includes(languageOverride||"")?"/"+languageOverride+"/models":"/models"}>{tr?"Yapay zekâ modelleri":"AI Models"}</Link><Link href={route("/tools/video-editor")}>{label("Video Editor")}</Link><Link href={route("/tools/image-editor")}>{label("Image Editor")}</Link><Link href={route("/tools/media-library")}>{label("Media Library")}</Link></div>
               {footerGroups.slice(0, 3).map((group) => (
                 <div className="tools-mega-group" key={group.title}>
                   <strong>{group.title}</strong>
