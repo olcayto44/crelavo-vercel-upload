@@ -1,7 +1,7 @@
 // Isolated provider transport. Never enable production, infer billing or debit credits.
 import {createHash} from "node:crypto";
 import {z} from "zod";
-import {reviewedSpecialEditPayload,scribeWordsToCaptions} from "./studio-video-edit-special-provider";
+import {reviewedSpecialEditPayload,scribeWordsToCaptions} from "./studio-video-edit-special-provider.ts";
 const models={enhance:"topaz/upscale/video/precision",background:"bria/video/background-removal/v3",object:"fal-ai/void-video-inpainting",subtitles:"fal-ai/elevenlabs/speech-to-text/scribe-v2"} as const;
 type Operation=keyof typeof models;
 type Scope={owner:string;projectId:string;requestId:string;sha256:string;chunkIndex?:number};
