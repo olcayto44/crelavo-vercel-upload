@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   const invoiceReference = String(body.invoiceReference ?? body.invoiceUrl ?? "").trim();
   const notifyUser = body.notifyUser !== false;
 
-  if (!email || !Number.isFinite(rawAmount) || rawAmount <= 0) {
+  if (!email || !Number.isSafeInteger(rawAmount) || rawAmount <= 0 || rawAmount > 100000000) {
     return Response.json({ error: "Valid email and positive credit amount are required." }, { status: 400 });
   }
   if (!["add", "remove"].includes(action)) {
@@ -65,53 +65,12 @@ export async function POST(request: Request) {
       profile = canonicalProfile;
     }
 
-    const { data: currentBalance, error: balanceReadError } = await supabase
-      .from("credit_balances")
-      .select("balance, reserved, bonus_credits")
-      .eq("user_id", profile.id)
-      .maybeSingle();
-
-    if (balanceReadError) throw balanceReadError;
-
-    const current = currentBalance?.balance ?? 0;
-    const nextReserved = currentBalance?.reserved ?? 0;
-    const nextBalance = Math.max(0, current + amount);
-    if (action === "remove" && nextBalance < nextReserved) {
-      return Response.json({ error: `Cannot remove credits below the active reserved amount. Reserved: ${nextReserved}, removable: ${Math.max(0, current - nextReserved)}.` }, { status: 409 });
-    }
-    const currentBonus = currentBalance?.bonus_credits ?? 0;
-    const nextBonusCredits = action === "add" ? currentBonus + Math.abs(amount) : Math.max(0, currentBonus - Math.abs(amount));
-
-    const { data: balance, error: balanceError } = await supabase
-      .from("credit_balances")
-      .upsert({
-        user_id: profile.id,
-        balance: nextBalance,
-        reserved: nextReserved,
-        bonus_credits: nextBonusCredits,
-        updated_at: new Date().toISOString()
-      }, { onConflict: "user_id" })
-      .select("balance, reserved, bonus_credits, updated_at")
-      .single();
-
-    if (balanceError) throw balanceError;
-
-    const eventNote = [
-      note,
-      receiptReference ? `receipt=${receiptReference}` : "",
-      invoiceReference ? `invoice=${invoiceReference}` : ""
-    ].filter(Boolean).join(" | ");
-
-    const { error: eventError } = await supabase
-      .from("credit_events")
-      .insert({
-        user_id: profile.id,
-        type: "adjustment",
-        amount,
-        note: eventNote
-      });
-
-    if (eventError) throw eventError;
+    const eventNote = [note,receiptReference ? `receipt=${receiptReference}` : "",invoiceReference ? `invoice=${invoiceReference}` : ""].filter(Boolean).join(" | ");
+    const result = await supabase.rpc("studio_admin_adjust_credits",{p_user:profile.id,p_amount:amount,p_note:eventNote});
+    if(result.error)throw Error("Credit adjustment unconfirmed; check ledger before retrying.");
+    if(result.data?.state==="insufficient")return Response.json({error:"Cannot remove credits below active reserved amount.",reserved:result.data.reserved},{status:409});
+    if(result.data?.state!=="adjusted")throw Error("Credit adjustment requires review.");
+    const {state:adjustmentState,...balance}=result.data;
 
     const emailResult = action === "add" && notifyUser
       ? await sendCreditActivationEmail({
