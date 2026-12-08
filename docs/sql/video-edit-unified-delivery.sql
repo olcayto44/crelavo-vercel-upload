@@ -24,5 +24,9 @@ create table if not exists public.studio_video_edit_delivery_reviews (
 alter table public.studio_video_edit_delivery_reviews enable row level security;
 revoke all on public.studio_video_edit_delivery_reviews from public,anon,authenticated,service_role;
 grant select,insert on public.studio_video_edit_delivery_reviews to service_role;
+drop policy if exists studio_special_edit_server_only on storage.objects;
+create policy studio_special_edit_server_only on storage.objects as restrictive for all to anon,authenticated
+using(bucket_id not in ('studio-video-edit-special-results','studio-video-edit-audio'))
+with check(bucket_id not in ('studio-video-edit-special-results','studio-video-edit-audio'));
 -- Do not grant reserve/claim/settle or turn on any tariffs. No wallet mutation.
 commit;
