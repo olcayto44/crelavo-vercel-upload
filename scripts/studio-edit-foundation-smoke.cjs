@@ -128,3 +128,11 @@ require("./customer-review-smoke.cjs");
  assert.throws(()=>draftBriaObjectRemoval(url,scope,"red square",5000));assert.throws(()=>draftBriaObjectRemoval(url.replace(owner,projectId),scope,"red square",2048));
  console.log("PASS real VOID duration/audio regression and inactive Bria erase alternative");
 }
+
+{
+ const {parseSrt}=load("src/lib/studio-editor-caption-import.ts");
+ const s="1\n00:00:00,100 --> 00:00:02,000\nCrelavo Studio test.\n";assert.deepEqual(parseSrt(s),[{start:.1,end:2,text:"Crelavo Studio test."}]);
+ assert.equal(parseSrt("1\n00:60:00,000 --> 00:60:01,000\nBad").length,0);
+ assert.equal(parseSrt("1\n00:00:00,000 --> 00:00:02,000\n"+"x".repeat(250001)).length,0);
+ console.log("PASS shared editor caption parser: provider SRT format, invalid clocks and oversized input");
+}

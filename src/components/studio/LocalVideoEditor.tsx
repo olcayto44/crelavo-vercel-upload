@@ -1,5 +1,6 @@
 "use client";
 import {validPrivateVideoImportProof,verifyPrivateVideoImportBytes,validUpscaleEditorImportProof} from "@/lib/studio-private-video-import";
+import {parseSrt,type CaptionCue} from "@/lib/studio-editor-caption-import";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useWorkspaceLanguage } from "@/components/assistant-work/useWorkspaceLanguage";
 import { workspaceLanguages } from "@/lib/assistant-work/workspace-i18n";
@@ -21,7 +22,6 @@ const timecode=(n:number)=>{const s=Math.max(0,Math.floor(Number.isFinite(n)?n:0
 function StudioIcon({name}:{name:string}){const paths:Record<string,string>={Media:"M3 7h6l2 2h10v11H3z M3 7V4h7l2 3",Text:"M4 5h16 M12 5v14 M8 19h8",Images:"M3 4h18v16H3z M3 16l5-5 4 4 3-3 6 6 M16 8h.01",Transitions:"M3 5l9 7-9 7z M21 5l-9 7 9 7z",Audio:"M9 18V5l11-2v13 M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0 M20 16a3 2 0 1 1-6 0 3 2 0 0 1 6 0",Layers:"M12 3l10 5-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5",Upload:"M12 16V3 M7 8l5-5 5 5 M4 15v6h16v-6",Play:"M8 4l13 8-13 8z",Pause:"M8 5v14 M16 5v14",Previous:"M5 5v14 M19 5L7 12l12 7z",Next:"M19 5v14 M5 5l12 7-12 7z",Fullscreen:"M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5"};return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]||paths.Media}/></svg>}
 
 const VIDEO_PROJECT_DB = "crelavo-studio-local-video-project-v1";
-type CaptionCue = { start: number; end: number; text: string };
 type ImageKeyframe={at:number;x:number;y:number;size:number;opacity:number};
 type ImageLayer={hidden?:boolean;locked?:boolean;keyframes?:ImageKeyframe[];id:string;file:File;start:number;end:number;x:number;y:number;size:number;opacity:number};
 type TransitionStyle="black"|"white"|"wipe-left"|"wipe-right"|"zoom"|"slide"|"dissolve"|"crossfade";
@@ -100,27 +100,6 @@ function ClipFilmstrip({clip}:{clip:Clip}){
   return()=>{live=false;video.onloadedmetadata=null;video.onseeked=null;video.removeAttribute("src");video.load()};
  },[clip.url,clip.start,clip.end]);
  return <span className="studio-film-frames" aria-hidden="true">{frames.map((frame,i)=><img key={i} src={frame} alt="" draggable={false}/>)}</span>;
-}
-function parseSrt(source: string): CaptionCue[] {
-  // Strict bounded parsing: do not interpret markup or run HTML from subtitles.
-  const cues: CaptionCue[] = [];
-  const time = (value: string) => {
-    const match = value.trim().match(/^(\d{2}):(\d{2}):(\d{2})[,.](\d{3})$/);
-    if (!match) return NaN;
-    return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) + Number(match[4]) / 1000;
-  };
-  for (const block of source.replace(/\r/g, "").trim().split(/\n\s*\n/)) {
-    const lines = block.split("\n");
-    const lineIndex = lines.findIndex(line => line.includes("-->"));
-    if (lineIndex < 0) continue;
-    const parts = lines[lineIndex].split("-->");
-    const start = time(parts[0] || ""), end = time(parts[1] || "");
-    const text = lines.slice(lineIndex + 1).join(" ").replace(/<[^>]*>/g, "").trim().slice(0, 240);
-    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end > 7200 || !text) continue;
-    cues.push({ start, end, text });
-    if (cues.length >= 500) break;
-  }
-  return cues.sort((a,b) => a.start - b.start);
 }
 function captionAt(cues: CaptionCue[], at: number) {
   return cues.find(cue => at >= cue.start && at < cue.end)?.text || "";
