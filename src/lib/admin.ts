@@ -1,4 +1,5 @@
 export const adminMenu = [
+  { label: "Müşteri değerlendirmeleri", href: "/admin/customer-reviews", group: "Content" },
   {
     "label": "Genel bakış",
     "href": "/admin",
