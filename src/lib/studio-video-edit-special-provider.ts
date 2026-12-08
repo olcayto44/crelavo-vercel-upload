@@ -111,3 +111,15 @@ export function draftVideoEditCommercialQuote(input:VideoEditCommercialInput,ter
  const sale=draftVideoEditSaleCredits(providerCostMicroUSD,terms.netMicroUSDPerCredit,terms.variableOverheadMicroUSD,terms.marginBasisPoints);
  return {operation:input.operation,lines,providerCostMicroUSD,variableOverheadMicroUSD:terms.variableOverheadMicroUSD,marginBasisPoints:terms.marginBasisPoints,suggestedCredits:sale.suggestedCredits,active:false as const,dispatchEnabled:false as const,accountRateVerified:false as const,requiresApprovedAccountTariff:true as const};
 }
+
+/** Separate candidates: keep the already tested legacy contract intact. No dispatch. */
+export function reviewedSpecialEditPayload(operation:"enhance"|"background"|"object"|"subtitles",sourceUrl:string,scope:Scope,mask?:string,replacement?:string){
+ if(operation==="enhance"){
+  // Reuse the isolated signed MP4 scope validator; discard the legacy payload.
+  specialEditPayload("background",sourceUrl,scope);
+  return {model:"topaz/upscale/video/precision",input:{video_url:sourceUrl,model:"Proteus",upscale_factor:1,H264_output:true,enable_safety_checker:true},dispatchEnabled:false as const};
+ }
+ const candidate=specialEditPayload(operation,sourceUrl,scope,mask,replacement);
+ if(operation==="background")return {model:"bria/video/background-removal/v3",input:{...candidate.input,auto_zoom:false},dispatchEnabled:false as const};
+ return {...candidate,dispatchEnabled:false as const};
+}

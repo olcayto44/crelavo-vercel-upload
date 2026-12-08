@@ -1,3 +1,4 @@
+import {scribeWordsToCaptions} from "./studio-video-edit-special-provider";
 // Provider payload preparation only; no network, reservation, or execution.
 export const VIDEO_EDIT_MODELS={
  enhance:"fal-ai/bytedance-upscaler/upscale/video",
@@ -39,6 +40,7 @@ export function planVideoEdit(source:Source,request:EditRequest){
 }
 export type TimedCaption={start:number;end:number;text:string};
 export function normalizeCaptionSegments(value:unknown,duration:number):TimedCaption[]{
+ if(value&&typeof value==="object"&&Array.isArray((value as {words?:unknown}).words))return scribeWordsToCaptions(value,duration);
  if(!Number.isFinite(duration)||duration<=0||!value||typeof value!=="object"||!Array.isArray((value as {segments?:unknown}).segments))throw Error("Invalid timed transcript");
  const rows=(value as {segments:unknown[]}).segments;
  if(rows.length>500)throw Error("Transcript requires chunked subtitle review");
