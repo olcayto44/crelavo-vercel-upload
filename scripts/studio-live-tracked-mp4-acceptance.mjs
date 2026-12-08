@@ -53,7 +53,7 @@ async function main(){
   const r=await fetch(url,{redirect:"error",signal:AbortSignal.timeout(25000)});if(!r.ok||!r.body)throw Error("LIVE_DOWNLOAD");
   const reader=r.body.getReader(),parts=[];let size=0;try{for(;;){const x=await reader.read();if(x.done)break;size+=x.value.length;if(size>5000000)throw Error("LIVE_OUTPUT_LIMIT");parts.push(x.value);}}finally{await reader.cancel().catch(()=>{})}
   const output=Buffer.concat(parts),media=await verifyVideoEditSource(output,{includeMediaDetails:true});
-  if(media.width!==270||media.height!==480||Math.abs(media.duration_ms-2000)>500||proof.hasAudio&&!media.hasAudio)throw Error("LIVE_OUTPUT_MEDIA");
+  if(media.width!==480||media.height!==854||Math.abs(media.duration_ms-2000)>500||proof.hasAudio&&!media.hasAudio)throw Error("LIVE_OUTPUT_MEDIA");
   const direct=await fetch(prod+"/storage/v1/object/public/studio-private/"+outPath,{redirect:"error",signal:AbortSignal.timeout(10000)});if(direct.ok)throw Error("LIVE_PUBLIC_LEAK");
   if(before!==await getWallet())throw Error("LIVE_WALLET_CHANGED");
   console.log(JSON.stringify({state:"live_tracked_mp4_http_verified",width:media.width,height:media.height,durationMs:media.duration_ms,bytes:output.length,audioPreserved:!proof.hasAudio||media.hasAudio,idempotent:true,privateDownload:true,walletUnchanged:true,providerRequests:0}));
