@@ -14,3 +14,5 @@ COPY --chown=node:node src/lib/studio-editor-caption-import.ts ./src/lib/
 COPY --chown=node:node scripts/studio-live-tracked-mp4-acceptance.mjs ./scripts/
 
 COPY --chown=node:node scripts/studio-special-live-storage-acceptance.mjs ./scripts/
+
+COPY --chown=node:node scripts/studio-live-edit-source-acceptance.mjs ./scripts/
