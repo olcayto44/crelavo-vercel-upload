@@ -72,7 +72,7 @@ export async function POST(req:Request){
   const q=specialCustomerQuote({owner:user.id,project:p.project,asset:p.asset,operation:p.operation,prompt:p.prompt},{...f,bytes:Number(f.bytes)},t,terms.data,w.balance-w.reserved);
   if(p.action==="quote")return reply({ok:true,credits:q.credits,planHash:q.planHash,operation:q.operation,creditCheck:q.creditCheck,productionStarted:false});
   if(q.planHash!==p.planHash||q.credits!==p.credits)return reply({ok:false,code:"quote_changed"},409);
-  if(!q.creditCheck.ok)return reply({ok:false,code:"insufficient_credits",...q.creditCheck},402);
+  if(!q.creditCheck.ok)return reply({...q.creditCheck,ok:false,code:"insufficient_credits"},402);
   const identity=specialCustomerIdentity({id:p.id,owner:user.id,project:p.project,sourceSha:q.sourceSha,quoteHash:q.planHash,operation:p.operation,prompt:p.prompt});
   const r=await db.rpc("studio_special_customer_enqueue",{p_user:user.id,p_id:p.id,p_project:p.project,p_asset:p.asset,p_sha:q.sourceSha,p_quote:q.planHash,p_tariff:q.tariffId,p_version:q.tariffVersion,p_operation:p.operation,p_prompt:p.prompt,p_credits:q.credits,p_cost:q.cost,p_request:identity.requestHash});
   if(r.error)return reply({ok:false,code:"reservation_unconfirmed_check_history"},409);
