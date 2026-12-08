@@ -40,6 +40,19 @@ create table if not exists public.studio_special_edit_rejections (
  reason text not null check(reason in ('duration_changed','resolution_changed','audio_lost','alpha_invalid','caption_invalid','semantic_rejected')),
  reviewed_at timestamptz not null default now()
 );
+create table if not exists public.studio_special_edit_candidate_proofs (
+ reservation_id uuid primary key references public.studio_video_edit_reservations(id) on delete restrict,
+ task_id text not null,source_sha256 text not null check(source_sha256 ~ '^[a-f0-9]{64}$'),result_sha256 text not null check(result_sha256 ~ '^[a-f0-9]{64}$'),
+ audio_preserved boolean not null check(audio_preserved),alpha_samples integer not null check(alpha_samples between 0 and 30),alpha_mixed integer not null check(alpha_mixed between 0 and alpha_samples),caption_count integer not null check(caption_count between 0 and 500),verified_at timestamptz not null default now()
+);
+create table if not exists public.studio_special_edit_quality_decisions (
+ reservation_id uuid primary key references public.studio_video_edit_reservations(id) on delete restrict,
+ task_id text not null,result_sha256 text not null check(result_sha256 ~ '^[a-f0-9]{64}$'),accepted boolean not null,reviewer_sha256 text not null check(reviewer_sha256 ~ '^[a-f0-9]{64}$'),reviewed_at timestamptz not null default now()
+);
+alter table public.studio_special_edit_candidate_proofs enable row level security;
+alter table public.studio_special_edit_quality_decisions enable row level security;
+revoke all on public.studio_special_edit_candidate_proofs,public.studio_special_edit_quality_decisions from public,anon,authenticated,service_role;
+grant select on public.studio_special_edit_candidate_proofs,public.studio_special_edit_quality_decisions to service_role;
 alter table public.studio_special_edit_terms enable row level security;
 alter table public.studio_special_edit_orders enable row level security;
 alter table public.studio_special_edit_rejections enable row level security;
@@ -140,7 +153,7 @@ end $function$
 ;
 create or replace function public.studio_special_customer_record(p_user uuid,p_id uuid,p_task text,p_cost bigint,p_evidence text,p_artifact jsonb,p_rejection jsonb)
 returns boolean language plpgsql security definer set search_path='' as $$
-declare r public.studio_video_edit_reservations%rowtype; a public.studio_video_edit_attempts%rowtype; p public.studio_video_edit_proofs%rowtype; x public.studio_video_edit_artifacts%rowtype; c public.studio_video_edit_cost_receipts%rowtype; j public.studio_special_edit_rejections%rowtype; expected_path text; expected_mime text; outcome text; b bigint; width integer; height integer; duration integer;
+declare r public.studio_video_edit_reservations%rowtype; a public.studio_video_edit_attempts%rowtype; p public.studio_video_edit_proofs%rowtype; x public.studio_video_edit_artifacts%rowtype; c public.studio_video_edit_cost_receipts%rowtype; j public.studio_special_edit_rejections%rowtype; expected_path text; expected_mime text; outcome text; b bigint; width integer; height integer; duration integer; samples integer; mixed integer; captions integer; candidate public.studio_special_edit_candidate_proofs%rowtype;
 begin
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('studio-video-edit:'||p_user::text,0));
  select * into r from public.studio_video_edit_reservations where id=p_id and user_id=p_user and state='reserved' and operation in ('enhance','background','object','subtitles') for update;
@@ -158,6 +171,12 @@ begin
   insert into public.studio_video_edit_artifacts(reservation_id,task_id,object_path,sha256,bytes,width,height,duration_ms,mime,proof_version) values(r.id,p_task,expected_path,p_artifact->>'sha256',b,width,height,duration,expected_mime,1) on conflict(reservation_id) do nothing;
   select * into x from public.studio_video_edit_artifacts where reservation_id=r.id;
   if (x.task_id,x.object_path,x.sha256,x.bytes,x.width,x.height,x.duration_ms,x.mime,x.proof_version) is distinct from (p_task,expected_path,p_artifact->>'sha256',b,width,height,duration,expected_mime,1) then raise exception 'special_artifact_conflict';end if;
+  if p_artifact->>'audio_preserved' is distinct from 'true' or coalesce(p_artifact->>'alpha_samples','') !~ '^[0-9]{1,2}$' or coalesce(p_artifact->>'alpha_mixed','') !~ '^[0-9]{1,2}$' or coalesce(p_artifact->>'caption_count','') !~ '^[0-9]{1,3}$' then raise exception 'special_technical_proof';end if;
+  samples:=(p_artifact->>'alpha_samples')::integer;mixed:=(p_artifact->>'alpha_mixed')::integer;captions:=(p_artifact->>'caption_count')::integer;
+  if (r.operation='background' and (samples<3 or samples>30 or mixed>samples or mixed*100<samples*67 or captions<>0)) or (r.operation='subtitles' and (samples<>0 or mixed<>0 or captions not between 1 and 500)) or (r.operation in ('enhance','object') and (samples<>0 or mixed<>0 or captions<>0)) then raise exception 'special_technical_proof';end if;
+  insert into public.studio_special_edit_candidate_proofs(reservation_id,task_id,source_sha256,result_sha256,audio_preserved,alpha_samples,alpha_mixed,caption_count) values(r.id,p_task,r.source_sha256,x.sha256,true,samples,mixed,captions) on conflict(reservation_id) do nothing;
+  select * into candidate from public.studio_special_edit_candidate_proofs where reservation_id=r.id;
+  if (candidate.task_id,candidate.source_sha256,candidate.result_sha256,candidate.audio_preserved,candidate.alpha_samples,candidate.alpha_mixed,candidate.caption_count) is distinct from (p_task,r.source_sha256,x.sha256,true,samples,mixed,captions) then raise exception 'special_technical_proof_conflict';end if;
   outcome:='delivered';
  elsif p_rejection is not null then
   if a.state<>'completed_review' or p_cost<=0 or coalesce(p_rejection->>'sha256','') !~ '^[a-f0-9]{64}$' or coalesce(p_rejection->>'reason','') not in ('duration_changed','resolution_changed','audio_lost','alpha_invalid','caption_invalid') or exists(select 1 from public.studio_video_edit_artifacts where reservation_id=r.id) or exists(select 1 from public.studio_video_edit_delivery_reviews where reservation_id=r.id) then return false;end if;
@@ -224,5 +243,34 @@ begin
 end; $$;
 revoke all on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) from public,anon,authenticated,service_role;
 grant execute on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) to service_role;
+create or replace function public.studio_special_customer_review(p_id uuid,p_task text,p_sha text,p_accept boolean,p_reviewer_sha text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare r public.studio_video_edit_reservations%rowtype; candidate public.studio_special_edit_candidate_proofs%rowtype; d public.studio_special_edit_quality_decisions%rowtype; o uuid;
+begin
+ if p_accept is null or coalesce(p_reviewer_sha,'') !~ '^[a-f0-9]{64}$' or coalesce(p_sha,'') !~ '^[a-f0-9]{64}$' then raise exception 'special_quality_scope';end if;
+ select user_id into o from public.studio_video_edit_reservations where id=p_id and operation in ('enhance','background','object','subtitles');
+ if not found then raise exception 'special_quality_order';end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('studio-video-edit:'||o::text,0));
+ select * into r from public.studio_video_edit_reservations where id=p_id and user_id=o for update;
+ if not found then raise exception 'special_quality_order';end if;
+ select * into d from public.studio_special_edit_quality_decisions where reservation_id=p_id;
+ if found then
+  if (d.task_id,d.result_sha256,d.accepted) is distinct from (p_task,p_sha,p_accept) then raise exception 'special_quality_decision_conflict';end if;
+  if r.state in ('settled','refunded') then return jsonb_build_object('state',r.state,'idempotent',true);end if;
+  raise exception 'special_quality_reconciliation';
+ end if;
+ if r.state<>'reserved' or not exists(select 1 from public.studio_video_edit_attempts a where a.reservation_id=p_id and a.provider_task_id=p_task and a.state='completed_review') or not exists(select 1 from public.studio_video_edit_cost_receipts c where c.reservation_id=p_id and c.task_id=p_task and c.outcome='delivered' and c.actual_micro_usd>0 and c.actual_micro_usd<=r.estimated_micro_usd) or not exists(select 1 from public.studio_video_edit_artifacts a where a.reservation_id=p_id and a.task_id=p_task and a.sha256=p_sha) or exists(select 1 from public.studio_video_edit_delivery_reviews where reservation_id=p_id) or exists(select 1 from public.studio_special_edit_rejections where reservation_id=p_id) then raise exception 'special_quality_unavailable';end if;
+ select * into candidate from public.studio_special_edit_candidate_proofs where reservation_id=p_id and task_id=p_task and source_sha256=r.source_sha256 and result_sha256=p_sha for share;
+ if not found then raise exception 'special_candidate_proof_missing';end if;
+ insert into public.studio_special_edit_quality_decisions(reservation_id,task_id,result_sha256,accepted,reviewer_sha256) values(p_id,p_task,p_sha,p_accept,p_reviewer_sha);
+ if p_accept then
+  insert into public.studio_video_edit_delivery_reviews(reservation_id,operation,task_id,source_sha256,result_sha256,technical_verified,audio_preserved,semantic_verified,alpha_samples,alpha_mixed,caption_count) values(p_id,r.operation,p_task,r.source_sha256,p_sha,true,candidate.audio_preserved,true,candidate.alpha_samples,candidate.alpha_mixed,candidate.caption_count);
+ else
+  insert into public.studio_special_edit_rejections(reservation_id,task_id,result_sha256,reason) values(p_id,p_task,p_sha,'semantic_rejected');
+ end if;
+ return public.studio_special_customer_finish(o,p_id,p_task);
+end $$;
+revoke all on function public.studio_special_customer_review(uuid,text,text,boolean,text) from public,anon,authenticated,service_role;
+grant execute on function public.studio_special_customer_review(uuid,text,text,boolean,text) to service_role;
 -- Do not enable existing production tariff gate, add paid worker flags, or change Whop.
 commit;
