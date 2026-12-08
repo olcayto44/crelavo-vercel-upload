@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),{load}=require("./studio-agent-test-loader.cjs");
+const {customerReviewSchema,safeJsonLd}=load("src/lib/customer-reviews.ts",{"server-only":{},"@/lib/supabase":{supabaseAdmin:()=>{throw Error("no database in unit test")}}});
+assert.deepEqual(customerReviewSchema([]),{});
+const base={author_name:"Fixture only",review_text:"",category:"video_tools",created_at:"2026-12-08T00:00:00Z"};
+const mixed=customerReviewSchema([{...base,rating:1,review_text:"Needs improvement"},{...base,rating:5}]);
+assert.equal(mixed.aggregateRating.ratingValue,3);assert.equal(mixed.aggregateRating.ratingCount,2);assert.equal(mixed.aggregateRating.reviewCount,1);assert.equal(mixed.review[0].reviewRating.ratingValue,1);
+assert.equal(customerReviewSchema([{...base,rating:2}]).review,undefined);
+const payload=safeJsonLd({review:"</script><script>alert(1)</script>"});assert(!payload.includes("<"));assert.equal(JSON.parse(payload).review,"</script><script>alert(1)</script>");
+const home=fs.readFileSync("src/app/page.tsx","utf8"),route=fs.readFileSync("src/app/api/customer-reviews/route.ts","utf8"),admin=fs.readFileSync("src/app/admin/customer-reviews/page.tsx","utf8");
+assert(home.includes("customerReviewSchema(reviews)")&&home.includes("reviews.map")&&home.includes("safeJsonLd"));
+assert(route.includes("consent:z.literal(true)")&&route.includes("studio_review_submit")&&route.includes("email_confirmed_at")&&route.includes('.eq("user_id",s.u.id)'));
+assert(admin.includes("if(!await isOwner())")&&admin.includes('["pending","published","hidden"]')&&!admin.includes('rating:v.'));
+console.log("PASS review schema omission, negative ratings, exact counts, escaped JSON-LD, owner-only moderation and consent");
