@@ -136,3 +136,5 @@ require("./customer-review-smoke.cjs");
  assert.equal(parseSrt("1\n00:00:00,000 --> 00:00:02,000\n"+"x".repeat(250001)).length,0);
  console.log("PASS shared editor caption parser: provider SRT format, invalid clocks and oversized input");
 }
+
+require("./studio-special-live-delivery-smoke.cjs");
