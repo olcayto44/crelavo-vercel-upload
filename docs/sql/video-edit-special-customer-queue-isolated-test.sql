@@ -25,17 +25,20 @@ begin
    result:=public.studio_special_customer_cancel(f.user_id,rid);
    if result->>'state'<>'cancelled' then raise exception 'cancel';end if;
   else
+   update public.studio_special_edit_terms set margin_bps=2001 where tariff_id=tar;
+   if public.studio_special_customer_claim(f.user_id,rid,h,f.sha256) then raise exception 'changed terms accepted';end if;
+   update public.studio_special_edit_terms set margin_bps=2000 where tariff_id=tar;
    if not public.studio_special_customer_claim(f.user_id,rid,h,f.sha256) or public.studio_special_customer_claim(f.user_id,rid,h,f.sha256) then raise exception 'claim idempotency';end if;
    if not public.studio_special_customer_observe(f.user_id,rid,h,'submitted',task) or public.studio_special_customer_observe(f.user_id,rid,h,'processing',gen_random_uuid()::text) then raise exception 'original task';end if;
    result:=public.studio_special_customer_cancel(f.user_id,rid);
    if result->>'state'<>'provider_review' then raise exception 'unsafe cancellation';end if;
    if op='object' then
     if not public.studio_special_customer_observe(f.user_id,rid,h,'completed_review',task) then raise exception 'observe object';end if;
-    insert into public.studio_special_edit_rejections(reservation_id,task_id,result_sha256,reason) values(rid,task,h,'audio_lost');
-    insert into public.studio_video_edit_cost_receipts(reservation_id,task_id,actual_micro_usd,evidence,outcome) values(rid,task,cost,'fal-billing-event:'||h,'confirmed_failure');
+    if not public.studio_special_customer_record(f.user_id,rid,task,cost,'fal-billing-event:'||h,null,jsonb_build_object('sha256',h,'reason','audio_lost')) then raise exception 'charged rejection record';end if;
    else
     if not public.studio_special_customer_observe(f.user_id,rid,h,'failed_review',task) then raise exception 'observe failure';end if;
-    insert into public.studio_video_edit_cost_receipts(reservation_id,task_id,actual_micro_usd,evidence,outcome) values(rid,task,0,'fal-billing-event:'||h,'confirmed_failure');
+    if public.studio_special_customer_record(f.user_id,rid,gen_random_uuid()::text,0,'fal-billing-event:'||h,null,null) then raise exception 'wrong task recorded';end if;
+    if not public.studio_special_customer_record(f.user_id,rid,task,0,'fal-billing-event:'||h,null,null) then raise exception 'confirmed failure record';end if;
    end if;
    result:=public.studio_special_customer_finish(f.user_id,rid,task);
    if result->>'state'<>'refunded' then raise exception 'refund';end if;
