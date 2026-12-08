@@ -140,3 +140,5 @@ require("./customer-review-smoke.cjs");
 require("./studio-special-live-delivery-smoke.cjs");
 
 require("./studio-special-customer-contract-smoke.cjs");
+
+require("./studio-special-customer-transport-smoke.cjs");

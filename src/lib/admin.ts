@@ -1,4 +1,5 @@
 export const adminMenu = [
+  { label: "Video düzenleme kalite kontrolü", href: "/admin/video-edit-quality", group: "Production" },
   { label: "Müşteri değerlendirmeleri", href: "/admin/customer-reviews", group: "Content" },
   {
     "label": "Genel bakış",
