@@ -53,10 +53,10 @@ export async function pollSpecialEditOriginal(operation:Operation,taskId:string,
  if(!result.ok)throw Error("SPECIAL_EDIT_RESULT_REVIEW");
  const data=await readJson(result,2000000);
  if(operation==="subtitles")return {state:"completed_review" as const,taskId,cues:scribeWordsToCaptions(data,durationSeconds),settlementReady:false as const};
- const out=z.object({video:z.object({url:z.string().url(),content_type:z.string().optional(),file_size:z.number().int().positive().max(50000000).optional()}),warning:z.string().nullable().optional()}).parse(data);
+ const out=z.object({video:z.object({url:z.string().url(),content_type:z.string().nullable().optional(),file_size:z.number().int().positive().max(50000000).nullable().optional()}),warning:z.string().nullable().optional()}).parse(data);
  if(out.warning)throw Error("SPECIAL_EDIT_PROVIDER_WARNING");
  const mime=operation==="background"?"video/webm":"video/mp4",u=new URL(out.video.url);
- if(out.video.content_type&&out.video.content_type!==mime||u.protocol!=="https:"||u.username||u.password||u.hash||u.port||!["fal.media","v3.fal.media","v3b.fal.media","bria-datasets.s3.us-east-1.amazonaws.com"].includes(u.hostname))throw Error("SPECIAL_EDIT_OUTPUT_SCOPE");
- if(u.hostname==="bria-datasets.s3.us-east-1.amazonaws.com"&&operation!=="background")throw Error("SPECIAL_EDIT_OUTPUT_SCOPE");
+ if(out.video.content_type&&out.video.content_type!==mime&&out.video.content_type!=="application/octet-stream"||u.protocol!=="https:"||u.username||u.password||u.hash||u.port||!["fal.media","v3.fal.media","v3b.fal.media","bria-datasets.s3.us-east-1.amazonaws.com","temp.bria.ai"].includes(u.hostname))throw Error("SPECIAL_EDIT_OUTPUT_SCOPE");
+ if(["bria-datasets.s3.us-east-1.amazonaws.com","temp.bria.ai"].includes(u.hostname)&&operation!=="background")throw Error("SPECIAL_EDIT_OUTPUT_SCOPE");
  return {state:"completed_review" as const,taskId,candidate:{url:u.href,mime},settlementReady:false as const};
 }
