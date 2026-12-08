@@ -24,8 +24,14 @@ create table if not exists public.studio_special_edit_orders (
  object_prompt text,
  request_hash text not null check(request_hash ~ '^[a-f0-9]{64}$'),
  source_duration_ms integer not null check(source_duration_ms between 1 and 5000),
+ terms_snapshot jsonb not null,
+ tariff_snapshot jsonb not null,
  check((operation='object' and object_prompt is not null and length(trim(object_prompt)) between 1 and 500) or (operation<>'object' and object_prompt is null))
 );
+alter table public.studio_special_edit_orders add column if not exists terms_snapshot jsonb;
+alter table public.studio_special_edit_orders add column if not exists tariff_snapshot jsonb;
+alter table public.studio_special_edit_orders alter column terms_snapshot set not null;
+alter table public.studio_special_edit_orders alter column tariff_snapshot set not null;
 -- Charged but unusable output must not be presented as delivered or charged to customer.
 create table if not exists public.studio_special_edit_rejections (
  reservation_id uuid primary key references public.studio_video_edit_reservations(id) on delete restrict,
@@ -72,7 +78,7 @@ begin
  if (w.billing_cycle_ends_at is not null and w.billing_cycle_ends_at<=now() and w.current_subscription_credits::bigint+w.rolled_over_credits>0) or (w.topup_expires_at is not null and w.topup_expires_at<=now() and w.topup_credits>0) then raise exception 'special_wallet_expired';end if;
  if w.balance-w.reserved<p_credits then return jsonb_build_object('state','insufficient','required',p_credits,'available',w.balance-w.reserved,'shortfall',p_credits-w.balance+w.reserved);end if;
  insert into public.studio_video_edit_reservations(id,user_id,project_id,asset_id,source_sha256,quote_hash,tariff_id,tariff_version,operation,target,billable_seconds,credits,estimated_micro_usd,credit_period) values(p_id,p_user,p_project,p_asset,p_sha,p_quote,p_tariff,p_version,p_operation,t.target,secs,p_credits,p_cost,jsonb_build_object('billing',w.billing_cycle_ends_at,'topup',w.topup_expires_at,'rollover',w.last_rollover_at));
- insert into public.studio_special_edit_orders(reservation_id,operation,model,object_prompt,request_hash,source_duration_ms) values(p_id,p_operation,model,p_prompt,p_request,f.duration_ms);
+ insert into public.studio_special_edit_orders(reservation_id,operation,model,object_prompt,request_hash,source_duration_ms,terms_snapshot,tariff_snapshot) values(p_id,p_operation,model,p_prompt,p_request,f.duration_ms,to_jsonb(s),to_jsonb(t));
  insert into public.studio_video_edit_releases(reservation_id,request_hash,max_micro_usd,expires_at,evidence) values(p_id,p_request,p_cost,now()+interval '15 minutes','customer-confirmed-special-v1:'||p_quote);
  update public.credit_balances set reserved=reserved+p_credits,updated_at=now() where user_id=p_user;
  insert into public.credit_events(user_id,type,amount,note) values(p_user,'reserve',p_credits,'studio-video-edit-live:'||p_id::text);
@@ -86,7 +92,7 @@ begin
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('studio-video-edit:'||p_user::text,0));
  select * into r from public.studio_video_edit_reservations where id=p_id and user_id=p_user for update;
  if not found or r.operation not in ('enhance','background','object','subtitles') or r.state<>'reserved' or r.source_sha256 is distinct from p_source_sha or r.billable_seconds>5 or r.estimated_micro_usd>700000 then return false;end if;
- if not exists(select 1 from public.studio_special_edit_orders o join public.studio_video_edit_releases l on l.reservation_id=o.reservation_id join public.studio_video_edit_tariffs t on t.id=r.tariff_id join public.studio_special_edit_terms s on s.tariff_id=t.id where o.reservation_id=r.id and o.operation=r.operation and o.model=t.model and o.request_hash=p_hash and l.request_hash=p_hash and l.max_micro_usd=r.estimated_micro_usd and l.expires_at>now() and t.version=r.tariff_version and t.enabled and s.approved) then return false;end if;
+ if not exists(select 1 from public.studio_special_edit_orders o join public.studio_video_edit_releases l on l.reservation_id=o.reservation_id join public.studio_video_edit_tariffs t on t.id=r.tariff_id join public.studio_special_edit_terms s on s.tariff_id=t.id where o.reservation_id=r.id and o.operation=r.operation and o.model=t.model and o.request_hash=p_hash and l.request_hash=p_hash and l.max_micro_usd=r.estimated_micro_usd and l.expires_at>now() and t.version=r.tariff_version and t.enabled and s.approved and o.terms_snapshot=to_jsonb(s) and o.tariff_snapshot=to_jsonb(t)) then return false;end if;
  if exists(select 1 from public.studio_video_edit_attempts a join public.studio_video_edit_reservations x on x.id=a.reservation_id where x.operation in ('enhance','background','object','subtitles') and x.state in ('reserved','reconcile_required')) then return false;end if;
  select coalesce(sum(greatest(x.estimated_micro_usd,coalesce(c.actual_micro_usd,0))),0) into used from public.studio_video_edit_attempts a join public.studio_video_edit_reservations x on x.id=a.reservation_id left join public.studio_video_edit_cost_receipts c on c.reservation_id=x.id where x.operation in ('enhance','background','object','subtitles') and a.created_at>=now()-interval '24 hours';
  if used+r.estimated_micro_usd>1400000 then return false;end if;
@@ -132,6 +138,388 @@ begin
  return jsonb_build_object('id',p_id,'state','cancelled','released',r.credits);
 end $function$
 ;
+create or replace function public.studio_special_customer_record(p_user uuid,p_id uuid,p_task text,p_cost bigint,p_evidence text,p_artifact jsonb,p_rejection jsonb)
+returns boolean language plpgsql security definer set search_path='' as $
+declare r public.studio_video_edit_reservations%rowtype; a public.studio_video_edit_attempts%rowtype; p public.studio_video_edit_proofs%rowtype; x public.studio_video_edit_artifacts%rowtype; c public.studio_video_edit_cost_receipts%rowtype; j public.studio_special_edit_rejections%rowtype; expected_path text; expected_mime text; outcome text; b bigint; width integer; height integer; duration integer;
+begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('studio-video-edit:'||p_user::text,0));
+ select * into r from public.studio_video_edit_reservations where id=p_id and user_id=p_user and state='reserved' and operation in ('enhance','background','object','subtitles') for update;
+ if not found or p_cost is null or p_cost<0 or p_cost>r.estimated_micro_usd or coalesce(p_evidence,'') !~ '^fal-billing-event:[a-f0-9]{64}(p_user uuid,p_id uuid,p_task text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare r public.studio_video_edit_reservations%rowtype; a public.studio_video_edit_attempts%rowtype; c public.studio_video_edit_cost_receipts%rowtype; f public.studio_video_edit_artifacts%rowtype; w public.credit_balances%rowtype; p public.studio_video_edit_proofs%rowtype; v public.studio_video_edit_delivery_reviews%rowtype; n integer; rr integer; cc integer; bb integer; tt integer; k integer; expected_path text; expected_mime text;
+begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('studio-video-edit:'||p_user::text,0));
+ select * into r from public.studio_video_edit_reservations where id=p_id and user_id=p_user for update;
+ if not found or r.operation not in ('enhance','background','object','subtitles') then raise exception 'special_reservation_not_found';end if;
+ select * into a from public.studio_video_edit_attempts where reservation_id=p_id for update;
+ if not found or a.provider_task_id is distinct from p_task or p_task is null then raise exception 'special_task_unverified';end if;
+ if r.state in ('settled','refunded') then return jsonb_build_object('state',r.state,'idempotent',true);end if;
+ if r.state<>'reserved' then raise exception 'special_reconcile_required';end if;
+ select * into c from public.studio_video_edit_cost_receipts where reservation_id=p_id and task_id=p_task for share;
+ if not found or c.evidence !~ '^fal-billing-event:[a-f0-9]{64}$' or c.actual_micro_usd>r.estimated_micro_usd or not exists(select 1 from public.studio_video_edit_releases l where l.reservation_id=p_id and l.request_hash=a.request_hash and c.actual_micro_usd<=l.max_micro_usd) then raise exception 'special_receipt_required';end if;
+ if c.outcome='delivered' and exists(select 1 from public.studio_special_edit_rejections j join public.studio_video_edit_artifacts f on f.reservation_id=j.reservation_id and f.sha256=j.result_sha256 where j.reservation_id=p_id and j.task_id=p_task and j.reason='semantic_rejected') and not exists(select 1 from public.studio_video_edit_delivery_reviews where reservation_id=p_id) then
+  update public.studio_video_edit_cost_receipts set outcome='confirmed_failure' where reservation_id=p_id; c.outcome:='confirmed_failure';
+ end if;
+ if c.outcome='delivered' then
+  if a.state<>'completed_review' or c.actual_micro_usd<=0 then raise exception 'special_completion_required';end if;
+  select * into f from public.studio_video_edit_artifacts where reservation_id=p_id and task_id=p_task for share;
+  if not found then raise exception 'special_artifact_required';end if;
+  expected_path:=p_user::text||'/'||r.project_id::text||'/'||r.id::text||case r.operation when 'background' then '.webm' when 'subtitles' then '.srt' else '.mp4' end;
+  expected_mime:=case r.operation when 'background' then 'video/webm' when 'subtitles' then 'application/x-subrip' else 'video/mp4' end;
+  select * into p from public.studio_video_edit_proofs where asset_id=r.asset_id and user_id=p_user and project_id=r.project_id and sha256=r.source_sha256 for share;
+  if not found or f.object_path<>expected_path or f.mime<>expected_mime or f.width<>p.width or f.height<>p.height or abs(f.duration_ms-p.duration_ms)>500 or (r.operation='subtitles' and f.bytes>250000) then raise exception 'special_output_review';end if;
+  select * into v from public.studio_video_edit_delivery_reviews where reservation_id=p_id and task_id=p_task and operation=r.operation and source_sha256=r.source_sha256 and result_sha256=f.sha256 for share;
+  if not found or not v.technical_verified or not v.audio_preserved or not v.semantic_verified or (r.operation='background' and (v.alpha_samples<3 or v.alpha_mixed*100<v.alpha_samples*67)) or (r.operation='subtitles' and v.caption_count<1) then raise exception 'special_review_required';end if;
+  if not exists(select 1 from storage.objects x join storage.buckets b on b.id=x.bucket_id and not b.public where x.bucket_id='studio-video-edit-special-results' and x.name=f.object_path and x.metadata->>'size'=f.bytes::text and x.metadata->>'mimetype'=f.mime) then raise exception 'special_private_output_required';end if;
+ elsif c.outcome='confirmed_failure' then
+  if not ((a.state='failed_review' and c.actual_micro_usd=0 and not exists(select 1 from public.studio_video_edit_artifacts where reservation_id=p_id)) or (a.state in ('failed_review','completed_review') and exists(select 1 from public.studio_special_edit_rejections j where j.reservation_id=p_id and j.task_id=p_task) and not exists(select 1 from public.studio_video_edit_delivery_reviews where reservation_id=p_id))) then raise exception 'special_failure_review_required';end if;
+ else raise exception 'special_outcome_invalid';end if;
+ select * into w from public.credit_balances where user_id=p_user for update;
+ if not found or w.reserved<r.credits or w.balance<w.reserved or least(w.rolled_over_credits,w.current_subscription_credits,w.bonus_credits,w.topup_credits)<0 or w.balance::bigint<>w.rolled_over_credits::bigint+w.current_subscription_credits+w.bonus_credits+w.topup_credits or r.credit_period is distinct from jsonb_build_object('billing',w.billing_cycle_ends_at,'topup',w.topup_expires_at,'rollover',w.last_rollover_at) or (w.billing_cycle_ends_at is not null and w.billing_cycle_ends_at<=now() and w.current_subscription_credits::bigint+w.rolled_over_credits>0) or (w.topup_expires_at is not null and w.topup_expires_at<=now() and w.topup_credits>0) then
+  update public.studio_video_edit_reservations set state='reconcile_required',updated_at=now() where id=p_id;return jsonb_build_object('state','reconcile_required');end if;
+ if c.outcome='confirmed_failure' then
+  update public.credit_balances set reserved=reserved-r.credits,updated_at=now() where user_id=p_user;
+  insert into public.credit_events(user_id,type,amount,note) values(p_user,'refund',r.credits,'studio-video-edit-live:'||p_id::text);
+  update public.studio_video_edit_reservations set state='refunded',updated_at=now() where id=p_id;
+  return jsonb_build_object('state','refunded','released',r.credits,'idempotent',false);
+ end if;
+ n:=r.credits;rr:=w.rolled_over_credits;cc:=w.current_subscription_credits;bb:=w.bonus_credits;tt:=w.topup_credits;
+ k:=least(n,rr);rr:=rr-k;n:=n-k;k:=least(n,cc);cc:=cc-k;n:=n-k;k:=least(n,bb);bb:=bb-k;n:=n-k;k:=least(n,tt);tt:=tt-k;n:=n-k;
+ if n<>0 then raise exception 'edit_wallet_unverified';end if;
+ update public.credit_balances set balance=balance-r.credits,reserved=reserved-r.credits,rolled_over_credits=rr,current_subscription_credits=cc,bonus_credits=bb,topup_credits=tt,updated_at=now() where user_id=p_user;
+ insert into public.credit_events(user_id,type,amount,note) values(p_user,'spend',r.credits,'studio-video-edit-live:'||p_id::text);
+ update public.studio_video_edit_reservations set state='settled',updated_at=now() where id=p_id;
+ return jsonb_build_object('state','settled','credits',r.credits,'idempotent',false);
+
+end; $$;
+revoke all on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) to service_role;
+-- Do not enable existing production tariff gate, add paid worker flags, or change Whop.
+commit;
+ then return false;end if;
+ select * into a from public.studio_video_edit_attempts where reservation_id=r.id and provider_task_id=p_task for update;
+ if not found or a.state not in ('completed_review','failed_review') or not exists(select 1 from public.studio_video_edit_releases l where l.reservation_id=r.id and l.request_hash=a.request_hash and l.max_micro_usd>=p_cost) then return false;end if;
+ if p_artifact is not null then
+  if a.state<>'completed_review' or p_cost<=0 or p_rejection is not null or coalesce(p_artifact->>'sha256','') !~ '^[a-f0-9]{64}(p_user uuid,p_id uuid,p_task text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare r public.studio_video_edit_reservations%rowtype; a public.studio_video_edit_attempts%rowtype; c public.studio_video_edit_cost_receipts%rowtype; f public.studio_video_edit_artifacts%rowtype; w public.credit_balances%rowtype; p public.studio_video_edit_proofs%rowtype; v public.studio_video_edit_delivery_reviews%rowtype; n integer; rr integer; cc integer; bb integer; tt integer; k integer; expected_path text; expected_mime text;
+begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('studio-video-edit:'||p_user::text,0));
+ select * into r from public.studio_video_edit_reservations where id=p_id and user_id=p_user for update;
+ if not found or r.operation not in ('enhance','background','object','subtitles') then raise exception 'special_reservation_not_found';end if;
+ select * into a from public.studio_video_edit_attempts where reservation_id=p_id for update;
+ if not found or a.provider_task_id is distinct from p_task or p_task is null then raise exception 'special_task_unverified';end if;
+ if r.state in ('settled','refunded') then return jsonb_build_object('state',r.state,'idempotent',true);end if;
+ if r.state<>'reserved' then raise exception 'special_reconcile_required';end if;
+ select * into c from public.studio_video_edit_cost_receipts where reservation_id=p_id and task_id=p_task for share;
+ if not found or c.evidence !~ '^fal-billing-event:[a-f0-9]{64}$' or c.actual_micro_usd>r.estimated_micro_usd or not exists(select 1 from public.studio_video_edit_releases l where l.reservation_id=p_id and l.request_hash=a.request_hash and c.actual_micro_usd<=l.max_micro_usd) then raise exception 'special_receipt_required';end if;
+ if c.outcome='delivered' then
+  if a.state<>'completed_review' or c.actual_micro_usd<=0 then raise exception 'special_completion_required';end if;
+  select * into f from public.studio_video_edit_artifacts where reservation_id=p_id and task_id=p_task for share;
+  if not found then raise exception 'special_artifact_required';end if;
+  expected_path:=p_user::text||'/'||r.project_id::text||'/'||r.id::text||case r.operation when 'background' then '.webm' when 'subtitles' then '.srt' else '.mp4' end;
+  expected_mime:=case r.operation when 'background' then 'video/webm' when 'subtitles' then 'application/x-subrip' else 'video/mp4' end;
+  select * into p from public.studio_video_edit_proofs where asset_id=r.asset_id and user_id=p_user and project_id=r.project_id and sha256=r.source_sha256 for share;
+  if not found or f.object_path<>expected_path or f.mime<>expected_mime or f.width<>p.width or f.height<>p.height or abs(f.duration_ms-p.duration_ms)>500 or (r.operation='subtitles' and f.bytes>250000) then raise exception 'special_output_review';end if;
+  select * into v from public.studio_video_edit_delivery_reviews where reservation_id=p_id and task_id=p_task and operation=r.operation and source_sha256=r.source_sha256 and result_sha256=f.sha256 for share;
+  if not found or not v.technical_verified or not v.audio_preserved or not v.semantic_verified or (r.operation='background' and (v.alpha_samples<3 or v.alpha_mixed*100<v.alpha_samples*67)) or (r.operation='subtitles' and v.caption_count<1) then raise exception 'special_review_required';end if;
+  if not exists(select 1 from storage.objects x join storage.buckets b on b.id=x.bucket_id and not b.public where x.bucket_id='studio-video-edit-special-results' and x.name=f.object_path and x.metadata->>'size'=f.bytes::text and x.metadata->>'mimetype'=f.mime) then raise exception 'special_private_output_required';end if;
+ elsif c.outcome='confirmed_failure' then
+  if not ((a.state='failed_review' and c.actual_micro_usd=0 and not exists(select 1 from public.studio_video_edit_artifacts where reservation_id=p_id)) or (a.state in ('failed_review','completed_review') and exists(select 1 from public.studio_special_edit_rejections j where j.reservation_id=p_id and j.task_id=p_task) and not exists(select 1 from public.studio_video_edit_delivery_reviews where reservation_id=p_id))) then raise exception 'special_failure_review_required';end if;
+ else raise exception 'special_outcome_invalid';end if;
+ select * into w from public.credit_balances where user_id=p_user for update;
+ if not found or w.reserved<r.credits or w.balance<w.reserved or least(w.rolled_over_credits,w.current_subscription_credits,w.bonus_credits,w.topup_credits)<0 or w.balance::bigint<>w.rolled_over_credits::bigint+w.current_subscription_credits+w.bonus_credits+w.topup_credits or r.credit_period is distinct from jsonb_build_object('billing',w.billing_cycle_ends_at,'topup',w.topup_expires_at,'rollover',w.last_rollover_at) or (w.billing_cycle_ends_at is not null and w.billing_cycle_ends_at<=now() and w.current_subscription_credits::bigint+w.rolled_over_credits>0) or (w.topup_expires_at is not null and w.topup_expires_at<=now() and w.topup_credits>0) then
+  update public.studio_video_edit_reservations set state='reconcile_required',updated_at=now() where id=p_id;return jsonb_build_object('state','reconcile_required');end if;
+ if c.outcome='confirmed_failure' then
+  update public.credit_balances set reserved=reserved-r.credits,updated_at=now() where user_id=p_user;
+  insert into public.credit_events(user_id,type,amount,note) values(p_user,'refund',r.credits,'studio-video-edit-live:'||p_id::text);
+  update public.studio_video_edit_reservations set state='refunded',updated_at=now() where id=p_id;
+  return jsonb_build_object('state','refunded','released',r.credits,'idempotent',false);
+ end if;
+ n:=r.credits;rr:=w.rolled_over_credits;cc:=w.current_subscription_credits;bb:=w.bonus_credits;tt:=w.topup_credits;
+ k:=least(n,rr);rr:=rr-k;n:=n-k;k:=least(n,cc);cc:=cc-k;n:=n-k;k:=least(n,bb);bb:=bb-k;n:=n-k;k:=least(n,tt);tt:=tt-k;n:=n-k;
+ if n<>0 then raise exception 'edit_wallet_unverified';end if;
+ update public.credit_balances set balance=balance-r.credits,reserved=reserved-r.credits,rolled_over_credits=rr,current_subscription_credits=cc,bonus_credits=bb,topup_credits=tt,updated_at=now() where user_id=p_user;
+ insert into public.credit_events(user_id,type,amount,note) values(p_user,'spend',r.credits,'studio-video-edit-live:'||p_id::text);
+ update public.studio_video_edit_reservations set state='settled',updated_at=now() where id=p_id;
+ return jsonb_build_object('state','settled','credits',r.credits,'idempotent',false);
+
+end; $$;
+revoke all on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) to service_role;
+-- Do not enable existing production tariff gate, add paid worker flags, or change Whop.
+commit;
+ or coalesce(p_artifact->>'bytes','') !~ '^[0-9]{1,8}(p_user uuid,p_id uuid,p_task text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare r public.studio_video_edit_reservations%rowtype; a public.studio_video_edit_attempts%rowtype; c public.studio_video_edit_cost_receipts%rowtype; f public.studio_video_edit_artifacts%rowtype; w public.credit_balances%rowtype; p public.studio_video_edit_proofs%rowtype; v public.studio_video_edit_delivery_reviews%rowtype; n integer; rr integer; cc integer; bb integer; tt integer; k integer; expected_path text; expected_mime text;
+begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('studio-video-edit:'||p_user::text,0));
+ select * into r from public.studio_video_edit_reservations where id=p_id and user_id=p_user for update;
+ if not found or r.operation not in ('enhance','background','object','subtitles') then raise exception 'special_reservation_not_found';end if;
+ select * into a from public.studio_video_edit_attempts where reservation_id=p_id for update;
+ if not found or a.provider_task_id is distinct from p_task or p_task is null then raise exception 'special_task_unverified';end if;
+ if r.state in ('settled','refunded') then return jsonb_build_object('state',r.state,'idempotent',true);end if;
+ if r.state<>'reserved' then raise exception 'special_reconcile_required';end if;
+ select * into c from public.studio_video_edit_cost_receipts where reservation_id=p_id and task_id=p_task for share;
+ if not found or c.evidence !~ '^fal-billing-event:[a-f0-9]{64}$' or c.actual_micro_usd>r.estimated_micro_usd or not exists(select 1 from public.studio_video_edit_releases l where l.reservation_id=p_id and l.request_hash=a.request_hash and c.actual_micro_usd<=l.max_micro_usd) then raise exception 'special_receipt_required';end if;
+ if c.outcome='delivered' then
+  if a.state<>'completed_review' or c.actual_micro_usd<=0 then raise exception 'special_completion_required';end if;
+  select * into f from public.studio_video_edit_artifacts where reservation_id=p_id and task_id=p_task for share;
+  if not found then raise exception 'special_artifact_required';end if;
+  expected_path:=p_user::text||'/'||r.project_id::text||'/'||r.id::text||case r.operation when 'background' then '.webm' when 'subtitles' then '.srt' else '.mp4' end;
+  expected_mime:=case r.operation when 'background' then 'video/webm' when 'subtitles' then 'application/x-subrip' else 'video/mp4' end;
+  select * into p from public.studio_video_edit_proofs where asset_id=r.asset_id and user_id=p_user and project_id=r.project_id and sha256=r.source_sha256 for share;
+  if not found or f.object_path<>expected_path or f.mime<>expected_mime or f.width<>p.width or f.height<>p.height or abs(f.duration_ms-p.duration_ms)>500 or (r.operation='subtitles' and f.bytes>250000) then raise exception 'special_output_review';end if;
+  select * into v from public.studio_video_edit_delivery_reviews where reservation_id=p_id and task_id=p_task and operation=r.operation and source_sha256=r.source_sha256 and result_sha256=f.sha256 for share;
+  if not found or not v.technical_verified or not v.audio_preserved or not v.semantic_verified or (r.operation='background' and (v.alpha_samples<3 or v.alpha_mixed*100<v.alpha_samples*67)) or (r.operation='subtitles' and v.caption_count<1) then raise exception 'special_review_required';end if;
+  if not exists(select 1 from storage.objects x join storage.buckets b on b.id=x.bucket_id and not b.public where x.bucket_id='studio-video-edit-special-results' and x.name=f.object_path and x.metadata->>'size'=f.bytes::text and x.metadata->>'mimetype'=f.mime) then raise exception 'special_private_output_required';end if;
+ elsif c.outcome='confirmed_failure' then
+  if not ((a.state='failed_review' and c.actual_micro_usd=0 and not exists(select 1 from public.studio_video_edit_artifacts where reservation_id=p_id)) or (a.state in ('failed_review','completed_review') and exists(select 1 from public.studio_special_edit_rejections j where j.reservation_id=p_id and j.task_id=p_task) and not exists(select 1 from public.studio_video_edit_delivery_reviews where reservation_id=p_id))) then raise exception 'special_failure_review_required';end if;
+ else raise exception 'special_outcome_invalid';end if;
+ select * into w from public.credit_balances where user_id=p_user for update;
+ if not found or w.reserved<r.credits or w.balance<w.reserved or least(w.rolled_over_credits,w.current_subscription_credits,w.bonus_credits,w.topup_credits)<0 or w.balance::bigint<>w.rolled_over_credits::bigint+w.current_subscription_credits+w.bonus_credits+w.topup_credits or r.credit_period is distinct from jsonb_build_object('billing',w.billing_cycle_ends_at,'topup',w.topup_expires_at,'rollover',w.last_rollover_at) or (w.billing_cycle_ends_at is not null and w.billing_cycle_ends_at<=now() and w.current_subscription_credits::bigint+w.rolled_over_credits>0) or (w.topup_expires_at is not null and w.topup_expires_at<=now() and w.topup_credits>0) then
+  update public.studio_video_edit_reservations set state='reconcile_required',updated_at=now() where id=p_id;return jsonb_build_object('state','reconcile_required');end if;
+ if c.outcome='confirmed_failure' then
+  update public.credit_balances set reserved=reserved-r.credits,updated_at=now() where user_id=p_user;
+  insert into public.credit_events(user_id,type,amount,note) values(p_user,'refund',r.credits,'studio-video-edit-live:'||p_id::text);
+  update public.studio_video_edit_reservations set state='refunded',updated_at=now() where id=p_id;
+  return jsonb_build_object('state','refunded','released',r.credits,'idempotent',false);
+ end if;
+ n:=r.credits;rr:=w.rolled_over_credits;cc:=w.current_subscription_credits;bb:=w.bonus_credits;tt:=w.topup_credits;
+ k:=least(n,rr);rr:=rr-k;n:=n-k;k:=least(n,cc);cc:=cc-k;n:=n-k;k:=least(n,bb);bb:=bb-k;n:=n-k;k:=least(n,tt);tt:=tt-k;n:=n-k;
+ if n<>0 then raise exception 'edit_wallet_unverified';end if;
+ update public.credit_balances set balance=balance-r.credits,reserved=reserved-r.credits,rolled_over_credits=rr,current_subscription_credits=cc,bonus_credits=bb,topup_credits=tt,updated_at=now() where user_id=p_user;
+ insert into public.credit_events(user_id,type,amount,note) values(p_user,'spend',r.credits,'studio-video-edit-live:'||p_id::text);
+ update public.studio_video_edit_reservations set state='settled',updated_at=now() where id=p_id;
+ return jsonb_build_object('state','settled','credits',r.credits,'idempotent',false);
+
+end; $$;
+revoke all on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) to service_role;
+-- Do not enable existing production tariff gate, add paid worker flags, or change Whop.
+commit;
+ or coalesce(p_artifact->>'width','') !~ '^[0-9]{1,4}(p_user uuid,p_id uuid,p_task text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare r public.studio_video_edit_reservations%rowtype; a public.studio_video_edit_attempts%rowtype; c public.studio_video_edit_cost_receipts%rowtype; f public.studio_video_edit_artifacts%rowtype; w public.credit_balances%rowtype; p public.studio_video_edit_proofs%rowtype; v public.studio_video_edit_delivery_reviews%rowtype; n integer; rr integer; cc integer; bb integer; tt integer; k integer; expected_path text; expected_mime text;
+begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('studio-video-edit:'||p_user::text,0));
+ select * into r from public.studio_video_edit_reservations where id=p_id and user_id=p_user for update;
+ if not found or r.operation not in ('enhance','background','object','subtitles') then raise exception 'special_reservation_not_found';end if;
+ select * into a from public.studio_video_edit_attempts where reservation_id=p_id for update;
+ if not found or a.provider_task_id is distinct from p_task or p_task is null then raise exception 'special_task_unverified';end if;
+ if r.state in ('settled','refunded') then return jsonb_build_object('state',r.state,'idempotent',true);end if;
+ if r.state<>'reserved' then raise exception 'special_reconcile_required';end if;
+ select * into c from public.studio_video_edit_cost_receipts where reservation_id=p_id and task_id=p_task for share;
+ if not found or c.evidence !~ '^fal-billing-event:[a-f0-9]{64}$' or c.actual_micro_usd>r.estimated_micro_usd or not exists(select 1 from public.studio_video_edit_releases l where l.reservation_id=p_id and l.request_hash=a.request_hash and c.actual_micro_usd<=l.max_micro_usd) then raise exception 'special_receipt_required';end if;
+ if c.outcome='delivered' then
+  if a.state<>'completed_review' or c.actual_micro_usd<=0 then raise exception 'special_completion_required';end if;
+  select * into f from public.studio_video_edit_artifacts where reservation_id=p_id and task_id=p_task for share;
+  if not found then raise exception 'special_artifact_required';end if;
+  expected_path:=p_user::text||'/'||r.project_id::text||'/'||r.id::text||case r.operation when 'background' then '.webm' when 'subtitles' then '.srt' else '.mp4' end;
+  expected_mime:=case r.operation when 'background' then 'video/webm' when 'subtitles' then 'application/x-subrip' else 'video/mp4' end;
+  select * into p from public.studio_video_edit_proofs where asset_id=r.asset_id and user_id=p_user and project_id=r.project_id and sha256=r.source_sha256 for share;
+  if not found or f.object_path<>expected_path or f.mime<>expected_mime or f.width<>p.width or f.height<>p.height or abs(f.duration_ms-p.duration_ms)>500 or (r.operation='subtitles' and f.bytes>250000) then raise exception 'special_output_review';end if;
+  select * into v from public.studio_video_edit_delivery_reviews where reservation_id=p_id and task_id=p_task and operation=r.operation and source_sha256=r.source_sha256 and result_sha256=f.sha256 for share;
+  if not found or not v.technical_verified or not v.audio_preserved or not v.semantic_verified or (r.operation='background' and (v.alpha_samples<3 or v.alpha_mixed*100<v.alpha_samples*67)) or (r.operation='subtitles' and v.caption_count<1) then raise exception 'special_review_required';end if;
+  if not exists(select 1 from storage.objects x join storage.buckets b on b.id=x.bucket_id and not b.public where x.bucket_id='studio-video-edit-special-results' and x.name=f.object_path and x.metadata->>'size'=f.bytes::text and x.metadata->>'mimetype'=f.mime) then raise exception 'special_private_output_required';end if;
+ elsif c.outcome='confirmed_failure' then
+  if not ((a.state='failed_review' and c.actual_micro_usd=0 and not exists(select 1 from public.studio_video_edit_artifacts where reservation_id=p_id)) or (a.state in ('failed_review','completed_review') and exists(select 1 from public.studio_special_edit_rejections j where j.reservation_id=p_id and j.task_id=p_task) and not exists(select 1 from public.studio_video_edit_delivery_reviews where reservation_id=p_id))) then raise exception 'special_failure_review_required';end if;
+ else raise exception 'special_outcome_invalid';end if;
+ select * into w from public.credit_balances where user_id=p_user for update;
+ if not found or w.reserved<r.credits or w.balance<w.reserved or least(w.rolled_over_credits,w.current_subscription_credits,w.bonus_credits,w.topup_credits)<0 or w.balance::bigint<>w.rolled_over_credits::bigint+w.current_subscription_credits+w.bonus_credits+w.topup_credits or r.credit_period is distinct from jsonb_build_object('billing',w.billing_cycle_ends_at,'topup',w.topup_expires_at,'rollover',w.last_rollover_at) or (w.billing_cycle_ends_at is not null and w.billing_cycle_ends_at<=now() and w.current_subscription_credits::bigint+w.rolled_over_credits>0) or (w.topup_expires_at is not null and w.topup_expires_at<=now() and w.topup_credits>0) then
+  update public.studio_video_edit_reservations set state='reconcile_required',updated_at=now() where id=p_id;return jsonb_build_object('state','reconcile_required');end if;
+ if c.outcome='confirmed_failure' then
+  update public.credit_balances set reserved=reserved-r.credits,updated_at=now() where user_id=p_user;
+  insert into public.credit_events(user_id,type,amount,note) values(p_user,'refund',r.credits,'studio-video-edit-live:'||p_id::text);
+  update public.studio_video_edit_reservations set state='refunded',updated_at=now() where id=p_id;
+  return jsonb_build_object('state','refunded','released',r.credits,'idempotent',false);
+ end if;
+ n:=r.credits;rr:=w.rolled_over_credits;cc:=w.current_subscription_credits;bb:=w.bonus_credits;tt:=w.topup_credits;
+ k:=least(n,rr);rr:=rr-k;n:=n-k;k:=least(n,cc);cc:=cc-k;n:=n-k;k:=least(n,bb);bb:=bb-k;n:=n-k;k:=least(n,tt);tt:=tt-k;n:=n-k;
+ if n<>0 then raise exception 'edit_wallet_unverified';end if;
+ update public.credit_balances set balance=balance-r.credits,reserved=reserved-r.credits,rolled_over_credits=rr,current_subscription_credits=cc,bonus_credits=bb,topup_credits=tt,updated_at=now() where user_id=p_user;
+ insert into public.credit_events(user_id,type,amount,note) values(p_user,'spend',r.credits,'studio-video-edit-live:'||p_id::text);
+ update public.studio_video_edit_reservations set state='settled',updated_at=now() where id=p_id;
+ return jsonb_build_object('state','settled','credits',r.credits,'idempotent',false);
+
+end; $$;
+revoke all on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) to service_role;
+-- Do not enable existing production tariff gate, add paid worker flags, or change Whop.
+commit;
+ or coalesce(p_artifact->>'height','') !~ '^[0-9]{1,4}(p_user uuid,p_id uuid,p_task text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare r public.studio_video_edit_reservations%rowtype; a public.studio_video_edit_attempts%rowtype; c public.studio_video_edit_cost_receipts%rowtype; f public.studio_video_edit_artifacts%rowtype; w public.credit_balances%rowtype; p public.studio_video_edit_proofs%rowtype; v public.studio_video_edit_delivery_reviews%rowtype; n integer; rr integer; cc integer; bb integer; tt integer; k integer; expected_path text; expected_mime text;
+begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('studio-video-edit:'||p_user::text,0));
+ select * into r from public.studio_video_edit_reservations where id=p_id and user_id=p_user for update;
+ if not found or r.operation not in ('enhance','background','object','subtitles') then raise exception 'special_reservation_not_found';end if;
+ select * into a from public.studio_video_edit_attempts where reservation_id=p_id for update;
+ if not found or a.provider_task_id is distinct from p_task or p_task is null then raise exception 'special_task_unverified';end if;
+ if r.state in ('settled','refunded') then return jsonb_build_object('state',r.state,'idempotent',true);end if;
+ if r.state<>'reserved' then raise exception 'special_reconcile_required';end if;
+ select * into c from public.studio_video_edit_cost_receipts where reservation_id=p_id and task_id=p_task for share;
+ if not found or c.evidence !~ '^fal-billing-event:[a-f0-9]{64}$' or c.actual_micro_usd>r.estimated_micro_usd or not exists(select 1 from public.studio_video_edit_releases l where l.reservation_id=p_id and l.request_hash=a.request_hash and c.actual_micro_usd<=l.max_micro_usd) then raise exception 'special_receipt_required';end if;
+ if c.outcome='delivered' then
+  if a.state<>'completed_review' or c.actual_micro_usd<=0 then raise exception 'special_completion_required';end if;
+  select * into f from public.studio_video_edit_artifacts where reservation_id=p_id and task_id=p_task for share;
+  if not found then raise exception 'special_artifact_required';end if;
+  expected_path:=p_user::text||'/'||r.project_id::text||'/'||r.id::text||case r.operation when 'background' then '.webm' when 'subtitles' then '.srt' else '.mp4' end;
+  expected_mime:=case r.operation when 'background' then 'video/webm' when 'subtitles' then 'application/x-subrip' else 'video/mp4' end;
+  select * into p from public.studio_video_edit_proofs where asset_id=r.asset_id and user_id=p_user and project_id=r.project_id and sha256=r.source_sha256 for share;
+  if not found or f.object_path<>expected_path or f.mime<>expected_mime or f.width<>p.width or f.height<>p.height or abs(f.duration_ms-p.duration_ms)>500 or (r.operation='subtitles' and f.bytes>250000) then raise exception 'special_output_review';end if;
+  select * into v from public.studio_video_edit_delivery_reviews where reservation_id=p_id and task_id=p_task and operation=r.operation and source_sha256=r.source_sha256 and result_sha256=f.sha256 for share;
+  if not found or not v.technical_verified or not v.audio_preserved or not v.semantic_verified or (r.operation='background' and (v.alpha_samples<3 or v.alpha_mixed*100<v.alpha_samples*67)) or (r.operation='subtitles' and v.caption_count<1) then raise exception 'special_review_required';end if;
+  if not exists(select 1 from storage.objects x join storage.buckets b on b.id=x.bucket_id and not b.public where x.bucket_id='studio-video-edit-special-results' and x.name=f.object_path and x.metadata->>'size'=f.bytes::text and x.metadata->>'mimetype'=f.mime) then raise exception 'special_private_output_required';end if;
+ elsif c.outcome='confirmed_failure' then
+  if not ((a.state='failed_review' and c.actual_micro_usd=0 and not exists(select 1 from public.studio_video_edit_artifacts where reservation_id=p_id)) or (a.state in ('failed_review','completed_review') and exists(select 1 from public.studio_special_edit_rejections j where j.reservation_id=p_id and j.task_id=p_task) and not exists(select 1 from public.studio_video_edit_delivery_reviews where reservation_id=p_id))) then raise exception 'special_failure_review_required';end if;
+ else raise exception 'special_outcome_invalid';end if;
+ select * into w from public.credit_balances where user_id=p_user for update;
+ if not found or w.reserved<r.credits or w.balance<w.reserved or least(w.rolled_over_credits,w.current_subscription_credits,w.bonus_credits,w.topup_credits)<0 or w.balance::bigint<>w.rolled_over_credits::bigint+w.current_subscription_credits+w.bonus_credits+w.topup_credits or r.credit_period is distinct from jsonb_build_object('billing',w.billing_cycle_ends_at,'topup',w.topup_expires_at,'rollover',w.last_rollover_at) or (w.billing_cycle_ends_at is not null and w.billing_cycle_ends_at<=now() and w.current_subscription_credits::bigint+w.rolled_over_credits>0) or (w.topup_expires_at is not null and w.topup_expires_at<=now() and w.topup_credits>0) then
+  update public.studio_video_edit_reservations set state='reconcile_required',updated_at=now() where id=p_id;return jsonb_build_object('state','reconcile_required');end if;
+ if c.outcome='confirmed_failure' then
+  update public.credit_balances set reserved=reserved-r.credits,updated_at=now() where user_id=p_user;
+  insert into public.credit_events(user_id,type,amount,note) values(p_user,'refund',r.credits,'studio-video-edit-live:'||p_id::text);
+  update public.studio_video_edit_reservations set state='refunded',updated_at=now() where id=p_id;
+  return jsonb_build_object('state','refunded','released',r.credits,'idempotent',false);
+ end if;
+ n:=r.credits;rr:=w.rolled_over_credits;cc:=w.current_subscription_credits;bb:=w.bonus_credits;tt:=w.topup_credits;
+ k:=least(n,rr);rr:=rr-k;n:=n-k;k:=least(n,cc);cc:=cc-k;n:=n-k;k:=least(n,bb);bb:=bb-k;n:=n-k;k:=least(n,tt);tt:=tt-k;n:=n-k;
+ if n<>0 then raise exception 'edit_wallet_unverified';end if;
+ update public.credit_balances set balance=balance-r.credits,reserved=reserved-r.credits,rolled_over_credits=rr,current_subscription_credits=cc,bonus_credits=bb,topup_credits=tt,updated_at=now() where user_id=p_user;
+ insert into public.credit_events(user_id,type,amount,note) values(p_user,'spend',r.credits,'studio-video-edit-live:'||p_id::text);
+ update public.studio_video_edit_reservations set state='settled',updated_at=now() where id=p_id;
+ return jsonb_build_object('state','settled','credits',r.credits,'idempotent',false);
+
+end; $$;
+revoke all on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) to service_role;
+-- Do not enable existing production tariff gate, add paid worker flags, or change Whop.
+commit;
+ or coalesce(p_artifact->>'duration_ms','') !~ '^[0-9]{1,5}(p_user uuid,p_id uuid,p_task text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare r public.studio_video_edit_reservations%rowtype; a public.studio_video_edit_attempts%rowtype; c public.studio_video_edit_cost_receipts%rowtype; f public.studio_video_edit_artifacts%rowtype; w public.credit_balances%rowtype; p public.studio_video_edit_proofs%rowtype; v public.studio_video_edit_delivery_reviews%rowtype; n integer; rr integer; cc integer; bb integer; tt integer; k integer; expected_path text; expected_mime text;
+begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('studio-video-edit:'||p_user::text,0));
+ select * into r from public.studio_video_edit_reservations where id=p_id and user_id=p_user for update;
+ if not found or r.operation not in ('enhance','background','object','subtitles') then raise exception 'special_reservation_not_found';end if;
+ select * into a from public.studio_video_edit_attempts where reservation_id=p_id for update;
+ if not found or a.provider_task_id is distinct from p_task or p_task is null then raise exception 'special_task_unverified';end if;
+ if r.state in ('settled','refunded') then return jsonb_build_object('state',r.state,'idempotent',true);end if;
+ if r.state<>'reserved' then raise exception 'special_reconcile_required';end if;
+ select * into c from public.studio_video_edit_cost_receipts where reservation_id=p_id and task_id=p_task for share;
+ if not found or c.evidence !~ '^fal-billing-event:[a-f0-9]{64}$' or c.actual_micro_usd>r.estimated_micro_usd or not exists(select 1 from public.studio_video_edit_releases l where l.reservation_id=p_id and l.request_hash=a.request_hash and c.actual_micro_usd<=l.max_micro_usd) then raise exception 'special_receipt_required';end if;
+ if c.outcome='delivered' then
+  if a.state<>'completed_review' or c.actual_micro_usd<=0 then raise exception 'special_completion_required';end if;
+  select * into f from public.studio_video_edit_artifacts where reservation_id=p_id and task_id=p_task for share;
+  if not found then raise exception 'special_artifact_required';end if;
+  expected_path:=p_user::text||'/'||r.project_id::text||'/'||r.id::text||case r.operation when 'background' then '.webm' when 'subtitles' then '.srt' else '.mp4' end;
+  expected_mime:=case r.operation when 'background' then 'video/webm' when 'subtitles' then 'application/x-subrip' else 'video/mp4' end;
+  select * into p from public.studio_video_edit_proofs where asset_id=r.asset_id and user_id=p_user and project_id=r.project_id and sha256=r.source_sha256 for share;
+  if not found or f.object_path<>expected_path or f.mime<>expected_mime or f.width<>p.width or f.height<>p.height or abs(f.duration_ms-p.duration_ms)>500 or (r.operation='subtitles' and f.bytes>250000) then raise exception 'special_output_review';end if;
+  select * into v from public.studio_video_edit_delivery_reviews where reservation_id=p_id and task_id=p_task and operation=r.operation and source_sha256=r.source_sha256 and result_sha256=f.sha256 for share;
+  if not found or not v.technical_verified or not v.audio_preserved or not v.semantic_verified or (r.operation='background' and (v.alpha_samples<3 or v.alpha_mixed*100<v.alpha_samples*67)) or (r.operation='subtitles' and v.caption_count<1) then raise exception 'special_review_required';end if;
+  if not exists(select 1 from storage.objects x join storage.buckets b on b.id=x.bucket_id and not b.public where x.bucket_id='studio-video-edit-special-results' and x.name=f.object_path and x.metadata->>'size'=f.bytes::text and x.metadata->>'mimetype'=f.mime) then raise exception 'special_private_output_required';end if;
+ elsif c.outcome='confirmed_failure' then
+  if not ((a.state='failed_review' and c.actual_micro_usd=0 and not exists(select 1 from public.studio_video_edit_artifacts where reservation_id=p_id)) or (a.state in ('failed_review','completed_review') and exists(select 1 from public.studio_special_edit_rejections j where j.reservation_id=p_id and j.task_id=p_task) and not exists(select 1 from public.studio_video_edit_delivery_reviews where reservation_id=p_id))) then raise exception 'special_failure_review_required';end if;
+ else raise exception 'special_outcome_invalid';end if;
+ select * into w from public.credit_balances where user_id=p_user for update;
+ if not found or w.reserved<r.credits or w.balance<w.reserved or least(w.rolled_over_credits,w.current_subscription_credits,w.bonus_credits,w.topup_credits)<0 or w.balance::bigint<>w.rolled_over_credits::bigint+w.current_subscription_credits+w.bonus_credits+w.topup_credits or r.credit_period is distinct from jsonb_build_object('billing',w.billing_cycle_ends_at,'topup',w.topup_expires_at,'rollover',w.last_rollover_at) or (w.billing_cycle_ends_at is not null and w.billing_cycle_ends_at<=now() and w.current_subscription_credits::bigint+w.rolled_over_credits>0) or (w.topup_expires_at is not null and w.topup_expires_at<=now() and w.topup_credits>0) then
+  update public.studio_video_edit_reservations set state='reconcile_required',updated_at=now() where id=p_id;return jsonb_build_object('state','reconcile_required');end if;
+ if c.outcome='confirmed_failure' then
+  update public.credit_balances set reserved=reserved-r.credits,updated_at=now() where user_id=p_user;
+  insert into public.credit_events(user_id,type,amount,note) values(p_user,'refund',r.credits,'studio-video-edit-live:'||p_id::text);
+  update public.studio_video_edit_reservations set state='refunded',updated_at=now() where id=p_id;
+  return jsonb_build_object('state','refunded','released',r.credits,'idempotent',false);
+ end if;
+ n:=r.credits;rr:=w.rolled_over_credits;cc:=w.current_subscription_credits;bb:=w.bonus_credits;tt:=w.topup_credits;
+ k:=least(n,rr);rr:=rr-k;n:=n-k;k:=least(n,cc);cc:=cc-k;n:=n-k;k:=least(n,bb);bb:=bb-k;n:=n-k;k:=least(n,tt);tt:=tt-k;n:=n-k;
+ if n<>0 then raise exception 'edit_wallet_unverified';end if;
+ update public.credit_balances set balance=balance-r.credits,reserved=reserved-r.credits,rolled_over_credits=rr,current_subscription_credits=cc,bonus_credits=bb,topup_credits=tt,updated_at=now() where user_id=p_user;
+ insert into public.credit_events(user_id,type,amount,note) values(p_user,'spend',r.credits,'studio-video-edit-live:'||p_id::text);
+ update public.studio_video_edit_reservations set state='settled',updated_at=now() where id=p_id;
+ return jsonb_build_object('state','settled','credits',r.credits,'idempotent',false);
+
+end; $$;
+revoke all on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) to service_role;
+-- Do not enable existing production tariff gate, add paid worker flags, or change Whop.
+commit;
+ then return false;end if;
+  b:=(p_artifact->>'bytes')::bigint;width:=(p_artifact->>'width')::integer;height:=(p_artifact->>'height')::integer;duration:=(p_artifact->>'duration_ms')::integer;
+  expected_path:=p_user::text||'/'||r.project_id::text||'/'||r.id::text||case r.operation when 'background' then '.webm' when 'subtitles' then '.srt' else '.mp4' end;
+  expected_mime:=case r.operation when 'background' then 'video/webm' when 'subtitles' then 'application/x-subrip' else 'video/mp4' end;
+  select * into p from public.studio_video_edit_proofs where asset_id=r.asset_id and user_id=p_user and project_id=r.project_id and sha256=r.source_sha256 for share;
+  if not found or width<>p.width or height<>p.height or duration<1 or abs(duration-p.duration_ms)>500 or b<1 or b>50000000 or (r.operation='subtitles' and b>250000) or (r.operation<>'subtitles' and b<32) or p_artifact->>'object_path' is distinct from expected_path or p_artifact->>'mime' is distinct from expected_mime then return false;end if;
+  if not exists(select 1 from storage.objects o join storage.buckets s on s.id=o.bucket_id and not s.public where o.bucket_id='studio-video-edit-special-results' and o.name=expected_path and o.metadata->>'size'=b::text and o.metadata->>'mimetype'=expected_mime) then return false;end if;
+  insert into public.studio_video_edit_artifacts(reservation_id,task_id,object_path,sha256,bytes,width,height,duration_ms,mime,proof_version) values(r.id,p_task,expected_path,p_artifact->>'sha256',b,width,height,duration,expected_mime,1) on conflict(reservation_id) do nothing;
+  select * into x from public.studio_video_edit_artifacts where reservation_id=r.id;
+  if (x.task_id,x.object_path,x.sha256,x.bytes,x.width,x.height,x.duration_ms,x.mime,x.proof_version) is distinct from (p_task,expected_path,p_artifact->>'sha256',b,width,height,duration,expected_mime,1) then raise exception 'special_artifact_conflict';end if;
+  outcome:='delivered';
+ elsif p_rejection is not null then
+  if a.state<>'completed_review' or p_cost<=0 or coalesce(p_rejection->>'sha256','') !~ '^[a-f0-9]{64}(p_user uuid,p_id uuid,p_task text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare r public.studio_video_edit_reservations%rowtype; a public.studio_video_edit_attempts%rowtype; c public.studio_video_edit_cost_receipts%rowtype; f public.studio_video_edit_artifacts%rowtype; w public.credit_balances%rowtype; p public.studio_video_edit_proofs%rowtype; v public.studio_video_edit_delivery_reviews%rowtype; n integer; rr integer; cc integer; bb integer; tt integer; k integer; expected_path text; expected_mime text;
+begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('studio-video-edit:'||p_user::text,0));
+ select * into r from public.studio_video_edit_reservations where id=p_id and user_id=p_user for update;
+ if not found or r.operation not in ('enhance','background','object','subtitles') then raise exception 'special_reservation_not_found';end if;
+ select * into a from public.studio_video_edit_attempts where reservation_id=p_id for update;
+ if not found or a.provider_task_id is distinct from p_task or p_task is null then raise exception 'special_task_unverified';end if;
+ if r.state in ('settled','refunded') then return jsonb_build_object('state',r.state,'idempotent',true);end if;
+ if r.state<>'reserved' then raise exception 'special_reconcile_required';end if;
+ select * into c from public.studio_video_edit_cost_receipts where reservation_id=p_id and task_id=p_task for share;
+ if not found or c.evidence !~ '^fal-billing-event:[a-f0-9]{64}$' or c.actual_micro_usd>r.estimated_micro_usd or not exists(select 1 from public.studio_video_edit_releases l where l.reservation_id=p_id and l.request_hash=a.request_hash and c.actual_micro_usd<=l.max_micro_usd) then raise exception 'special_receipt_required';end if;
+ if c.outcome='delivered' then
+  if a.state<>'completed_review' or c.actual_micro_usd<=0 then raise exception 'special_completion_required';end if;
+  select * into f from public.studio_video_edit_artifacts where reservation_id=p_id and task_id=p_task for share;
+  if not found then raise exception 'special_artifact_required';end if;
+  expected_path:=p_user::text||'/'||r.project_id::text||'/'||r.id::text||case r.operation when 'background' then '.webm' when 'subtitles' then '.srt' else '.mp4' end;
+  expected_mime:=case r.operation when 'background' then 'video/webm' when 'subtitles' then 'application/x-subrip' else 'video/mp4' end;
+  select * into p from public.studio_video_edit_proofs where asset_id=r.asset_id and user_id=p_user and project_id=r.project_id and sha256=r.source_sha256 for share;
+  if not found or f.object_path<>expected_path or f.mime<>expected_mime or f.width<>p.width or f.height<>p.height or abs(f.duration_ms-p.duration_ms)>500 or (r.operation='subtitles' and f.bytes>250000) then raise exception 'special_output_review';end if;
+  select * into v from public.studio_video_edit_delivery_reviews where reservation_id=p_id and task_id=p_task and operation=r.operation and source_sha256=r.source_sha256 and result_sha256=f.sha256 for share;
+  if not found or not v.technical_verified or not v.audio_preserved or not v.semantic_verified or (r.operation='background' and (v.alpha_samples<3 or v.alpha_mixed*100<v.alpha_samples*67)) or (r.operation='subtitles' and v.caption_count<1) then raise exception 'special_review_required';end if;
+  if not exists(select 1 from storage.objects x join storage.buckets b on b.id=x.bucket_id and not b.public where x.bucket_id='studio-video-edit-special-results' and x.name=f.object_path and x.metadata->>'size'=f.bytes::text and x.metadata->>'mimetype'=f.mime) then raise exception 'special_private_output_required';end if;
+ elsif c.outcome='confirmed_failure' then
+  if not ((a.state='failed_review' and c.actual_micro_usd=0 and not exists(select 1 from public.studio_video_edit_artifacts where reservation_id=p_id)) or (a.state in ('failed_review','completed_review') and exists(select 1 from public.studio_special_edit_rejections j where j.reservation_id=p_id and j.task_id=p_task) and not exists(select 1 from public.studio_video_edit_delivery_reviews where reservation_id=p_id))) then raise exception 'special_failure_review_required';end if;
+ else raise exception 'special_outcome_invalid';end if;
+ select * into w from public.credit_balances where user_id=p_user for update;
+ if not found or w.reserved<r.credits or w.balance<w.reserved or least(w.rolled_over_credits,w.current_subscription_credits,w.bonus_credits,w.topup_credits)<0 or w.balance::bigint<>w.rolled_over_credits::bigint+w.current_subscription_credits+w.bonus_credits+w.topup_credits or r.credit_period is distinct from jsonb_build_object('billing',w.billing_cycle_ends_at,'topup',w.topup_expires_at,'rollover',w.last_rollover_at) or (w.billing_cycle_ends_at is not null and w.billing_cycle_ends_at<=now() and w.current_subscription_credits::bigint+w.rolled_over_credits>0) or (w.topup_expires_at is not null and w.topup_expires_at<=now() and w.topup_credits>0) then
+  update public.studio_video_edit_reservations set state='reconcile_required',updated_at=now() where id=p_id;return jsonb_build_object('state','reconcile_required');end if;
+ if c.outcome='confirmed_failure' then
+  update public.credit_balances set reserved=reserved-r.credits,updated_at=now() where user_id=p_user;
+  insert into public.credit_events(user_id,type,amount,note) values(p_user,'refund',r.credits,'studio-video-edit-live:'||p_id::text);
+  update public.studio_video_edit_reservations set state='refunded',updated_at=now() where id=p_id;
+  return jsonb_build_object('state','refunded','released',r.credits,'idempotent',false);
+ end if;
+ n:=r.credits;rr:=w.rolled_over_credits;cc:=w.current_subscription_credits;bb:=w.bonus_credits;tt:=w.topup_credits;
+ k:=least(n,rr);rr:=rr-k;n:=n-k;k:=least(n,cc);cc:=cc-k;n:=n-k;k:=least(n,bb);bb:=bb-k;n:=n-k;k:=least(n,tt);tt:=tt-k;n:=n-k;
+ if n<>0 then raise exception 'edit_wallet_unverified';end if;
+ update public.credit_balances set balance=balance-r.credits,reserved=reserved-r.credits,rolled_over_credits=rr,current_subscription_credits=cc,bonus_credits=bb,topup_credits=tt,updated_at=now() where user_id=p_user;
+ insert into public.credit_events(user_id,type,amount,note) values(p_user,'spend',r.credits,'studio-video-edit-live:'||p_id::text);
+ update public.studio_video_edit_reservations set state='settled',updated_at=now() where id=p_id;
+ return jsonb_build_object('state','settled','credits',r.credits,'idempotent',false);
+
+end; $$;
+revoke all on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) to service_role;
+-- Do not enable existing production tariff gate, add paid worker flags, or change Whop.
+commit;
+ or p_rejection->>'reason' not in ('duration_changed','resolution_changed','audio_lost','alpha_invalid','caption_invalid') or exists(select 1 from public.studio_video_edit_artifacts where reservation_id=r.id) or exists(select 1 from public.studio_video_edit_delivery_reviews where reservation_id=r.id) then return false;end if;
+  insert into public.studio_special_edit_rejections(reservation_id,task_id,result_sha256,reason) values(r.id,p_task,p_rejection->>'sha256',p_rejection->>'reason') on conflict(reservation_id) do nothing;
+  select * into j from public.studio_special_edit_rejections where reservation_id=r.id;
+  if (j.task_id,j.result_sha256,j.reason) is distinct from (p_task,p_rejection->>'sha256',p_rejection->>'reason') then raise exception 'special_rejection_conflict';end if;
+  outcome:='confirmed_failure';
+ else
+  if a.state<>'failed_review' or p_cost<>0 or exists(select 1 from public.studio_video_edit_artifacts where reservation_id=r.id) then return false;end if;
+  outcome:='confirmed_failure';
+ end if;
+ insert into public.studio_video_edit_cost_receipts(reservation_id,task_id,actual_micro_usd,evidence,outcome) values(r.id,p_task,p_cost,p_evidence,outcome) on conflict(reservation_id) do nothing;
+ select * into c from public.studio_video_edit_cost_receipts where reservation_id=r.id;
+ if (c.task_id,c.actual_micro_usd,c.evidence,c.outcome) is distinct from (p_task,p_cost,p_evidence,outcome) then raise exception 'special_receipt_conflict';end if;
+ return true;
+end $;
 create or replace function public.studio_special_customer_finish(p_user uuid,p_id uuid,p_task text)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare r public.studio_video_edit_reservations%rowtype; a public.studio_video_edit_attempts%rowtype; c public.studio_video_edit_cost_receipts%rowtype; f public.studio_video_edit_artifacts%rowtype; w public.credit_balances%rowtype; p public.studio_video_edit_proofs%rowtype; v public.studio_video_edit_delivery_reviews%rowtype; n integer; rr integer; cc integer; bb integer; tt integer; k integer; expected_path text; expected_mime text;
@@ -177,7 +565,7 @@ begin
  return jsonb_build_object('state','settled','credits',r.credits,'idempotent',false);
 
 end; $$;
-revoke all on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text) from public,anon,authenticated,service_role;
-grant execute on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text) to service_role;
+revoke all on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text),public.studio_special_customer_claim(uuid,uuid,text,text),public.studio_special_customer_observe(uuid,uuid,text,text,text),public.studio_special_customer_cancel(uuid,uuid),public.studio_special_customer_finish(uuid,uuid,text),public.studio_special_customer_record(uuid,uuid,text,bigint,text,jsonb,jsonb) to service_role;
 -- Do not enable existing production tariff gate, add paid worker flags, or change Whop.
 commit;
