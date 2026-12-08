@@ -5,3 +5,5 @@ const cloud=fs.readFileSync("src/lib/studio-cloud-timeline.ts","utf8"),route=fs.
 console.log("PASS track cloud roundtrip contract, guarded job history and closed admission");
 
 assert(sql.includes("join storage.objects")&&sql.includes("o.metadata->>'size'=a.byte_size::text")&&sql.includes("not b.public"));console.log("PASS tracked source must exist in private storage with matching byte count and MIME");
+
+const {checkTrackedMp4PilotTimeline}=load("src/lib/studio-tracked-render-policy.ts");const clip={path:"u/p/a.mp4",mime:"video/mp4",start:0,end:.5,duration:.5,subjectTrack:track};const pilot={ratio:"9:16",resolution:480,fps:30,clips:[clip]};assert(checkTrackedMp4PilotTimeline(pilot));for(const variant of [{...pilot,resolution:1080},{...pilot,fps:60},{...pilot,titleOverlay:"test"},{...pilot,musicPath:"x"},{...pilot,clips:[{...clip,mime:"video/webm"}]},{...pilot,clips:[{...clip,subjectTrack:undefined}]}])assert.throws(()=>checkTrackedMp4PilotTimeline(variant));console.log("PASS bounded free tracked MP4 pilot settings");

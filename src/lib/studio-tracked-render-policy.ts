@@ -9,3 +9,10 @@ export function checkCloudSubjectTrack(raw:unknown,start:number,end:number,ratio
  if(k<1||t.points.some(p=>{const x=p.x*t.width,y=p.y*t.height,l=Math.max(0,Math.min(t.width-cw,x-cw/2)),top=Math.max(0,Math.min(t.height-ch,y-ch/2));return x-t.width*5/160<l||x+t.width*5/160>l+cw||y-t.height*5/90<top||y+t.height*5/90>top+ch;}))throw Error("Tracked crop coverage is uncertain.");
  return t;
 }
+
+// Strict public pilot envelope; worker independently validates actual media.
+export function checkTrackedMp4PilotTimeline(raw:unknown){
+ const obj=z.object({ratio:z.literal("9:16"),resolution:z.union([z.literal(480),z.literal(720)]),fps:z.union([z.literal(24),z.literal(25),z.literal(30)]).optional(),clips:z.array(z.object({path:z.string().min(1).max(500),mime:z.literal("video/mp4"),start:n.nonnegative(),end:n.positive(),duration:n.positive(),speed:z.union([z.literal(.5),z.literal(.75),z.literal(1),z.literal(1.25),z.literal(1.5),z.literal(2)]).optional(),rotation:z.number().optional(),zoom:z.number().optional(),flipX:z.boolean().optional(),flipY:z.boolean().optional(),cropLeft:n.optional(),cropRight:n.optional(),cropTop:n.optional(),cropBottom:n.optional(),panX:n.optional(),panY:n.optional(),subjectTrack:subjectTrackSchema})).min(1).max(3),musicPath:z.null().optional(),voicePath:z.null().optional(),imageLayers:z.array(z.never()).max(0).optional(),titleOverlay:z.literal("").optional(),captionCues:z.array(z.never()).max(0).optional(),aiDenoise:z.literal(false).optional(),noiseReduction:z.literal(false).optional(),fadeBetweenClips:z.literal(false).optional()}).parse(raw);
+ let total=0;for(const c of obj.clips){if(c.end>c.duration+.05||c.end-c.start>30||!checkCloudSubjectTrack(c.subjectTrack,c.start,c.end,obj.ratio,c))throw Error("Pilot clip scope");total+=(c.end-c.start)/(c.speed??1);}
+ if(total<=0||total>30)throw Error("Pilot duration scope");return true;
+}
