@@ -187,7 +187,7 @@ begin
  if r.state<>'reserved' then raise exception 'special_reconcile_required';end if;
  select * into c from public.studio_video_edit_cost_receipts where reservation_id=p_id and task_id=p_task for share;
  if not found or c.evidence !~ '^fal-billing-event:[a-f0-9]{64}$' or c.actual_micro_usd>r.estimated_micro_usd or not exists(select 1 from public.studio_video_edit_releases l where l.reservation_id=p_id and l.request_hash=a.request_hash and c.actual_micro_usd<=l.max_micro_usd) then raise exception 'special_receipt_required';end if;
- if c.outcome='delivered' and exists(select 1 from public.studio_special_edit_rejections j join public.studio_video_edit_artifacts f on f.reservation_id=j.reservation_id and f.sha256=j.result_sha256 where j.reservation_id=p_id and j.task_id=p_task and j.reason='semantic_rejected') and not exists(select 1 from public.studio_video_edit_delivery_reviews where reservation_id=p_id) then
+ if c.outcome='delivered' and exists(select 1 from public.studio_special_edit_rejections j join public.studio_video_edit_artifacts artifact_row on artifact_row.reservation_id=j.reservation_id and artifact_row.sha256=j.result_sha256 where j.reservation_id=p_id and j.task_id=p_task and j.reason='semantic_rejected') and not exists(select 1 from public.studio_video_edit_delivery_reviews where reservation_id=p_id) then
   update public.studio_video_edit_cost_receipts set outcome='confirmed_failure' where reservation_id=p_id; c.outcome:='confirmed_failure';
  end if;
  if c.outcome='delivered' then
