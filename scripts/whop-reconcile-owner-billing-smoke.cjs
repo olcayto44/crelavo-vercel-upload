@@ -16,3 +16,17 @@ assert(webhook.includes("if (activation.activated && activationProfileId)")); //
 console.log("PASS webhook replay fulfillment status regression guard");
 
 const fulfillment=fs.readFileSync("src/lib/admin-operations.ts","utf8");assert(fulfillment.includes("ignoreDuplicates:true"));assert(fulfillment.includes('existing.status!=="pending_user"'));assert(fulfillment.includes('.eq("status","pending_user")'));assert(fulfillment.includes('.is("user_id",null)'));assert(webhook.indexOf("const priorFulfillment=await readPaymentFulfillment(paymentReference)")<webhook.indexOf("const receiptEmailResult = await sendPaymentReceiptEmail"));assert(c.includes('priorFulfillment.status==="reversed"'));assert(c.indexOf("const priorFulfillment=await readPaymentFulfillment(resolvedPaymentId)")<c.indexOf("const activation = await addCredits"));console.log("PASS terminal fulfillment replay and owner compare-and-set contract");
+
+const vm=require("node:vm");
+const refSource=webhook.slice(webhook.indexOf("function membershipId("),webhook.indexOf("function membershipStatus(")).replace("payment: WhopObject","payment");
+const getMembership=vm.runInNewContext(refSource+"\nmembershipId",{
+  clean:v=>String(v??"").trim(),paymentMembership:p=>p.membership||{},
+  nestedString:(p,keys)=>String(keys.reduce((v,k)=>v?.[k],p)??"")
+});
+assert.equal(getMembership({id:"mem_direct123"}),"mem_direct123");
+assert.equal(getMembership({id:"pay_valid123",membership:{id:"mem_nested123"}}),"mem_nested123");
+assert.equal(getMembership({id:"pay_valid123"}),"");
+assert.equal(getMembership({id:"mem_direct123",membership_id:"mem_other123"}),"");
+assert.equal(getMembership({id:"mem_direct123",membership_id:"mem_direct123"}),"mem_direct123");
+assert(webhook.includes('paymentId: /^pay_[A-Za-z0-9_-]{1,156}$/.test(paymentId(payment)) ? paymentId(payment) : undefined'));
+console.log("PASS direct membership lifecycle identifiers and conflict rejection");
