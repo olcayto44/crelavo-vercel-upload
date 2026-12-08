@@ -54,7 +54,7 @@ export function normalizeScribeWords(value:unknown,duration:number):TimedCaption
   const text=w.text.trim().replace(/\s+/g," "),start=Math.max(previousEnd,w.start),end=Math.min(duration,w.end);
   if(end<=start)throw Error("Invalid Scribe word interval");
   if(current&&(start-current.end>.8||end-current.start>6||current.text.length+1+text.length>84))flush();
-  if(current)current={...current,end,text:current.text+" "+text};
+  if(current){const cue:TimedCaption=current;current={start:cue.start,end,text:cue.text+" "+text};}
   else current={start,end,text};
   previousEnd=end;
   if(/[.!?。！？]$/.test(text))flush();
