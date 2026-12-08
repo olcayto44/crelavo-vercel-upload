@@ -9,10 +9,10 @@ export async function signVerifiedStudioVideo(db:ReturnType<typeof supabaseAdmin
   const [r,a,c,k]=await Promise.all([
    db.from("studio_video_live_reservations").select("state").eq("id",id).eq("user_id",owner).eq("tariff_version",tariff).maybeSingle(),
    db.from("studio_video_live_artifacts").select("task_id,sha256,byte_length,object_path").eq("reservation_id",id).eq("user_id",owner).maybeSingle(),
-   db.from("studio_video_live_cost_proofs").select("task_id,actual_micro_usd").eq("reservation_id",id).maybeSingle(),
-   db.from("studio_video_live_attempts").select("task_id,state").eq("reservation_id",id).eq("user_id",owner).maybeSingle()
+   db.from("studio_video_live_cost_proofs").select("task_id,actual_micro_usd,provider_credits").eq("reservation_id",id).maybeSingle(),
+   db.from("studio_video_live_attempts").select("task_id,state,reported_credits").eq("reservation_id",id).eq("user_id",owner).maybeSingle()
   ]);
-  if(r.error||a.error||c.error||k.error||r.data?.state!=="settled"||!a.data||c.data?.task_id!==a.data.task_id||Number(c.data?.actual_micro_usd)!==320000||k.data?.task_id!==a.data.task_id||k.data?.state!=="finished_review")throw Error("delivery_unverified");
+  if(r.error||a.error||c.error||k.error||r.data?.state!=="settled"||!a.data||c.data?.task_id!==a.data.task_id||![56,64].includes(Number(c.data?.provider_credits))||Number(c.data?.actual_micro_usd)!==Number(c.data?.provider_credits)*5000||Number(k.data?.reported_credits)!==Number(c.data?.provider_credits)||k.data?.task_id!==a.data.task_id||k.data?.state!=="finished_review")throw Error("delivery_unverified");
   const x=a.data;
   if(!/^[a-f0-9]{64}$/.test(x.sha256)||x.object_path!==owner+"/"+id+"/"+x.sha256+".mp4"||!Number.isSafeInteger(x.byte_length)||x.byte_length<32||x.byte_length>max)throw Error("artifact_unverified");
   return x;

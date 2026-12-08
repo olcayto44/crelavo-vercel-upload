@@ -10,6 +10,6 @@ export async function POST(request:Request){
  let raw:unknown;try{raw=JSON.parse(Buffer.concat(chunks).toString("utf8"))}catch{return noStoreJson({ok:false},{status:400})}
  const p=input.safeParse(raw);if(!p.success)return noStoreJson({ok:false},{status:400});const {path,source,eventId}=p.data;
  if(/^\/(admin|api|auth|dashboard)(\/|$)/i.test(path))return noStoreJson({ok:true,ignored:true});
- const r=await supabaseAdmin().from("analytics_events").upsert({id:eventId,anonymous_id:eventId,session_id:eventId,user_id:null,event_name:"page_not_found",path,metadata:{source:source.toLowerCase(),kind:"client_not_found"}},{onConflict:"id",ignoreDuplicates:true});
+ const r=await supabaseAdmin().from("analytics_events").upsert({id:eventId,anonymous_id:null,session_id:null,user_id:null,event_name:"page_not_found",path,metadata:{source:source.toLowerCase(),kind:"client_not_found"}},{onConflict:"id",ignoreDuplicates:true});
  return noStoreJson({ok:!r.error},{status:r.error?503:200});
 }

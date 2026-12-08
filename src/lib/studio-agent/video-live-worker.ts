@@ -70,10 +70,10 @@ async function videoTick(db:ReturnType<typeof supabaseAdmin>,key:string,host:str
  const result=await pollOriginalVideoResult(task,key,fetch),o=result.observation;
  if(o.observation!=="terminal_review")return {state:o.observation,processed:1};
  if(o.providerState==="failed"){await observe("failed_review",task,o.reportedCredits);if(o.reportedCredits===0)await rpc("studio_video_live_release_failed",{p_user:owner,p_id:r.id,p_task:task});return {state:"failed_review",processed:1}}
- if(o.providerState!=="finished"||!result.candidate||o.reportedCredits!==64||!ffmpegBin||!existsSync(ffmpegBin))return {state:"cost_or_result_review",processed:1};
+ if(o.providerState!=="finished"||!result.candidate||(o.reportedCredits!==56&&o.reportedCredits!==64)||!ffmpegBin||!existsSync(ffmpegBin))return {state:"cost_or_result_review",processed:1};
  await observe("finished_review",task,o.reportedCredits);
- const receiptHash=createHash("sha256").update(JSON.stringify({provider:"poyo",model:"magi-2",taskId:task,status:"finished",credits_amount:64})).digest("hex");
- await rpc("studio_video_live_record_usage",{p_user:owner,p_id:r.id,p_task:task,p_credits:64,p_sha:receiptHash});
+ const receiptHash=createHash("sha256").update(JSON.stringify({provider:"poyo",model:"magi-2",taskId:task,status:"finished",credits_amount:o.reportedCredits})).digest("hex");
+ await rpc("studio_video_live_record_usage",{p_user:owner,p_id:r.id,p_task:task,p_credits:o.reportedCredits,p_sha:receiptHash});
  let bytes=await download(result.candidate.url,host);
  const qualityInput={owner,jobId:r.id,duration:4,aspect:r.aspect as "16:9"|"9:16"|"1:1"};
  let proof:Awaited<ReturnType<typeof verifyBusinessVideoQuality>>,normalizedSquarePixels=false;
@@ -89,6 +89,6 @@ async function videoTick(db:ReturnType<typeof supabaseAdmin>,key:string,host:str
  const store=db.storage.from(liveVideoBucket);await store.upload(proof.object,new Uint8Array(bytes),{contentType:"video/mp4",upsert:false,cacheControl:"0"});
  const read=await store.download(proof.object);if(read.error||!read.data||read.data.size!==proof.byteLength||createHash("sha256").update(Buffer.from(await read.data.arrayBuffer())).digest("hex")!==proof.sha256)throw Error("readback");
  await rpc("studio_video_live_record",{p_user:owner,p_id:r.id,p_task:task,p_sha:proof.sha256,p_bytes:proof.byteLength,p_width:proof.width,p_height:proof.height,p_video:proof.videoSeconds,p_audio:proof.audioSeconds});
- const settled=await rpc("studio_video_live_settle",{p_user:owner,p_id:r.id,p_task:task,p_sha:proof.sha256,p_actual:320000,p_evidence:"poyo-status:"+receiptHash});
+ const settled=await rpc("studio_video_live_settle",{p_user:owner,p_id:r.id,p_task:task,p_sha:proof.sha256,p_actual:o.reportedCredits*5000,p_evidence:"poyo-status:"+receiptHash});
  return {state:settled.state,processed:1,normalizedSquarePixels};
 }
