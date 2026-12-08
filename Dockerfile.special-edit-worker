@@ -8,3 +8,5 @@ COPY scripts/studio-special-edit-worker-readiness.mjs scripts/studio-special-scr
 COPY src/lib/studio-video-edit-subtitle-assembly.ts ./src/lib/
 USER node
 CMD ["node","scripts/studio-special-edit-worker-readiness.mjs"]
+
+COPY --chown=node:node src/lib/studio-editor-caption-import.ts ./src/lib/
