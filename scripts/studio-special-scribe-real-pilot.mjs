@@ -17,11 +17,20 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function checked(r,code){if(r.error||r.data==null)throw Error(code);return r.data;}
 async function price(endpoint){
  const u=new URL("https://api.fal.ai/v1/models/pricing");u.searchParams.set("endpoint_id",endpoint);
- const r=await fetch(u,{redirect:"error",signal:AbortSignal.timeout(15000),headers:{Authorization:"Key "+e.FAL_BILLING_KEY}});
- if(!r.ok)return null;const d=await r.json(),rows=d.prices;
- if(d.has_more||!Array.isArray(rows)||rows.length!==1)return null;
- const p=rows[0];if(p.endpoint_id!==endpoint||p.currency!=="USD"||typeof p.unit_price!=="number"||!Number.isFinite(p.unit_price)||p.unit_price<=0||typeof p.unit!=="string")return null;
- return {endpoint,unit:p.unit,unitPrice:p.unit_price};
+ for(const [kind,key] of [["inference",e.FAL_KEY],["billing",e.FAL_BILLING_KEY]]){
+  try{
+   const r=await fetch(u,{redirect:"error",signal:AbortSignal.timeout(15000),headers:{Authorization:"Key "+key}});
+   if(!r.ok){console.log(JSON.stringify({state:"special_edit_price_http",endpoint,kind,http:r.status}));continue;}
+   const d=await r.json(),rows=d.prices;
+   if(d.has_more||!Array.isArray(rows)||rows.length!==1){console.log(JSON.stringify({state:"special_edit_price_shape",endpoint,kind,rows:Array.isArray(rows)?rows.length:null,hasMore:d.has_more===true,keys:Object.keys(d).slice(0,12)}));continue;}
+   const p=rows[0];
+   // Platform prices may be represented as JSON numbers or decimal strings.
+   const value=typeof p.unit_price==="number"?p.unit_price:typeof p.unit_price==="string"&&/^\d+(?:\.\d{1,9})?$/.test(p.unit_price)?Number(p.unit_price):NaN;
+   if(p.endpoint_id!==endpoint||p.currency!=="USD"||!Number.isFinite(value)||value<=0||typeof p.unit!=="string"){console.log(JSON.stringify({state:"special_edit_price_review",endpoint,kind,currency:typeof p.currency==="string"?p.currency:null,unit:typeof p.unit==="string"?p.unit:null,priceType:typeof p.unit_price,idMatches:p.endpoint_id===endpoint}));continue;}
+   return {endpoint,unit:p.unit,unitPrice:value};
+  }catch{console.log(JSON.stringify({state:"special_edit_price_transport_unavailable",endpoint,kind}));}
+ }
+ return null;
 }
 async function upload(db,bucket,path,bytes,mime){
  const b=checked(await db.storage.getBucket(bucket),"PILOT_BUCKET_REQUIRED");if(b.public!==false)throw Error("PILOT_PRIVATE_BUCKET");
