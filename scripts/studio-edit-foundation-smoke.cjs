@@ -113,3 +113,18 @@ require("./customer-review-smoke.cjs");
  await assert.rejects(()=>check("background","temp.bria.ai.example.com"),/OUTPUT_SCOPE/);
  console.log("PASS original Bria host and nullable metadata, cross-model and deceptive domain rejection");
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+{
+ const {inspectObjectDeliveryGeometry}=load("src/lib/studio-video-edit-special-proof.ts");
+ const source={width:640,height:360,durationMs:2048,hasAudio:true,decoded:true};
+ const failed=inspectObjectDeliveryGeometry(source,{...source,durationMs:7084,hasAudio:false});
+ assert.equal(failed.technicalProof,false);assert.deepEqual(failed.issues,["duration_changed","audio_lost"]);assert.equal(failed.settlementReady,false);
+ assert.equal(inspectObjectDeliveryGeometry(source,source).technicalProof,true);
+ const {draftBriaObjectRemoval}=load("src/lib/studio-video-edit-special-provider.ts");
+ const owner="11111111-1111-4111-8111-111111111111",projectId="22222222-2222-4222-8222-222222222222",requestId="33333333-3333-4333-8333-333333333333",sha256="a".repeat(64),scope={owner,projectId,requestId,sha256};
+ const url="https://bwzxdxqgrgbsvndinmrv.supabase.co/storage/v1/object/sign/studio-video-edit-transfer/"+owner+"/"+projectId+"/"+requestId+"/"+sha256+".mp4?token=fixture";
+ const candidate=draftBriaObjectRemoval(url,scope,"red square",2048);
+ assert.equal(candidate.model,"bria/video/erase/prompt");assert.equal(candidate.input.preserve_audio,true);assert.equal(candidate.input.auto_trim,false);assert.equal(candidate.dispatchEnabled,false);
+ assert.throws(()=>draftBriaObjectRemoval(url,scope,"red square",5000));assert.throws(()=>draftBriaObjectRemoval(url.replace(owner,projectId),scope,"red square",2048));
+ console.log("PASS real VOID duration/audio regression and inactive Bria erase alternative");
+}
