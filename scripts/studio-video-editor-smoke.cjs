@@ -1,16 +1,10 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const vm = require('node:vm');
-const ts = require('typescript');
+const {load} = require('./studio-agent-test-loader.cjs');
 const source = fs.readFileSync('src/components/studio/LocalVideoEditor.tsx', 'utf8');
-const start = source.indexOf('function parseSrt(');
-const end = source.indexOf('function supportedMime()',start);
-assert(start > 0 && end > start, 'Subtitle functions must exist');
-const helper = source.slice(start,end);
-const js = ts.transpileModule(helper,{
- compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}
-}).outputText;
-const parser = vm.runInNewContext(js+'; parseSrt;', {}, {timeout:1000});
+const {parseSrt:parser} = load('src/lib/studio-editor-caption-import.ts');
+assert.equal(typeof parser,'function','Subtitle functions must exist');
+assert.match(source,/import \{parseSrt,type CaptionCue\} from "@\/lib\/studio-editor-caption-import"/,'Studio must use the tested parser');
 const captions = parser([
  '1',
  '00:00:01,000 --> 00:00:02,500',
