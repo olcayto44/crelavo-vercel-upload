@@ -22,6 +22,32 @@ export async function GET(req:Request){
  try{
   const s=await session(req);if(!s)return reply({ok:false},401);
   const project=uuid.safeParse(new URL(req.url).searchParams.get("project"));if(!project.success)return reply({ok:false},400);
+  const downloadId=new URL(req.url).searchParams.get("download");
+  if(downloadId!==null){
+   if(!uuid.safeParse(downloadId).success)return reply({ok:false,code:"invalid_reservation"},400);
+   const limit=rateLimit({key:"upscale-download:"+s.user.id,limit:20,windowMs:60000});if(!limit.allowed)return rateLimitResponse(limit.resetAt);
+   const own=await s.db.from("studio_video_edit_reservations").select("id,state,estimated_micro_usd").eq("id",downloadId).eq("user_id",s.user.id).eq("project_id",project.data).eq("operation","upscale").maybeSingle();
+   if(own.error)return reply({ok:false,code:"download_unavailable"},503);
+   if(!own.data)return reply({ok:false,code:"reservation_not_found"},404);
+   if(own.data.state!=="settled")return reply({ok:false,code:"output_not_ready"},409);
+   const [artifact,attempt,receipt,bucket]=await Promise.all([
+    s.db.from("studio_video_edit_artifacts").select("task_id,sha256,object_path,bytes,width,height,duration_ms,mime,proof_version").eq("reservation_id",downloadId).maybeSingle(),
+    s.db.from("studio_video_edit_attempts").select("provider_task_id,state").eq("reservation_id",downloadId).maybeSingle(),
+    s.db.from("studio_video_edit_cost_receipts").select("task_id,actual_micro_usd,outcome").eq("reservation_id",downloadId).maybeSingle(),
+    s.db.storage.getBucket("studio-video-edit-results")
+   ]);
+   const a=artifact.data,t=attempt.data,c=receipt.data,path=s.user.id+"/"+project.data+"/"+downloadId+".mp4",bytes=Number(a?.bytes);
+   if(artifact.error||attempt.error||receipt.error||bucket.error||bucket.data?.public!==false||!a||!t||!c||t.state!=="completed_review"||!uuid.safeParse(t.provider_task_id).success||a.task_id!==t.provider_task_id||c.task_id!==a.task_id||c.outcome!=="delivered"||!(Number(c.actual_micro_usd)>0&&Number(c.actual_micro_usd)<=Number(own.data.estimated_micro_usd))||a.object_path!==path||a.mime!=="video/mp4"||a.proof_version!==1||!hash.safeParse(a.sha256).success||!Number.isSafeInteger(bytes)||bytes<32||bytes>50000000)return reply({ok:false,code:"output_review_required"},409);
+   const store=s.db.storage.from("studio-video-edit-results"),name=downloadId+".mp4";
+   const objects=await store.list(s.user.id+"/"+project.data,{search:name,limit:10});
+   const found=objects.data?.filter(o=>o.name===name);
+   if(objects.error||found?.length!==1||Number(found[0].metadata?.size)!==bytes||found[0].metadata?.mimetype!=="video/mp4")return reply({ok:false,code:"output_unavailable"},409);
+   const signed=await store.createSignedUrl(path,60,{download:"crelavo-upscale.mp4"});
+   if(signed.error||!signed.data?.signedUrl)return reply({ok:false,code:"download_unavailable"},503);
+   const u=new URL(signed.data.signedUrl);
+   if(u.origin!==dbOrigin||u.pathname!=="/storage/v1/object/sign/studio-video-edit-results/"+path||!u.searchParams.get("token")||u.username||u.password||u.hash)return reply({ok:false,code:"download_scope_invalid"},503);
+   return reply({ok:true,id:downloadId,downloadUrl:u.href,sha256:a.sha256,bytes,mime:"video/mp4"});
+  }
   const r=await s.db.from("studio_video_edit_reservations").select("id,target,state,credits,created_at").eq("user_id",s.user.id).eq("project_id",project.data).eq("operation","upscale").order("created_at",{ascending:false}).limit(20);
   if(r.error)return reply({ok:false,code:"history_unavailable"},503);
   const ids=(r.data??[]).map(x=>x.id),a=ids.length?await s.db.from("studio_video_edit_attempts").select("reservation_id,state").in("reservation_id",ids):{data:[],error:null};
