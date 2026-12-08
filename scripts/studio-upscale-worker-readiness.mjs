@@ -13,14 +13,15 @@ async function main(){
  const paidFlags=["CRELAVO_UPSCALE_WORKER_RELEASE","CRELAVO_UPSCALE_PROVIDER_ENABLED","CRELAVO_UPSCALE_MEDIA_ENABLED","CRELAVO_UPSCALE_BILLING_ENABLED"];
  // Keep the cron's current entrypoint. Partial activation fails closed. The
  // exact pinned Railway service can enter the paid lane only after explicit release.
- if(paidFlags.some(k=>e[k]==="1")){
-  if(!paidFlags.every(k=>e[k]==="1")||!upscaleProductionWorkerScope(e)||!e.SUPABASE_SERVICE_ROLE_KEY||!e.FAL_KEY||!e.FAL_BILLING_KEY)throw Error("PAID_RELEASE_SCOPE_REQUIRED");
-  const {stdout,stderr}=await exec(process.execPath,["scripts/studio-upscale-live-worker.mjs"],{timeout:240000,maxBuffer:100000});
-  if(stdout)process.stdout.write(stdout);if(stderr)process.stderr.write(stderr);
+ const special=e.CRELAVO_SPECIAL_CUSTOMER_WORKER_ENABLED==="1";
+ if(paidFlags.some(k=>e[k]==="1")||special){
+  if((paidFlags.some(k=>e[k]==="1")&&!paidFlags.every(k=>e[k]==="1"))||!upscaleProductionWorkerScope(e)||!e.SUPABASE_SERVICE_ROLE_KEY||!e.FAL_KEY||!e.FAL_BILLING_KEY)throw Error("PAID_RELEASE_SCOPE_REQUIRED");
+  if(paidFlags.every(k=>e[k]==="1")){const {stdout,stderr}=await exec(process.execPath,["scripts/studio-upscale-live-worker.mjs"],{timeout:240000,maxBuffer:100000});if(stdout)process.stdout.write(stdout);if(stderr)process.stderr.write(stderr);}
   if(e.CRELAVO_UPSCALE_SOURCE_QUEUE==="1"){
    const db=createClient(origin,e.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
    console.log("UPSCALE_SOURCE_"+(await runUpscaleSourceQueue(db)).toUpperCase());
   }
+  if(special){const {stdout,stderr}=await exec(process.execPath,["scripts/studio-special-customer-worker.mjs"],{timeout:240000,maxBuffer:100000});if(stdout)process.stdout.write(stdout);if(stderr)process.stderr.write(stderr);}
   return;
  }
  if(e.CRELAVO_UPSCALE_READINESS!=="1"){console.log("UPSCALE_READINESS_DISABLED");return;}
