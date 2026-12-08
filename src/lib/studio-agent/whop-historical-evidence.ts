@@ -1,15 +1,15 @@
 import "server-only";
 import {supabaseAdmin} from "@/lib/supabase";
 import {whopProductForPlanId} from "@/lib/whop";
-import {verifiedWhopPurchase} from "@/lib/whop-verified-revenue";
-const key="whop_historical_reference_audit_v2";
+import {verifiedWhopPurchase,whopReportedNetMoney} from "@/lib/whop-verified-revenue";
+const key="whop_historical_reference_audit_v3";
 type Obj=Record<string,unknown>;
 const obj=(v:unknown):Obj=>v&&typeof v==="object"&&!Array.isArray(v)?v as Obj:{};
 const str=(v:unknown)=>typeof v==="string"?v.trim():"";
 const valid=(v:string,prefix:"mem"|"pay")=>new RegExp("^"+prefix+"_[A-Za-z0-9_-]{3,156}$").test(v);
 const fresh=(v:unknown)=>{const t=Date.parse(str(v)),age=Date.now()-t;return Number.isFinite(age)&&age>=0&&age<86400000;};
-type Counts={total:number,apiVerified:number,ownerVerified:number,planVerified:number,eligibleEvidence:number,unconfirmed:number;http:Record<string,number>;idMismatch:number;missingEmail:number;missingPlan:number};
-const counts=():Counts=>({total:0,apiVerified:0,ownerVerified:0,planVerified:0,eligibleEvidence:0,unconfirmed:0,http:{},idMismatch:0,missingEmail:0,missingPlan:0});
+type Counts={total:number,apiVerified:number,ownerVerified:number,planVerified:number,eligibleEvidence:number,unconfirmed:number;http:Record<string,number>;idMismatch:number;missingEmail:number;missingPlan:number;verifiedPaid:number;verifiedUsdNet:number;ownerVerifiedUsdNet:number};
+const counts=():Counts=>({total:0,apiVerified:0,ownerVerified:0,planVerified:0,eligibleEvidence:0,unconfirmed:0,http:{},idMismatch:0,missingEmail:0,missingPlan:0,verifiedPaid:0,verifiedUsdNet:0,ownerVerifiedUsdNet:0});
 type Db=ReturnType<typeof supabaseAdmin>;
 async function retrieve(type:"memberships"|"payments",id:string,apiKey:string,c:Counts){
  const r=await fetch("https://api.whop.com/api/v1/"+type+"/"+encodeURIComponent(id),{method:"GET",headers:{Authorization:"Bearer "+apiKey,Accept:"application/json"},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)});
@@ -60,6 +60,11 @@ export async function recordWhopHistoricalEvidence(db:Db=supabaseAdmin()){
    const ownerOk=await ownerVerified(db,data,e.owner);if(ownerOk)c.ownerVerified++;
    const end=Date.parse(str(data.renewal_period_end));
    const evidence=type==="memberships"?Number.isFinite(end)&&end<=Date.now()&&!!str(data.canceled_at):!!verifiedWhopPurchase(data,id);
+   if(type==="payments"&&evidence){
+    c.verifiedPaid++;
+    const net=whopReportedNetMoney(data);
+    if(net?.currency==="usd"&&net.amount>0){c.verifiedUsdNet++;if(ownerOk&&planOk)c.ownerVerifiedUsdNet++;}
+   }
    if(planOk&&ownerOk&&evidence)c.eligibleEvidence++;
   }catch{c.http.exception=(c.http.exception??0)+1;/* aggregate only; no provider response or identifying data */}
   finally{ /* unconfirmed is derived below */ }
