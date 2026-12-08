@@ -1,0 +1,69 @@
+import "server-only";
+import {supabaseAdmin} from "@/lib/supabase";
+import {whopProductForPlanId} from "@/lib/whop";
+import {verifiedWhopPurchase} from "@/lib/whop-verified-revenue";
+const key="whop_historical_reference_audit_v1";
+type Obj=Record<string,unknown>;
+const obj=(v:unknown):Obj=>v&&typeof v==="object"&&!Array.isArray(v)?v as Obj:{};
+const str=(v:unknown)=>typeof v==="string"?v.trim():"";
+const valid=(v:string,prefix:"mem"|"pay")=>new RegExp("^"+prefix+"_[A-Za-z0-9_-]{3,156}$").test(v);
+const fresh=(v:unknown)=>{const t=Date.parse(str(v)),age=Date.now()-t;return Number.isFinite(age)&&age>=0&&age<86400000;};
+type Counts={total:number,apiVerified:number,ownerVerified:number,planVerified:number,eligibleEvidence:number,unconfirmed:number};
+const counts=():Counts=>({total:0,apiVerified:0,ownerVerified:0,planVerified:0,eligibleEvidence:0,unconfirmed:0});
+type Db=ReturnType<typeof supabaseAdmin>;
+async function retrieve(type:"memberships"|"payments",id:string,apiKey:string){
+ const r=await fetch("https://api.whop.com/api/v1/"+type+"/"+encodeURIComponent(id),{method:"GET",headers:{Authorization:"Bearer "+apiKey,Accept:"application/json"},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)});
+ if(!r.ok)return null;
+ const data=obj(await r.json());return data.id===id?data:null;
+}
+async function ownerVerified(db:Db,data:Obj,expected:string|null){
+ const email=str(obj(data.user).email).toLowerCase();
+ if(!email||email.length>320)return false;
+ const p=await db.from("profiles").select("id").eq("email",email).maybeSingle();
+ if(p.error||!p.data?.id||(expected&&p.data.id!==expected))return false;
+ const a=await db.auth.admin.getUserById(p.data.id);
+ return !a.error&&!!a.data.user?.email_confirmed_at&&a.data.user.email?.trim().toLowerCase()===email;
+}
+// Evidence only. No wallet, subscription, fulfillment, provider mutation or customer identifiers in the result.
+// Called from authenticated production cron; bounded historic candidates and daily cache.
+export async function recordWhopHistoricalEvidence(db:Db=supabaseAdmin()){
+ if(process.env.VERCEL_ENV!=="production")return;
+ const old=await db.from("platform_configs").select("value").eq("key",key).maybeSingle();
+ if(old.error)throw Error("whop_audit_state_unavailable");
+ if(fresh(obj(old.data?.value).checkedAt))return;
+ const apiKey=str(process.env.WHOP_API_KEY).replace(/^['"]|['"]$/g,"").replace(/^WHOP_API_KEY\s*=\s*/i,"").replace(/^Authorization\s*:\s*/i,"").replace(/^Bearer\s+/i,"").trim();
+ const memberships=counts(),payments=counts();
+ if(!apiKey)return;
+ const [m,p]=await Promise.all([
+  db.from("payment_provider_events").select("user_id,payload").eq("provider","whop").eq("event_type","membership.deactivated").order("created_at",{ascending:false}).limit(25),
+  db.from("payment_fulfillments").select("user_id,whop_payment_id,plan_id").eq("status","pending_user").order("created_at",{ascending:false}).limit(25)
+ ]);
+ if(m.error||p.error)throw Error("whop_audit_candidates_unavailable");
+ const ms=new Map<string,{owner:string|null,plan:string,ambiguous:boolean}>();
+ for(const row of m.data??[]){const v=obj(row.payload),id=str(v.recoveredMembershipId)||str(v.membershipId),plan=str(v.planId),owner=row.user_id??null;
+  if(!valid(id,"mem"))continue;const old=ms.get(id);ms.set(id,{owner,plan,ambiguous:!!old&&(old.ambiguous||old.owner!==owner||old.plan!==plan)});}
+ const ps=new Map<string,{owner:string|null,plan:string}>();
+ for(const row of p.data??[]){const id=str(row.whop_payment_id);if(valid(id,"pay"))ps.set(id,{owner:row.user_id??null,plan:str(row.plan_id)});}
+ const audit=async(type:"memberships"|"payments",id:string,e:{owner:string|null,plan:string,ambiguous?:boolean},c:Counts)=>{
+  c.total++;
+  try{
+   if(e.ambiguous)return;
+   const data=await retrieve(type,id,apiKey);if(!data)return;c.apiVerified++;
+   const plan=str(obj(data.plan).id),mapped=whopProductForPlanId(plan);
+   const planOk=!!mapped&&!!e.plan&&plan===e.plan;
+   if(planOk)c.planVerified++;
+   const ownerOk=await ownerVerified(db,data,e.owner);if(ownerOk)c.ownerVerified++;
+   const end=Date.parse(str(data.renewal_period_end));
+   const evidence=type==="memberships"?Number.isFinite(end)&&end<=Date.now()&&!!str(data.canceled_at):!!verifiedWhopPurchase(data,id);
+   if(planOk&&ownerOk&&evidence)c.eligibleEvidence++;
+  }catch{/* aggregate only; no provider response or identifying data */}
+  finally{ /* unconfirmed is derived below */ }
+ };
+ // Small parallel batches keep the video worker time budget bounded. Maximum 12 lookups per pass.
+ const tasks=[...Array.from(ms,([id,e])=>()=>audit("memberships",id,e,memberships)),...Array.from(ps,([id,e])=>()=>audit("payments",id,e,payments))].slice(0,12);
+ for(let i=0;i<tasks.length;i+=6)await Promise.all(tasks.slice(i,i+6).map(run=>run()));
+ memberships.unconfirmed=memberships.total-memberships.eligibleEvidence;payments.unconfirmed=payments.total-payments.eligibleEvidence;
+ const now=new Date().toISOString();
+ const r=await db.from("platform_configs").upsert({key,value:{checkedAt:now,memberships,payments,remainingCandidates:Math.max(0,ms.size+ps.size-tasks.length),mode:"read_only_no_credit_changes"},description:"Aggregate Whop historical reference audit; no personal data or financial mutations",updated_at:now},{onConflict:"key"});
+ if(r.error)throw Error("whop_audit_write_unconfirmed");
+}
