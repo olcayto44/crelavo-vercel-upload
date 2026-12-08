@@ -53,3 +53,34 @@ console.log("PASS isolated edit quotes, cost drafts, alpha proof, subtitle assem
  assert.deepEqual(combined,[{start:0,end:1,text:"Test"},{start:2,end:3,text:"Test"}]);
  console.log("PASS four isolated provider preparation contracts, source scope, enhancement output and subtitle timeline offsets");
 }
+
+(async()=>{
+ const {prepareSpecialEditAttempt,submitSpecialEditOnce,pollSpecialEditOriginal}=load("src/lib/studio-video-edit-special-transport.ts");
+ const env={SUPABASE_URL:"https://bwzxdxqgrgbsvndinmrv.supabase.co",STUDIO_SPECIAL_EDIT_ISOLATED_PROVIDER_ENABLED:"1",VERCEL_ENV:"preview"};
+ const scope={owner,projectId,requestId:assetId,sha256:"a".repeat(64)};
+ const origin=env.SUPABASE_URL+"/storage/v1/object/sign/";
+ const path=owner+"/"+projectId+"/"+assetId+"/"+scope.sha256+".mp4";
+ const video=origin+"studio-video-edit-transfer/"+path+"?token=fixture";
+ const audioScope={...scope,chunkIndex:0},audio=origin+"studio-video-edit-audio/"+owner+"/"+projectId+"/"+assetId+"/0-"+scope.sha256+".wav?token=fixture";
+ const taskId="11111111-1111-4111-8111-111111111111";
+ const cases=[["enhance","topaz/upscale/video/precision"],["background","bria/video/background-removal/v3"],["object","fal-ai/void-video-inpainting"],["subtitles","fal-ai/elevenlabs/speech-to-text/scribe-v2"]];
+ for(const [op,model] of cases){
+  const src=op==="subtitles"?audio:video,s=op==="subtitles"?audioScope:scope,mask=op==="object"?"red ball":undefined,replacement=op==="object"?"empty floor":undefined;
+  const p=prepareSpecialEditAttempt(op,src,s,mask,replacement);
+  assert.equal(p.model,model);assert.equal(p.requestHash,prepareSpecialEditAttempt(op,src.replace("fixture","refreshed"),s,mask,replacement).requestHash);
+  const root="https://queue.fal.run/"+model.split("/").slice(0,2).join("/")+"/requests/"+taskId;
+  let sends=0,claims=0;const claim=async h=>{assert.equal(h,p.requestHash);claims++;return claims===1;};
+  const mock=async(url,init)=>{sends++;assert.equal(init.redirect,"error");assert.equal(init.headers.Authorization,"Key fixture");if(init.method==="POST"){assert.equal(url,"https://queue.fal.run/"+model);assert.equal(claims,1);return Response.json({request_id:taskId,status_url:root+"/status",response_url:root});}
+   if(url===root+"/status")return Response.json({request_id:taskId,status:"COMPLETED",response_url:root});
+   assert.equal(url,root);return Response.json(op==="subtitles"?{text:"Test",words:[{type:"word",text:"Test",start:0,end:1}]}:{video:{url:"https://v3b.fal.media/files/fixture."+(op==="background"?"webm":"mp4"),content_type:op==="background"?"video/webm":"video/mp4"}});};
+  const result=await submitSpecialEditOnce(op,src,s,"fixture",p.requestHash,claim,mask,replacement,mock,env);assert.equal(result.state,"submitted");assert.equal(result.taskId,taskId);
+  await assert.rejects(()=>submitSpecialEditOnce(op,src,s,"fixture",p.requestHash,claim,mask,replacement,mock,env),/NOT_CLAIMED/);assert.equal(sends,1);
+  const output=await pollSpecialEditOriginal(op,taskId,"fixture",2,mock,env);assert.equal(output.state,"completed_review");assert.equal(output.settlementReady,false);assert.equal(sends,3);
+  await assert.rejects(()=>pollSpecialEditOriginal(op,taskId,"fixture",2,mock,{...env,VERCEL_ENV:"production"}),/DISABLED/);assert.equal(sends,3);
+ }
+ const h=prepareSpecialEditAttempt("enhance",video,scope).requestHash;
+ const ambiguous=await submitSpecialEditOnce("enhance",video,scope,"fixture",h,async()=>true,undefined,undefined,async()=>{throw Error("timeout")},env);
+ assert.equal(ambiguous.state,"submission_unknown");assert.equal(ambiguous.mayResubmit,false);
+ await assert.rejects(()=>pollSpecialEditOriginal("enhance",taskId,"fixture",2,async()=>Response.json({request_id:assetId,status:"COMPLETED"}),env),/TASK_MISMATCH/);
+ console.log("PASS isolated four-model queue protocol, duplicate claim, timeout, task identity and production guard");
+})().catch(e=>{console.error(e);process.exitCode=1});
