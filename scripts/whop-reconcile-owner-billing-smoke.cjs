@@ -33,7 +33,7 @@ console.log("PASS direct membership lifecycle identifiers and conflict rejection
 
 const audit=fs.readFileSync("src/lib/studio-agent/whop-historical-evidence.ts","utf8");
 const cron=fs.readFileSync("src/app/api/studio/customer-video-worker/route.ts","utf8");
-assert(audit.includes('method:"GET"')&&audit.includes('redirect:"error"')&&audit.includes("data.id===id"));
+assert(audit.includes('method:"GET"')&&audit.includes('redirect:"error"')&&audit.includes("if(data.id!==id){c.idMismatch++;return null;}return data;"));
 assert(audit.includes('email_confirmed_at')&&audit.includes("plan===e.plan")&&audit.includes("verifiedWhopPurchase(data,id)"));
 assert(audit.includes('86400000')&&audit.includes('.slice(0,12)'));
 assert.equal((audit.match(/\.upsert\(/g)||[]).length,1);
