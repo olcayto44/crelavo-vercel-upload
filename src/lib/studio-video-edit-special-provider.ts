@@ -123,3 +123,13 @@ export function reviewedSpecialEditPayload(operation:"enhance"|"background"|"obj
  if(operation==="background")return {model:"bria/video/background-removal/v3",input:{...candidate.input,auto_zoom:false},dispatchEnabled:false as const};
  return {...candidate,dispatchEnabled:false as const};
 }
+
+
+// VOID's isolated real test returned 7.084s for a roughly 2s source and lost its audio.
+// Keep a separate, non-dispatchable alternative; never silently retry a billed request.
+export function draftBriaObjectRemoval(sourceUrl:string,scope:Scope,target:string,sourceDurationMs:number){
+ if(!Number.isSafeInteger(sourceDurationMs)||sourceDurationMs<500||sourceDurationMs>=5000)throw Error("Bria erase source duration requires review");
+ if(typeof target!=="string"||!target.trim()||target.length>500)throw Error("Removal target required");
+ specialEditPayload("background",sourceUrl,scope);
+ return {model:"bria/video/erase/prompt",input:{video_url:sourceUrl,prompt:target.trim(),output_container_and_codec:"mp4_h264",auto_trim:false,preserve_audio:true},dispatchEnabled:false as const,accountRateVerified:false as const,semanticReviewRequired:true as const};
+}
