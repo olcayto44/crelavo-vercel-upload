@@ -14,7 +14,7 @@ export function specialCustomerQuote(raw:unknown,pRaw:unknown,tRaw:unknown,sRaw:
  if((r.operation==="object")!==(r.prompt!==null)||r.owner!==p.user_id||r.project!==p.project_id||r.asset!==p.asset_id||!Number.isFinite(age)||age<0||age>86400000||t.operation!==r.operation||t.model!==specialCustomerModels[r.operation]||s.tariff_id!==t.id||p.duration_ms>Math.min(t.max_seconds*1000,s.max_duration_ms)||p.width*p.height>s.max_pixels||Math.max(p.width,p.height)>s.max_edge||r.operation==="object"&&(p.duration_ms<500||p.duration_ms>=5000)||(s.billing_basis==="rounded_seconds")!==(r.operation==="background"||r.operation==="object"))throw Error("special_quote_scope");
  if(!Number.isSafeInteger(available)||available<0)throw Error("wallet_scope");
  const units=s.billing_basis==="rounded_seconds"?Math.ceil(p.duration_ms/1000):1,credits=units*s.credits_per_unit,cost=units*s.cost_per_unit_micro_usd;
- if(cost>700000||BigInt(credits)*BigInt(s.net_credit_floor_micro_usd)*BigInt(10000-s.margin_bps)<(BigInt(cost)+BigInt(s.overhead_per_job_micro_usd))*10000n)throw Error("special_quote_margin");
+ if(cost>700000||BigInt(credits)*BigInt(s.net_credit_floor_micro_usd)*BigInt(10000-s.margin_bps)<(BigInt(cost)+BigInt(s.overhead_per_job_micro_usd))*BigInt(10000))throw Error("special_quote_margin");
  const planHash=digest({version:"special-customer-quote-v1",r,p:{...p,verified_at:undefined},t,s,credits,cost});
  return {credits,cost,planHash,tariffId:t.id,tariffVersion:t.version,sourceSha:p.sha256,operation:r.operation,model:t.model,sourceDurationMs:p.duration_ms,creditCheck:{ok:available>=credits,available,required:credits,shortfall:Math.max(0,credits-available)}};
 }
