@@ -18,6 +18,19 @@ alter table public.studio_customer_reviews enable row level security;
 revoke all on table public.studio_customer_reviews from public,anon,authenticated,service_role;
 grant select,insert,update on table public.studio_customer_reviews to service_role;
 create index if not exists studio_customer_reviews_public_idx on public.studio_customer_reviews(status,created_at desc);
+create schema if not exists crelavo_review_private;
+revoke all on schema crelavo_review_private from public,anon,authenticated,service_role;
+grant usage on schema crelavo_review_private to service_role;
+-- Only returns a boolean to the trusted server role; no user rows are exposed.
+create or replace function crelavo_review_private.eligible_account(p_user uuid)
+returns boolean language sql stable security definer set search_path='' as $
+ select exists(select 1 from auth.users u where u.id=p_user and u.email_confirmed_at is not null
+ and not(coalesce(u.raw_app_meta_data,'{}'::jsonb) ? 'crelavo_fixture')
+ and coalesce(u.raw_app_meta_data->>'role','')<>'admin'
+ and coalesce(u.email,'') not like '%@example.com')
+$;
+revoke all on function crelavo_review_private.eligible_account(uuid) from public,anon,authenticated,service_role;
+grant execute on function crelavo_review_private.eligible_account(uuid) to service_role;
 create or replace function public.studio_review_eligible(p_user uuid)
 returns table(source_kind text,source_id uuid,category text,completed_at timestamptz)
 language sql stable security invoker set search_path='' as $$
@@ -28,7 +41,7 @@ language sql stable security invoker set search_path='' as $$
  where r.user_id=p_user and r.status='ready' and r.format='mp4' and r.finished_at is not null
  and p.category in ('video_tools','video_clipping') and r.output_bucket='studio-private'
  and r.output_path=r.user_id::text||'/'||r.project_id::text||'/renders/'||r.id::text||'.mp4'
- and exists(select 1 from auth.users u where u.id=p_user and u.email_confirmed_at is not null and not(coalesce(u.raw_app_meta_data,'{}'::jsonb) ? 'crelavo_fixture') and coalesce(u.email,'') not like '%@example.com')
+ and crelavo_review_private.eligible_account(p_user)
  union all
  select 'edit'::text,r.id,r.operation,r.updated_at
  from public.studio_video_edit_reservations r join public.studio_video_edit_artifacts a on a.reservation_id=r.id
@@ -38,7 +51,7 @@ language sql stable security invoker set search_path='' as $$
  join storage.buckets b on b.id=o.bucket_id and not b.public
  where r.user_id=p_user and r.state='settled' and c.actual_micro_usd>0 and c.actual_micro_usd<=r.estimated_micro_usd
  and r.operation in ('upscale','enhance','background','object','subtitles') and a.object_path=r.user_id::text||'/'||r.project_id::text||'/'||r.id::text||'.mp4'
- and exists(select 1 from auth.users u where u.id=p_user and u.email_confirmed_at is not null and not(coalesce(u.raw_app_meta_data,'{}'::jsonb) ? 'crelavo_fixture') and coalesce(u.email,'') not like '%@example.com')
+ and crelavo_review_private.eligible_account(p_user)
  order by 4 desc limit 50
 $$;
 create or replace function public.studio_review_submit(p_user uuid,p_kind text,p_source uuid,p_rating integer,p_author text,p_text text)
