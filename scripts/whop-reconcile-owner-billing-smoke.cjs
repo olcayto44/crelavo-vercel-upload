@@ -33,10 +33,16 @@ console.log("PASS direct membership lifecycle identifiers and conflict rejection
 
 const audit=fs.readFileSync("src/lib/studio-agent/whop-historical-evidence.ts","utf8");
 const cron=fs.readFileSync("src/app/api/studio/customer-video-worker/route.ts","utf8");
-assert(audit.includes('method:"GET"')&&audit.includes('redirect:"error"')&&audit.includes("data.id===id"));
+assert(audit.includes('method:"GET"')&&audit.includes('redirect:"error"')&&audit.includes("if(data.id!==id){c.idMismatch++;return null;}return data;"));
 assert(audit.includes('email_confirmed_at')&&audit.includes("plan===e.plan")&&audit.includes("verifiedWhopPurchase(data,id)"));
 assert(audit.includes('86400000')&&audit.includes('.slice(0,12)'));
 assert.equal((audit.match(/\.upsert\(/g)||[]).length,1);
 assert(audit.includes('from("platform_configs").upsert')&&!audit.includes(".rpc(")&&!audit.includes(".update(")&&!audit.includes(".delete("));
 assert(cron.indexOf("await recordWhopHistoricalEvidence()")>cron.indexOf('if(process.env.VERCEL_ENV!=="production"'));
 console.log("PASS historical Whop audit read-only contract; provider runtime remains unverified");
+
+assert(audit.includes('data.variant_id')&&audit.includes('data.customer_email'));
+assert(audit.includes('new Set(plans).size===1')&&audit.includes('new Set(emails).size===1'));
+assert(audit.includes('c.http[String(r.status)]')&&audit.includes('c.idMismatch++'));
+assert(audit.includes('whop_historical_reference_audit_v2'));
+console.log("PASS updated Whop field compatibility and aggregate diagnostics contract");
