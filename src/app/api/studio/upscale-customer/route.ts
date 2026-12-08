@@ -42,7 +42,8 @@ export async function GET(req:Request){
    const objects=await store.list(s.user.id+"/"+project.data,{search:name,limit:10});
    const found=objects.data?.filter(o=>o.name===name);
    if(objects.error||found?.length!==1||Number(found[0].metadata?.size)!==bytes||found[0].metadata?.mimetype!=="video/mp4")return reply({ok:false,code:"output_unavailable"},409);
-   const signed=await store.createSignedUrl(path,60,{download:"crelavo-upscale.mp4"});
+   const preview=new URL(req.url).searchParams.get("mode")==="preview";
+   const signed=preview?await store.createSignedUrl(path,60):await store.createSignedUrl(path,60,{download:"crelavo-upscale.mp4"});
    if(signed.error||!signed.data?.signedUrl)return reply({ok:false,code:"download_unavailable"},503);
    const u=new URL(signed.data.signedUrl);
    if(u.origin!==dbOrigin||u.pathname!=="/storage/v1/object/sign/studio-video-edit-results/"+path||!u.searchParams.get("token")||u.username||u.password||u.hash)return reply({ok:false,code:"download_scope_invalid"},503);
