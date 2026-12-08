@@ -208,7 +208,12 @@ function customerName(payment: WhopObject) {
 
 function membershipId(payment: WhopObject) {
   const membership = paymentMembership(payment);
-  return firstString(membership.id, payment.membership_id, nestedString(payment, ["member", "id"]));
+  // Membership lifecycle webhooks contain a top-level mem_ ID, not a pay_ ID.
+  // Conflicting valid references must never select a wallet for credit expiration.
+  const candidates = [membership.id, payment.membership_id, nestedString(payment, ["member", "id"]), payment.id]
+    .map(clean).filter(value => /^mem_[A-Za-z0-9_-]{3,156}$/.test(value));
+  const unique = [...new Set(candidates)];
+  return unique.length === 1 ? unique[0] : "";
 }
 
 function membershipStatus(payment: WhopObject) {
@@ -674,7 +679,7 @@ async function handleAttentionEvent(event: string, payment: WhopObject, webhookI
 
   const mappedPlan = whopProductForPlanId(planId);
   const product = mappedPlan ? findPaymentProduct(mappedPlan.productId) : null;
-  await recordWhopAnalytics({ eventId: webhookId, eventType: event, paymentId: paymentId(payment), membershipId: membershipId(payment), customerId: providerCustomerId(payment), planId, productId: mappedPlan?.productId, userId: profile?.id, ...whopReportedMoney(payment), status: event === "membership.deactivated" ? "deactivated" : paymentStatus(payment) || membershipStatus(payment) || event, billingReason: paymentBillingReason(payment) }).catch(() => undefined);
+  await recordWhopAnalytics({ eventId: webhookId, eventType: event, paymentId: /^pay_[A-Za-z0-9_-]{1,156}$/.test(paymentId(payment)) ? paymentId(payment) : undefined, membershipId: membershipId(payment), customerId: providerCustomerId(payment), planId, productId: mappedPlan?.productId, userId: profile?.id, ...whopReportedMoney(payment), status: event === "membership.deactivated" ? "deactivated" : paymentStatus(payment) || membershipStatus(payment) || event, billingReason: paymentBillingReason(payment) }).catch(() => undefined);
   const creditClearResult = event === "membership.deactivated" ? await clearCreditsAfterMembershipEnd(payment).catch((error) => ({ skipped: true, reason: error instanceof Error ? error.message : "credit_clear_failed" })) : null;
 
   const emailResult = await sendAdminPaymentNotificationEmail({
