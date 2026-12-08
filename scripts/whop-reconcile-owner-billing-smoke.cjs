@@ -30,3 +30,13 @@ assert.equal(getMembership({id:"mem_direct123",membership_id:"mem_other123"}),""
 assert.equal(getMembership({id:"mem_direct123",membership_id:"mem_direct123"}),"mem_direct123");
 assert(webhook.includes('paymentId: /^pay_[A-Za-z0-9_-]{1,156}$/.test(paymentId(payment)) ? paymentId(payment) : undefined'));
 console.log("PASS direct membership lifecycle identifiers and conflict rejection");
+
+const audit=fs.readFileSync("src/lib/studio-agent/whop-historical-evidence.ts","utf8");
+const cron=fs.readFileSync("src/app/api/studio/customer-video-worker/route.ts","utf8");
+assert(audit.includes('method:"GET"')&&audit.includes('redirect:"error"')&&audit.includes("data.id===id"));
+assert(audit.includes('email_confirmed_at')&&audit.includes("plan===e.plan")&&audit.includes("verifiedWhopPurchase(data,id)"));
+assert(audit.includes('86400000')&&audit.includes('.slice(0,12)'));
+assert.equal((audit.match(/\.upsert\(/g)||[]).length,1);
+assert(audit.includes('from("platform_configs").upsert')&&!audit.includes(".rpc(")&&!audit.includes(".update(")&&!audit.includes(".delete("));
+assert(cron.indexOf("await recordWhopHistoricalEvidence()")>cron.indexOf('if(process.env.VERCEL_ENV!=="production"'));
+console.log("PASS historical Whop audit read-only contract; provider runtime remains unverified");
