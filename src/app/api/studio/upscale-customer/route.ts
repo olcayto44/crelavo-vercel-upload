@@ -45,6 +45,14 @@ export async function POST(req:Request){
    const r=await db.rpc("studio_video_edit_live_cancel",{p_user:user.id,p_id:p.id});
    return r.error?reply({ok:false,code:"cancel_unconfirmed_check_history"},409):reply({ok:true,...r.data});
   }
+  // Confirm already-created orders before checking a fresh quote, tariff, source age or balance.
+  // A retry is read-only and can never reserve again.
+  if(p.action==="reserve"){
+   const previous=await db.from("studio_video_edit_reservations").select("id,project_id,asset_id,target,quote_hash,credits,state").eq("id",p.id).eq("user_id",user.id).eq("operation","upscale").maybeSingle();
+   if(previous.error)return reply({ok:false,code:"reservation_unconfirmed_check_history"},503);
+   if(previous.data){const old=previous.data;if(old.project_id!==p.project||old.asset_id!==p.asset||old.target!==p.target||old.quote_hash!==p.planHash||old.credits!==p.credits)return reply({ok:false,code:"reservation_conflict"},409);
+    return reply({ok:true,id:old.id,state:old.state,credits:old.credits,idempotent:true,productionStarted:false});}
+  }
   // Gate remains off until the reviewed SQL, tariff, worker and isolated customer
   // acceptance are deployed together. Never turn a draft quote into a charge.
   if(process.env.CRELAVO_UPSCALE_CUSTOMER_ADMISSION_ENABLED!=="1")return reply({ok:false,code:"upscale_commercial_closed"},403);
