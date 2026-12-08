@@ -40,3 +40,9 @@ assert.equal((audit.match(/\.upsert\(/g)||[]).length,1);
 assert(audit.includes('from("platform_configs").upsert')&&!audit.includes(".rpc(")&&!audit.includes(".update(")&&!audit.includes(".delete("));
 assert(cron.indexOf("await recordWhopHistoricalEvidence()")>cron.indexOf('if(process.env.VERCEL_ENV!=="production"'));
 console.log("PASS historical Whop audit read-only contract; provider runtime remains unverified");
+
+assert(audit.includes('data.variant_id')&&audit.includes('data.customer_email'));
+assert(audit.includes('new Set(plans).size===1')&&audit.includes('new Set(emails).size===1'));
+assert(audit.includes('c.http[String(r.status)]')&&audit.includes('c.idMismatch++'));
+assert(audit.includes('whop_historical_reference_audit_v2'));
+console.log("PASS updated Whop field compatibility and aggregate diagnostics contract");
