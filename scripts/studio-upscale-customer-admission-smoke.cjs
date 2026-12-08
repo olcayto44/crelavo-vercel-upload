@@ -9,3 +9,12 @@ const route=fs.readFileSync("src/app/api/studio/upscale-customer/route.ts","utf8
 const panel=fs.readFileSync("src/components/studio/UpscaleSourcePanel.tsx","utf8");assert(panel.includes('action:"quote",project,asset:selected,target'));assert(panel.includes('action:"reserve"'));assert(panel.includes("window.confirm"));assert(panel.includes("setUncertain(true)"));assert(panel.includes("refreshHistory"));console.log("PASS explicit customer confirmation and history UI wiring");
 
 assert(route.indexOf('const previous=await db.from("studio_video_edit_reservations")')<route.indexOf('CRELAVO_UPSCALE_CUSTOMER_ADMISSION_ENABLED'));assert(route.indexOf('idempotent:true,productionStarted:false')<route.indexOf('if(!q.creditCheck.ok)'));assert(sql.includes("join storage.objects")&&sql.includes("o.metadata->>'size'=a.byte_size::text")&&sql.includes("not b.public"));console.log("PASS read-only replay before wallet/gate and storage-backed source guard");
+
+const download=route.slice(route.indexOf('const downloadId='),route.indexOf('const r=await s.db.from("studio_video_edit_reservations").select("id,target,state,credits,created_at")'));
+assert(download.includes('.eq("user_id",s.user.id).eq("project_id",project.data).eq("operation","upscale")'));
+assert(download.indexOf('own.data.state!=="settled"')<download.indexOf("createSignedUrl"));
+assert(download.includes('c.task_id!==a.task_id')&&download.includes('c.outcome!=="delivered"')&&download.includes('bucket.data?.public!==false'));
+assert(download.includes('found[0].metadata?.size')&&download.includes('createSignedUrl(path,60'));
+assert(download.includes('u.origin!==dbOrigin')&&download.includes('a.object_path!==path'));
+assert(panel.includes('paidRequest(undefined,x.id)')&&panel.includes('MP4 indir'));
+console.log("PASS private completed Upscale delivery, exact owner/project/task and receipt guards");
