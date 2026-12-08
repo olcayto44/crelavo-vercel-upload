@@ -65,15 +65,16 @@ async function main(){
  const proof=checked(await db.from("studio_video_edit_proofs").select("sha256,duration_ms,width,height,bytes").eq("asset_id",prior.asset_id).eq("user_id",prior.user_id).eq("project_id",prior.project_id).single(),"PILOT_PROOF_REQUIRED");
  const raw=checked(await db.storage.from("studio-private").download(src.object_path),"PILOT_SOURCE_REQUIRED"),video=Buffer.from(await raw.arrayBuffer());
  const decoded=await verifyVideoEditSource(video,{includeMediaDetails:true,requireAudio:true});
- if(decoded.sha256!==proof.sha256||decoded.bytes!==proof.bytes||decoded.duration_ms>4000||Math.ceil(decoded.duration_ms/1000)*p.unitPrice*1e6>cap)throw Error("PILOT_SOURCE_BOUND");
+ if(decoded.sha256!==proof.sha256||decoded.bytes!==Number(proof.bytes))throw Error("PILOT_SOURCE_INTEGRITY");
+ if(decoded.duration_ms>10000)throw Error("PILOT_SOURCE_DURATION");
  const dir=await mkdtemp(join(tmpdir(),"crelavo-bria-pilot-"));
  try{
  // Synthetic subject on the synthetic speech clip; no customer media is used.
  const input=join(dir,"source.mp4"),subject=join(dir,"subject.mp4");
  await writeFile(input,video,{mode:0o600});
- await exec("ffmpeg",["-hide_banner","-nostdin","-v","error","-i",input,"-vf","drawbox=x=220:y=80:w=200:h=200:color=red:t=fill","-c:v","libx264","-pix_fmt","yuv420p","-c:a","copy","-movflags","+faststart",subject],{timeout:30000});
+ await exec("ffmpeg",["-hide_banner","-nostdin","-v","error","-i",input,"-vf","drawbox=x=220:y=80:w=200:h=200:color=red:t=fill","-t","2","-c:v","libx264","-pix_fmt","yuv420p","-c:a","copy","-movflags","+faststart",subject],{timeout:30000});
  const bytes=await readFile(subject),media=await verifyVideoEditSource(bytes,{includeMediaDetails:true,requireAudio:true}),sourceSha=media.sha256;
- if(media.duration_ms>4000||Math.ceil(media.duration_ms/1000)*p.unitPrice*1e6>cap)throw Error("PILOT_DURATION_CAP");
+ if(media.duration_ms>4000||Math.ceil(media.duration_ms/1000)*Math.round(p.unitPrice*1e6)>cap)throw Error("PILOT_DURATION_CAP");
  const owner=prior.user_id,projectId=prior.project_id,assetId="e7448728-560d-4485-8054-f01b55c174e2";
  const assetPath=owner+"/"+projectId+"/fixtures/"+assetId+".mp4";
  await upload(db,"studio-private",assetPath,bytes,"video/mp4");
