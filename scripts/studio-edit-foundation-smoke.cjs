@@ -25,3 +25,13 @@ assert.equal(assembleVerifiedSubtitleChunks([chunk],scope).srt,"1\n00:00:00,000 
 assert.throws(()=>assembleVerifiedSubtitleChunks([{...chunk,offsetMs:1}],scope));
 assert.equal(draftVideoEditCommercialQuote({operation:"upscale",seconds:4,target:"1080p"},{netMicroUSDPerCredit:1000,variableOverheadMicroUSD:0,marginBasisPoints:2000}).active,false);
 console.log("PASS isolated edit quotes, cost drafts, alpha proof, subtitle assembly, delivery-state gates. No provider calls or wallet writes.");
+
+{
+ const {normalizeCaptionSegments:normalizeScribe}=load("src/lib/studio-video-edit-provider-plan.ts");
+ const words=[{type:"word",text:"Merhaba",start:0,end:.4},{type:"spacing",text:" ",start:.4,end:.4},{type:"word",text:"dünya.",start:.4,end:.9},{type:"audio_event",text:"(music)"},{type:"word",text:"Yeni",start:2,end:2.4},{type:"word",text:"sahne",start:2.4,end:3.1}];
+ assert.deepEqual(normalizeScribe({words},3),[{start:0,end:.9,text:"Merhaba dünya."},{start:2,end:3,text:"Yeni sahne"}]);
+ assert.deepEqual(normalizeScribe({words:[]},3),[]);
+ for(const bad of [{type:"word",text:"x",start:2,end:1},{type:"word",text:"x",start:0,end:4},{type:"word",text:"x",start:null,end:1},{type:"unknown",text:"x",start:0,end:1}])assert.throws(()=>normalizeScribe({words:[bad]},3));
+ assert.throws(()=>normalizeScribe({words:[words[0],{type:"word",text:"overlap",start:.1,end:.3}]},3));
+ console.log("PASS Scribe V2 word timing, bounded grouping, silence and invalid timing rejection");
+}
