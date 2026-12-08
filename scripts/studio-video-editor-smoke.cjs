@@ -196,6 +196,6 @@ assert.match(source,/window.devicePixelRatio/,'fullscreen must honor display pix
 
 assert.match(source,/if\(!mp4Enabled\|\|!cloudSyncEnabled\)return;/,"Disabled cloud render must not dispatch");
 const productionEditorPage=fs.readFileSync("src/app/dashboard/studio-video-editor/page.tsx","utf8");
-assert.match(productionEditorPage,/cloudSyncEnabled=\{true\} scopedCloud=\{true\} mp4Enabled=\{false\}/,"Production permits scoped storage only; paid/server render remains disabled");
+assert.match(productionEditorPage,/cloudSyncEnabled=\{true\} scopedCloud=\{true\} mp4Enabled=\{process\.env\.VERCEL_ENV==="production"&&process\.env\.CRELAVO_TRACKED_MP4_ADMISSION_ENABLED==="1"\} trackedMp4Pilot=\{true\}/,"Only production with explicit bounded tracked MP4 pilot flag can expose cloud export");
 assert.match(source,/if\(!mp4Enabled\|\|!cloudSyncEnabled\)return;/,"Server render remains fail closed");
 assert.match(source,/const cloudScopeAllowed=cloudSyncEnabled&&\(!scopedCloud\|\|studioReturnCategory==="video_tools"\|\|studioReturnCategory==="video_clipping"\)/,"Cloud save and restore limited to supported categories");
