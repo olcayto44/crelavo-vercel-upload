@@ -37,3 +37,14 @@ export function verifyEnhanceTechnicalResult(source:unknown,output:unknown){
  if(s.width!==o.width||s.height!==o.height||Math.abs(s.durationMs-o.durationMs)>500||s.hasAudio&&!o.hasAudio)throw Error("enhance_media_mismatch");
  return {technicalProof:true,sameResolution:true,semanticReviewRequired:true,settlementReady:false as const};
 }
+
+
+// Provider success and a cost receipt do not mean customer delivery is valid.
+export function inspectObjectDeliveryGeometry(source:unknown,output:unknown){
+ const s=geometry.parse(source),o=geometry.parse(output);
+ const issues:string[]=[];
+ if(s.width!==o.width||s.height!==o.height)issues.push("resolution_changed");
+ if(Math.abs(s.durationMs-o.durationMs)>500)issues.push("duration_changed");
+ if(s.hasAudio&&!o.hasAudio)issues.push("audio_lost");
+ return {technicalProof:issues.length===0,issues,semanticReviewRequired:true as const,settlementReady:false as const};
+}
