@@ -53,3 +53,5 @@ console.log("PASS isolated edit quotes, cost drafts, alpha proof, subtitle assem
  assert.deepEqual(combined,[{start:0,end:1,text:"Test"},{start:2,end:3,text:"Test"}]);
  console.log("PASS four isolated provider preparation contracts, source scope, enhancement output and subtitle timeline offsets");
 }
+
+require("./customer-review-smoke.cjs");
