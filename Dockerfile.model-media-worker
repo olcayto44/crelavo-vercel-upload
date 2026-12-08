@@ -20,7 +20,7 @@ COPY scripts/studio-clipping-semantic-refinement-smoke.cjs ./scripts/
 COPY scripts/studio-video-result-library-smoke.cjs ./scripts/
 COPY scripts/studio-video-result-library-acceptance.cjs ./scripts/
 COPY scripts/studio-video-cloud-result-acceptance.cjs ./scripts/
-COPY scripts/studio-wan22-once.cjs ./scripts/
+COPY scripts/studio-wan22-once.cjs scripts/studio-tracked-mp4-isolated.mjs scripts/studio-mp4-worker.mjs scripts/studio-ffmpeg-compose.mjs scripts/studio-subject-track-mp4.mjs ./scripts/
 COPY src ./src
 USER node
 RUN node --check scripts/studio-wan22-once.cjs
