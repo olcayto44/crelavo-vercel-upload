@@ -53,7 +53,7 @@ export default async function FooterInfoPage({ params }: { params: Promise<{ slu
       <main className="container section product-detail-page">
       <section className="production-hero-card admin-overview-hero">
         <nav aria-label="Breadcrumb" style={{fontSize:12,marginBottom:12}}><Link href="/">Home</Link> / <Link href="/categories">Categories</Link> / {page.title}</nav>
-        {localizedServiceByEnSlug(slug)&&<Link href={"/tr/"+localizedServiceByEnSlug(slug)!.slug} hrefLang="tr-TR" lang="tr">Türkçe</Link>}
+        {localizedServiceByEnSlug(slug)&&<><Link href={"/tr/"+localizedServiceByEnSlug(slug)!.slug} hrefLang="tr-TR" lang="tr">Türkçe</Link>{localizedServiceAlternates(localizedServiceByEnSlug(slug)!).ar&&<Link href={localizedServiceAlternates(localizedServiceByEnSlug(slug)!).ar!} hrefLang="ar" lang="ar">العربية</Link>}</>}
         <span className="badge">{page.badge}</span>
         <h1>{page.title}</h1>
         <p>{page.summary}</p>

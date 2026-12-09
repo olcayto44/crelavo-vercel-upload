@@ -26,7 +26,7 @@ const {seoDemandCsv}=load("src/lib/seo-market-export.ts");
 assert.equal(seoTarget("ai fashion model generator","en"),"/ai-virtual-model-studio");
 assert.equal(seoTarget("KI Video Generator","de"),"/de/ki-video-generator");
 assert.equal(seoTarget("AI视频生成","zh"),"/zh/ai-video-generator");
-assert.equal(seoTarget("تصوير المنتجات بالذكاء الاصطناعي","ar"),null);
+assert.equal(seoTarget("تصوير المنتجات بالذكاء الاصطناعي","ar"),"/ar/ai-product-photography");
 const csv=seoDemandCsv({...r,market:"US",keywordLanguage:"en"});
 assert(csv.includes('"0"')&&csv.includes('"missing"')&&csv.includes('"measured"'));
 assert(seoDemandCsv({...r,rows:[{...r.rows[0],keyword:"=SUM(1,2)"}],market:"US",keywordLanguage:"en"}).includes("'=SUM(1,2)"));
@@ -35,3 +35,7 @@ console.log("PASS localized target mapping and CSV export, zero/missing distinct
 const {localizedServiceProfiles,localizedServiceAlternates}=load("src/lib/localized-service-profiles.ts");
 assert.equal(localizedServiceProfiles.length,6);for(const p of localizedServiceProfiles){assert.equal(localizedServiceAlternates(p)["tr-TR"],"/tr/"+p.slug);assert.equal(p.faq.length,3);assert.equal(p.sections.length,3);}
 assert.equal(seoTarget("metinden video oluşturma","tr"),"/tr/metinden-video-olusturma");assert.equal(seoTarget("fotoğrafı videoya çevirme","tr"),"/tr/fotograftan-video-olusturma");assert.equal(seoTarget("yapay zeka seslendirme","tr"),"/tr/yapay-zeka-seslendirme");assert.equal(seoTarget("ai product photography","en"),"/products/ai-product-photography");assert.equal(seoTarget("trendyol ürün videosu hazırlama","tr"),"/tr/trendyol-urun-videosu");assert.equal(seoTarget("ürün tanıtım videosu yapma","tr"),"/tr/yapay-zeka-urun-videosu");assert.equal(localizedServiceAlternates(localizedServiceProfiles.find(p=>p.enSlug==="trendyol-product-video"))["en-US"],"/trendyol-product-video");console.log("PASS six Turkish service pairs and target mapping");
+
+const {arabicServiceProfiles}=load("src/lib/arabic-service-profiles.ts");assert.equal(arabicServiceProfiles.length,5);for(const p of arabicServiceProfiles){const parent=localizedServiceProfiles.find(x=>x.enSlug===p.enSlug);assert(parent);assert.equal(localizedServiceAlternates(parent).ar,"/ar/"+p.slug);assert.equal(p.sections.length,3);assert.equal(p.faq.length,3);}assert.equal(seoTarget("تحويل النص إلى فيديو","ar"),"/ar/text-to-video");console.log("PASS five Arabic service profiles and mappings");
+
+const {pageLanguage}=load("src/lib/page-language.ts");assert.equal(pageLanguage("/ar/text-to-video"),"ar");assert.equal(pageLanguage("/tr/metinden-video-olusturma"),"tr-TR");assert.equal(pageLanguage("/products/text-to-video"),"en");console.log("PASS Arabic document language and existing locale regression");
