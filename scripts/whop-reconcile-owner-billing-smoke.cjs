@@ -46,3 +46,9 @@ assert(audit.includes('new Set(plans).size===1')&&audit.includes('new Set(emails
 assert(audit.includes('c.http[String(r.status)]')&&audit.includes('c.idMismatch++'));
 assert(audit.includes('whop_historical_reference_audit_v2'));
 console.log("PASS updated Whop field compatibility and aggregate diagnostics contract");
+
+assert(audit.includes('data.member_id')&&audit.includes('str(member.account_id)===account'));
+assert(audit.includes('data.amount_after_fees')&&audit.includes('netAmountPresent'));
+assert(audit.includes('creditPending')&&audit.includes('previewPending')&&audit.includes('schemaVersion:3'));
+assert(audit.indexOf('Array.from(ps,')<audit.indexOf('Array.from(ms,'));
+console.log("PASS read-only account-scoped member lookup, net evidence availability and separate preview/payment counts");
