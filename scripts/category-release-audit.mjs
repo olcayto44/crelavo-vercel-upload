@@ -20,13 +20,14 @@ const groups = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m=>m[1]).filter(
 if(groups.length !== activePaths.size) throw new Error("Expected "+activePaths.size+" localized category sitemap entries; received "+groups.length);
 const allSitemapPaths=new Set([...xml.matchAll(/<loc>(.*?)<\/loc>/gs)].map(m=>new URL(m[1]).pathname));
 for(const path of retiredPaths)if(allSitemapPaths.has(path))throw Error("Retired category in sitemap: "+path);
+const {seoSeeds,seoTarget}=load("src/lib/seo-market-research.ts");const seedLanguages=["tr","en","ar","zh","de","fr","es","pt","hi"];const keywordTargets=seedLanguages.flatMap(lang=>seoSeeds(lang).map(keyword=>({lang,keyword,path:seoTarget(keyword,lang)})));if(keywordTargets.length!==366||keywordTargets.some(r=>!r.path||!allSitemapPaths.has(r.path)||retiredPaths.has(r.path)))throw Error("Invalid keyword targets: "+JSON.stringify(keywordTargets.filter(r=>!r.path||!allSitemapPaths.has(r.path)||retiredPaths.has(r.path))));console.log("PASS "+keywordTargets.length+" keyword candidates mapped to "+new Set(keywordTargets.map(r=>r.path)).size+" canonical sitemap targets");
 const paths = groups.map(g=>new URL(g.match(/<loc>(.*?)<\/loc>/s)[1]).pathname);
 if(new Set(paths).size!==activePaths.size||paths.some(p=>!activePaths.has(p))) throw new Error("Duplicate or unexpected category URLs");
 const expected = allActivePaths;
 const sitemapImages=new Map(groups.map(g=>[new URL(g.match(/<loc>(.*?)<\/loc>/s)[1]).pathname,[...g.matchAll(/<image:loc>(.*?)<\/image:loc>/gs)].map(m=>m[1])]));
 const allImageUrls=[...sitemapImages.values()].flat();
 if(allImageUrls.length!==175||new Set(allImageUrls).size!==35)throw Error("Expected 175 active category image references and 35 unique assets");
-const language = p=>({"tr":"tr-TR","de":"de-DE","fr":"fr-FR","zh":"zh-Hans"}[p.split("/")[1]]||"en");
+const {pageLanguage}=load("src/lib/page-language.ts");const language=pageLanguage;
 const tag = p=>language(p)==="en"?"en-US":language(p);
 const browser = await chromium.launch({headless:true});
 const context = await browser.newContext({viewport:{width:1440,height:900}});
@@ -69,7 +70,7 @@ for(const path of paths){
   if(!studioLinks.length)issues.push("Missing clean Studio CTA");
   item.studioLinks=studioLinks;
   const languageLinks=await page.locator("main a[hreflang]").evaluateAll(nodes=>nodes.map(a=>({tag:a.hreflang,href:a.getAttribute("href")})));
-  for(const l of ["en-US","tr-TR","de-DE","fr-FR","zh-Hans"]){if(l===tag(path))continue;const target=dom.alt[l];if(target&&!languageLinks.some(a=>a.tag===l&&new URL(a.href,base).pathname===new URL(target).pathname))issues.push("Missing visible language link "+l);}
+  for(const l of Object.keys(dom.alt).filter(l=>l!=="x-default")){if(l===tag(path))continue;const target=dom.alt[l];if(target&&!languageLinks.some(a=>a.tag===l&&new URL(a.href,base).pathname===new URL(target).pathname))issues.push("Missing visible language link "+l);}
   item.languageLinks=languageLinks;
   if(dom.canonical!==canonicalOrigin+path)issues.push("Wrong canonical");
   if(/noindex/i.test(dom.robots))issues.push("Unexpected noindex");
