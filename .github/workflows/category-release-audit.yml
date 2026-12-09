@@ -11,6 +11,7 @@ on:
       - 'package-lock.json'
       - 'public/category-art/**'
       - 'scripts/category-release-audit.mjs'
+      - 'scripts/seo-full-sitemap-audit.mjs'
       - 'scripts/prepare-category-showcase-art.cjs'
       - 'scripts/category-locale-integrity-smoke.cjs'
       - 'scripts/e2e-dry-run-smoke.mts'
@@ -101,6 +102,8 @@ jobs:
           exit 1
       - run: node scripts/model-route-404-acceptance.mjs
       - run: node scripts/category-release-audit.mjs
+      - run: node scripts/seo-full-sitemap-audit.mjs --self-test
+      - run: node scripts/seo-full-sitemap-audit.mjs
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

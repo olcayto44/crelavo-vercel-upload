@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const PAGE_VERSION = "2026-08-22-133a320";
-const VERSIONED_PATHS = new Set(["/live-sales-credits", "/live-sales-credits-v2", "/dashboard/payment"]);
+// The public pricing route is already no-store in next.config; its canonical URL must return 200 without a version query.
+const VERSIONED_PATHS = new Set(["/live-sales-credits-v2", "/dashboard/payment"]);
 
 export function middleware(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
