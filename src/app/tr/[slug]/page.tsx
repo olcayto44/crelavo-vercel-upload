@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import {localizedServiceProfiles,localizedServiceByTrSlug,localizedServiceAlternates} from "@/lib/localized-service-profiles";
+import {TurkishServicePage} from "@/components/TurkishServicePage";
 import {localizedCategoryArt} from "@/lib/category-localized-art";
 import { notFound } from "next/navigation";
 import { getLocalizedEuropePage, localizedEuropePages, localizedLanguageAlternates } from "@/lib/localized-europe-pages";
@@ -14,11 +16,12 @@ async function categoryVisibility(id:string){const path=categoryPublicPaths[id];
 type LocalizedPageProps = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
-  return [...localizedEuropePages.filter(page=>page.locale==="tr").map(page=>({slug:page.slug})),...Object.values(turkishCategoryProfiles).map(page=>({slug:page.slug}))];
+  return [...localizedServiceProfiles.map(p=>({slug:p.slug})),...localizedEuropePages.filter(page=>page.locale==="tr").map(page=>({slug:page.slug})),...Object.values(turkishCategoryProfiles).map(page=>({slug:page.slug}))];
 }
 
 export async function generateMetadata({ params }: LocalizedPageProps): Promise<Metadata> {
   const { slug } = await params;
+  const service=localizedServiceByTrSlug(slug);if(service){const canonical=publicOrigin+"/tr/"+slug;return {title:{absolute:service.title+" | Crelavo"},description:service.description,keywords:[],alternates:{canonical,languages:localizedServiceAlternates(service)},openGraph:{title:service.title+" | Crelavo",description:service.description,url:canonical,type:"website",locale:"tr_TR"},twitter:{card:"summary",title:service.title,description:service.description},robots:{index:true,follow:true}};}
   const categoryId=turkishCategoryId(slug);
   if(categoryId){const p=turkishCategoryProfiles[categoryId],visibility=await categoryVisibility(categoryId),canonical=publicOrigin+turkishCategoryPath(categoryId)!;if(visibility.draft)return {};const art=localizedCategoryArt(categoryId,"tr");return {title:{absolute:p.title+" | Crelavo"},description:p.description,keywords:[],alternates:{canonical,...(visibility.index?{languages:Object.fromEntries(Object.entries(categoryLanguagePaths(categoryId)).map(([tag,path])=>[tag,publicOrigin+path]))}:{})},openGraph:{title:p.title+" | Crelavo",description:p.description,url:canonical,type:"website",locale:"tr_TR",...(art?{images:[{url:publicOrigin+art.src,alt:art.alt}]}:{})},twitter:{card:art?"summary_large_image":"summary",title:p.title,description:p.description,...(art?{images:[publicOrigin+art.src]}:{})},robots:{index:visibility.index,follow:true}};}
   const locale = "tr";
@@ -52,6 +55,7 @@ export async function generateMetadata({ params }: LocalizedPageProps): Promise<
 
 export default async function LocalizedEuropePage({ params }: LocalizedPageProps) {
   const { slug } = await params;
+  const service=localizedServiceByTrSlug(slug);if(service)return <TurkishServicePage profile={service}/>;
   const categoryId=turkishCategoryId(slug);
   if(categoryId){if((await categoryVisibility(categoryId)).draft)notFound();return <TurkishCategoryPage id={categoryId}/>;}
   const locale = "tr";

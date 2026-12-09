@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import {localizedServiceByEnSlug,localizedServiceAlternates} from "@/lib/localized-service-profiles";
 import Link from "next/link";
 import {CategoryDetailPage} from "@/components/CategoryDetailPage";
 import {categoryDetailMeta} from "@/lib/category-detail-meta";
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: `${page.title} | Crelavo`,
     description: page.summary,
-    alternates: { canonical },
+    alternates: { canonical, ...(localizedServiceByEnSlug(slug)?{languages:localizedServiceAlternates(localizedServiceByEnSlug(slug)!)}:{}) },
     openGraph: {
       title: `${page.title} | Crelavo`,
       description: page.summary,
@@ -52,6 +53,7 @@ export default async function FooterInfoPage({ params }: { params: Promise<{ slu
       <main className="container section product-detail-page">
       <section className="production-hero-card admin-overview-hero">
         <nav aria-label="Breadcrumb" style={{fontSize:12,marginBottom:12}}><Link href="/">Home</Link> / <Link href="/categories">Categories</Link> / {page.title}</nav>
+        {localizedServiceByEnSlug(slug)&&<Link href={"/tr/"+localizedServiceByEnSlug(slug)!.slug} hrefLang="tr-TR" lang="tr">Türkçe</Link>}
         <span className="badge">{page.badge}</span>
         <h1>{page.title}</h1>
         <p>{page.summary}</p>
@@ -83,6 +85,7 @@ export default async function FooterInfoPage({ params }: { params: Promise<{ slu
         </div>
       </section>
 
+      {slug==="ai-product-photography"&&<section className="card admin-wide-card" style={{marginTop:18}}><h2>Keep product visuals accurate</h2><p>Catalog images need clear product shape and color; lifestyle ads need a credible setting. Specify details that must be preserved and compare each result with the real product before publication. Do not imply features or included accessories that are not present.</p><h2>Product photography questions</h2><h3>Can AI replace the background?</h3><p>Describe the desired background and lighting in the image brief. Reference handling and available editing options depend on the selected model.</p><h3>Can I use AI product photos in a marketplace?</h3><p>Check the current listing requirements, image rights and product accuracy. Crelavo does not guarantee marketplace approval or perfect product identity.</p><h3>How are production costs determined?</h3><p>Review the model, supported output and credits in Studio before authorizing production.</p><p><Link href="/products/image">AI image generator</Link> · <Link href="/ai-virtual-model-studio">Virtual model studio</Link> · <Link href="/ai-product-video-generator">Product video planning</Link></p></section>}
       <section className="card admin-wide-card" style={{ marginTop: 18 }}>
         <span className="badge">Example uses</span>
         <h2>What users can do here</h2>
