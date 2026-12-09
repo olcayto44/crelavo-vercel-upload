@@ -3,7 +3,7 @@ import { InnerMobileNav } from "@/components/InnerMobileNav";
 import { getConfiguredSiteContentConfig } from "@/lib/site-content-loader";
 
 export const metadata = {
-  title: "AI Growth Intelligence Agent | Crelavo",
+  title: "Growth Intelligence Plans and Pricing | Crelavo",
   description: "Monitor competitors, price changes, public ads, landing pages and market signals with weekly executive PDF reports.",
   alternates: { canonical: "/growth-intelligence" }
 };
@@ -32,14 +32,14 @@ export default async function GrowthIntelligencePage() {
           <h1>Growth Intelligence</h1>
           <p className="lead">Public competitor and offer monitoring. Weekly PDF on the dashboard. This is not a credit top-up. Public sources only.</p>
           <div className="grid g2"><a className="cta" href="#gi-plans">View plans</a><a className="ghost" href="/dashboard/create?type=AI%20Video&category=video">Prepare brief</a></div>
-          <h1 style={{ fontSize: 28, marginTop: 36 }}>How it works</h1>
+          <h2 style={{ fontSize: 28, marginTop: 36 }}>How it works</h2>
           <div className="grid g4">
             <article className="card"><h3>1. Add competitors</h3><p>Your site, public competitor URLs, product pages, market notes.</p></article>
             <article className="card"><h3>2. Watch public pages</h3><p>Pricing, landing, public ads and review summaries on a schedule.</p></article>
             <article className="card"><h3>3. Weekly PDF</h3><p>What changed, risks, lawful next actions. Dashboard file.</p></article>
             <article className="card"><h3>4. Produce in Crelavo</h3><p>Turn the brief into ads, pages or campaigns in Assistant.</p></article>
           </div>
-          <h1 id="gi-plans" style={{ fontSize: 28, marginTop: 36 }}>Plans</h1>
+          <h2 id="gi-plans" style={{ fontSize: 28, marginTop: 36 }}>Plans</h2>
           <div className="grid g3">
             <article className="card"><span className="kicker">1 competitor</span><h3>Starter</h3><p className="price">$179 <span>/mo</span></p><p className="note">24h preview · $15 today</p><a className="cta" href="https://whop.com/checkout/plan_FlOEa6urAuKEx">Start monthly preview</a></article>
             <article className="card"><span className="kicker">Up to 3</span><h3>Growth</h3><p className="price">$499 <span>/mo</span></p><p className="note">24h preview · $29 today</p><a className="cta" href="https://whop.com/checkout/plan_BCGKWVCrRakWc">Start monthly preview</a></article>
