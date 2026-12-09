@@ -31,3 +31,7 @@ const csv=seoDemandCsv({...r,market:"US",keywordLanguage:"en"});
 assert(csv.includes('"0"')&&csv.includes('"missing"')&&csv.includes('"measured"'));
 assert(seoDemandCsv({...r,rows:[{...r.rows[0],keyword:"=SUM(1,2)"}],market:"US",keywordLanguage:"en"}).includes("'=SUM(1,2)"));
 console.log("PASS localized target mapping and CSV export, zero/missing distinction and spreadsheet formula protection");
+
+const {localizedServiceProfiles,localizedServiceAlternates}=load("src/lib/localized-service-profiles.ts");
+assert.equal(localizedServiceProfiles.length,3);for(const p of localizedServiceProfiles){assert.equal(localizedServiceAlternates(p)["tr-TR"],"/tr/"+p.slug);assert.equal(p.faq.length,3);assert.equal(p.sections.length,3);}
+assert.equal(seoTarget("metinden video oluşturma","tr"),"/tr/metinden-video-olusturma");assert.equal(seoTarget("fotoğrafı videoya çevirme","tr"),"/tr/fotograftan-video-olusturma");assert.equal(seoTarget("yapay zeka seslendirme","tr"),"/tr/yapay-zeka-seslendirme");console.log("PASS three Turkish service pairs and target mapping");

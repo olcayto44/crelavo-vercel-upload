@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import {localizedServiceByEnSlug,localizedServiceAlternates} from "@/lib/localized-service-profiles";
 import Link from "next/link";
 import {CategoryDetailPage} from "@/components/CategoryDetailPage";
 import {categoryDetailMeta} from "@/lib/category-detail-meta";
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: `${page.title} | Crelavo`,
     description: page.summary,
-    alternates: { canonical },
+    alternates: { canonical, ...(localizedServiceByEnSlug(slug)?{languages:localizedServiceAlternates(localizedServiceByEnSlug(slug)!)}:{}) },
     openGraph: {
       title: `${page.title} | Crelavo`,
       description: page.summary,
@@ -52,6 +53,7 @@ export default async function FooterInfoPage({ params }: { params: Promise<{ slu
       <main className="container section product-detail-page">
       <section className="production-hero-card admin-overview-hero">
         <nav aria-label="Breadcrumb" style={{fontSize:12,marginBottom:12}}><Link href="/">Home</Link> / <Link href="/categories">Categories</Link> / {page.title}</nav>
+        {localizedServiceByEnSlug(slug)&&<Link href={"/tr/"+localizedServiceByEnSlug(slug)!.slug} hrefLang="tr-TR" lang="tr">Türkçe</Link>}
         <span className="badge">{page.badge}</span>
         <h1>{page.title}</h1>
         <p>{page.summary}</p>

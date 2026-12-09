@@ -35,7 +35,7 @@ export const seoKeywordClusters=[
     "id": "text-video",
     "label": "Metinden video",
     "enPath": "/products/text-to-video",
-    "trPath": null,
+    "trPath": "/tr/metinden-video-olusturma",
     "en": [
       "text to video ai",
       "text to video generator",
@@ -65,7 +65,7 @@ export const seoKeywordClusters=[
     "id": "image-video",
     "label": "Görselden video",
     "enPath": "/products/image-to-video",
-    "trPath": null,
+    "trPath": "/tr/fotograftan-video-olusturma",
     "en": [
       "image to video ai",
       "image to video generator",
@@ -245,7 +245,7 @@ export const seoKeywordClusters=[
     "id": "voice",
     "label": "Seslendirme ve dublaj",
     "enPath": "/products/voice-over",
-    "trPath": null,
+    "trPath": "/tr/yapay-zeka-seslendirme",
     "en": [
       "ai voice generator",
       "text to speech ai",
