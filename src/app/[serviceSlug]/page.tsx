@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import {localizedServiceByEnSlug,localizedServiceAlternates} from "@/lib/localized-service-profiles";
 import {categoryDetailMeta} from "@/lib/category-detail-meta";
 import {categoryForPublicPath} from "@/lib/category-public-routes";
 import { notFound } from "next/navigation";
@@ -19,15 +20,13 @@ export async function generateMetadata({ params }: { params: Promise<{ serviceSl
   if (!page || page.status === "draft") return {};
   const noindex = page.status === "noindex" || page.includeInSitemap === false;
   const categoryId=categoryForPublicPath("/"+page.slug);if(categoryId)return categoryDetailMeta(categoryId,!noindex);
+  const localized=localizedServiceByEnSlug(page.slug);
   return {
     title: `${page.title} | Crelavo`,
     description: page.summary,
     alternates: {
       canonical: `/${page.slug}`,
-      languages: {
-        "en-US": `/${page.slug}`,
-        "x-default": `/${page.slug}`
-      }
+      ...(!noindex?{languages:localized&&"enPath" in localized?localizedServiceAlternates(localized):{"en-US":`/${page.slug}`,"x-default":`/${page.slug}`}}:{})
     },
     openGraph: { title: page.title, description: page.summary, url: `/${page.slug}`, type: "website" },
     robots: noindex ? { index: false, follow: true } : { index: true, follow: true }

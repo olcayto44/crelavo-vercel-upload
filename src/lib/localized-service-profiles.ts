@@ -196,8 +196,110 @@ export const localizedServiceProfiles=[
     ]
   ]
 }
+,{
+  "slug": "trendyol-urun-videosu",
+  "enSlug": "trendyol-product-video",
+  "enPath": "/trendyol-product-video",
+  "title": "Trendyol Ürün Videosu ve Reklam Videosu Hazırlama",
+  "description": "Trendyol satıcıları için ürün bağlantısı, doğrulanmış ürün bilgileri ve hedef kitleyle kısa tanıtım videosu planlayın. Üretim kapsamı ve kredi koşullarını inceleyin.",
+  "intro": "Trendyol ürün videosu hazırlarken amaç, ürünün gerçek özelliklerini kısa ve anlaşılır bir sahnede göstermektir. Crelavo’da ürün bağlantısı, izinli görseller ve satış hedefi üzerinden video briefi hazırlayabilirsiniz. Trendyol’a doğrudan video yükleme veya otomatik mağaza bağlantısı garanti edilmez.",
+  "category": "campaign",
+  "sections": [
+    [
+      "Ürün bağlantısından doğru tanıtım briefi",
+      "Ürün bağlantısını, gerçek ölçüleri, materyali, renkleri ve kullanım amacını belirtin. Kampanya fiyatı veya stok bilgisi kullanacaksanız güncel olduğundan emin olun. Görsel ve müşteri değerlendirmelerinin kullanım haklarını kontrol edin."
+    ],
+    [
+      "Trendyol için video ile sosyal reklam arasındaki fark",
+      "Ürün sayfasında ayrıntıları ve kullanım biçimini açıklamak, sosyal reklamda ise tek bir fayda ve kısa bir çağrı öncelikli olabilir. Hedef platforma göre kadraj ve süreyi belirleyin; güncel pazaryeri koşullarını ayrıca kontrol edin."
+    ],
+    [
+      "Yayın öncesi ürün doğruluğu kontrolü",
+      "Ürün rengi, ambalaj, ölçü ve metinlerin gerçek ürünle uyumunu kontrol edin. Modelin oluşturduğu hatalı aksesuarları veya gerçek dışı performans iddialarını kaldırın. Teslim formatı, üretim ve revizyon seçeneğini onay öncesinde inceleyin."
+    ]
+  ],
+  "faq": [
+    [
+      "Trendyol ürün linkinden video hazırlayabilir miyim?",
+      "Bağlantı ve doğrulanmış ürün bilgileri bir video briefine başlangıç olabilir. Kullanılabilir bağlantı okuma ve üretim desteğini Studio’da kontrol edin."
+    ],
+    [
+      "Video Trendyol mağazama otomatik yüklenir mi?",
+      "Bu sayfa bir üretim ve reklam planlama iş akışını açıklar. Otomatik mağaza yüklemesi veya pazaryeri onayı vaat edilmez."
+    ],
+    [
+      "Reels ve TikTok reklamı da hazırlayabilir miyim?",
+      "Dikey video, reklam mesajı ve hedef kitleyi briefte belirtin. Desteklenen üretim ve teslim kapsamını seçilen araç belirler."
+    ]
+  ],
+  "related": [
+    [
+      "Yapay zekâ reklam kampanyası",
+      "/tr/yapay-zeka-reklam-kampanyasi"
+    ],
+    [
+      "Yapay zekâ ürün fotoğrafı",
+      "/tr/yapay-zeka-urun-fotografi"
+    ],
+    [
+      "Fotoğraftan video oluşturma",
+      "/tr/fotograftan-video-olusturma"
+    ]
+  ]
+},
+{
+  "slug": "yapay-zeka-urun-videosu",
+  "enSlug": "ai-product-video-generator",
+  "enPath": "/ai-product-video-generator",
+  "title": "Yapay Zekâ Ürün Tanıtım Videosu Oluşturma",
+  "description": "E-ticaret ürünleri için tanıtım, kullanım gösterimi ve kısa reklam videosu planlayın. Ürün referansı, hedef platform, sahne ve kredi gereksinimlerini belirleyin.",
+  "intro": "Yapay zekâ ürün videosu, izinli ürün görselleri ve doğrulanmış ürün bilgileriyle tanıtım sahnesi oluşturmayı hedefler. Crelavo’da ürünün nasıl gösterileceğini, hedef kitleyi ve teslim beklentisini tarif ederek üretim planı hazırlayabilirsiniz. Model ve otomatik üretim durumu seçilen iş akışına göre değişir.",
+  "category": "campaign",
+  "sections": [
+    [
+      "Ürün videosu için hangi bilgiler gerekir?",
+      "Ürünün gerçek fotoğraflarını, başlıca faydalarını, kullanım biçimini ve hedef müşteriyi tanımlayın. Varsa mağaza bağlantısını ve doğrulanmış kampanya koşullarını ekleyin. Ürünü olduğundan farklı gösterecek ifadelerden kaçının."
+    ],
+    [
+      "Ürün tanıtım filmi için kısa sahne planı",
+      "İlk sahnede ürünü tanıtın, ikinci sahnede bir kullanım biçimi veya doğrulanmış faydayı gösterin, son sahnede uygun çağrıyı ekleyin. Her sahne için hareket, kamera ve kadrajı ayrı belirtin."
+    ],
+    [
+      "Mağaza, reklam ve sosyal medya için çıktılar",
+      "Web sitesi veya ürün sayfasında ayrıntılı anlatım, dikey sosyal medyada daha kısa bir hikâye tercih edilebilir. Çözünürlük, süre, altyazı ve ses ihtiyaçlarını belirleyin. Üretim, kredi ve MP4 teslimi için Studio’da mevcut koşulları inceleyin."
+    ]
+  ],
+  "faq": [
+    [
+      "Ürün fotoğrafından tanıtım videosu yapılabilir mi?",
+      "İzinli ürün görseli hareketli bir sahnenin referansı olabilir. Ürün detaylarının korunması modelden modele değişir."
+    ],
+    [
+      "Shopify ve Amazon ürünleri için kullanabilir miyim?",
+      "Ürün bilgileri ve görselleri yetkiniz dahilinde kullanarak brief hazırlayabilirsiniz. Mağaza entegrasyonu veya doğrudan yayınlama her akışta desteklenmeyebilir."
+    ],
+    [
+      "Video reklam satış garantisi verir mi?",
+      "Hayır. Reklam performansı teklif, hedefleme, yaratıcı içerik ve pazar koşullarına bağlıdır. Yayın öncesi içerik ve ürün doğruluğu kontrol edilmelidir."
+    ]
+  ],
+  "related": [
+    [
+      "Yapay zekâ ürün fotoğrafı",
+      "/tr/yapay-zeka-urun-fotografi"
+    ],
+    [
+      "Yapay zekâ reklam kampanyası",
+      "/tr/yapay-zeka-reklam-kampanyasi"
+    ],
+    [
+      "Yapay zekâ video üreticisi",
+      "/tr/yapay-zeka-video-uretici"
+    ]
+  ]
+}
 ] as const;
 export type LocalizedServiceProfile=typeof localizedServiceProfiles[number];
 export function localizedServiceByTrSlug(slug:string){return localizedServiceProfiles.find(p=>p.slug===slug)}
 export function localizedServiceByEnSlug(slug:string){return localizedServiceProfiles.find(p=>p.enSlug===slug)}
-export function localizedServiceAlternates(p:LocalizedServiceProfile){return {"en-US":"/products/"+p.enSlug,"tr-TR":"/tr/"+p.slug};}
+export function localizedServiceAlternates(p:LocalizedServiceProfile){return {"en-US":"enPath" in p?p.enPath:"/products/"+p.enSlug,"tr-TR":"/tr/"+p.slug};}

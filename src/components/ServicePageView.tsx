@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {localizedServiceByEnSlug} from "@/lib/localized-service-profiles";
 import {CategoryDetailPage} from "@/components/CategoryDetailPage";
 import {categoryForPublicPath,categoryWorkspace} from "@/lib/category-public-routes";
 import { ServicePageStructuredData } from "@/components/ServicePageStructuredData";
@@ -192,6 +193,7 @@ function buildSeoArticle(page: ServicePage) {
 export function ServicePageView({ page }: { page: ServicePage }) {
   const matchedCategory=categoryForPublicPath("/"+page.slug);
   if(matchedCategory)return <CategoryDetailPage id={matchedCategory}/>;
+  const localized=localizedServiceByEnSlug(page.slug);
   const article = buildSeoArticle(page);
   const marketplaceGuide = buildMarketplaceGuide(page);
   const longTailKeywords = buildLongTailKeywords(page);
@@ -204,6 +206,7 @@ export function ServicePageView({ page }: { page: ServicePage }) {
       <main className="container section service-page-detail public-funnel-page">
         <section className="production-hero-card admin-overview-hero service-hero-card">
         <nav aria-label="Breadcrumb" style={{fontSize:12,marginBottom:12}}><Link href="/">Home</Link> / <Link href="/categories">Categories</Link> / {page.title}</nav>
+        {localized&&"enPath" in localized&&page.status!=="noindex"&&page.includeInSitemap!==false&&<Link href={"/tr/"+localized.slug} hrefLang="tr-TR" lang="tr">Türkçe</Link>}
         <span className="badge">{page.badge}</span>
         <h1>{page.title}</h1>
         <p>{page.summary}</p>
