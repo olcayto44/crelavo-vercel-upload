@@ -4,7 +4,7 @@ import Image from "next/image";
 import {categoryArtworkCatalog} from "@/lib/category-art-catalog";
 import {localizedCategoryArt,localizedWebsiteConcepts} from "@/lib/category-localized-art";
 import {Header} from "@/components/Header";
-import {categoryPublicPaths,categoryWorkspace} from "@/lib/category-public-routes";
+import {categoryPublicPaths,categoryWorkspace,isRetiredCategory} from "@/lib/category-public-routes";
 import {categorySearchProfiles} from "@/lib/category-search-profiles";
 import {turkishCategoryProfiles,turkishCategoryPath} from "@/lib/category-tr-content";
 import {categoryLanguagePaths} from "@/lib/category-global-content";
@@ -13,7 +13,7 @@ import styles from "./CategoryDetailPage.module.css";
 const videoProfile={slug:"yapay-zeka-video-uretici",title:"Yapay Zekâ Video Üreticisi",description:"Ürün bağlantısından, metinden veya izinli görsel referanslardan video projenizi başlatın. Model, süre, çözünürlük ve kredi gereksinimini üretimden önce inceleyin.",uses:["E-ticaret ürün videoları","Sosyal medya reklamları","Görselden videoya","Sinematik kısa videolar"],question:"Hangi video ayarlarını seçebilirim?",answer:"Stüdyoda kullanılabilir modele göre süre, çözünürlük, en-boy oranı ve referans seçeneklerini inceleyin. Üretim maliyeti seçime göre değişir."};
 export function TurkishCategoryPage({id}:{id:string}){
 const p=id==="video"?videoProfile:turkishCategoryProfiles[id],path=id==="video"?"/tr/yapay-zeka-video-uretici":turkishCategoryPath(id)!,url=publicOrigin+path,href=categoryWorkspace(id)+"?uiLang=tr";
-const related=categorySearchProfiles[id].related,art=localizedCategoryArt(id,"tr");
+const related=categorySearchProfiles[id].related.filter(k=>!isRetiredCategory(k)),art=localizedCategoryArt(id,"tr");
 const galleryIds=id==="video"?["video","cinematic_video","animation","virtual_model_studio"]:id==="image"?["image","brand_kit"]:id==="video_tools"?["video","cinematic_video","campaign"]:id==="virtual_model_studio"?["virtual_model_studio"]:[];
 const gallery=galleryIds.flatMap(key=>{const item=categoryArtworkCatalog.find(entry=>entry.id===key);const poster=localizedCategoryArt(key,"tr");return item&&poster?[{key,poster,video:id!=="image"&&"sourceVideo" in item?item.sourceVideo:undefined,title:({video:"Ürün tanıtımı",cinematic_video:"Sinematik ürün sahnesi",animation:"Animasyon",virtual_model_studio:"Sanal model",image:"Görsel tasarım",brand_kit:"Marka tasarımı",campaign:"Kampanya videosu"} as Record<string,string>)[key]}]:[];});
 const graph={"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":url+"#page",url,name:p.title,description:p.description,inLanguage:"tr-TR",isPartOf:{"@type":"WebSite","@id":publicOrigin+"#website",name:"Crelavo",url:publicOrigin},breadcrumb:{"@id":url+"#breadcrumb"},...(art?{primaryImageOfPage:{"@id":url+"#primaryimage"}}:{})},{"@type":"BreadcrumbList","@id":url+"#breadcrumb",itemListElement:[{"@type":"ListItem",position:1,name:"Crelavo",item:publicOrigin},{"@type":"ListItem",position:2,name:"Kategoriler",item:publicOrigin+"/categories"},{"@type":"ListItem",position:3,name:p.title,item:url}]},...(art?[{"@type":"ImageObject","@id":url+"#primaryimage",contentUrl:publicOrigin+art.src,description:art.alt}]:[])]};

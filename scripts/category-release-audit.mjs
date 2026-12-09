@@ -1,6 +1,14 @@
 import { chromium } from "playwright";
 import { mkdir, writeFile } from "node:fs/promises";
 import { performance } from "node:perf_hooks";
+import { createRequire } from "node:module";
+const {load}=createRequire(import.meta.url)("./studio-agent-test-loader.cjs");
+const {categoryPublicPaths,categoryWorkspace,retiredCategoryIds,isRetiredCategory}=load("src/lib/category-public-routes.ts");
+const {categoryLanguagePaths}=load("src/lib/category-global-content.ts");
+const retiredPaths=new Set(retiredCategoryIds.flatMap(id=>Object.values(categoryLanguagePaths(id))));
+const activeIds=Object.keys(categoryPublicPaths).filter(id=>!isRetiredCategory(id));
+const activePaths=new Set(activeIds.flatMap(id=>Object.values(categoryLanguagePaths(id))));
+if(retiredPaths.size!==25||activePaths.size!==160||activeIds.length!==32)throw Error("Unexpected category scope");
 const base = new URL(process.env.AUDIT_BASE_URL || "http://127.0.0.1:3000");
 const canonicalOrigin = "https://www.crelavo.com";
 const out = "category-audit-results";
@@ -9,13 +17,15 @@ const xmlRes = await fetch(new URL("/sitemap.xml", base), {redirect:"manual"});
 if (!xmlRes.ok) throw new Error("Sitemap HTTP "+xmlRes.status);
 const xml = await xmlRes.text();
 const groups = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m=>m[1]).filter(x=>x.includes('hreflang="x-default"')&&!/\/models(?:\/[^<]+)?<\/loc>/.test(x));
-if(groups.length !== 185) throw new Error("Expected 185 localized category sitemap entries; received "+groups.length);
+if(groups.length !== activePaths.size) throw new Error("Expected "+activePaths.size+" localized category sitemap entries; received "+groups.length);
+const allSitemapPaths=new Set([...xml.matchAll(/<loc>(.*?)<\/loc>/gs)].map(m=>new URL(m[1]).pathname));
+for(const path of retiredPaths)if(allSitemapPaths.has(path))throw Error("Retired category in sitemap: "+path);
 const paths = groups.map(g=>new URL(g.match(/<loc>(.*?)<\/loc>/s)[1]).pathname);
-if(new Set(paths).size!==185) throw new Error("Duplicate category URLs");
+if(new Set(paths).size!==activePaths.size||paths.some(p=>!activePaths.has(p))) throw new Error("Duplicate or unexpected category URLs");
 const expected = new Set(paths);
 const sitemapImages=new Map(groups.map(g=>[new URL(g.match(/<loc>(.*?)<\/loc>/s)[1]).pathname,[...g.matchAll(/<image:loc>(.*?)<\/image:loc>/gs)].map(m=>m[1])]));
 const allImageUrls=[...sitemapImages.values()].flat();
-if(allImageUrls.length!==200||new Set(allImageUrls).size!==40)throw Error("Expected all 200 category image references and 40 unique assets");
+if(allImageUrls.length!==175||new Set(allImageUrls).size!==35)throw Error("Expected 175 active category image references and 35 unique assets");
 const language = p=>({"tr":"tr-TR","de":"de-DE","fr":"fr-FR","zh":"zh-Hans"}[p.split("/")[1]]||"en");
 const tag = p=>language(p)==="en"?"en-US":language(p);
 const browser = await chromium.launch({headless:true});
@@ -26,6 +36,8 @@ await context.addInitScript(()=>{window.__categoryPerf={lcp:null,cls:0};try{new 
 const screenshotDir=out+"/screenshots";await mkdir(screenshotDir,{recursive:true});
 const results=[], linkPaths=new Set(), byPath=new Map(), imageChecks=new Map();
 try {
+for(const path of retiredPaths){const response=await page.goto(new URL(path,base).href,{waitUntil:"domcontentloaded",timeout:30000});if(response?.status()!==200)throw Error("Retired legacy page unavailable: "+path);const robots=await page.locator('meta[name="robots"]').first().getAttribute("content",{timeout:10000});if(!/\bnoindex\b/i.test(robots||""))throw Error("Retired page still indexable: "+path);if(await page.locator('link[rel="alternate"][hreflang]').count())throw Error("Retired page advertises alternate URLs: "+path);}
+console.log("PASS 25 retired pages noindex and excluded from sitemap");
 for(const path of paths){
  const issues=[]; pageErrors=[]; let item={path,issues};
  try{
@@ -157,7 +169,8 @@ const dashboardResult = await (async()=>{
 })();
 const websiteArtworkPages=results.filter(x=>Array.isArray(x.websiteArtwork));const websiteArtworkValid=websiteArtworkPages.length===5&&websiteArtworkPages.every(x=>x.websiteArtwork.length===4&&x.websiteArtwork.every(i=>i.decoded&&i.width>0&&i.height>0&&i.alt.trim()));
 const failedStudioRoutes=studioResults.filter(s=>s.error||s.status!==200);
-const studioCountValid=new Set(studioResults.map(s=>new URL(s.path,base).pathname)).size===37;
+const observedStudios=new Set(studioResults.map(s=>new URL(s.path,base).pathname));
+const studioCountValid=observedStudios.size===activeIds.length&&activeIds.every(id=>observedStudios.has(categoryWorkspace(id)));
 const report={total:results.length,passed:results.filter(x=>!x.issues.length).length,failed:results.filter(x=>x.issues.length).length,duplicateTitles:duplicates("title"),duplicateDescriptions:duplicates("description"),brokenPublicLinks:linkResults.filter(x=>x.error||x.status>=400),linkResults,studioResults,failedStudioRoutes,dashboardResult,studioCountValid,websiteArtworkValid,results,limitations:"Lab LCP/CLS/TTFB are single-run local Chromium observations, not field Core Web Vitals or INP. Authenticated Studio workflows, native translation review and measured keyword volume require separate verification."};
 await writeFile(out+"/report.json",JSON.stringify(report,null,2));
 console.log(JSON.stringify({total:report.total,passed:report.passed,failed:report.failed,brokenPublicLinks:report.brokenPublicLinks,duplicateTitles:report.duplicateTitles,duplicateDescriptions:report.duplicateDescriptions,failedStudioRoutes:report.failedStudioRoutes,dashboardResult:report.dashboardResult,studioCountValid,websiteArtworkValid}));
