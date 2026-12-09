@@ -14,3 +14,10 @@ assert.throws(()=>parseMarketDemand(raw,["ai video generator"],"en","Singapore")
 assert.equal(parseMarketDemand({...raw,tasks:[{...raw.tasks[0],data:{location_name:"Singapore"}}]},["ai video generator"],"en","Singapore").measured,1);
 
 const fs=require("node:fs");const llms=fs.readFileSync("public/llms.txt","utf8"),manifest=fs.readFileSync("src/lib/llm-manifesto.ts","utf8");assert(!/buy\.polar\.sh|\$9\.99|Credits are deducted on download/.test(llms));assert(!manifest.includes("routed through Polar"));assert(llms.includes("Whop")&&llms.includes("not a guarantee")&&llms.includes("/zh/ai-video-generator"));console.log("PASS factual GEO source index, outdated checkout and unconditional claims removed");
+
+const {retiredCategoryIds,isRetiredCategory}=load("src/lib/category-public-routes.ts");
+assert.equal(retiredCategoryIds.length,5);for(const id of retiredCategoryIds)assert(isRetiredCategory(id));
+assert(!isRetiredCategory("stickman_animation"));assert(!isRetiredCategory("video"));
+assert(fs.readFileSync("src/app/sitemap.ts","utf8").includes("!retiredPaths.has(route.path)"));
+for(const path of ["src/lib/category-detail-meta.ts","src/lib/category-global-meta.ts","src/app/tr/[slug]/page.tsx"])assert(fs.readFileSync(path,"utf8").includes("!isRetiredCategory("));
+console.log("PASS retired category noindex and sitemap exclusion fences; active stickman and video protected");

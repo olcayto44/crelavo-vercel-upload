@@ -40,3 +40,7 @@ export const categoryPublicPaths:Record<string,string>={
 };
 export function categoryForPublicPath(path:string){return Object.keys(categoryPublicPaths).find(id=>categoryPublicPaths[id]===path)}
 export function categoryWorkspace(id:string){return "/dashboard/studio/"+encodeURIComponent(id.replace(/_/g,"-"))}
+
+// Retired marketing categories remain reachable by old links, but must not be indexed.
+export const retiredCategoryIds = ["admin_project","animal_video","nature_video","planet_space_video","crelavo_academy"] as const;
+export function isRetiredCategory(id:string):boolean{return (retiredCategoryIds as readonly string[]).includes(id)}
