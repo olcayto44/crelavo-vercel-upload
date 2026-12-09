@@ -81,16 +81,16 @@ function itemDomain(item: Record<string, unknown>) {
 }
 
 export function summarizeSerpItems(result: unknown): SerpItemSummary[] {
-  return getFirstSerpItems(result).map((raw) => {
+  return getFirstSerpItems(result).filter(raw=>asRecord(raw).type==="organic").map((raw) => {
     const item = asRecord(raw);
     return {
       title: String(item.title ?? "Untitled result"),
       url: String(item.url ?? ""),
       domain: itemDomain(item),
-      rank: typeof item.rank_absolute === "number" ? item.rank_absolute : typeof item.rank_group === "number" ? item.rank_group : null,
+      rank: typeof item.rank_group === "number" && Number.isInteger(item.rank_group) && item.rank_group>0 ? item.rank_group : null,
       description: String(item.description ?? "")
     };
-  }).filter((item) => item.url || item.domain).slice(0, 10);
+  }).filter((item) => (item.url||item.domain)&&item.rank!==null&&item.rank<=10).sort((a,b)=>(a.rank??0)-(b.rank??0)).slice(0,10);
 }
 
 function rankForDomain(items: SerpItemSummary[], domain: string) {

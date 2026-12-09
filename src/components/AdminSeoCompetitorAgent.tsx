@@ -1,17 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { adminApiBody, adminApiHeaders, getStoredAdminApiToken, rememberAdminApiToken } from "@/lib/admin-client-auth";
+import { useMemo, useState } from "react";
 import type { SeoCompetitorAnalysisReport } from "@/lib/seo-competitor-agent";
 
 type AgentMode = "idle" | "running" | "ready" | "error";
 
-const defaultCompetitors = "heygen.com\nrunwayml.com\ncreatify.ai";
+const defaultCompetitors = "higgsfield.ai\ntopview.ai\npollo.ai\nopenart.ai\nheygen.com\nrunwayml.com\ncreatify.ai";
 const defaultKeywords = "ai video generator\nai product video generator\nshopify video ad maker\nheygen alternative\nrunway alternative";
 
 export function AdminSeoCompetitorAgent() {
-  const [adminEmail, setAdminEmail] = useState("");
-  const [adminToken, setAdminToken] = useState("");
   const [ownDomain, setOwnDomain] = useState("crelavo.com");
   const [competitors, setCompetitors] = useState(defaultCompetitors);
   const [keywords, setKeywords] = useState(defaultKeywords);
@@ -21,28 +18,27 @@ export function AdminSeoCompetitorAgent() {
   const [message, setMessage] = useState("");
   const [report, setReport] = useState<SeoCompetitorAnalysisReport | null>(null);
 
-  useEffect(() => {
-    setAdminToken(getStoredAdminApiToken());
-  }, []);
 
-  const canRun = useMemo(() => Boolean(adminEmail.trim() && ownDomain.trim() && competitors.trim() && keywords.trim()), [adminEmail, ownDomain, competitors, keywords]);
+  const canRun = useMemo(() => Boolean(ownDomain.trim() && competitors.trim() && keywords.trim() && keywords.split(/[\n,]+/).filter(k=>k.trim()).length<=5), [ownDomain, competitors, keywords]);
 
   async function runAnalysis() {
+    if(mode==="running"||!canRun||!window.confirm("Bu analiz en fazla 5 ücretli organik SERP isteği ve 1 hacim isteği gönderebilir. Devam edilsin mi?"))return;
     setMode("running");
     setMessage("");
     setReport(null);
     try {
-      rememberAdminApiToken(adminToken);
+
       const response = await fetch("/api/admin/seo-competitor-agent", {
         method: "POST",
-        headers: adminApiHeaders(adminEmail, adminToken, { "Content-Type": "application/json" }),
-        body: JSON.stringify(adminApiBody({
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           own_domain: ownDomain,
           competitors,
           keywords,
           location_name: locationName,
-          language_code: languageCode
-        }, adminEmail, adminToken))
+          language_code: languageCode,
+          confirmProviderCost:true
+        })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "SEO competitor analysis failed.");
@@ -62,8 +58,7 @@ export function AdminSeoCompetitorAgent() {
       <p style={{ color: "var(--muted)", marginTop: 0 }}>Bu araç yalnızca SERP/keyword sinyali toplar; ücretli medya üretimi, reklam başlatma veya sahte claim üretmez. Rakipleri kötülemeden landing page, comparison page ve içerik fırsatı çıkarır.</p>
 
       <div className="brief-two-col">
-        <label>Admin email<input value={adminEmail} onChange={(event) => setAdminEmail(event.target.value)} placeholder="admin@example.com" /></label>
-        <label>Admin API token<input value={adminToken} onChange={(event) => setAdminToken(event.target.value)} placeholder="Optional if configured" /></label>
+        <p>Yalnızca canlı yönetici oturumu. En fazla beş kelime; ücretli sorgu öncesi açık onay gerekir.</p>
         <label>Own domain<input value={ownDomain} onChange={(event) => setOwnDomain(event.target.value)} placeholder="crelavo.com" /></label>
         <label>Market<input value={locationName} onChange={(event) => setLocationName(event.target.value)} placeholder="United States" /></label>
         <label>Language code<input value={languageCode} onChange={(event) => setLanguageCode(event.target.value)} placeholder="en" /></label>
@@ -74,7 +69,7 @@ export function AdminSeoCompetitorAgent() {
         <label>Keywords<textarea value={keywords} onChange={(event) => setKeywords(event.target.value)} placeholder="one keyword per line" /></label>
       </div>
 
-      <button className="btn" type="button" onClick={runAnalysis} disabled={!canRun || mode === "running"}>{mode === "running" ? "Analyzing..." : "Run safe competitor SEO analysis"}</button>
+      <button className="btn" type="button" onClick={runAnalysis} disabled={!canRun || mode === "running"}>{mode === "running" ? "Analyzing..." : "Ücretli rakip ve organik sıra ölçümü"}</button>
       {message ? <p className={`workspace-action-note ${mode === "error" ? "error" : ""}`}>{message}</p> : null}
 
       {report ? (
@@ -91,7 +86,7 @@ export function AdminSeoCompetitorAgent() {
             {report.opportunities.map((item) => (
               <div className="provider-job-chip active" key={item.keyword}>
                 <strong>{item.keyword} · {item.difficulty} · volume {item.searchVolume ?? "n/a"}</strong>
-                <span>Crelavo rank: {item.ownRank ?? "not top 10"}</span>
+                <span>Crelavo rank: {item.ownRank ?? "ilk 10 organik sonuçta gözlenmedi"}</span>
                 <small>{item.contentGap}</small>
                 <small>{item.action}</small>
               </div>

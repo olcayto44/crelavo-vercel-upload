@@ -1,3 +1,4 @@
+import {AdminSearchConsoleReport} from "@/components/AdminSearchConsoleReport";
 import { AdminSeoMarketResearch } from "@/components/AdminSeoMarketResearch";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminSeoCompetitorAgent } from "@/components/AdminSeoCompetitorAgent";
@@ -64,6 +65,7 @@ export default function AdminSeoPage() {
         <ul>{growthDataOptimizationPlan.optimizationLoops.map((item) => <li key={item}>{item}</li>)}</ul>
       </section>
 
+      <AdminSearchConsoleReport />
       <AdminSeoMarketResearch />
       <AdminSeoCompetitorAgent />
 
