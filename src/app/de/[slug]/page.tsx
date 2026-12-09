@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocalizedEuropePage, localizedEuropePages, localizedLanguageAlternates } from "@/lib/localized-europe-pages";
 
-import {globalCategoryId,globalCategoryProfiles} from "@/lib/category-global-content";
+import {globalCategoryId,globalCategoryProfiles,categoryLanguagePaths} from "@/lib/category-global-content";
 import {globalCategoryMeta,localizedCategoryVisibility} from "@/lib/category-global-meta";
 import {GlobalCategoryPage} from "@/components/GlobalCategoryPage";
 import {LocalizedVideoCategoryPage} from "@/components/LocalizedVideoCategoryPage";
@@ -31,11 +31,7 @@ export async function generateMetadata({ params }: LocalizedPageProps): Promise<
     keywords: page.keywords,
     alternates: {
       canonical: page.path,
-      languages: {
-        "en-US": "/ai-video-generator",
-        ...localizedLanguageAlternates(),
-        "x-default": "/ai-video-generator"
-      }
+      languages: categoryLanguagePaths("video")
     },
     openGraph: {
       title: page.title,
