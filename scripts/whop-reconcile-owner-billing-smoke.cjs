@@ -44,7 +44,23 @@ console.log("PASS historical Whop audit read-only contract; provider runtime rem
 assert(audit.includes('data.variant_id')&&audit.includes('data.customer_email'));
 assert(audit.includes('new Set(plans).size===1')&&audit.includes('new Set(emails).size===1'));
 assert(audit.includes('c.http[String(r.status)]')&&audit.includes('c.idMismatch++'));
-assert(audit.includes('whop_historical_reference_audit_v3'));
+assert(audit.includes('whop_historical_reference_audit_v4'));
 console.log("PASS updated Whop field compatibility and aggregate diagnostics contract");
 
 assert(audit.includes("whopReportedNetMoney(data)")&&audit.includes("if(ownerOk&&planOk)c.ownerVerifiedUsdNet++"));
+
+const {memberLookupScope,memberEmailForPayment}=load("src/lib/whop-member-evidence.ts");
+const scope=memberLookupScope({member:{id:"mber_test123"},company:{id:"biz_test123"},user:{id:"user_test123"}});
+assert.deepEqual(scope,{memberId:"mber_test123",companyId:"biz_test123",userId:"user_test123"});
+assert.deepEqual(memberLookupScope({member_id:"mber_test123",account_id:"biz_test123"}),{memberId:"mber_test123",companyId:"biz_test123",userId:""});
+assert.equal(memberLookupScope({member:{id:"mber_test123"},member_id:"mber_other123",company:{id:"biz_test123"}}),null);
+assert.equal(memberLookupScope({member:{id:"mber_test123"},company:{id:"biz_test123"},account_id:"biz_other123"}),null);
+const member={id:"mber_test123",company:{id:"biz_test123"},user:{id:"user_test123",email:"fixture@example.com"}};
+assert.equal(memberEmailForPayment(scope,member),"fixture@example.com");
+assert.equal(memberEmailForPayment(scope,{...member,company:{id:"biz_other123"}}),"");
+assert.equal(memberEmailForPayment(scope,{...member,user:{...member.user,id:"user_other123"}}),"");
+assert.equal(memberEmailForPayment(scope,{...member,email:"other@example.com"}),"");
+assert.equal(memberEmailForPayment(scope,{...member,id:"mber_other123"}),"");
+assert(audit.includes('retrieve("members",scope.memberId')&&audit.includes("creditPending")&&audit.includes("previewPending"));
+assert(audit.indexOf("Array.from(ps,")<audit.indexOf("Array.from(ms,"));
+console.log("PASS current and legacy Whop member shapes, exact company/member/user identity, email conflict rejection, payment priority; no credit mutation");
