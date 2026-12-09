@@ -6,7 +6,7 @@ const paymentLinkSteps = [
   "Keep Whop plan IDs mapped to each subscription, top-up, Live Sales service plan, Growth Intelligence service plan and Drone credit pack.",
   "Ask customers to use the same email as their Crelavo account at Whop checkout.",
   "Verify the payment, receipt, membership or subscription in Whop Dashboard.",
-  "For normal credit products, open /admin/credits, add credits to the matching user email and paste the Whop payment/receipt reference.",
+  "For normal credit products, use the verified payment reconciliation flow. Never manually grant credits for an unmatched payment, a preview-only record, or a payment already committed.",
   "For Drone / Satellite credit packs, activate credits like other one-time top-ups while keeping the purchase page separate. For Live Sales and Growth Intelligence, do not add normal credits; verify the service payment separately. Growth Intelligence report files should be visible only after active entitlement or enough credits are confirmed."
 ];
 
@@ -30,7 +30,7 @@ export default function AdminPaymentsPage() {
         <span className="badge">Current launch mode</span>
         <h2>Whop checkout + controlled credit activation</h2>
         <p style={{ color: "var(--muted)" }}>
-          Crelavo Pro uses the approved Polar checkout. Legacy Whop checkout is disabled, and other packages remain unavailable until their Polar products are mapped.
+          Crelavo uses Whop checkout. Credit activation requires a verified payment and matching Crelavo account. Unmatched records remain pending; preview-only records do not grant paid credits.
         </p>
         <div className="admin-info-grid" style={{ marginTop: 14 }}>
           <div><span>Payment collection</span><strong>Whop checkout</strong><small>Configured from Whop plan IDs and PAYMENT_PROVIDER=whop</small></div>
