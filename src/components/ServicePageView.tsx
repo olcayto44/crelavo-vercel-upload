@@ -206,7 +206,7 @@ export function ServicePageView({ page }: { page: ServicePage }) {
       <main className="container section service-page-detail public-funnel-page">
         <section className="production-hero-card admin-overview-hero service-hero-card">
         <nav aria-label="Breadcrumb" style={{fontSize:12,marginBottom:12}}><Link href="/">Home</Link> / <Link href="/categories">Categories</Link> / {page.title}</nav>
-        {localized&&"enPath" in localized&&page.status!=="noindex"&&page.includeInSitemap!==false&&<><Link href={"/tr/"+localized.slug} hrefLang="tr-TR" lang="tr">Türkçe</Link>{localizedServiceAlternates(localized).ar&&<Link href={localizedServiceAlternates(localized).ar!} hrefLang="ar" lang="ar">العربية</Link>}</>}
+        {localized&&"enPath" in localized&&page.status!=="noindex"&&page.includeInSitemap!==false&&<><Link href={"/tr/"+localized.slug} hrefLang="tr-TR" lang="tr">Türkçe</Link>{localizedServiceAlternates(localized).ar&&<Link href={localizedServiceAlternates(localized).ar!} hrefLang="ar" lang="ar">العربية</Link>}{localizedServiceAlternates(localized)["zh-Hans"]&&<Link href={localizedServiceAlternates(localized)["zh-Hans"]!} hrefLang="zh-Hans" lang="zh-Hans">简体中文</Link>}</>}
         <span className="badge">{page.badge}</span>
         <h1>{page.title}</h1>
         <p>{page.summary}</p>

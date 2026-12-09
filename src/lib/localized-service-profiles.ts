@@ -1,3 +1,4 @@
+import {chineseServiceByEnSlug} from "./chinese-service-profiles";
 import {arabicServiceByEnSlug} from "./arabic-service-profiles";
 // Localized service pairs are separate from the 32 five-language category groups.
 export const localizedServiceProfiles=[
@@ -303,4 +304,4 @@ export const localizedServiceProfiles=[
 export type LocalizedServiceProfile=typeof localizedServiceProfiles[number];
 export function localizedServiceByTrSlug(slug:string){return localizedServiceProfiles.find(p=>p.slug===slug)}
 export function localizedServiceByEnSlug(slug:string){return localizedServiceProfiles.find(p=>p.enSlug===slug)}
-export function localizedServiceAlternates(p:LocalizedServiceProfile){const ar=arabicServiceByEnSlug(p.enSlug);return {"en-US":"enPath" in p?p.enPath:"/products/"+p.enSlug,"tr-TR":"/tr/"+p.slug,...(ar?{"ar":"/ar/"+ar.slug}:{})};}
+export function localizedServiceAlternates(p:LocalizedServiceProfile){const ar=arabicServiceByEnSlug(p.enSlug),zh=chineseServiceByEnSlug(p.enSlug);return {"en-US":"enPath" in p?p.enPath:"/products/"+p.enSlug,"tr-TR":"/tr/"+p.slug,...(ar?{"ar":"/ar/"+ar.slug}:{}),...(zh?{"zh-Hans":"/zh/"+zh.slug}:{})};}

@@ -31,6 +31,11 @@ Crelavo helps users plan AI video, image, product advertising, voice-over and we
 
 ## Localized entry points
 
+- [简体中文：文生视频](https://www.crelavo.com/zh/text-to-video)
+- [简体中文：图生视频](https://www.crelavo.com/zh/image-to-video)
+- [简体中文：AI 商品图](https://www.crelavo.com/zh/ai-product-photography)
+- [简体中文：AI 配音](https://www.crelavo.com/zh/ai-voice-over)
+
 - [العربية: تحويل النص إلى فيديو](https://www.crelavo.com/ar/text-to-video)
 - [العربية: تحويل الصور إلى فيديو](https://www.crelavo.com/ar/image-to-video)
 - [العربية: تصوير المنتجات](https://www.crelavo.com/ar/ai-product-photography)
