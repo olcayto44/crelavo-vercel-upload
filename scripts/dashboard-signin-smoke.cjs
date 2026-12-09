@@ -35,3 +35,9 @@ assert(partnerApi.includes("db.auth.getUser(token)")&&partnerApi.includes("email
 assert(!partnerApi.includes("customer_email")&&!partnerApi.includes("bank_iban")&&!partnerApi.includes(".insert(")&&!partnerApi.includes(".update("));
 assert(partnerPage.includes("<PartnerMemberStats />")&&affiliatePage.includes('href="#apply"')&&loginPage.includes('openAuth("login"')&&!loginPage.includes("whop.com"));
 console.log("PASS partner dashboard sign-in only, confirmed account scope, no customer or bank fields, public application entry");
+
+const adminPartnerPage=fs.readFileSync("src/app/admin/partners/page.tsx","utf8"),publicReferral=fs.readFileSync("src/app/api/partners/referral-event/route.ts","utf8");
+for(const name of ["samplePartnerApplications","partnerPerformanceSummary","partnerReferredMembers","partnerPaymentProfiles","partnerPurchaseAttribution","Sample fallback"])assert(!adminPartnerPage.includes(name),name);
+assert(adminPartnerPage.includes("getAdminSessionPayload")&&adminPartnerPage.includes('source: "unavailable"')&&adminPartnerPage.includes('count:"exact"')&&adminPartnerPage.includes("Raw click events"));
+assert(publicReferral.includes('if(event!=="click")')&&publicReferral.includes('event_type:"click"')&&publicReferral.includes("rateLimit")&&!publicReferral.includes("customer_email")&&!publicReferral.includes("user_id:")&&!publicReferral.includes("email:"));
+console.log("PASS admin affiliate real records only, unknown versus empty, owner scope, public clicks cannot forge financial events");

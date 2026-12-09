@@ -1,72 +1,26 @@
-import { normalizePartnerCode } from "@/lib/partner-program";
-import { clientIpFromRequest } from "@/lib/security";
-import { supabaseAdmin } from "@/lib/supabase";
-
-const allowedEventTypes = ["click", "signup", "purchase", "commission_pending", "commission_approved", "commission_rejected"];
-
-export async function POST(request: Request) {
-  const body = await request.json().catch(() => ({}));
-  const partnerCode = normalizePartnerCode(body.partnerCode ?? body.partner_code ?? body.ref);
-  const eventType = String(body.eventType ?? body.event_type ?? "click").trim();
-
-  if (!partnerCode) {
-    return Response.json({ error: "Missing partner referral code." }, { status: 400 });
-  }
-
-  if (!allowedEventTypes.includes(eventType)) {
-    return Response.json({ error: "Invalid referral event type." }, { status: 400 });
-  }
-
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return Response.json({ tracked: false, mode: "missing_supabase_service_role" });
-  }
-
-  try {
-    const ip = clientIpFromRequest(request);
-    const userId = String(body.userId ?? body.user_id ?? "").trim();
-    const referredUserId = String(body.referredUserId ?? body.referred_user_id ?? "").trim();
-    const email = String(body.email ?? "").trim().toLowerCase().slice(0, 320);
-    const referredEmail = String(body.referredEmail ?? body.referred_email ?? "").trim().toLowerCase().slice(0, 320);
-    const selfReferralSuspected = Boolean(userId && referredUserId && userId === referredUserId) || Boolean(email && referredEmail && email === referredEmail);
-    const whopEventId = String(body.whopEventId ?? body.whop_event_id ?? "").slice(0, 160).trim();
-    const duplicateClusterSuspected = Boolean(String(body.deviceId ?? body.device_id ?? "").trim() && String(body.referredDeviceId ?? body.referred_device_id ?? "").trim() && String(body.deviceId ?? body.device_id ?? "").trim() === String(body.referredDeviceId ?? body.referred_device_id ?? "").trim());
-    const rewardReviewState = selfReferralSuspected || duplicateClusterSuspected ? "blocked_abuse_review_required" : eventType === "purchase" && whopEventId ? "purchase_review_pending" : eventType === "signup" ? "signup_review_pending" : eventType.startsWith("commission_") ? "commission_review_pending" : "click_tracked";
-    const rewardReleaseMode = eventType === "purchase" || eventType.startsWith("commission_") ? "review_gated_after_whop_idempotency" : "track_only_no_credit_release";
-    const { error } = await supabaseAdmin()
-      .from("partner_referral_events")
-      .insert({
-        partner_code: partnerCode,
-        event_type: eventType,
-        source_path: String(body.sourcePath ?? body.source_path ?? "").slice(0, 500) || null,
-        landing_url: String(body.landingUrl ?? body.landing_url ?? "").slice(0, 1000) || null,
-        referrer_url: String(body.referrerUrl ?? body.referrer_url ?? "").slice(0, 1000) || null,
-        visitor_id: String(body.visitorId ?? body.visitor_id ?? "").slice(0, 160) || null,
-        user_id: userId || null,
-        email: email || null,
-        ip_address: ip,
-        country: "Unknown",
-        city: "Unknown",
-        user_agent: request.headers.get("user-agent")?.slice(0, 1000) ?? null,
-        metadata: {
-          pageTitle: String(body.pageTitle ?? "").slice(0, 300),
-          storedAt: new Date().toISOString(),
-          referredUserId: referredUserId || null,
-          referredEmail: referredEmail || null,
-          selfReferralSuspected,
-          duplicateClusterSuspected,
-          rewardReviewState,
-          rewardReleaseMode,
-          whopEventId: whopEventId || null,
-          releaseChecklist: ["verified inviter", "verified invited user", "not self-referral", "no duplicate account cluster", "Whop event idempotency checked", "refund/chargeback window checked", "admin reviewer approved"],
-          abuseGuard: "self_referral_duplicate_account_ip_device_review_required"
-        }
-      });
-
-    if (error) throw error;
-
-    return Response.json({ tracked: true });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not track referral event.";
-    return Response.json({ error: message }, { status: 500 });
-  }
+import {normalizePartnerCode} from "@/lib/partner-program";
+import {clientIpFromRequest,rateLimit,rateLimitResponse} from "@/lib/security";
+import {supabaseAdmin} from "@/lib/supabase";
+const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
+export async function POST(request:Request){
+ const ip=clientIpFromRequest(request),limit=rateLimit({key:"partner-referral-click:"+ip,limit:30,windowMs:60000});
+ if(!limit.allowed)return rateLimitResponse(limit.resetAt);
+ const origin=request.headers.get("origin");if(origin!==new URL(request.url).origin&&origin!=="https://www.crelavo.com"&&origin!=="https://crelavo.com")return reply({error:"Invalid origin"},403);
+ if(Number(request.headers.get("content-length")??0)>4096)return reply({error:"Request too large"},413);
+ const raw=await request.text();if(raw.length>4096)return reply({error:"Request too large"},413);
+ let body:Record<string,unknown>;try{const value=JSON.parse(raw);if(!value||typeof value!=="object"||Array.isArray(value))throw Error();body=value;}catch{return reply({error:"Invalid request"},400);}
+ const event=body.eventType??body.event_type??"click";
+ if(event!=="click")return reply({error:"Only anonymous link clicks can be recorded here"},403);
+ const code=normalizePartnerCode(body.partnerCode??body.partner_code??body.ref);
+ const visitor=typeof body.visitorId==="string"?body.visitorId:typeof body.visitor_id==="string"?body.visitor_id:"";
+ if(!/^[A-Z0-9-]{3,80}$/.test(code)||!/^[A-Za-z0-9-]{8,160}$/.test(visitor))return reply({error:"Invalid referral click"},400);
+ try{
+  const db=supabaseAdmin();
+  const recent=await db.from("partner_referral_events").select("id").eq("partner_code",code).eq("event_type","click").eq("visitor_id",visitor).gte("created_at",new Date(Date.now()-1800000).toISOString()).limit(1);
+  if(recent.error)return reply({error:"Referral tracking unavailable"},503);
+  if(recent.data?.length)return reply({tracked:true,duplicate:true});
+  // Raw anonymous event only; not signup, sale, or commission evidence.
+  const {error}=await db.from("partner_referral_events").insert({partner_code:code,event_type:"click",visitor_id:visitor,metadata:{source:"public_click",rewardReleaseMode:"track_only_no_credit_release"}});
+  return error?reply({error:"Referral tracking unavailable"},503):reply({tracked:true});
+ }catch{return reply({error:"Referral tracking unavailable"},503);}
 }
