@@ -1,3 +1,6 @@
+import { cookies } from "next/headers";
+import { ADMIN_SESSION_COOKIE, getAdminSessionPayload, getExpectedAdminEmail } from "@/lib/admin-session";
+import { AdminLoginPanel } from "@/components/AdminLoginPanel";
 import { AdminEmailComposer } from "@/components/AdminEmailComposer";
 import { AdminShell } from "@/components/AdminShell";
 import { ManualPartnerCommissionForm } from "@/components/ManualPartnerCommissionForm";
@@ -5,7 +8,7 @@ import { PartnerApplicationStatusActions } from "@/components/PartnerApplication
 import { PartnerCommissionSimulator } from "@/components/PartnerCommissionSimulator";
 import { PartnerCommissionStatusActions } from "@/components/PartnerCommissionStatusActions";
 import { PartnerPayoutDetailsForm } from "@/components/PartnerPayoutDetailsForm";
-import { business12000LaunchAffiliateCampaign, calculatePartnerCommission, partnerApiVisibilityRoadmap, partnerApplicationFields, partnerAssets, partnerChannelPriority, partnerCommissionDefaults, partnerCommissionTiers, partnerCreatorAssetPack, partnerEmailCampaignTemplates, partnerInboxRoutingRules, partnerLaunchChecklist, partnerLaunchSequence, partnerManualOperationChecklist, partnerManualOperationQueues, partnerPackageCommissionRules, partnerPaymentProfiles, partnerPayoutReportingWindows, partnerPerformanceSummary, partnerProgramPolicy, partnerPurchaseAttribution, partnerReadinessChecks, partnerReferralLinks, partnerReferredMembers, partnerStatusCommissionAdjustments, partnerWhopOptimizationPlan, samplePartnerApplications } from "@/lib/partner-program";
+import { business12000LaunchAffiliateCampaign, calculatePartnerCommission, partnerApiVisibilityRoadmap, partnerApplicationFields, partnerAssets, partnerChannelPriority, partnerCommissionDefaults, partnerCommissionTiers, partnerCreatorAssetPack, partnerEmailCampaignTemplates, partnerInboxRoutingRules, partnerLaunchChecklist, partnerLaunchSequence, partnerManualOperationChecklist, partnerManualOperationQueues, partnerPackageCommissionRules, partnerPayoutReportingWindows, partnerProgramPolicy, partnerReadinessChecks, partnerStatusCommissionAdjustments, partnerWhopOptimizationPlan } from "@/lib/partner-program";
 import { supabaseAdmin } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +30,7 @@ function mailtoLink(to: string, subject: string, body: string) {
   return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-type AdminPartnerApplication = typeof samplePartnerApplications[number] & { id?: string };
+type AdminPartnerApplication = {id:string;name:string;email:string;channel:string;channelUrl:string;audience:string;audienceSize:string;status:string;submittedAt:string;ip:string;country:string;city:string;inbox:string;nextAction:string};
 
 type PartnerApplicationRow = {
   id: string;
@@ -45,7 +48,7 @@ type PartnerApplicationRow = {
   created_at: string;
 };
 
-type AdminReferralLink = typeof partnerReferralLinks[number];
+type AdminReferralLink = {partnerCode:string;slug:string;primaryPath:string;affiliatePath:string;growthIntelligencePath:string;business12000CampaignPath:string;dashboardPath:string;status:string;shareText:string;note:string};
 
 type PartnerReferralLinkRow = {
   partner_code: string;
@@ -110,7 +113,7 @@ type PartnerProfileRow = {
   updated_at: string | null;
 };
 
-async function loadPartnerApplications(): Promise<{ applications: AdminPartnerApplication[]; source: "supabase" | "sample" }> {
+async function loadPartnerApplications(): Promise<{ applications: AdminPartnerApplication[]; source: "supabase" | "unavailable" }> {
   try {
     const { data, error } = await supabaseAdmin()
       .from("partner_applications")
@@ -118,7 +121,7 @@ async function loadPartnerApplications(): Promise<{ applications: AdminPartnerAp
       .order("created_at", { ascending: false })
       .limit(24);
 
-    if (error || !data?.length) return { applications: samplePartnerApplications, source: "sample" };
+    if (error || !data) return { applications: [], source: "unavailable" };
 
     const applications = (data as PartnerApplicationRow[]).map((row) => ({
       id: row.id,
@@ -139,11 +142,11 @@ async function loadPartnerApplications(): Promise<{ applications: AdminPartnerAp
 
     return { applications, source: "supabase" };
   } catch {
-    return { applications: samplePartnerApplications, source: "sample" };
+    return { applications: [], source: "unavailable" };
   }
 }
 
-async function loadPartnerReferralLinks(siteUrl: string): Promise<{ referralLinks: AdminReferralLink[]; source: "supabase" | "sample" }> {
+async function loadPartnerReferralLinks(siteUrl: string): Promise<{ referralLinks: AdminReferralLink[]; source: "supabase" | "unavailable" }> {
   try {
     const { data, error } = await supabaseAdmin()
       .from("partner_referral_links")
@@ -151,7 +154,7 @@ async function loadPartnerReferralLinks(siteUrl: string): Promise<{ referralLink
       .order("created_at", { ascending: false })
       .limit(72);
 
-    if (error || !data?.length) return { referralLinks: partnerReferralLinks, source: "sample" };
+    if (error || !data) return { referralLinks: [], source: "unavailable" };
 
     const grouped = new Map<string, AdminReferralLink>();
 
@@ -179,11 +182,11 @@ async function loadPartnerReferralLinks(siteUrl: string): Promise<{ referralLink
 
     return { referralLinks: Array.from(grouped.values()), source: "supabase" };
   } catch {
-    return { referralLinks: partnerReferralLinks, source: "sample" };
+    return { referralLinks: [], source: "unavailable" };
   }
 }
 
-async function loadCommissionLedger(): Promise<{ commissions: PartnerCommissionRow[]; source: "supabase" | "sample" }> {
+async function loadCommissionLedger(): Promise<{ commissions: PartnerCommissionRow[]; source: "supabase" | "unavailable" }> {
   try {
     const { data, error } = await supabaseAdmin()
       .from("partner_commission_ledger")
@@ -191,14 +194,14 @@ async function loadCommissionLedger(): Promise<{ commissions: PartnerCommissionR
       .order("created_at", { ascending: false })
       .limit(36);
 
-    if (error || !data?.length) return { commissions: [], source: "sample" };
+    if (error || !data) return { commissions: [], source: "unavailable" };
     return { commissions: data as PartnerCommissionRow[], source: "supabase" };
   } catch {
-    return { commissions: [], source: "sample" };
+    return { commissions: [], source: "unavailable" };
   }
 }
 
-async function loadPartnerPaymentProfiles(): Promise<{ paymentProfiles: AdminPartnerPaymentProfile[]; source: "supabase" | "sample" }> {
+async function loadPartnerPaymentProfiles(): Promise<{ paymentProfiles: AdminPartnerPaymentProfile[]; source: "supabase" | "unavailable" }> {
   try {
     const { data, error } = await supabaseAdmin()
       .from("partner_profiles")
@@ -206,27 +209,7 @@ async function loadPartnerPaymentProfiles(): Promise<{ paymentProfiles: AdminPar
       .order("updated_at", { ascending: false })
       .limit(36);
 
-    if (error || !data?.length) {
-      return {
-        paymentProfiles: partnerPaymentProfiles.map((profile) => ({
-          partnerCode: profile.partnerCode,
-          partner: profile.partner,
-          email: profile.email,
-          payoutMethod: profile.payoutMethod,
-          payoutEmail: profile.email,
-          accountHolder: profile.accountHolder,
-          bankName: profile.bankName,
-          iban: profile.iban,
-          swift: profile.swift,
-          status: profile.status,
-          lastUpdated: profile.lastUpdated,
-          verifiedAt: "Not verified yet",
-          payoutNotes: "Sample payout profile",
-          changePolicy: profile.changePolicy
-        })),
-        source: "sample"
-      };
-    }
+    if (error || !data) return { paymentProfiles: [], source: "unavailable" };
 
     const paymentProfiles = (data as PartnerProfileRow[]).map((profile) => ({
       partnerCode: profile.partner_code,
@@ -247,44 +230,25 @@ async function loadPartnerPaymentProfiles(): Promise<{ paymentProfiles: AdminPar
 
     return { paymentProfiles, source: "supabase" };
   } catch {
-    return {
-      paymentProfiles: partnerPaymentProfiles.map((profile) => ({
-        partnerCode: profile.partnerCode,
-        partner: profile.partner,
-        email: profile.email,
-        payoutMethod: profile.payoutMethod,
-        payoutEmail: profile.email,
-        accountHolder: profile.accountHolder,
-        bankName: profile.bankName,
-        iban: profile.iban,
-        swift: profile.swift,
-        status: profile.status,
-        lastUpdated: profile.lastUpdated,
-        verifiedAt: "Not verified yet",
-        payoutNotes: "Sample payout profile",
-        changePolicy: profile.changePolicy
-      })),
-      source: "sample"
-    };
+    return { paymentProfiles: [], source: "unavailable" };
   }
 }
 
 export default async function AdminPartnersPage() {
+  const owner=getExpectedAdminEmail(),session=getAdminSessionPayload((await cookies()).get(ADMIN_SESSION_COOKIE)?.value);
+  if(!owner||session?.email!==owner)return <AdminLoginPanel/>;
   const { applications: partnerApplications, source: partnerApplicationSource } = await loadPartnerApplications();
-  const totalReferredUsers = partnerPerformanceSummary.reduce((sum, item) => sum + item.referredUsers, 0);
-  const totalPayingUsers = partnerPerformanceSummary.reduce((sum, item) => sum + item.payingUsers, 0);
-  const totalRevenue = partnerPerformanceSummary.reduce((sum, item) => sum + item.totalRevenueUsd, 0);
-  const totalEstimatedCommission = partnerPerformanceSummary.reduce((sum, item) => sum + item.estimatedCommissionUsd, 0);
-  const registeredPartners = partnerPerformanceSummary.length;
-  const trackedReferredMembers = partnerReferredMembers.length;
-  const noPurchaseMembers = partnerReferredMembers.filter((member) => member.status !== "paid").length;
-  const dailyCommission = partnerReferredMembers.filter((member) => member.period === "daily").reduce((sum, member) => sum + member.commissionUsd, 0);
-  const weeklyCommission = partnerReferredMembers.filter((member) => member.period === "weekly").reduce((sum, member) => sum + member.commissionUsd, 0);
-  const monthlyCommission = partnerReferredMembers.filter((member) => member.period === "monthly").reduce((sum, member) => sum + member.commissionUsd, 0);
+  const db=supabaseAdmin();
+  const metric=async(table:string,clickOnly=false)=>{
+    try{let query=db.from(table).select("id",{count:"exact",head:true});if(clickOnly)query=query.eq("event_type","click");
+      const r=await query;return r.error||r.count===null?"Unavailable":String(r.count);
+    }catch{return "Unavailable";}
+  };
+  const [registeredPartners,recordedClicks,applicationCount,commissionCount]=await Promise.all([metric("partner_profiles"),metric("partner_referral_events",true),metric("partner_applications"),metric("partner_commission_ledger")]);
   const approvalTemplate = partnerEmailCampaignTemplates.find((template) => template.label === "Approval email") ?? partnerEmailCampaignTemplates[0];
   const rejectionTemplate = partnerEmailCampaignTemplates.find((template) => template.label === "Rejection email") ?? partnerEmailCampaignTemplates[0];
   const bankInfoTemplate = partnerEmailCampaignTemplates.find((template) => template.label === "Bank info reminder") ?? partnerEmailCampaignTemplates[0];
-  const bulkPartnerEmail = mailtoLink(partnerPaymentProfiles.map((profile) => profile.email).join(","), bankInfoTemplate.subject, bankInfoTemplate.body);
+
   const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://crelavo.com";
   const { referralLinks: adminReferralLinks, source: referralLinkSource } = await loadPartnerReferralLinks(siteUrl);
   const { commissions: adminCommissions, source: commissionLedgerSource } = await loadCommissionLedger();
@@ -298,14 +262,14 @@ export default async function AdminPartnersPage() {
   ].map((item) => ({ ...item, result: calculatePartnerCommission(item.amount, item.category, item.packageName, item.status) }));
 
   return (
-    <AdminShell title="Partner Program" description="Prepare affiliate/referral applications, creator assets, commission placeholders and launch blockers before payout/API connection.">
+    <AdminShell title="Partner Program" description="Real affiliate applications, referral records and commission review. Examples are educational only; payouts require verified evidence.">
       <section className="card admin-wide-card">
         <span className="badge">API-ready partner system</span>
         <h2>Partner program control center</h2>
         <p style={{ color: "var(--muted)" }}>This page keeps the affiliate system aligned with the active Whop launch path. Partner tracking starts with referral links, Whop payment references and a manual commission ledger; Lemon remains postponed until all core work is complete.</p>
         <div className="admin-info-grid">
-          <div><span>Registered partners</span><strong>{registeredPartners}</strong><small>Approved/tracked partner accounts</small></div>
-          <div><span>Tracked referred members</span><strong>{trackedReferredMembers}</strong><small>{noPurchaseMembers} signed up without purchase yet</small></div>
+          <div><span>Registered partners</span><strong>{registeredPartners}</strong><small>Stored partner profiles, all statuses</small></div>
+          <div><span>Recorded referral clicks</span><strong>{recordedClicks}</strong><small>Raw click events, not unique people or verified conversions</small></div>
           <div><span>Commission model</span><strong>{partnerCommissionDefaults.plannedRange}</strong><small>Rates vary by package cost/margin</small></div>
           <div><span>Payout day</span><strong>{partnerCommissionDefaults.payoutDay}</strong><small>{partnerCommissionDefaults.payoutCutoff}</small></div>
         </div>
@@ -314,7 +278,7 @@ export default async function AdminPartnersPage() {
       <section className="card admin-wide-card" style={{ marginTop: 20 }}>
         <span className="badge">Special campaign commission</span>
         <h2>$59 Business launch package pays 15% affiliate commission</h2>
-        <p style={{ color: "var(--muted)" }}>This rule is only for the Business monthly campaign that gives 12,000 credits instead of 9,000. Admin should see every real sale in the manual commission ledger below with customer email, package, sale date, payment reference, payout window and payout status.</p>
+        <p style={{ color: "var(--muted)" }}>This example is for the $59 Business monthly campaign with 12,000 credits; it does not represent an actual payment. Admin should see every real sale in the manual commission ledger below with customer email, package, sale date, payment reference, payout window and payout status.</p>
         <div className="admin-info-grid">
           <div><span>Package sold</span><strong>{business12000LaunchAffiliateCampaign.packageName}</strong><small>Package ID: {business12000LaunchAffiliateCampaign.packageId}</small></div>
           <div><span>Customer pays</span><strong>${business12000LaunchAffiliateCampaign.saleAmountUsd}</strong><small>{business12000LaunchAffiliateCampaign.credits.toLocaleString()} credits added when eligible</small></div>
@@ -325,7 +289,7 @@ export default async function AdminPartnersPage() {
 
       <section className="card admin-wide-card" style={{ marginTop: 20 }}>
         <span className="badge">Whop affiliate optimization</span>
-        <h2>Keep partner payouts paused until Polar attribution is implemented</h2>
+        <h2>Whop attribution and finance review before payout</h2>
         <p style={{ color: "var(--muted)" }}>This is the active 2. Grup partner plan: keep Whop as the payment source, use manual ledger controls, and only automate after one complete manual E2E path is proven.</p>
         <div className="admin-category-grid">
           {partnerWhopOptimizationPlan.map((item) => (
@@ -367,7 +331,7 @@ export default async function AdminPartnersPage() {
         <div className="admin-category-grid" style={{ marginTop: 14 }}>
           {commissionExamples.map((example) => (
             <div className="card admin-category-card" key={example.label}>
-              <span className="badge">{example.status}</span>
+              <span className="badge">Illustrative example · {example.status}</span>
               <h3>{example.label}</h3>
               <p><strong>Purchase:</strong> ${example.amount.toLocaleString()} · {example.packageName}</p>
               <p><strong>Commission:</strong> {example.result.percent}% · ${example.result.commissionUsd.toLocaleString()}</p>
@@ -382,8 +346,9 @@ export default async function AdminPartnersPage() {
         <span className="badge">Affiliate application inbox</span>
         <h2>Review partner applications and send approve/reject emails with one click</h2>
         <p style={{ color: "var(--muted)" }}>Partner application emails should land in this affiliate inbox area, separate from normal user support replies. When you decide “approved” or “rejected”, use the one-click email actions below.</p>
-        <p className="workspace-action-note">Application source: {partnerApplicationSource === "supabase" ? "Supabase partner_applications table" : "Sample fallback data"}</p>
+        <p className="workspace-action-note">Application source: {partnerApplicationSource === "supabase" ? `${applicationCount} stored applications (latest 24 below)` : "Applications unavailable; retry"}</p>
         <div className="admin-category-grid">
+          {partnerApplicationSource==="supabase"&&partnerApplications.length===0?<p>No applications recorded yet.</p>:null}
           {partnerApplications.map((application) => (
             <div className="card admin-category-card" key={`${application.email}-${application.submittedAt}`}>
               <span className="badge">{application.inbox} · {application.status}</span>
@@ -451,7 +416,7 @@ export default async function AdminPartnersPage() {
           allowBulkPartners
         />
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
-          <a className="btn" href={bulkPartnerEmail}>Email all registered partners</a>
+          <span>Use the email composer above for actual registered recipients.</span>
           <a className="btn secondary" href={mailtoLink("finance@crelavo.com", "Affiliate payout details change log", "Review payout detail change requests before the next 30-day payout review.")}>Email finance team</a>
         </div>
         <div className="admin-category-grid">
@@ -471,9 +436,7 @@ export default async function AdminPartnersPage() {
         <h2>Daily, weekly, monthly and 30-day hold affiliate reporting</h2>
         <p style={{ color: "var(--muted)" }}>{partnerCommissionDefaults.payoutSchedule}</p>
         <div className="admin-info-grid">
-          <div><span>Daily commission</span><strong>${dailyCommission.toLocaleString()}</strong><small>Today’s tracked commission preview</small></div>
-          <div><span>Weekly commission</span><strong>${weeklyCommission.toLocaleString()}</strong><small>Weekly activity preview; payout waits 30-day hold</small></div>
-          <div><span>Monthly commission</span><strong>${monthlyCommission.toLocaleString()}</strong><small>Monthly finance review preview</small></div>
+          <div><span>Recorded commission entries</span><strong>{commissionCount}</strong><small>See actual ledger below; daily and period payout totals require verified payment evidence.</small></div>
           <div><span>Provider path</span><strong>Whop + manual ledger</strong><small>{partnerCommissionDefaults.payoutProvider}</small></div>
         </div>
         <div className="admin-info-grid" style={{ marginTop: 14 }}>
@@ -508,8 +471,9 @@ export default async function AdminPartnersPage() {
         <span className="badge">Partner referral links</span>
         <h2>Assign and review each partner&apos;s public sharing links</h2>
         <p style={{ color: "var(--muted)" }}>Approved partners get a unique <strong>ref</strong> code. They share these links from their own social account, bio link, newsletter, video description or agency proposal. Whop source metadata and referral tracking can later convert these prepared URLs into automatic paid attribution.</p>
-        <p className="workspace-action-note">Referral link source: {referralLinkSource === "supabase" ? "Supabase partner_referral_links table" : "Sample fallback data"}</p>
+        <p className="workspace-action-note">Referral link source: {referralLinkSource === "supabase" ? "Stored referral links (latest 72)" : "Referral links unavailable; retry"}</p>
         <div className="admin-category-grid">
+          {referralLinkSource==="supabase"&&adminReferralLinks.length===0?<p>No referral links recorded yet.</p>:null}
           {adminReferralLinks.map((link) => (
             <div className="card admin-category-card" key={link.partnerCode}>
               <span className="badge">{link.status.replaceAll("_", " ")}</span>
@@ -530,8 +494,9 @@ export default async function AdminPartnersPage() {
         <span className="badge">Partner payout bank details</span>
         <h2>View and update every partner&apos;s payout account, IBAN and verification status</h2>
         <p style={{ color: "var(--muted)" }}>Use this section before any 30-day payout review. If a partner changes IBAN or bank details, they should email finance and admin should verify the update before payout.</p>
-        <p className="workspace-action-note">Payout profile source: {paymentProfileSource === "supabase" ? "Supabase partner_profiles table" : "Sample fallback payout profiles"}</p>
+        <p className="workspace-action-note">Payout profile source: {paymentProfileSource === "supabase" ? "Stored payout profiles (latest 36)" : "Payout profiles unavailable; retry"}</p>
         <div className="admin-category-grid">
+          {paymentProfileSource==="supabase"&&adminPaymentProfiles.length===0?<p>No payout profiles recorded yet.</p>:null}
           {adminPaymentProfiles.map((profile) => (
             <div className="card admin-category-card" key={profile.partnerCode}>
               <span className="badge">{profile.status.replaceAll("_", " ")}</span>
@@ -602,10 +567,10 @@ export default async function AdminPartnersPage() {
         <span className="badge">Performance snapshot</span>
         <h2>Partner-driven members, purchases and estimated commission</h2>
         <div className="admin-info-grid">
-          <div><span>Referred members</span><strong>{totalReferredUsers}</strong><small>Users attributed to partner codes</small></div>
-          <div><span>Paying members</span><strong>{totalPayingUsers}</strong><small>Users with paid package/top-up</small></div>
-          <div><span>Attributed revenue</span><strong>${totalRevenue.toLocaleString()}</strong><small>Gross revenue before refunds/taxes</small></div>
-          <div><span>Estimated commission</span><strong>${totalEstimatedCommission.toLocaleString()}</strong><small>Pending payout provider/API</small></div>
+          <div><span>Recorded clicks</span><strong>{recordedClicks}</strong><small>Raw clicks; not verified signups</small></div>
+          <div><span>Applications</span><strong>{applicationCount}</strong><small>Actual application records</small></div>
+          <div><span>Partner profiles</span><strong>{registeredPartners}</strong><small>Stored profiles</small></div>
+          <div><span>Commission records</span><strong>{commissionCount}</strong><small>Ledger entries, not verified revenue or payable balance</small></div>
         </div>
       </section>
 
@@ -642,7 +607,7 @@ export default async function AdminPartnersPage() {
         <span className="badge">Manual commission ledger</span>
         <h2>Create and review manual partner purchase attribution</h2>
         <p style={{ color: "var(--muted)" }}>Use this while Whop attribution automation is not fully connected. It lets admin record a paid purchase, calculate commission and keep 30-day payout review visible.</p>
-        <p className="workspace-action-note">Commission ledger source: {commissionLedgerSource === "supabase" ? "Supabase partner_commission_ledger table" : "No live commission records yet"}</p>
+        <p className="workspace-action-note">Commission ledger source: {commissionLedgerSource === "supabase" ? `${commissionCount} stored records (latest 36; not necessarily verified sales)` : "Commission ledger unavailable; retry"}</p>
         <ManualPartnerCommissionForm />
         {adminCommissions.length > 0 ? (
           <div className="admin-category-grid" style={{ marginTop: 16 }}>
@@ -703,66 +668,10 @@ export default async function AdminPartnersPage() {
         </div>
       </section>
 
-      <section className="card admin-wide-card" style={{ marginTop: 20 }}>
-        <span className="badge">Partner performance</span>
-        <h2>Who brought members, what they bought and estimated commission</h2>
-        <div className="admin-category-grid">
-          {partnerPerformanceSummary.map((partner) => (
-            <div className="card admin-category-card" key={partner.code}>
-              <span className="badge">{partner.status} · {partner.commissionPercent}%</span>
-              <h3>{partner.partner}</h3>
-              <p><strong>Code:</strong> {partner.code}</p>
-              <p><strong>Channel:</strong> {partner.channel}</p>
-              <p><strong>Tier:</strong> {partner.tier}</p>
-              <p><strong>Members:</strong> {partner.referredUsers} referred / {partner.payingUsers} paying</p>
-              <p><strong>Revenue:</strong> ${partner.totalRevenueUsd.toLocaleString()}</p>
-              <p><strong>Estimated commission:</strong> ${partner.estimatedCommissionUsd.toLocaleString()}</p>
-              <p><strong>Last conversion:</strong> {partner.lastConversion}</p>
-              <p><strong>Next action:</strong> {partner.nextAction}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="card admin-wide-card" style={{ marginTop: 20 }}>
-        <span className="badge">Referred member ledger</span>
-        <h2>Daily view of who signed up, which category/package sold and what commission is owed</h2>
-        <div className="admin-category-grid">
-          {partnerReferredMembers.map((member) => (
-            <div className="card admin-category-card" key={`${member.partnerCode}-${member.memberEmail}`}>
-              <span className="badge">{member.period} · {member.status === "paid" ? "paid" : "no purchase"}</span>
-              <h3>{member.memberName}</h3>
-              <p><strong>Email:</strong> {member.memberEmail}</p>
-              <p><strong>Partner code:</strong> {member.partnerCode}</p>
-              <p><strong>Signup date:</strong> {member.signupDate}</p>
-              <p><strong>Category:</strong> {member.packageCategory}</p>
-              <p><strong>Package:</strong> {member.purchasedPlan}</p>
-              <p><strong>Sale amount:</strong> ${member.purchaseAmountUsd.toLocaleString()}</p>
-              <p><strong>Commission rate:</strong> {member.commissionPercent}%</p>
-              <p><strong>Commission:</strong> ${member.commissionUsd.toLocaleString()}</p>
-              <p><strong>Payout status:</strong> {member.payoutStatus.replaceAll("_", " ")}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="card admin-wide-card" style={{ marginTop: 20 }}>
+      <section className="card admin-wide-card" style={{marginTop:20}}>
         <span className="badge">Purchase attribution</span>
-        <h2>Which referred member signed up for which plan</h2>
-        <div className="admin-category-grid">
-          {partnerPurchaseAttribution.map((purchase) => (
-            <div className="card admin-category-card" key={`${purchase.partnerCode}-${purchase.memberEmail}-${purchase.purchasedPlan}`}>
-              <span className="badge">{purchase.status}</span>
-              <h3>{purchase.memberEmail}</h3>
-              <p><strong>Partner code:</strong> {purchase.partnerCode}</p>
-              <p><strong>Signup plan:</strong> {purchase.signupPlan}</p>
-              <p><strong>Purchased:</strong> {purchase.purchasedPlan}</p>
-              <p><strong>Purchase amount:</strong> ${purchase.purchaseAmountUsd.toLocaleString()}</p>
-              <p><strong>Commission rate:</strong> {purchase.commissionPercent}%</p>
-              <p><strong>Commission:</strong> ${purchase.commissionUsd.toLocaleString()}</p>
-            </div>
-          ))}
-        </div>
+        <h2>Actual recorded purchase attribution</h2>
+        <p>See the commission ledger above for stored payment references. No verified referred-member or revenue totals are reported until attribution and payment ownership have been reconciled.</p>
       </section>
 
       <section className="card admin-wide-card" style={{ marginTop: 20 }}>
