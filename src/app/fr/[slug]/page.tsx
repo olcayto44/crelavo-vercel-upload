@@ -1,3 +1,5 @@
+import {additionalServiceProfiles,additionalServiceBySlug} from "@/lib/additional-service-profiles";
+import {additionalServiceMeta,AdditionalServicePage} from "@/components/AdditionalServicePage";
 import {localizedCategoryArt} from "@/lib/category-localized-art";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -11,12 +13,13 @@ export const dynamic="force-dynamic";
 type LocalizedPageProps = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
-  return [...localizedEuropePages.filter(page=>page.locale==="fr").map(page=>({slug:page.slug})),...Object.values(globalCategoryProfiles).map(p=>({slug:p.fr.slug}))];
+  return [...localizedEuropePages.filter(page=>page.locale==="fr").map(page=>({slug:page.slug})),...Object.values(globalCategoryProfiles).map(p=>({slug:p.fr.slug})),...additionalServiceProfiles.filter(p=>p.locale==="fr").map(p=>({slug:p.slug}))];
 }
 
 export async function generateMetadata({ params }: LocalizedPageProps): Promise<Metadata> {
   const { slug } = await params;
   const id=globalCategoryId("fr",slug);if(id)return globalCategoryMeta(id,"fr");
+  if(additionalServiceBySlug("fr",slug))return additionalServiceMeta("fr",slug);
   const locale = "fr";
   const page = getLocalizedEuropePage(locale, slug);
   if (!page) return { title: "Localized Crelavo page" };
@@ -49,6 +52,7 @@ export async function generateMetadata({ params }: LocalizedPageProps): Promise<
 export default async function LocalizedEuropePage({ params }: LocalizedPageProps) {
   const { slug } = await params;
   const id=globalCategoryId("fr",slug);if(id){if((await localizedCategoryVisibility(id)).draft)notFound();return <GlobalCategoryPage id={id} locale="fr"/>;}
+  if(additionalServiceBySlug("fr",slug))return <AdditionalServicePage locale="fr" slug={slug}/>;
   const locale = "fr";
   const page = getLocalizedEuropePage(locale, slug);
   if (!page) notFound();

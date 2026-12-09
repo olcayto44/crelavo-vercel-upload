@@ -1,4 +1,4 @@
-export const additionalServiceLocales=["es","pt","hi"] as const;
+export const additionalServiceLocales=["es","pt","hi","de","fr"] as const;
 export type AdditionalServiceLocale=typeof additionalServiceLocales[number];
 export const additionalServiceProfiles=[
   {
@@ -313,6 +313,200 @@ export const additionalServiceProfiles=[
       ]
     ]
   }
+,{
+  "locale": "de",
+  "enSlug": "text-to-video",
+  "slug": "text-zu-video-ki",
+  "title": "Text zu Video mit KI",
+  "description": "Planen Sie ein Video aus einem Text oder Drehbuch. Definieren Sie Szene, Bewegung und Dauer und prüfen Sie Modell und Credits vor der Produktion.",
+  "intro": "Text-zu-Video nutzt eine schriftliche Beschreibung als Grundlage für bewegte Bilder. Mit Crelavo bereiten Sie das Ziel, die Zielgruppe und das gewünschte Format vor und prüfen anschließend die verfügbaren Modelle.",
+  "sections": [
+    [
+      "Einen klaren Videoprompt schreiben",
+      "Beschreiben Sie Motiv, Umgebung, Licht und Kamerabewegung einzeln. Vermeiden Sie widersprüchliche Bewegungen in derselben Szene."
+    ],
+    [
+      "Werbevideo und Social Media",
+      "Legen Sie eine überprüfbare Produkteigenschaft und das gewünschte Format fest. Für kurze Clips kommt Hochformat infrage, für Webseiten Querformat. Dauer und Auflösung hängen vom Modell ab."
+    ]
+  ],
+  "faq": [
+    [
+      "Ist ein Referenzbild erforderlich?",
+      "Einige Modelle akzeptieren reine Texteingaben. Prüfen Sie Eingaben, Ausgaben und Kosten vor der Freigabe."
+    ]
+  ]
+},
+{
+  "locale": "de",
+  "enSlug": "image-to-video",
+  "slug": "bild-zu-video-ki",
+  "title": "Bild zu Video mit KI: Fotos animieren",
+  "description": "Planen Sie aus autorisierten Fotos oder Produktbildern eine animierte Szene. Definieren Sie Bewegung, Bildausschnitt und Anforderungen.",
+  "intro": "Bild-zu-Video verwendet ein statisches Bild als Referenz für eine bewegte Szene. Legen Sie fest, welche Details erhalten bleiben sollen, und prüfen Sie die Referenzfunktionen des Modells.",
+  "sections": [
+    [
+      "Geeignete Referenz auswählen",
+      "Verwenden Sie ein scharfes Bild mit Nutzungsrechten. Form, Farbe und Verpackung des Produkts sollten klar erkennbar sein."
+    ],
+    [
+      "Bewegung und Qualität prüfen",
+      "Beginnen Sie mit einer einfachen Kamerabewegung. Kontrollieren Sie Proportionen, Etiketten und Farben anhand des Originals. Eine exakte Übereinstimmung ist nicht garantiert."
+    ]
+  ],
+  "faq": [
+    [
+      "Kann ich MP4 exportieren?",
+      "Das hängt vom gewählten Modell und Produktionsablauf ab. Prüfen Sie verfügbare Formate, Dauer und Credits."
+    ]
+  ]
+},
+{
+  "locale": "de",
+  "enSlug": "ai-product-photography",
+  "slug": "ki-produktfotos",
+  "title": "KI-Produktfotos für Onlineshops",
+  "description": "Planen Sie Katalogbilder und Werbemotive mit autorisierten Produktreferenzen, Licht, Hintergrund und überprüfbaren Produktdetails.",
+  "intro": "KI-Produktfotografie dient der Planung von Produktmotiven für Kataloge und Werbung. Nutzen Sie reale Produktinformationen und erlaubte Bildvorlagen und prüfen Sie die verfügbaren Bildwerkzeuge.",
+  "sections": [
+    [
+      "Katalogfoto oder Lifestyle-Motiv",
+      "Ein Katalogbild soll Form und Farbe klar zeigen; ein Lifestyle-Motiv stellt das Produkt in einen Nutzungskontext. Prüfen Sie die aktuellen Bildregeln des Zielmarktplatzes."
+    ],
+    [
+      "Produktdetails korrekt darstellen",
+      "Vergleichen Sie die Bilder mit dem tatsächlichen Produkt. Fügen Sie keine nicht vorhandenen Eigenschaften oder Zubehörteile hinzu. Kontrollieren Sie die Verpackungsbeschriftung."
+    ]
+  ],
+  "faq": [
+    [
+      "Bleibt jedes Produktdetail erhalten?",
+      "Eine perfekte Wiedergabe ist nicht garantiert. Prüfen Sie Ergebnis, Modellkosten und Nutzungsrechte vor der Veröffentlichung."
+    ]
+  ]
+},
+{
+  "locale": "de",
+  "enSlug": "voice-over",
+  "slug": "ki-sprecherstimme",
+  "title": "KI-Sprecherstimme und Text zu Sprache",
+  "description": "Bereiten Sie Sprechertexte für Werbung, Tutorials und Produktvideos vor. Bestimmen Sie Sprache, Ton und Aussprache.",
+  "intro": "Ein Voiceover ergänzt Inhalte durch eine gesprochene Erzählung. Definieren Sie Zielgruppe, Lesestil und Aussprache und prüfen Sie danach die verfügbaren Stimmen.",
+  "sections": [
+    [
+      "Sprechertext vorbereiten",
+      "Schreiben Sie kurze natürliche Sätze. Kennzeichnen Sie Pausen, Markennamen, Zahlen und schwierige Aussprachen."
+    ],
+    [
+      "Deutschsprachige Stimmen und Dialekte",
+      "Geben Sie gewünschte Sprache und regionale Aussprache an. Die Verfügbarkeit hängt vom Werkzeug ab. Hören Sie das Ergebnis vor der Veröffentlichung an."
+    ]
+  ],
+  "faq": [
+    [
+      "Kann ich eine fremde Stimme klonen?",
+      "Stimmklonen erfordert einen separaten Ablauf und die ausdrückliche Berechtigung zur Nutzung der Aufnahmen. Prüfen Sie Werkzeug und Kosten."
+    ]
+  ]
+},
+{
+  "locale": "fr",
+  "enSlug": "text-to-video",
+  "slug": "texte-en-video-ia",
+  "title": "Texte en vidéo avec l’IA",
+  "description": "Préparez une vidéo à partir d’un texte ou scénario. Définissez scène, mouvement, durée et format avant de vérifier modèle et crédits.",
+  "intro": "Le texte en vidéo utilise une description écrite pour orienter la création d’une scène animée. Préparez votre objectif, votre public et le format souhaité, puis consultez les options disponibles.",
+  "sections": [
+    [
+      "Rédiger une consigne précise",
+      "Décrivez séparément le sujet, le décor, la lumière et le mouvement de caméra. Évitez les actions incompatibles dans une même scène."
+    ],
+    [
+      "Publicité et vidéos courtes",
+      "Choisissez un avantage vérifiable et le public cible. Envisagez un format vertical pour les clips courts ou horizontal pour le web. La durée et la résolution dépendent du modèle."
+    ]
+  ],
+  "faq": [
+    [
+      "Une image de référence est-elle nécessaire ?",
+      "Certains modèles acceptent le texte seul. Vérifiez les entrées, les crédits et les formats proposés avant de lancer la production."
+    ]
+  ]
+},
+{
+  "locale": "fr",
+  "enSlug": "image-to-video",
+  "slug": "image-en-video-ia",
+  "title": "Transformer une image en vidéo avec l’IA",
+  "description": "Planifiez l’animation d’une photo autorisée ou d’une image produit en précisant mouvement, cadrage et livraison.",
+  "intro": "La conversion image en vidéo utilise un visuel fixe comme référence d’une scène animée. Indiquez les éléments à conserver et vérifiez la capacité du modèle.",
+  "sections": [
+    [
+      "Choisir un visuel de référence",
+      "Utilisez une image nette dont vous détenez les droits. Pour un produit, rendez sa forme, sa couleur et son emballage bien visibles."
+    ],
+    [
+      "Mouvement et contrôle qualité",
+      "Commencez par un mouvement simple de caméra. Comparez les proportions, les étiquettes et les couleurs à la référence. La fidélité parfaite n’est pas garantie."
+    ]
+  ],
+  "faq": [
+    [
+      "Le format MP4 est-il disponible ?",
+      "Cela dépend du modèle et du parcours de production. Vérifiez les options d’export, la durée et les crédits."
+    ]
+  ]
+},
+{
+  "locale": "fr",
+  "enSlug": "ai-product-photography",
+  "slug": "photo-produit-ia",
+  "title": "Photo produit IA pour le commerce en ligne",
+  "description": "Préparez des images de catalogue et des visuels publicitaires avec des références autorisées, un fond et un éclairage adaptés.",
+  "intro": "La photographie produit assistée par IA permet de planifier des scènes visuelles à partir des informations réelles du produit. Consultez les outils d’image disponibles avant de confirmer la production.",
+  "sections": [
+    [
+      "Catalogue et mise en situation",
+      "Le catalogue privilégie la lisibilité, la forme et les couleurs réelles. Une publicité met en avant le contexte d’utilisation. Vérifiez les règles de la plateforme ciblée."
+    ],
+    [
+      "Contrôler les caractéristiques du produit",
+      "Comparez chaque visuel avec le produit réel. N’ajoutez ni accessoires ni avantages inexistants. Vérifiez également les inscriptions et les proportions."
+    ]
+  ],
+  "faq": [
+    [
+      "L’IA conserve-t-elle tous les détails ?",
+      "La reproduction exacte n’est pas garantie. Vérifiez le résultat, les droits d’utilisation et le coût du modèle."
+    ]
+  ]
+},
+{
+  "locale": "fr",
+  "enSlug": "voice-over",
+  "slug": "voix-off-ia",
+  "title": "Voix off IA et conversion du texte en parole",
+  "description": "Préparez un texte de narration pour publicité, tutoriel ou vidéo produit, en précisant langue, ton et prononciation.",
+  "intro": "Une voix off ajoute une narration à un contenu. Définissez le public et le style de lecture, puis consultez les voix et formats disponibles.",
+  "sections": [
+    [
+      "Préparer le texte de narration",
+      "Rédigez des phrases naturelles et signalez les pauses, les noms de marque, les nombres et les mots difficiles à prononcer."
+    ],
+    [
+      "Voix françaises et variantes régionales",
+      "Précisez le français souhaité selon le public. La disponibilité des voix et accents dépend de l’outil. Écoutez et contrôlez le résultat."
+    ]
+  ],
+  "faq": [
+    [
+      "Puis-je cloner la voix d’une autre personne ?",
+      "Le clonage vocal suit un parcours distinct et nécessite une autorisation explicite. Vérifiez l’outil et les crédits."
+    ]
+  ]
+}
 ] as const;
 export function additionalServiceBySlug(locale:AdditionalServiceLocale,slug:string){return additionalServiceProfiles.find(p=>p.locale===locale&&p.slug===slug)}
-export function additionalServiceAlternates(enSlug:string):Record<string,string>{return Object.fromEntries(additionalServiceProfiles.filter(p=>p.enSlug===enSlug).map(p=>[p.locale==="pt"?"pt-BR":p.locale,"/"+p.locale+"/"+p.slug]));}
+export function additionalServiceAlternates(enSlug:string):Record<string,string>{return Object.fromEntries(additionalServiceProfiles.filter(p=>p.enSlug===enSlug).map(p=>[additionalServiceLanguageTag(p.locale),"/"+p.locale+"/"+p.slug]));}
+
+export function additionalServiceLanguageTag(locale:AdditionalServiceLocale){return locale==="pt"?"pt-BR":locale==="de"?"de-DE":locale==="fr"?"fr-FR":locale;}
