@@ -90,7 +90,7 @@ export default async function AffiliatePage() {
           <h1>Earn by introducing creators and businesses to Crelavo</h1>
           <p>Apply for early partner access if you create AI, no-code, SaaS, ecommerce, agency or creator economy content. Approved partners share Crelavo with a referral code. Commission is reviewed against paid Whop purchases after a 30-day hold.</p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
-            <Link className="btn" href="/auth/register?next=%2Faffiliate">Apply for early access</Link>
+            <Link className="btn" href="#apply">Apply for early access</Link>
             <Link className="btn secondary" href="/pricing">View pricing</Link>
             <Link className="btn secondary" href="/free-tools">Try free tools</Link>
           </div>
