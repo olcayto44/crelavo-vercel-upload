@@ -12,3 +12,5 @@ console.log("PASS 14 country scopes plus Dubai, 300 unique editorial seeds, Chin
 
 assert.throws(()=>parseMarketDemand(raw,["ai video generator"],"en","Singapore"));
 assert.equal(parseMarketDemand({...raw,tasks:[{...raw.tasks[0],data:{location_name:"Singapore"}}]},["ai video generator"],"en","Singapore").measured,1);
+
+const fs=require("node:fs");const llms=fs.readFileSync("public/llms.txt","utf8"),manifest=fs.readFileSync("src/lib/llm-manifesto.ts","utf8");assert(!/buy\.polar\.sh|\$9\.99|Credits are deducted on download/.test(llms));assert(!manifest.includes("routed through Polar"));assert(llms.includes("Whop")&&llms.includes("not a guarantee")&&llms.includes("/zh/ai-video-generator"));console.log("PASS factual GEO source index, outdated checkout and unconditional claims removed");
