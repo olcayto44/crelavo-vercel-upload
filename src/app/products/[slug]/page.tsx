@@ -9,6 +9,9 @@ import { CampaignWorkspaceBody } from "@/components/CampaignWorkspaceBody";
 import { InnerMobileNav } from "@/components/InnerMobileNav";
 import {categoryForPublicPath,categoryWorkspace} from "@/lib/category-public-routes";
 
+// Distinguish the project-brief pages from the principal category landing pages.
+const productBriefTitles:Record<string,string>={"ai-video-generator":"AI Video Production Brief","campaign-calendar":"Campaign Calendar Project Brief","community-showcase":"Community Showcase Project Guide"};
+
 export function generateStaticParams() {
   return footerInfoPages.map((page) => ({ slug: page.slug }));
 }
@@ -19,19 +22,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!page) return {};
   const canonical = `/products/${page.slug}`;
   const categoryId=categoryForPublicPath(canonical);if(categoryId)return categoryDetailMeta(categoryId);
+  const seoTitle = `${productBriefTitles[slug] ?? page.title} | Crelavo`;
   return {
-    title: `${page.title} | Crelavo`,
+    title: seoTitle,
     description: page.summary,
     alternates: { canonical, ...(localizedServiceByEnSlug(slug)?{languages:localizedServiceAlternates(localizedServiceByEnSlug(slug)!)}:{}) },
     openGraph: {
-      title: `${page.title} | Crelavo`,
+      title: seoTitle,
       description: page.summary,
       url: canonical,
       type: "website"
     },
     twitter: {
       card: "summary_large_image",
-      title: `${page.title} | Crelavo`,
+      title: seoTitle,
       description: page.summary
     },
     robots: { index: true, follow: true }
