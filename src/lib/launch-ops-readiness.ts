@@ -89,8 +89,8 @@ export const finalQaLaunchHardeningPlan = {
 };
 
 export const globalSeoExpansionPlan = {
-  status: "tier1_global_seo_ready_for_owner_priority",
-  countryPages: ["US", "UK", "Canada", "Australia", "Germany", "Netherlands", "UAE", "Turkey", "India", "Singapore"],
+  status: "owner_approved_market_research",
+  countryPages: ["US", "UK", "Canada", "Australia", "Germany", "France", "Spain", "Brazil", "Turkey", "India", "Singapore", "China", "UAE", "Qatar"],
   useCaseClusters: ["Shopify product video", "Amazon product ad", "WooCommerce product video", "UGC video ads", "AI website builder", "AI ecommerce builder", "AI app builder", "AI social media launch"],
   qualityGuard: "Programmatic SEO must stay useful and country/use-case specific; block thin duplicate pages, fake local proof and unsupported local claims."
 };

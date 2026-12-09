@@ -37,11 +37,11 @@ export async function getSerpLive(input: { keyword: string; locationName?: strin
   return dataForSeoJson("/serp/google/organic/live/advanced", [task]);
 }
 
-export async function getKeywordVolume(input: { keywords: string[]; locationName?: string; languageCode?: string }) {
+export async function getKeywordVolume(input: { keywords: string[]; locationName?: string; languageCode?: string; allLanguages?: boolean }) {
   const task = {
     keywords: input.keywords.slice(0, 700),
     location_name: input.locationName || optionalEnv("DATAFORSEO_LOCATION_NAME") || "United States",
-    language_code: input.languageCode || optionalEnv("DATAFORSEO_LANGUAGE_CODE") || "en"
+    ...(!input.allLanguages?{language_code:input.languageCode || optionalEnv("DATAFORSEO_LANGUAGE_CODE") || "en"}:{})
   };
   return dataForSeoJson("/keywords_data/google_ads/search_volume/live", [task]);
 }

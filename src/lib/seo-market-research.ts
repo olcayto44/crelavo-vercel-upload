@@ -1,0 +1,741 @@
+// Editorial seed candidates, not measured rankings or search volumes.
+// No URL is created from a keyword. Null means mapping/editorial review required.
+export const seoKeywordClusters=[
+  {
+    "id": "video",
+    "label": "AI video",
+    "enPath": "/ai-video-generator",
+    "trPath": "/tr/yapay-zeka-video-uretici",
+    "en": [
+      "ai video generator",
+      "ai video maker",
+      "ai video creation",
+      "ai video creator",
+      "ai generated video",
+      "video ai",
+      "ai cinematic video generator",
+      "ai short video generator",
+      "ai video production tool",
+      "ai video generator for creators"
+    ],
+    "tr": [
+      "yapay zeka video oluşturma",
+      "yapay zeka ile video oluşturma",
+      "yapay zeka video yapma",
+      "yapay zeka video üretici",
+      "ai video oluşturma",
+      "yapay zeka video hazırlama",
+      "yapay zeka video programı",
+      "yapay zeka ile kısa video yapma",
+      "yapay zeka sinematik video",
+      "yapay zeka video üretimi"
+    ]
+  },
+  {
+    "id": "text-video",
+    "label": "Metinden video",
+    "enPath": "/products/text-to-video",
+    "trPath": null,
+    "en": [
+      "text to video ai",
+      "text to video generator",
+      "ai text to video",
+      "script to video ai",
+      "prompt to video ai",
+      "generate video from text",
+      "ai video from text",
+      "text to video maker",
+      "story to video ai",
+      "ai script to video generator"
+    ],
+    "tr": [
+      "metinden video oluşturma",
+      "yazıyı videoya çevirme",
+      "metni videoya dönüştürme",
+      "yazıdan video yapma",
+      "yapay zeka metinden video",
+      "senaryodan video oluşturma",
+      "metinden video yapay zeka",
+      "yazı ile video oluşturma",
+      "ai text to video",
+      "komut ile video oluşturma"
+    ]
+  },
+  {
+    "id": "image-video",
+    "label": "Görselden video",
+    "enPath": "/products/image-to-video",
+    "trPath": null,
+    "en": [
+      "image to video ai",
+      "image to video generator",
+      "photo to video ai",
+      "animate image ai",
+      "picture to video ai",
+      "ai photo animation",
+      "animate photo ai",
+      "turn image into video",
+      "ai image motion",
+      "product image to video"
+    ],
+    "tr": [
+      "fotoğrafı videoya çevirme",
+      "görselden video oluşturma",
+      "resimden video yapma",
+      "fotoğrafı hareketlendirme",
+      "yapay zeka fotoğraf canlandırma",
+      "fotoğraftan video oluşturma",
+      "görseli videoya dönüştürme",
+      "ai fotoğraf hareketlendirme",
+      "resim canlandırma yapay zeka",
+      "ürün fotoğrafından video"
+    ]
+  },
+  {
+    "id": "image",
+    "label": "Görsel üretimi",
+    "enPath": "/products/image",
+    "trPath": "/tr/yapay-zeka-gorsel-olusturucu",
+    "en": [
+      "ai image generator",
+      "ai photo generator",
+      "text to image ai",
+      "ai art generator",
+      "ai picture generator",
+      "ai image creator",
+      "ai image maker",
+      "ai poster generator",
+      "ai banner generator",
+      "ai social media image generator"
+    ],
+    "tr": [
+      "yapay zeka görsel oluşturma",
+      "yapay zeka resim oluşturma",
+      "yapay zeka fotoğraf oluşturma",
+      "yapay zeka ile görsel üretme",
+      "metinden görsel oluşturma",
+      "yapay zeka çizim yapma",
+      "ai görsel oluşturucu",
+      "yapay zeka afiş tasarımı",
+      "yapay zeka banner oluşturma",
+      "yapay zeka sosyal medya görseli"
+    ]
+  },
+  {
+    "id": "product-photo",
+    "label": "Ürün fotoğrafı",
+    "enPath": null,
+    "trPath": null,
+    "en": [
+      "ai product photography",
+      "ai product photo generator",
+      "ai ecommerce photography",
+      "ai product image generator",
+      "product photo ai",
+      "ai product photoshoot",
+      "ai product background generator",
+      "ai fashion model generator",
+      "ai catalog photography",
+      "ai product mockup generator"
+    ],
+    "tr": [
+      "yapay zeka ürün fotoğrafı",
+      "yapay zeka ile ürün fotoğrafı çekme",
+      "ürün fotoğrafı oluşturma",
+      "ai ürün görseli",
+      "e ticaret ürün fotoğrafı",
+      "ürün arka planı oluşturma",
+      "yapay zeka ürün görseli",
+      "yapay zeka moda modeli",
+      "yapay zeka katalog görseli",
+      "yapay zeka ürün çekimi"
+    ]
+  },
+  {
+    "id": "product-video",
+    "label": "Ürün videosu",
+    "enPath": "/ai-product-video-generator",
+    "trPath": null,
+    "en": [
+      "ai product video generator",
+      "product video maker",
+      "ecommerce video generator",
+      "ai product demo video",
+      "product image to ad video",
+      "ai product launch video",
+      "product showcase video maker",
+      "product promo video generator",
+      "ai ecommerce video ads",
+      "product link to video ai"
+    ],
+    "tr": [
+      "ürün tanıtım videosu yapma",
+      "yapay zeka ürün videosu",
+      "ürün reklam videosu hazırlama",
+      "e ticaret ürün videosu",
+      "ürün videosu oluşturma",
+      "ürün linkinden video",
+      "ürün tanıtım filmi hazırlama",
+      "ai ürün videosu",
+      "ürün fotoğrafından reklam videosu",
+      "yapay zeka ürün tanıtımı"
+    ]
+  },
+  {
+    "id": "ads",
+    "label": "Reklam ve UGC",
+    "enPath": "/ai-ecommerce-campaign-generator",
+    "trPath": "/tr/yapay-zeka-reklam-kampanyasi",
+    "en": [
+      "ai ad video generator",
+      "ai advertising video maker",
+      "ai ugc video generator",
+      "ai ad creator",
+      "ai marketing video generator",
+      "ai video ads",
+      "ai social media ad generator",
+      "ai commercial video maker",
+      "ai instagram ad generator",
+      "ai tiktok ad generator"
+    ],
+    "tr": [
+      "yapay zeka reklam videosu",
+      "yapay zeka ile reklam hazırlama",
+      "yapay zeka reklam oluşturucu",
+      "ai reklam videosu",
+      "yapay zeka ugc video",
+      "instagram reklam videosu hazırlama",
+      "tiktok reklam videosu yapma",
+      "yapay zeka pazarlama videosu",
+      "yapay zeka reklam filmi",
+      "yapay zeka kampanya oluşturma"
+    ]
+  },
+  {
+    "id": "avatar",
+    "label": "Avatar ve influencer",
+    "enPath": "/products/avatar",
+    "trPath": "/tr/yapay-zeka-avatar-olusturucu",
+    "en": [
+      "ai avatar generator",
+      "ai influencer generator",
+      "ai talking avatar",
+      "ai spokesperson video",
+      "ai digital human",
+      "talking photo ai",
+      "ai virtual influencer",
+      "ai presenter video",
+      "ai character video generator",
+      "ai talking head generator"
+    ],
+    "tr": [
+      "yapay zeka avatar oluşturma",
+      "yapay zeka fenomen oluşturma",
+      "yapay zeka influencer",
+      "fotoğraf konuşturma",
+      "yapay zeka konuşan avatar",
+      "dijital insan oluşturma",
+      "yapay zeka sunucu oluşturma",
+      "konuşan fotoğraf yapma",
+      "ai avatar oluşturucu",
+      "yapay zeka sanal karakter"
+    ]
+  },
+  {
+    "id": "voice",
+    "label": "Seslendirme ve dublaj",
+    "enPath": "/products/voice-over",
+    "trPath": null,
+    "en": [
+      "ai voice generator",
+      "text to speech ai",
+      "ai voice over generator",
+      "ai dubbing",
+      "ai lip sync",
+      "ai voice cloning",
+      "ai narration generator",
+      "ai video translator",
+      "ai voiceover for videos",
+      "ai speech generator"
+    ],
+    "tr": [
+      "yapay zeka seslendirme",
+      "metni sese çevirme",
+      "yapay zeka ses oluşturma",
+      "yapay zeka dublaj",
+      "dudak senkronizasyonu",
+      "yapay zeka ses klonlama",
+      "yapay zeka anlatıcı sesi",
+      "video seslendirme yapay zeka",
+      "ai seslendirme",
+      "yapay zeka metin okuma"
+    ]
+  },
+  {
+    "id": "editing",
+    "label": "Video düzenleme",
+    "enPath": "/products/video-tools",
+    "trPath": "/tr/online-video-duzenleme-araclari",
+    "en": [
+      "ai video editor",
+      "online video editor",
+      "ai video editing tool",
+      "ai video clipper",
+      "automatic video editor",
+      "ai shorts generator",
+      "long video to short clips",
+      "ai video trimming",
+      "ai reels maker",
+      "ai video highlights generator"
+    ],
+    "tr": [
+      "online video düzenleme",
+      "yapay zeka video düzenleme",
+      "yapay zeka video editörü",
+      "video kırpma",
+      "otomatik video düzenleme",
+      "uzun videodan kısa video yapma",
+      "yapay zeka shorts oluşturma",
+      "yapay zeka reels hazırlama",
+      "yapay zeka video kesme",
+      "otomatik video klip oluşturma"
+    ]
+  },
+  {
+    "id": "enhance",
+    "label": "Video iyileştirme",
+    "enPath": "/products/video-tools",
+    "trPath": "/tr/online-video-duzenleme-araclari",
+    "en": [
+      "ai video upscaler",
+      "ai video enhancer",
+      "video quality enhancer",
+      "video background remover",
+      "remove object from video ai",
+      "ai subtitle generator",
+      "automatic captions generator",
+      "upscale video to 4k",
+      "ai video restoration",
+      "ai video noise reduction"
+    ],
+    "tr": [
+      "video kalitesi artırma",
+      "yapay zeka video iyileştirme",
+      "video çözünürlüğü artırma",
+      "video arka plan kaldırma",
+      "videodan obje silme",
+      "otomatik altyazı oluşturma",
+      "yapay zeka altyazı",
+      "videoyu 4k yapma",
+      "video netleştirme yapay zeka",
+      "video gürültü azaltma"
+    ]
+  },
+  {
+    "id": "animation",
+    "label": "Animasyon ve kısa film",
+    "enPath": "/products/animation",
+    "trPath": "/tr/yapay-zeka-animasyon-olusturucu",
+    "en": [
+      "ai animation generator",
+      "stickman animation maker",
+      "ai cartoon video generator",
+      "ai animated video maker",
+      "ai 3d animation generator",
+      "ai 2d animation generator",
+      "ai character animation",
+      "ai short film maker",
+      "ai cinematic short film",
+      "ai explainer video animation"
+    ],
+    "tr": [
+      "yapay zeka animasyon oluşturma",
+      "çöp adam animasyonu yapma",
+      "yapay zeka çizgi film yapma",
+      "yapay zeka animasyon video",
+      "yapay zeka 3d animasyon",
+      "yapay zeka 2d animasyon",
+      "karakter animasyonu oluşturma",
+      "yapay zeka kısa film yapma",
+      "yapay zeka film oluşturma",
+      "animasyonlu anlatım videosu"
+    ]
+  },
+  {
+    "id": "music",
+    "label": "Müzik klibi",
+    "enPath": "/products/ai-music-video",
+    "trPath": "/tr/yapay-zeka-muzik-klibi",
+    "en": [
+      "ai music video generator",
+      "ai music video maker",
+      "ai lyric video generator",
+      "music visualizer ai",
+      "song to video ai",
+      "ai animated music video",
+      "audio to video ai",
+      "ai music clip maker",
+      "ai lyric animation",
+      "ai music visualizer generator"
+    ],
+    "tr": [
+      "yapay zeka müzik klibi",
+      "yapay zeka klip oluşturma",
+      "şarkıya klip yapma",
+      "şarkı sözü videosu oluşturma",
+      "müzik görselleştirici",
+      "sesten video oluşturma",
+      "yapay zeka animasyonlu klip",
+      "ai müzik videosu",
+      "otomatik lyric video",
+      "müzikten video oluşturma"
+    ]
+  },
+  {
+    "id": "website",
+    "label": "Web sitesi ve uygulama",
+    "enPath": "/ai-website-builder",
+    "trPath": "/tr/yapay-zeka-web-sitesi-olusturucu",
+    "en": [
+      "ai website builder",
+      "ai website generator",
+      "ai landing page builder",
+      "ai ecommerce website builder",
+      "ai web design tool",
+      "website builder ai",
+      "ai portfolio website builder",
+      "ai app builder",
+      "ai saas builder",
+      "ai business website builder"
+    ],
+    "tr": [
+      "yapay zeka ile web sitesi yapma",
+      "yapay zeka web sitesi oluşturma",
+      "yapay zeka site yapma",
+      "yapay zeka web tasarım",
+      "yapay zeka açılış sayfası",
+      "yapay zeka e ticaret sitesi",
+      "yapay zeka portfolyo sitesi",
+      "yapay zeka uygulama oluşturma",
+      "yapay zeka saas oluşturma",
+      "yapay zeka işletme sitesi"
+    ]
+  },
+  {
+    "id": "ecommerce",
+    "label": "Pazaryeri ve mağaza",
+    "enPath": "/ai-product-video-generator",
+    "trPath": null,
+    "en": [
+      "shopify product video generator",
+      "amazon product video generator",
+      "trendyol product video",
+      "woocommerce product video",
+      "shopify ai product video",
+      "amazon ai ad generator",
+      "shopify video ad maker",
+      "ecommerce creative generator",
+      "product listing video maker",
+      "ai marketplace ads"
+    ],
+    "tr": [
+      "trendyol ürün videosu hazırlama",
+      "trendyol ürün fotoğrafı",
+      "trendyol reklam videosu",
+      "amazon ürün videosu",
+      "shopify ürün videosu",
+      "trendyol ürün görseli",
+      "amazon reklam videosu",
+      "shopify reklam videosu",
+      "pazaryeri ürün tanıtımı",
+      "e ticaret reklam görseli"
+    ]
+  }
+] as const;
+export const seoLocalizedSeeds={
+  "ar": [
+    "إنشاء فيديو بالذكاء الاصطناعي",
+    "توليد الصور بالذكاء الاصطناعي",
+    "تحويل النص إلى فيديو",
+    "تحويل الصور إلى فيديو",
+    "تصوير المنتجات بالذكاء الاصطناعي",
+    "إنشاء فيديو إعلاني",
+    "إنشاء أفاتار بالذكاء الاصطناعي",
+    "التعليق الصوتي بالذكاء الاصطناعي",
+    "إزالة خلفية الفيديو",
+    "تصميم موقع بالذكاء الاصطناعي"
+  ],
+  "zh": [
+    "AI视频生成",
+    "AI图片生成",
+    "文生视频",
+    "图生视频",
+    "AI商品图",
+    "AI商品视频",
+    "AI数字人",
+    "AI配音",
+    "AI视频剪辑",
+    "AI网站生成"
+  ],
+  "de": [
+    "KI Video Generator",
+    "KI Bildgenerator",
+    "Text zu Video KI",
+    "Bild zu Video KI",
+    "KI Produktfotos",
+    "KI Werbevideo",
+    "KI Avatar Generator",
+    "KI Sprecherstimme",
+    "KI Video bearbeiten",
+    "KI Website erstellen"
+  ],
+  "fr": [
+    "générateur vidéo IA",
+    "générateur image IA",
+    "texte en vidéo IA",
+    "image en vidéo IA",
+    "photo produit IA",
+    "vidéo publicitaire IA",
+    "avatar IA",
+    "voix off IA",
+    "montage vidéo IA",
+    "créateur site web IA"
+  ],
+  "es": [
+    "generador de videos con IA",
+    "generador de imágenes IA",
+    "texto a video IA",
+    "imagen a video IA",
+    "fotos de productos con IA",
+    "videos publicitarios IA",
+    "generador de avatares IA",
+    "voz en off IA",
+    "editor de video IA",
+    "crear página web con IA"
+  ],
+  "pt": [
+    "gerador de vídeo IA",
+    "gerador de imagens IA",
+    "texto para vídeo IA",
+    "imagem para vídeo IA",
+    "fotos de produtos com IA",
+    "vídeo publicitário IA",
+    "avatar IA",
+    "voz IA",
+    "editor de vídeo IA",
+    "criar site com IA"
+  ],
+  "hi": [
+    "एआई वीडियो जनरेटर",
+    "एआई इमेज जनरेटर",
+    "टेक्स्ट से वीडियो",
+    "फोटो से वीडियो",
+    "एआई वॉइस जनरेटर",
+    "एआई वेबसाइट बिल्डर"
+  ]
+} as const;
+export const seoMarkets=[
+  {
+    "id": "TR",
+    "label": "Türkiye",
+    "locationName": "Turkey",
+    "languages": [
+      "tr",
+      "en"
+    ],
+    "gscCountry": "TUR",
+    "scope": "country",
+    "engine": "google",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "US",
+    "label": "ABD",
+    "locationName": "United States",
+    "languages": [
+      "en"
+    ],
+    "gscCountry": "USA",
+    "scope": "country",
+    "engine": "google",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "GB",
+    "label": "Birleşik Krallık",
+    "locationName": "United Kingdom",
+    "languages": [
+      "en"
+    ],
+    "gscCountry": "GBR",
+    "scope": "country",
+    "engine": "google",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "CA",
+    "label": "Kanada",
+    "locationName": "Canada",
+    "languages": [
+      "en",
+      "fr"
+    ],
+    "gscCountry": "CAN",
+    "scope": "country",
+    "engine": "google",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "AU",
+    "label": "Avustralya",
+    "locationName": "Australia",
+    "languages": [
+      "en"
+    ],
+    "gscCountry": "AUS",
+    "scope": "country",
+    "engine": "google",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "DE",
+    "label": "Almanya",
+    "locationName": "Germany",
+    "languages": [
+      "de",
+      "en"
+    ],
+    "gscCountry": "DEU",
+    "scope": "country",
+    "engine": "google",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "FR",
+    "label": "Fransa",
+    "locationName": "France",
+    "languages": [
+      "fr",
+      "en"
+    ],
+    "gscCountry": "FRA",
+    "scope": "country",
+    "engine": "google",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "ES",
+    "label": "İspanya",
+    "locationName": "Spain",
+    "languages": [
+      "es"
+    ],
+    "gscCountry": "ESP",
+    "scope": "country",
+    "engine": "google",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "BR",
+    "label": "Brezilya",
+    "locationName": "Brazil",
+    "languages": [
+      "pt"
+    ],
+    "gscCountry": "BRA",
+    "scope": "country",
+    "engine": "google",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "IN",
+    "label": "Hindistan",
+    "locationName": "India",
+    "languages": [
+      "en",
+      "hi"
+    ],
+    "gscCountry": "IND",
+    "scope": "country",
+    "engine": "google",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "SG",
+    "label": "Singapur",
+    "locationName": "Singapore",
+    "languages": [
+      "en",
+      "zh"
+    ],
+    "gscCountry": "SGP",
+    "scope": "country",
+    "engine": "google",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "CN",
+    "label": "Çin ana karası",
+    "locationName": "China",
+    "languages": [
+      "zh"
+    ],
+    "gscCountry": "CHN",
+    "scope": "country",
+    "engine": "baidu_bing",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "AE",
+    "label": "Birleşik Arap Emirlikleri",
+    "locationName": "United Arab Emirates",
+    "languages": [
+      "ar",
+      "en"
+    ],
+    "gscCountry": "ARE",
+    "scope": "country",
+    "engine": "google",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "QA",
+    "label": "Katar",
+    "locationName": "Qatar",
+    "languages": [
+      "ar",
+      "en"
+    ],
+    "gscCountry": "QAT",
+    "scope": "country",
+    "engine": "google",
+    "locationNeedsVerification": false
+  },
+  {
+    "id": "AE-DXB",
+    "label": "Dubai (BAE)",
+    "locationName": "Dubai,Dubai,United Arab Emirates",
+    "languages": [
+      "ar",
+      "en"
+    ],
+    "gscCountry": "ARE",
+    "scope": "city",
+    "engine": "google",
+    "locationNeedsVerification": true
+  }
+] as const;
+export type SeoMarket=typeof seoMarkets[number];
+export function seoMarketById(id:string){return seoMarkets.find(x=>x.id===id);}
+export function seoSeeds(language:string,cluster="all"):string[]{
+ const rows=cluster==="all"?seoKeywordClusters:seoKeywordClusters.filter(x=>x.id===cluster);
+ if(language==="en"||language==="tr")return rows.flatMap(x=>Array.from(x[language]));
+ if(Object.prototype.hasOwnProperty.call(seoLocalizedSeeds,language))return Array.from(seoLocalizedSeeds[language as keyof typeof seoLocalizedSeeds]);
+ return [];
+}
+export function seoTarget(keyword:string,language:string):string|null{
+ const key=keyword.trim().toLowerCase();const row=seoKeywordClusters.find(x=>(language==="tr"?Array.from(x.tr):language==="en"?Array.from(x.en):[]).some(v=>v.toLowerCase()===key));
+ return row?(language==="tr"?row.trPath:row.enPath):null;
+}
+export const seoCompetitors=["higgsfield.ai","topview.ai","pollo.ai","openart.ai","heygen.com","runwayml.com","creatify.ai"];
+export const seoGeoGuardrails=["Use actual sourceable product features and documented limitations; no fake local office or customer proof.","Do not publish a new URL for each keyword; group by distinct intent.","Localized pages must be genuinely translated and reciprocal, canonical and crawlable.","Track AI mentions and cited URLs per prompt, engine, date and locale; no invented universal GEO rank.","China requires Baidu/Bing research and reachability checks; Google volume is not Chinese market demand.","Dubai is a city within UAE; GSC country data cannot distinguish Dubai. Use city-targeted SERP/keyword data and GA4 city reports."];

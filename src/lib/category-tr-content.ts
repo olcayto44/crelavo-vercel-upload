@@ -3,7 +3,7 @@ export type TurkishCategoryProfile={slug:string;title:string;description:string;
 export const turkishCategoryProfiles:Record<string,TurkishCategoryProfile>={
   "website": {
     "slug": "yapay-zeka-web-sitesi-olusturucu",
-    "title": "Yapay Zekâ Web Sitesi Oluşturucu",
+    "title": "Yapay Zekâ ile Web Sitesi Oluşturma",
     "description": "İşletme sitesi, açılış sayfası, e-ticaret mağazası veya portfolyo için sayfa yapısını, markayı ve mobil uyum gereksinimlerini belirleyin.",
     "uses": [
       "Açılış sayfası",
@@ -94,7 +94,7 @@ export const turkishCategoryProfiles:Record<string,TurkishCategoryProfile>={
   },
   "music_video": {
     "slug": "yapay-zeka-muzik-klibi",
-    "title": "Yapay Zekâ Müzik Klibi Hazırlama",
+    "title": "Yapay Zekâ ile Müzik Klibi Oluşturma",
     "description": "Kullanım hakkına sahip olduğunuz müzik için klip, şarkı sözü videosu ve müzik görselleştirme konseptleri oluşturun.",
     "uses": [
       "Müzik klibi",
@@ -146,7 +146,7 @@ export const turkishCategoryProfiles:Record<string,TurkishCategoryProfile>={
   },
   "video_tools": {
     "slug": "online-video-duzenleme-araclari",
-    "title": "Çevrimiçi Video Düzenleme Araçları",
+    "title": "Online Video Düzenleme ve AI Araçları",
     "description": "Video kesme, birleştirme, ses ve katman düzenleme ihtiyaçlarını belirleyin; desteklenen editör seçeneklerini inceleyin.",
     "uses": [
       "Kesme ve birleştirme",
@@ -250,7 +250,7 @@ export const turkishCategoryProfiles:Record<string,TurkishCategoryProfile>={
   },
   "avatar": {
     "slug": "yapay-zeka-avatar-olusturucu",
-    "title": "Yapay Zekâ Avatar Oluşturucu",
+    "title": "Yapay Zekâ Avatar Oluşturma",
     "description": "Özgün veya izinli dijital karakterler için görünüm, kişilik, konuşma tarzı ve video kullanım alanını tanımlayın.",
     "uses": [
       "Dijital sunucu",
@@ -315,7 +315,7 @@ export const turkishCategoryProfiles:Record<string,TurkishCategoryProfile>={
   },
   "image": {
     "slug": "yapay-zeka-gorsel-olusturucu",
-    "title": "Yapay Zekâ Görsel Oluşturucu",
+    "title": "Yapay Zekâ ile Görsel Oluşturma",
     "description": "Ürün görselleri, afişler, banner görselleri ve sosyal medya tasarımları için özgün görsel fikirleri ve format gereksinimlerini hazırlayın.",
     "uses": [
       "Ürün görseli",
