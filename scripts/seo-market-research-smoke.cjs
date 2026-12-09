@@ -49,3 +49,5 @@ const {additionalServiceProfiles,additionalServiceAlternates,additionalServiceLa
 const middlewareSource=fs.readFileSync("middleware.ts","utf8");for(const locale of ["ar","es","pt","hi"])assert(middlewareSource.includes('"/'+locale+'/:path*"'));console.log("PASS server-side locale middleware coverage");
 
 for(const l of ["de","fr"])assert(seoSeeds(l).every(k=>seoTarget(k,l)));for(const p of additionalServiceProfiles.filter(p=>p.locale==="de"||p.locale==="fr"))assert(!globalCategoryId(p.locale,p.slug));console.log("PASS all German and French keyword targets without existing category collisions");
+
+const {marketCategoryProfiles,marketCategoryAlternates}=load("src/lib/market-category-profiles.ts");assert.equal(marketCategoryProfiles.length,18);for(const p of marketCategoryProfiles){assert(!isRetiredCategory(p.id));assert(Object.values(marketCategoryAlternates(p.id)).includes("/"+p.locale+"/"+p.slug));}for(const lang of ["en","tr","ar","zh","de","fr","es","pt","hi"])assert(seoSeeds(lang).every(k=>seoTarget(k,lang)),lang);console.log("PASS all 366 candidate keyword targets and 18 additional category routes");

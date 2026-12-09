@@ -1,3 +1,4 @@
+import {marketCategoryAlternates} from "./market-category-profiles";
 import {categoryPublicPaths} from "./category-public-routes";
 import {turkishCategoryPath} from "./category-tr-content";
 export type GlobalCategoryLocale="de"|"fr"|"zh";
@@ -620,4 +621,4 @@ export const globalCategoryProfiles:Record<string,Record<GlobalCategoryLocale,Gl
 export const categoryLanguageTags={de:"de-DE",fr:"fr-FR",zh:"zh-Hans",tr:"tr-TR"} as const;
 export function globalCategoryPath(id:string,locale:GlobalCategoryLocale){const p=globalCategoryProfiles[id]?.[locale];return p?"/"+locale+"/"+p.slug:undefined}
 export function globalCategoryId(locale:GlobalCategoryLocale,slug:string){return Object.keys(globalCategoryProfiles).find(id=>globalCategoryProfiles[id][locale].slug===slug)}
-export function categoryLanguagePaths(id:string):Record<string,string>{const en=categoryPublicPaths[id];if(id==="video")return {"en-US":en,"de-DE":"/de/ki-video-generator","fr-FR":"/fr/generateur-video-ia","tr-TR":"/tr/yapay-zeka-video-uretici","zh-Hans":"/zh/ai-video-generator","x-default":en};const tr=turkishCategoryPath(id);const paths:Record<string,string>={"en-US":en,"x-default":en};if(tr)paths["tr-TR"]=tr;for(const locale of globalCategoryLocales){const p=globalCategoryPath(id,locale);if(p)paths[categoryLanguageTags[locale]]=p;}return paths}
+export function categoryLanguagePaths(id:string):Record<string,string>{const en=categoryPublicPaths[id];if(id==="video")return {"en-US":en,"de-DE":"/de/ki-video-generator","fr-FR":"/fr/generateur-video-ia","tr-TR":"/tr/yapay-zeka-video-uretici","zh-Hans":"/zh/ai-video-generator","x-default":en,...marketCategoryAlternates(id)};const tr=turkishCategoryPath(id);const paths:Record<string,string>={"en-US":en,"x-default":en};if(tr)paths["tr-TR"]=tr;for(const locale of globalCategoryLocales){const p=globalCategoryPath(id,locale);if(p)paths[categoryLanguageTags[locale]]=p;}return {...paths,...marketCategoryAlternates(id)}}
