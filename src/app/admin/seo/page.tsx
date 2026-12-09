@@ -1,3 +1,4 @@
+import {AdminGeoEvidence} from "@/components/AdminGeoEvidence";
 import {AdminSearchConsoleReport} from "@/components/AdminSearchConsoleReport";
 import { AdminSeoMarketResearch } from "@/components/AdminSeoMarketResearch";
 import { AdminShell } from "@/components/AdminShell";
@@ -66,6 +67,7 @@ export default function AdminSeoPage() {
       </section>
 
       <AdminSearchConsoleReport />
+      <AdminGeoEvidence />
       <AdminSeoMarketResearch />
       <AdminSeoCompetitorAgent />
 
