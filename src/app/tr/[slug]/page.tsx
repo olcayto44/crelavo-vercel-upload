@@ -5,12 +5,12 @@ import { getLocalizedEuropePage, localizedEuropePages, localizedLanguageAlternat
 
 import {categoryLanguagePaths} from "@/lib/category-global-content";
 import {turkishCategoryProfiles,turkishCategoryId,turkishCategoryPath} from "@/lib/category-tr-content";
-import {categoryPublicPaths} from "@/lib/category-public-routes";
+import {categoryPublicPaths,isRetiredCategory} from "@/lib/category-public-routes";
 import {publicOrigin} from "@/lib/category-detail-meta";
 import {getConfiguredServicePage} from "@/lib/service-pages-loader";
 import {TurkishCategoryPage} from "@/components/TurkishCategoryPage";
 export const dynamic="force-dynamic";
-async function categoryVisibility(id:string){const path=categoryPublicPaths[id];const config=path.startsWith("/products/")?null:await getConfiguredServicePage(path.slice(1));return {draft:config?.status==="draft",index:config?.status!=="noindex"&&config?.includeInSitemap!==false};}
+async function categoryVisibility(id:string){const path=categoryPublicPaths[id];const config=path.startsWith("/products/")?null:await getConfiguredServicePage(path.slice(1));return {draft:config?.status==="draft",index:!isRetiredCategory(id)&&config?.status!=="noindex"&&config?.includeInSitemap!==false};}
 type LocalizedPageProps = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {

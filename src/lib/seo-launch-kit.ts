@@ -41,9 +41,9 @@ export const seoLaunchKit = {
     "Track listings, unlinked mentions and approved backlinks after submission."
   ],
   tier1GlobalSeoPlan: {
-    countries: ["US", "UK", "Canada", "Australia", "Germany", "Netherlands", "UAE", "Turkey", "India", "Singapore"],
+    countries: ["US", "UK", "Canada", "Australia", "Germany", "France", "Spain", "Brazil", "Turkey", "India", "Singapore", "China", "UAE", "Qatar"],
     useCases: ["Shopify product video", "Amazon product ad", "WooCommerce product video", "UGC video ads", "AI website builder", "AI ecommerce builder", "AI app builder", "AI social media launch"],
-    ownerGate: "Owner must approve country priorities before pages are generated or submitted."
+    ownerGate: "Owner approved market research including Dubai as a UAE city; each new public page still requires local content and readiness review."
   },
   technicalSeoIntegrity: {
     checks: ["hreflang", "canonical", "sitemap", "schema", "internal links", "robots exclusions", "Search Console inspection"],

@@ -15,7 +15,7 @@ import { localizedEuropePages } from "@/lib/localized-europe-pages";
 import { getConfiguredServicePages } from "@/lib/service-pages-loader";
 import { getConfiguredShowcaseVideos } from "@/lib/showcase-video-config";
 
-import {categoryPublicPaths} from "@/lib/category-public-routes";
+import {categoryPublicPaths,retiredCategoryIds} from "@/lib/category-public-routes";
 import {globalCategoryProfiles,globalCategoryLocales,globalCategoryPath,categoryLanguagePaths} from "@/lib/category-global-content";
 import {turkishCategoryProfiles,turkishCategoryPath} from "@/lib/category-tr-content";
 import {publicOrigin} from "@/lib/category-detail-meta";
@@ -135,7 +135,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const globalRoutes=Object.keys(globalCategoryProfiles).filter(id=>categoryRoutes.some(route=>route.path===categoryPublicPaths[id])).flatMap(id=>globalCategoryLocales.map(locale=>({path:globalCategoryPath(id,locale)!,priority:0.78,changeFrequency:"monthly" as const}))); 
   const routes = [...categoryRoutes, ...trCategoryRoutes, ...globalRoutes, ...managedBlogRoutes, ...productionRoutes, ...publicRoutes, ...localizedEuropeRoutes, ...serviceRoutes, ...phaseOneFeatureRoutes, ...showcaseVideoRoutes, ...alternativeRoutes, ...blogGuideRoutes, ...freeToolRoutes, ...infoRoutes] as Array<{ path: string; priority: number; changeFrequency: "weekly" | "monthly" | "yearly"; lastModified?: string | Date }>;
 
-  const eligible = routes.filter((route, index, all) => !excludedServicePaths.has(route.path) && !privateRoutePrefixes.some((prefix) => route.path.startsWith(prefix)) && all.findIndex(item => item.path === route.path) === index);
+  const retiredPaths = new Set(retiredCategoryIds.flatMap(id=>Object.values(categoryLanguagePaths(id))));
+  const eligible = routes.filter((route, index, all) => !retiredPaths.has(route.path) && !excludedServicePaths.has(route.path) && !privateRoutePrefixes.some((prefix) => route.path.startsWith(prefix)) && all.findIndex(item => item.path === route.path) === index);
   const eligiblePaths = new Set(eligible.map(route => route.path));
   const languageAlternates = new Map<string, Record<string, string>>();
   // Publish only existing first-party artwork on eligible canonical category pages.

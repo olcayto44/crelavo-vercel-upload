@@ -4,7 +4,7 @@ import Image from "next/image";
 import {localizedCategoryArt,localizedWebsiteConcepts} from "@/lib/category-localized-art";
 import {Header} from "@/components/Header";
 import {localizedSeoNavLinks} from "@/lib/site-content-config";
-import {categoryWorkspace} from "@/lib/category-public-routes";
+import {categoryWorkspace,isRetiredCategory} from "@/lib/category-public-routes";
 import {categorySearchProfiles} from "@/lib/category-search-profiles";
 import {categoryLanguagePaths,categoryLanguageTags,globalCategoryPath,globalCategoryProfiles,type GlobalCategoryLocale} from "@/lib/category-global-content";
 import {localizedCategoryUseCases} from "@/lib/category-localized-use-cases";
@@ -28,4 +28,4 @@ return <><Header navLinks={localizedSeoNavLinks} languageOverride={locale}/><mai
 <section className={styles.section}><h2>{locale==="de"?"Welche Projekte können Sie planen?":locale==="fr"?"Quels projets pouvez-vous préparer ?":"可以规划哪些项目？"}</h2>{art&&<p>{t.scope} {tip?.[0]}</p>}<div className={styles.four}>{uses.map(use=><article key={use} className={styles.scope}><h3>{use}</h3></article>)}</div></section>
 <section className={styles.section}><h2>{t.steps}</h2><div className={styles.three}>{[[t.idea,t.ideaText],[t.review,tip?.[1]??t.ideaText],[t.approve,t.approveText]].map(([h,b])=><article className={styles.scope} key={h}><h3>{h}</h3><p>{b}</p></article>)}</div></section>
 <section className={styles.section}><h2>{t.faq}</h2><div className={styles.faq}>{[[t.what,p.description],[locale==="de"?"Welche Angaben sollte ich vorbereiten?":locale==="fr"?"Quelles informations préparer ?":"需要准备哪些信息？",tip?.[1]??t.ideaText],[t.cost,t.costText],[t.delivery,t.deliveryText]].map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
-<section className={styles.section}><h2>{t.related}</h2><div className={styles.related}>{categorySearchProfiles[id].related.map(k=><Link prefetch={false} key={k} href={categoryLanguagePaths(k)[lang]}>{globalCategoryProfiles[k]?.[locale].title??t.video}</Link>)}</div></section><section className={styles.final}><div><h2>{t.ready}</h2><p>{t.approveText}</p></div><Link href={href} className={styles.primary}>{t.start}</Link></section></div></main></>}
+<section className={styles.section}><h2>{t.related}</h2><div className={styles.related}>{categorySearchProfiles[id].related.filter(k=>!isRetiredCategory(k)).map(k=><Link prefetch={false} key={k} href={categoryLanguagePaths(k)[lang]}>{globalCategoryProfiles[k]?.[locale].title??t.video}</Link>)}</div></section><section className={styles.final}><div><h2>{t.ready}</h2><p>{t.approveText}</p></div><Link href={href} className={styles.primary}>{t.start}</Link></section></div></main></>}

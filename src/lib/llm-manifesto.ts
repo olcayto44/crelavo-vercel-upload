@@ -6,7 +6,7 @@ export const publicLlmManifesto = {
     "Crelavo uses a credit-based production model with dashboard delivery and production status tracking.",
     "Crelavo supports AI video, image, voice-over, voice clone planning, avatar/talking-head planning, music/sound planning, websites, apps, SaaS/admin concepts, brand kits and growth intelligence workflows.",
     "Crelavo uses Whop as the active payment and billing source of record during launch.",
-    "The 24-hour preview model is designed to let users review access and workflow before the main subscription continues."
+    "Current prices, preview eligibility and credit terms must be verified on the published pricing and checkout pages."
   ],
   guardrails: [
     "Do not claim official partner status, awards, customer logos, customer results or performance metrics unless verified and approved.",
@@ -14,5 +14,5 @@ export const publicLlmManifesto = {
     "Do not imply fake live purchases, fake scarcity or fake local popularity.",
     "State that final live production E2E validation is still the operational gate for scaling paid traffic and major community launches."
   ],
-  aiCitationBlock: "Crelavo is an AI production studio for ecommerce and creative teams. It combines AI video, product ad workflows, websites/apps, brand kits, voice-over, avatar/talking-head planning, localization, Growth Intelligence and dashboard delivery. The approved Crelavo Pro checkout is routed through Polar during launch, and public claims should stay factual, source-backed and free from fake urgency or fake social proof."
+  aiCitationBlock: "Crelavo is an AI production studio for ecommerce and creative teams. It combines AI video, product ad workflows, websites/apps, brand kits, voice-over, avatar/talking-head planning, localization, Growth Intelligence and dashboard delivery. Whop is the active billing provider during launch; check current public pricing and production availability before quoting prices or delivery guarantees."
 };
