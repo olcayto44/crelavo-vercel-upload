@@ -25,6 +25,13 @@ assert.deepEqual(scenario("/dashboard",{loading:true}).calls,[]);
 assert.deepEqual(scenario("/dashboard/studio/video").calls,[["auth","login",{next:"/dashboard/studio/video?test=1"}]]);
 assert.deepEqual(scenario("/dashboard/studio/video",{allowStudioPreview:true}).calls,[]);
 assert.deepEqual(scenario("/dashboard/credits").calls,[["redirect","/join?returnTo=%2Fdashboard%2Fcredits%3Ftest%3D1"]]);
+assert.deepEqual(scenario("/dashboard/partners").calls,[["auth","login",{next:"/dashboard/partners?test=1"}]]);
 const dashboard=fs.readFileSync("src/app/dashboard/page.tsx","utf8");
 assert.ok(dashboard.includes('href="/dashboard/studio/video"'));assert.ok(!dashboard.includes("/dashboard/studio-v2?category="));
 console.log("dashboard-signin-smoke ok: overview login only, member access, preview boundary, existing checkout path preserved");
+
+const partnerApi=fs.readFileSync("src/app/api/partners/me/route.ts","utf8"),partnerPage=fs.readFileSync("src/app/dashboard/partners/page.tsx","utf8"),affiliatePage=fs.readFileSync("src/app/affiliate/page.tsx","utf8"),loginPage=fs.readFileSync("src/app/auth/login/page.tsx","utf8");
+assert(partnerApi.includes("db.auth.getUser(token)")&&partnerApi.includes("email_confirmed_at")&&partnerApi.includes('.eq("email",email)')&&partnerApi.includes('.eq("partner_profile_id",p.id)')&&partnerApi.includes('.eq("partner_code",code)'));
+assert(!partnerApi.includes("customer_email")&&!partnerApi.includes("bank_iban")&&!partnerApi.includes(".insert(")&&!partnerApi.includes(".update("));
+assert(partnerPage.includes("<PartnerMemberStats />")&&affiliatePage.includes('href="#apply"')&&loginPage.includes('openAuth("login"')&&!loginPage.includes("whop.com"));
+console.log("PASS partner dashboard sign-in only, confirmed account scope, no customer or bank fields, public application entry");
