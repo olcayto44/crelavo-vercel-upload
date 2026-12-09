@@ -1,0 +1,318 @@
+export const additionalServiceLocales=["es","pt","hi"] as const;
+export type AdditionalServiceLocale=typeof additionalServiceLocales[number];
+export const additionalServiceProfiles=[
+  {
+    "locale": "es",
+    "enSlug": "text-to-video",
+    "slug": "texto-a-video",
+    "title": "Texto a video con IA",
+    "description": "Planifica un video a partir de un texto o guion. Define escena, movimiento y duración; revisa el modelo y los créditos antes de autorizar la producción.",
+    "intro": "El texto a video utiliza una descripción escrita para orientar una escena animada. En Crelavo puedes organizar el objetivo, el público y el formato antes de comprobar las opciones disponibles.",
+    "sections": [
+      [
+        "Cómo escribir una instrucción útil",
+        "Describe el sujeto, el entorno, la iluminación y un movimiento de cámara claro. Evita pedir acciones incompatibles en una misma escena."
+      ],
+      [
+        "Videos para publicidad y redes sociales",
+        "Define una ventaja verificable y el público. Considera una composición vertical para videos cortos u horizontal para la web; la duración depende del modelo."
+      ]
+    ],
+    "faq": [
+      [
+        "¿Hace falta una imagen?",
+        "Algunos modelos aceptan solo texto. Comprueba los tipos de entrada y el coste antes de empezar."
+      ]
+    ]
+  },
+  {
+    "locale": "es",
+    "enSlug": "image-to-video",
+    "slug": "imagen-a-video",
+    "title": "Convertir imagen a video con IA",
+    "description": "Planifica una animación desde una foto autorizada, con movimiento de cámara y requisitos de composición y entrega.",
+    "intro": "Una imagen estática sirve como referencia de una escena en movimiento. Define qué elementos deben mantenerse y revisa la compatibilidad del modelo.",
+    "sections": [
+      [
+        "Elegir una imagen de referencia",
+        "Utiliza una foto nítida con derechos de uso. Si es un producto, muestra bien su forma, color y embalaje."
+      ],
+      [
+        "Controlar movimiento y calidad",
+        "Empieza con un movimiento sencillo; comprueba etiquetas, proporciones y colores después. No se garantiza una coincidencia exacta con la imagen original."
+      ]
+    ],
+    "faq": [
+      [
+        "¿Puedo exportar MP4?",
+        "Depende del flujo y modelo seleccionado. Consulta la disponibilidad de exportación, duración y créditos."
+      ]
+    ]
+  },
+  {
+    "locale": "es",
+    "enSlug": "ai-product-photography",
+    "slug": "fotos-de-productos-ia",
+    "title": "Fotos de productos con IA para ecommerce",
+    "description": "Prepara imágenes de catálogo y anuncios con referencias autorizadas, fondos, luz y detalles fieles al producto real.",
+    "intro": "El objetivo es planificar escenas visuales para una tienda o campaña a partir de materiales del producto que puedas utilizar. Revisa las herramientas de imagen disponibles.",
+    "sections": [
+      [
+        "Fotos de catálogo frente a escenas de uso",
+        "En catálogo prioriza forma y color; en anuncios, contexto e iluminación. Revisa las reglas vigentes del marketplace."
+      ],
+      [
+        "Conservar la información del producto",
+        "Compara cada imagen con el producto real. No añadas accesorios ni prestaciones inexistentes; revisa también el texto de los envases."
+      ]
+    ],
+    "faq": [
+      [
+        "¿La IA conserva todos los detalles?",
+        "No se garantiza una reproducción exacta. Revisa las imágenes y el coste del modelo antes de publicarlas."
+      ]
+    ]
+  },
+  {
+    "locale": "es",
+    "enSlug": "voice-over",
+    "slug": "voz-en-off-ia",
+    "title": "Voz en off con IA y texto a voz",
+    "description": "Prepara un guion de voz para anuncios, tutoriales y videos de producto, con idioma, tono y pronunciación.",
+    "intro": "La voz en off añade una narración a un contenido. Define el público y el estilo de lectura antes de consultar las voces y formatos disponibles.",
+    "sections": [
+      [
+        "Preparar el guion",
+        "Escribe frases naturales y señala pausas, nombres de marca y pronunciaciones difíciles."
+      ],
+      [
+        "Español y adaptación regional",
+        "Indica si necesitas español de España u otra variedad; comprueba los idiomas y acentos disponibles y escucha el resultado antes de publicar."
+      ]
+    ],
+    "faq": [
+      [
+        "¿Se puede clonar una voz?",
+        "Es un flujo distinto y requiere autorización expresa. Consulta las opciones y créditos de la herramienta."
+      ]
+    ]
+  },
+  {
+    "locale": "es",
+    "enSlug": "ai-product-video-generator",
+    "slug": "video-publicitario-ia",
+    "title": "Videos publicitarios con IA para productos",
+    "description": "Planifica videos de producto con referencias autorizadas, mensaje verificable, público y requisitos de entrega.",
+    "intro": "Un video publicitario útil explica un beneficio real o muestra un uso concreto. Organiza la información del producto y la propuesta antes de confirmar el alcance.",
+    "sections": [
+      [
+        "Guion de un video de producto",
+        "Presenta el producto, demuestra una ventaja verificable y termina con una llamada a la acción clara. Adapta el formato al canal."
+      ],
+      [
+        "Revisión antes de publicar",
+        "Comprueba que el precio, las características y la disponibilidad son reales. Confirma los formatos y costes; no se garantiza la aprobación publicitaria ni las ventas."
+      ]
+    ],
+    "faq": [
+      [
+        "¿Puedo usar un enlace de tienda?",
+        "Puedes preparar el proyecto con información y materiales autorizados; la lectura del enlace depende del flujo de producción."
+      ]
+    ]
+  },
+  {
+    "locale": "pt",
+    "enSlug": "text-to-video",
+    "slug": "texto-para-video",
+    "title": "Texto para vídeo com IA",
+    "description": "Planeje vídeos a partir de texto ou roteiro. Defina cena, movimento, duração e formato e confira o modelo e os créditos antes da produção.",
+    "intro": "Texto para vídeo usa uma descrição escrita para orientar uma cena animada. No Crelavo, organize o objetivo, o público e o resultado esperado antes de verificar as ferramentas disponíveis.",
+    "sections": [
+      [
+        "Como escrever uma descrição",
+        "Indique objeto, ambiente, iluminação e movimento da câmera. Evite instruções conflitantes na mesma cena."
+      ],
+      [
+        "Vídeos para anúncios e redes sociais",
+        "Defina o benefício real e o público. Considere formato vertical para vídeos curtos ou horizontal para a web; a duração depende do modelo."
+      ]
+    ],
+    "faq": [
+      [
+        "Preciso enviar uma imagem?",
+        "Alguns modelos aceitam apenas texto. Confira as entradas e os créditos antes de autorizar a produção."
+      ]
+    ]
+  },
+  {
+    "locale": "pt",
+    "enSlug": "image-to-video",
+    "slug": "imagem-para-video",
+    "title": "Imagem para vídeo com IA",
+    "description": "Planeje a animação de fotos autorizadas ou imagens de produtos. Especifique movimento, enquadramento e requisitos de entrega.",
+    "intro": "Imagem para vídeo utiliza uma referência visual estática para orientar uma cena em movimento. Defina quais detalhes precisam permanecer e confira a capacidade do modelo.",
+    "sections": [
+      [
+        "Escolher a imagem de referência",
+        "Use uma foto nítida e autorizada. Para produtos, preserve referências claras de cor, forma e embalagem."
+      ],
+      [
+        "Movimento e controle de qualidade",
+        "Comece com um movimento simples de câmera. Compare proporções, rótulos e cores com a imagem original; a reprodução perfeita não é garantida."
+      ]
+    ],
+    "faq": [
+      [
+        "É possível exportar MP4?",
+        "A disponibilidade depende do modelo e do fluxo escolhido. Confira o formato e o custo antes da produção."
+      ]
+    ]
+  },
+  {
+    "locale": "pt",
+    "enSlug": "ai-product-photography",
+    "slug": "fotos-de-produtos-ia",
+    "title": "Fotos de produtos com IA para lojas virtuais",
+    "description": "Planeje fotos de catálogo e anúncios com referências autorizadas, iluminação e fundos adequados ao produto real.",
+    "intro": "A fotografia de produto com IA ajuda a planejar cenários visuais para catálogos e campanhas. Use informações reais e materiais autorizados, e confira os recursos de imagem disponíveis.",
+    "sections": [
+      [
+        "Fotos para catálogo e publicidade",
+        "O catálogo prioriza clareza e cor real; a publicidade destaca contexto e uso. Verifique as regras atuais da plataforma."
+      ],
+      [
+        "Conferir a fidelidade do produto",
+        "Compare as imagens com o produto verdadeiro. Não acrescente acessórios ou benefícios que não fazem parte da oferta."
+      ]
+    ],
+    "faq": [
+      [
+        "A IA preserva todos os detalhes?",
+        "Não há garantia de correspondência perfeita. Revise as imagens, os créditos e as condições do modelo."
+      ]
+    ]
+  },
+  {
+    "locale": "pt",
+    "enSlug": "voice-over",
+    "slug": "voz-ia",
+    "title": "Locução com IA e texto para voz",
+    "description": "Prepare roteiros de locução para anúncios, tutoriais e vídeos de produtos, definindo idioma, tom e pronúncia.",
+    "intro": "A locução adiciona narração ao conteúdo. Defina o público e o estilo de leitura antes de conferir as vozes e formatos disponíveis.",
+    "sections": [
+      [
+        "Preparar o texto da locução",
+        "Escreva frases claras e indique pausas, nomes de marcas e pronúncias especiais."
+      ],
+      [
+        "Português brasileiro e outros sotaques",
+        "Informe a variedade de português desejada. A disponibilidade de vozes e sotaques depende da ferramenta; escute e revise o resultado."
+      ]
+    ],
+    "faq": [
+      [
+        "Posso clonar a voz de alguém?",
+        "A clonagem é um fluxo separado que exige autorização explícita. Confira a ferramenta e os créditos."
+      ]
+    ]
+  },
+  {
+    "locale": "pt",
+    "enSlug": "ai-product-video-generator",
+    "slug": "video-publicitario-ia",
+    "title": "Vídeo publicitário com IA para produtos",
+    "description": "Planeje vídeos de produtos com referências autorizadas, público, mensagem verdadeira e requisitos de entrega.",
+    "intro": "Um vídeo de produto demonstra um uso ou benefício real. Organize as informações do produto, o público e o objetivo da campanha antes de confirmar o escopo.",
+    "sections": [
+      [
+        "Roteiro de anúncio de produto",
+        "Mostre o produto, apresente um benefício verificável e termine com uma chamada clara. Adapte o enquadramento ao canal."
+      ],
+      [
+        "Revisar antes de publicar",
+        "Confira preço, características, disponibilidade e tradução. Revise os custos e formatos de entrega; vendas e aprovação de anúncios não são garantidas."
+      ]
+    ],
+    "faq": [
+      [
+        "Posso começar com o link de uma loja?",
+        "Use informações e materiais autorizados no briefing. A leitura automática de links depende do fluxo escolhido."
+      ]
+    ]
+  },
+  {
+    "locale": "hi",
+    "enSlug": "text-to-video",
+    "slug": "text-to-video",
+    "title": "AI से टेक्स्ट को वीडियो में बदलें",
+    "description": "टेक्स्ट या स्क्रिप्ट से वीडियो की योजना बनाएं। दृश्य, कैमरा, अवधि और उपलब्ध मॉडल व क्रेडिट की जानकारी उत्पादन से पहले जांचें।",
+    "intro": "टेक्स्ट से वीडियो बनाने में लिखित विवरण के आधार पर दृश्य तैयार किया जाता है। Crelavo में लक्ष्य, दर्शक और अपेक्षित प्रारूप का विवरण तैयार करके उपलब्ध विकल्प देख सकते हैं।",
+    "sections": [
+      [
+        "स्पष्ट निर्देश कैसे लिखें",
+        "विषय, स्थान, रोशनी और कैमरे की गति अलग-अलग बताएं। एक दृश्य में विरोधी निर्देश देने से बचें।"
+      ],
+      [
+        "विज्ञापन और छोटे वीडियो",
+        "उत्पाद की सत्यापित विशेषता और दर्शक तय करें। छोटे वीडियो के लिए लंबवत फ्रेम पर विचार करें; अवधि और रिज़ॉल्यूशन मॉडल पर निर्भर हैं।"
+      ]
+    ],
+    "faq": [
+      [
+        "क्या फोटो जरूरी है?",
+        "कुछ मॉडल केवल टेक्स्ट स्वीकार करते हैं। उत्पादन से पहले इनपुट, लागत और क्रेडिट जांचें।"
+      ]
+    ]
+  },
+  {
+    "locale": "hi",
+    "enSlug": "image-to-video",
+    "slug": "image-to-video",
+    "title": "AI से फोटो को वीडियो में बदलें",
+    "description": "अधिकृत फोटो या उत्पाद की तस्वीर से गतिशील दृश्य की योजना बनाएं। कैमरे की गति, फ्रेम और उपलब्ध मॉडल की जानकारी जांचें।",
+    "intro": "फोटो से वीडियो में स्थिर तस्वीर को दृश्य के संदर्भ के रूप में इस्तेमाल किया जाता है। किन तत्वों को बनाए रखना है, यह बताएं और मॉडल की क्षमता जांचें।",
+    "sections": [
+      [
+        "सही संदर्भ फोटो चुनें",
+        "स्पष्ट और उपयोग की अनुमति वाली तस्वीर चुनें। उत्पाद की आकृति, रंग और पैकेजिंग ठीक से दिखनी चाहिए।"
+      ],
+      [
+        "गति और गुणवत्ता जांचें",
+        "सरल कैमरा गति से शुरू करें। परिणाम में रंग, लेबल और आकार की मूल तस्वीर से तुलना करें; पूरी समानता की गारंटी नहीं है।"
+      ]
+    ],
+    "faq": [
+      [
+        "क्या MP4 मिल सकता है?",
+        "यह चुने गए मॉडल और प्रक्रिया पर निर्भर है। उत्पादन से पहले प्रारूप और क्रेडिट देखें।"
+      ]
+    ]
+  },
+  {
+    "locale": "hi",
+    "enSlug": "voice-over",
+    "slug": "ai-voice-over",
+    "title": "AI वॉइस जनरेटर और टेक्स्ट से आवाज़",
+    "description": "विज्ञापन, ट्यूटोरियल और उत्पाद वीडियो के लिए वॉइसओवर स्क्रिप्ट, भाषा, लहजा और उच्चारण तय करें।",
+    "intro": "AI वॉइसओवर में लिखित सामग्री को निर्धारित आवाज़ और शैली में पढ़ने की योजना बनाई जाती है। उपलब्ध आवाज़ और वितरण विकल्प उत्पादन से पहले जांचें।",
+    "sections": [
+      [
+        "स्क्रिप्ट तैयार करें",
+        "छोटे वाक्य लिखें और ब्रांड नाम, कठिन शब्दों, अंकों व विराम का उच्चारण बताएं।"
+      ],
+      [
+        "हिंदी और अन्य भाषाएं",
+        "दर्शकों के अनुसार भाषा और लहजा तय करें। हिंदी आवाज़ों और उच्चारण का समर्थन मॉडल पर निर्भर है; परिणाम सुनकर जांचें।"
+      ]
+    ],
+    "faq": [
+      [
+        "क्या किसी और की आवाज़ इस्तेमाल कर सकते हैं?",
+        "आवाज़ की नकल के लिए स्पष्ट अनुमति चाहिए। यह अलग प्रक्रिया है; मॉडल और क्रेडिट पहले जांचें।"
+      ]
+    ]
+  }
+] as const;
+export function additionalServiceBySlug(locale:AdditionalServiceLocale,slug:string){return additionalServiceProfiles.find(p=>p.locale===locale&&p.slug===slug)}
+export function additionalServiceAlternates(enSlug:string):Record<string,string>{return Object.fromEntries(additionalServiceProfiles.filter(p=>p.enSlug===enSlug).map(p=>[p.locale==="pt"?"pt-BR":p.locale,"/"+p.locale+"/"+p.slug]));}
