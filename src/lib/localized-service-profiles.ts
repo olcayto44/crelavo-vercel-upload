@@ -146,6 +146,56 @@ export const localizedServiceProfiles=[
       ]
     ]
   }
+,{
+  "slug": "yapay-zeka-urun-fotografi",
+  "enSlug": "ai-product-photography",
+  "title": "Yapay Zekâ Ürün Fotoğrafı ve Ürün Görseli Oluşturma",
+  "description": "E-ticaret için izinli ürün fotoğrafı, arka plan, ışık ve kompozisyonu planlayın. Görsel üretim seçeneklerini ve kredi koşullarını Studio’da inceleyin.",
+  "intro": "Yapay zekâ ürün fotoğrafı çalışması, mevcut ürün referansını katalog, mağaza veya reklam görseline uygun bir kompozisyona taşımayı amaçlar. Crelavo’da önce doğru ürün bilgilerini, korunacak detayları ve kullanım amacını tanımlayın; desteklenen model ve referans seçeneklerini inceleyin.",
+  "category": "image",
+  "sections": [
+    [
+      "Ürün fotoğrafı için doğru referans",
+      "Ambalajın, rengin ve biçimin açıkça göründüğü izinli bir görsel kullanın. Marka logosu ve etiketin değişmemesi gereken alanlarını tarif edin. Ürünü gerçekte bulunmayan bir özellikte göstermeyin."
+    ],
+    [
+      "Katalog ve reklam görselleri farklı amaçlara hizmet eder",
+      "Katalog görselinde ürünün net görünmesi ve doğru renkler önemlidir. Yaşam tarzı görsellerinde ortam, ışık ve kullanım bağlamı öne çıkar. Pazaryerlerinin ana ürün görseli kuralları ayrı olabilir; yayın öncesi kontrol edin."
+    ],
+    [
+      "Ürün arka planı ve ışık planı",
+      "Beyaz stüdyo fonu, doğal masa sahnesi veya mevsimsel dekor gibi seçenekleri briefte tanımlayın. Gölge, oran ve perspektifi kontrol edin. Modelin referans desteği ve çıktı kalitesi değişebilir."
+    ]
+  ],
+  "faq": [
+    [
+      "Yapay zekâ ürün fotoğrafı ürünü birebir korur mu?",
+      "Referans, ürün tutarlılığını artırabilir ancak biçim, renk ve yazıların kusursuz korunması garanti edilmez. Görseli gerçek ürünle karşılaştırın."
+    ],
+    [
+      "Trendyol veya Amazon için ürün görseli kullanılabilir mi?",
+      "Kullanım hakkı, ürün doğruluğu ve ilgili pazaryerinin güncel görsel kuralları değerlendirilmelidir. Platform onayı garanti edilmez."
+    ],
+    [
+      "Ürün görseli üretmek ücretli mi?",
+      "Üretim modeli, çıktı ve kapsam kredi maliyetini belirler. Studio’da doğrulanan koşulları onaylamadan üretime geçmeyin."
+    ]
+  ],
+  "related": [
+    [
+      "Yapay zekâ görsel oluşturucu",
+      "/tr/yapay-zeka-gorsel-olusturucu"
+    ],
+    [
+      "Sanal moda modeli",
+      "/tr/yapay-zeka-sanal-moda-modeli"
+    ],
+    [
+      "Fotoğraftan video oluşturma",
+      "/tr/fotograftan-video-olusturma"
+    ]
+  ]
+}
 ] as const;
 export type LocalizedServiceProfile=typeof localizedServiceProfiles[number];
 export function localizedServiceByTrSlug(slug:string){return localizedServiceProfiles.find(p=>p.slug===slug)}

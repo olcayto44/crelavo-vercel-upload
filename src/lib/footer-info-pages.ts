@@ -23,6 +23,33 @@ function workspace(idea: string, extra = "") {
 }
 
 const baseFooterInfoPages: FooterInfoPage[] = [
+{
+  "slug": "ai-product-photography",
+  "label": "AI Product Photography",
+  "group": "Image Tools",
+  "badge": "Product image planning",
+  "title": "AI Product Photography and Product Image Generator",
+  "summary": "Plan product photos and AI-assisted ecommerce visuals using authorized reference images, accurate product details, backgrounds and lighting. Review available image tools and credit requirements before production.",
+  "bestFor": "Ecommerce product listings, catalog visuals, seasonal campaigns and branded product scenes.",
+  "input": "An authorized product photo, product details, preferred background, lighting and output format.",
+  "output": "A product-image brief with reference, composition and review requirements; supported image production and delivery depend on the selected workflow.",
+  "primaryCtaLabel": "Open image Studio",
+  "primaryCtaHref": "/dashboard/studio/image",
+  "secondaryCtaLabel": "Explore image tools",
+  "secondaryCtaHref": "/products/image",
+  "steps": [
+    "Choose a clear authorized product reference and identify details that must stay accurate.",
+    "Describe the background, lighting and composition separately from the product itself.",
+    "Review available models, reference handling and credit costs in the image workspace.",
+    "Check shape, labels, colors and marketplace compliance before publishing."
+  ],
+  "examples": [
+    "White background catalog image",
+    "Lifestyle product scene",
+    "Seasonal promotional background",
+    "Product detail and packaging study"
+  ]
+},
   {
     slug: "text-to-campaign",
     label: "Text-to-Campaign",

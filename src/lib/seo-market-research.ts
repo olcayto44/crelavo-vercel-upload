@@ -124,8 +124,8 @@ export const seoKeywordClusters=[
   {
     "id": "product-photo",
     "label": "Ürün fotoğrafı",
-    "enPath": null,
-    "trPath": null,
+    "enPath": "/products/ai-product-photography",
+    "trPath": "/tr/yapay-zeka-urun-fotografi",
     "en": [
       "ai product photography",
       "ai product photo generator",

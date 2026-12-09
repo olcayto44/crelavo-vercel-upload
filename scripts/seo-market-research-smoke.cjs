@@ -3,7 +3,7 @@ const {seoMarkets,seoSeeds,seoTarget,seoMarketById}=load("src/lib/seo-market-res
 assert.equal(seoMarkets.filter(x=>x.scope==="country").length,14);
 assert.equal(seoMarketById("AE-DXB").gscCountry,"ARE");assert.equal(seoMarketById("CN").engine,"baidu_bing");
 for(const language of ["en","tr"]){assert.equal(seoSeeds(language).length,150);assert.equal(new Set(seoSeeds(language)).size,150);}
-assert.equal(seoTarget("çöp adam animasyonu yapma","tr"),"/tr/cubuk-adam-animasyonu");assert.equal(seoTarget("yapay zeka ürün fotoğrafı","tr"),null);
+assert.equal(seoTarget("çöp adam animasyonu yapma","tr"),"/tr/cubuk-adam-animasyonu");assert.equal(seoTarget("yapay zeka ürün fotoğrafı","tr"),"/tr/yapay-zeka-urun-fotografi");
 const raw={status_code:20000,tasks:[{status_code:20000,cost:.05,result:[{keyword:"AI video generator",search_volume:200,cpc:1.2,competition_index:51,monthly_searches:[{year:2026,month:10,search_volume:100}]},{keyword:"text to video ai",search_volume:0}]}]};
 const r=parseMarketDemand(raw,["ai video generator","text to video ai","unknown"],"en");
 assert.equal(r.measured,2);assert.deepEqual(r.rows.map(x=>x.monthlySearches),[200,0,null]);assert.equal(r.rows[0].cpcUsd,1.2);
@@ -33,5 +33,5 @@ assert(seoDemandCsv({...r,rows:[{...r.rows[0],keyword:"=SUM(1,2)"}],market:"US",
 console.log("PASS localized target mapping and CSV export, zero/missing distinction and spreadsheet formula protection");
 
 const {localizedServiceProfiles,localizedServiceAlternates}=load("src/lib/localized-service-profiles.ts");
-assert.equal(localizedServiceProfiles.length,3);for(const p of localizedServiceProfiles){assert.equal(localizedServiceAlternates(p)["tr-TR"],"/tr/"+p.slug);assert.equal(p.faq.length,3);assert.equal(p.sections.length,3);}
-assert.equal(seoTarget("metinden video oluşturma","tr"),"/tr/metinden-video-olusturma");assert.equal(seoTarget("fotoğrafı videoya çevirme","tr"),"/tr/fotograftan-video-olusturma");assert.equal(seoTarget("yapay zeka seslendirme","tr"),"/tr/yapay-zeka-seslendirme");console.log("PASS three Turkish service pairs and target mapping");
+assert.equal(localizedServiceProfiles.length,4);for(const p of localizedServiceProfiles){assert.equal(localizedServiceAlternates(p)["tr-TR"],"/tr/"+p.slug);assert.equal(p.faq.length,3);assert.equal(p.sections.length,3);}
+assert.equal(seoTarget("metinden video oluşturma","tr"),"/tr/metinden-video-olusturma");assert.equal(seoTarget("fotoğrafı videoya çevirme","tr"),"/tr/fotograftan-video-olusturma");assert.equal(seoTarget("yapay zeka seslendirme","tr"),"/tr/yapay-zeka-seslendirme");assert.equal(seoTarget("ai product photography","en"),"/products/ai-product-photography");console.log("PASS four Turkish service pairs and target mapping");
