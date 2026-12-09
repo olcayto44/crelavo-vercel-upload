@@ -21,3 +21,13 @@ assert(!isRetiredCategory("stickman_animation"));assert(!isRetiredCategory("vide
 assert(fs.readFileSync("src/app/sitemap.ts","utf8").includes("!retiredPaths.has(route.path)"));
 for(const path of ["src/lib/category-detail-meta.ts","src/lib/category-global-meta.ts","src/app/tr/[slug]/page.tsx"])assert(fs.readFileSync(path,"utf8").includes("!isRetiredCategory("));
 console.log("PASS retired category noindex and sitemap exclusion fences; active stickman and video protected");
+
+const {seoDemandCsv}=load("src/lib/seo-market-export.ts");
+assert.equal(seoTarget("ai fashion model generator","en"),"/ai-virtual-model-studio");
+assert.equal(seoTarget("KI Video Generator","de"),"/de/ki-video-generator");
+assert.equal(seoTarget("AI视频生成","zh"),"/zh/ai-video-generator");
+assert.equal(seoTarget("تصوير المنتجات بالذكاء الاصطناعي","ar"),null);
+const csv=seoDemandCsv({...r,market:"US",keywordLanguage:"en"});
+assert(csv.includes('"0"')&&csv.includes('"missing"')&&csv.includes('"measured"'));
+assert(seoDemandCsv({...r,rows:[{...r.rows[0],keyword:"=SUM(1,2)"}],market:"US",keywordLanguage:"en"}).includes("'=SUM(1,2)"));
+console.log("PASS localized target mapping and CSV export, zero/missing distinction and spreadsheet formula protection");
