@@ -36,11 +36,7 @@ export async function generateMetadata({ params }: LocalizedPageProps): Promise<
     keywords: page.keywords,
     alternates: {
       canonical: page.path,
-      languages: {
-        "en-US": "/ai-video-generator",
-        ...localizedLanguageAlternates(),
-        "x-default": "/ai-video-generator"
-      }
+      languages: categoryLanguagePaths("video")
     },
     openGraph: {
       title: page.title,

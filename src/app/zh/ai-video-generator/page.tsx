@@ -1,3 +1,4 @@
+import {categoryLanguagePaths} from "@/lib/category-global-content";
 import {localizedCategoryArt} from "@/lib/category-localized-art";
 import {LocalizedVideoCategoryPage} from "@/components/LocalizedVideoCategoryPage";
 import type { Metadata } from "next";
@@ -11,7 +12,7 @@ const art=localizedCategoryArt("video","zh");
 
 export const metadata: Metadata = {
   title: { absolute: page.title }, description: page.description, keywords: page.keywords,
-  alternates: { canonical: url, languages: { "en-US": "/ai-video-generator", ...localizedLanguageAlternates(), "x-default": "/ai-video-generator" } },
+  alternates: { canonical: url, languages: categoryLanguagePaths("video") },
   openGraph: { title: page.title, description: page.description, url, type: "website", locale: "zh_CN", siteName: "Crelavo",
     ...(art?{images:[{url:"https://www.crelavo.com"+art.src,alt:art.alt}]}:{}) },
   twitter: { card: art?"summary_large_image":"summary", title: page.title, description: page.description, ...(art?{images:["https://www.crelavo.com"+art.src]}:{}) },
