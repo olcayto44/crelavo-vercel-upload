@@ -11,6 +11,7 @@ on:
       - 'package-lock.json'
       - 'public/category-art/**'
       - 'scripts/category-release-audit.mjs'
+      - 'scripts/seo-full-sitemap-audit.mjs'
       - 'scripts/prepare-category-showcase-art.cjs'
       - 'scripts/category-locale-integrity-smoke.cjs'
       - 'scripts/e2e-dry-run-smoke.mts'
