@@ -79,3 +79,9 @@ assert(!matchesPartnerCheckout({...intent,checkout_url:intent.checkout_url+"&ref
 assert(!matchesPartnerCheckout({...intent,started_at:"2026-10-01T00:00:00Z"},"plan_test","CRELAVO-TEST",paidTime));
 assert(webhook.includes('partner.status!=="live"')&&webhook.includes("confirmed_payment_owner_required")&&webhook.includes("intents.every")&&webhook.includes('error?.code==="23505"')&&webhook.includes('payout_status:"pending_review"'));
 console.log("PASS affiliate exact paid receipt, net evidence, no renewals or preview, bounded checkout attribution, duplicate guard, pending only");
+
+const partnerStatusRoute=fs.readFileSync("src/app/api/admin/partners/applications/[id]/status/route.ts","utf8"),partnerCreateRoute=fs.readFileSync("src/app/api/admin/partners/applications/[id]/create-profile/route.ts","utf8"),partnerMigration=fs.readFileSync("docs/sql/partner-commission-payment-reference-unique.sql","utf8");
+assert(partnerStatusRoute.includes('status:"live"')&&partnerStatusRoute.includes('Active referral links are required')&&partnerStatusRoute.includes('partner_profile_status_conflict'));
+assert(partnerCreateRoute.includes('Approve the application before creating referral links'));
+assert(partnerMigration.includes('create unique index')&&partnerMigration.includes("'whop_webhook'")&&partnerMigration.includes("'stripe_webhook'"));
+console.log("PASS affiliate application/profile lifecycle guard and Whop ledger schema migration contract");

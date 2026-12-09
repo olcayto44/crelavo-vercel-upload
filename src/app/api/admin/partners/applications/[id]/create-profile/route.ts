@@ -59,6 +59,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     if (applicationError) throw applicationError;
     if (!application) return Response.json({ error: "Partner application not found." }, { status: 404 });
+    if (!["approved","approved_pending_code"].includes(application.status)) return Response.json({error:"Approve the application before creating referral links."},{status:409});
 
     const { data: existingProfile, error: existingError } = await supabase
       .from("partner_profiles")
@@ -67,6 +68,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       .maybeSingle();
 
     if (existingError) throw existingError;
+    if(existingProfile&&!['approved_pending_code'].includes(existingProfile.status)) return Response.json({error:'Existing partner profile requires review; no links were replaced.'},{status:409});
 
     const siteUrl = String(process.env.NEXT_PUBLIC_APP_URL ?? "https://crelavo.com");
     let profile = existingProfile;
