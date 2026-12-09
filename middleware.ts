@@ -35,5 +35,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/tr/:path*", "/de/:path*", "/fr/:path*", "/zh/:path*", "/dashboard/studio-v2", "/live-sales-credits", "/live-sales-credits-v2", "/dashboard/payment", "/deployBuilder", "/assistant/workspace/:path*", "/assistant-workstation-production/:path*"]
+  matcher: ["/ar/:path*", "/es/:path*", "/pt/:path*", "/hi/:path*", "/tr/:path*", "/de/:path*", "/fr/:path*", "/zh/:path*", "/dashboard/studio-v2", "/live-sales-credits", "/live-sales-credits-v2", "/dashboard/payment", "/deployBuilder", "/assistant/workspace/:path*", "/assistant-workstation-production/:path*"]
 };
