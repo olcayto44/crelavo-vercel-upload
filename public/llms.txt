@@ -31,6 +31,11 @@ Crelavo helps users plan AI video, image, product advertising, voice-over and we
 
 ## Localized entry points
 
+- [العربية: تحويل النص إلى فيديو](https://www.crelavo.com/ar/text-to-video)
+- [العربية: تحويل الصور إلى فيديو](https://www.crelavo.com/ar/image-to-video)
+- [العربية: تصوير المنتجات](https://www.crelavo.com/ar/ai-product-photography)
+- [العربية: التعليق الصوتي](https://www.crelavo.com/ar/ai-voice-over)
+
 - [Türkçe yapay zekâ video üreticisi](https://www.crelavo.com/tr/yapay-zeka-video-uretici)
 - [Deutsch: KI-Videogenerator](https://www.crelavo.com/de/ki-video-generator)
 - [Français : générateur vidéo IA](https://www.crelavo.com/fr/generateur-video-ia)
