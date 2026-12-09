@@ -44,5 +44,7 @@ console.log("PASS historical Whop audit read-only contract; provider runtime rem
 assert(audit.includes('data.variant_id')&&audit.includes('data.customer_email'));
 assert(audit.includes('new Set(plans).size===1')&&audit.includes('new Set(emails).size===1'));
 assert(audit.includes('c.http[String(r.status)]')&&audit.includes('c.idMismatch++'));
-assert(audit.includes('whop_historical_reference_audit_v2'));
+assert(audit.includes('whop_historical_reference_audit_v3'));
 console.log("PASS updated Whop field compatibility and aggregate diagnostics contract");
+
+assert(audit.includes("whopReportedNetMoney(data)")&&audit.includes("if(ownerOk&&planOk)c.ownerVerifiedUsdNet++"));

@@ -1,5 +1,5 @@
 import { buildVerifiedReturnAttribution } from "../src/lib/whop-return-ad-attribution.ts";
-import { verifiedWhopPurchase, whopReportedMoney } from "../src/lib/whop-verified-revenue.ts";
+import { verifiedWhopPurchase, whopReportedMoney, whopReportedNetMoney } from "../src/lib/whop-verified-revenue.ts";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { buildGoogleAdsPurchaseRequest, validateGoogleAdsPurchase, googleAdsDiagnosticCode } from "../src/lib/google-ads-data-manager.ts";
@@ -59,6 +59,11 @@ for (const patch of [{usd_total:0},{usd_total:"9.99"},{paid_at:null},{paid_at:"2
   assert.equal(verifiedWhopPurchase({...paid,...patch},paid.id),null);
 }
 assert.equal(verifiedWhopPurchase(paid,"pay_other"),null);
+const structured={...paid,usd_total:{amount:"9.99",currency:"usd"},refunded_amount:{amount:"0.00",currency:"try"},amount_after_fees:{amount:"8.12",currency:"usd"}};
+assert.deepEqual(verifiedWhopPurchase(structured,paid.id),{transactionId:paid.id,value:9.99,currency:"USD",paidAt});
+assert.deepEqual(whopReportedNetMoney(structured),{amount:8.12,currency:"usd"});
+assert.equal(whopReportedNetMoney(paid),null);
+for(const patch of [{usd_total:{amount:"9.99",currency:"eur"}},{usd_total:{amount:"9.99e0",currency:"usd"}},{refunded_amount:{amount:"0.01",currency:"try"}},{dispute_created_at:paidAt}])assert.equal(verifiedWhopPurchase({...structured,...patch},paid.id),null);
 console.log("Whop verified purchase and revenue checks: PASS");
 
 const attributionNow=Date.now();
