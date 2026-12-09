@@ -3,9 +3,12 @@ const {seoMarkets,seoSeeds,seoTarget,seoMarketById}=load("src/lib/seo-market-res
 assert.equal(seoMarkets.filter(x=>x.scope==="country").length,14);
 assert.equal(seoMarketById("AE-DXB").gscCountry,"ARE");assert.equal(seoMarketById("CN").engine,"baidu_bing");
 for(const language of ["en","tr"]){assert.equal(seoSeeds(language).length,150);assert.equal(new Set(seoSeeds(language)).size,150);}
-assert.equal(seoTarget("çöp adam animasyonu yapma","tr"),"/tr/yapay-zeka-animasyon-olusturucu");assert.equal(seoTarget("yapay zeka ürün fotoğrafı","tr"),null);
+assert.equal(seoTarget("çöp adam animasyonu yapma","tr"),"/tr/cubuk-adam-animasyonu");assert.equal(seoTarget("yapay zeka ürün fotoğrafı","tr"),null);
 const raw={status_code:20000,tasks:[{status_code:20000,cost:.05,result:[{keyword:"AI video generator",search_volume:200,cpc:1.2,competition_index:51,monthly_searches:[{year:2026,month:10,search_volume:100}]},{keyword:"text to video ai",search_volume:0}]}]};
 const r=parseMarketDemand(raw,["ai video generator","text to video ai","unknown"],"en");
 assert.equal(r.measured,2);assert.deepEqual(r.rows.map(x=>x.monthlySearches),[200,0,null]);assert.equal(r.rows[0].cpcUsd,1.2);
 assert.throws(()=>parseMarketDemand({...raw,status_code:40000},["test"],"en"));assert.throws(()=>parseMarketDemand({status_code:20000,tasks:[{status_code:40100,result:[]}]},["test"],"en"));
 console.log("PASS 14 country scopes plus Dubai, 300 unique editorial seeds, China and Dubai guards, measured volume versus missing, CPC and provider error fences");
+
+assert.throws(()=>parseMarketDemand(raw,["ai video generator"],"en","Singapore"));
+assert.equal(parseMarketDemand({...raw,tasks:[{...raw.tasks[0],data:{location_name:"Singapore"}}]},["ai video generator"],"en","Singapore").measured,1);

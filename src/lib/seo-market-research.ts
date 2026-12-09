@@ -734,7 +734,10 @@ export function seoSeeds(language:string,cluster="all"):string[]{
  return [];
 }
 export function seoTarget(keyword:string,language:string):string|null{
- const key=keyword.trim().toLowerCase();const row=seoKeywordClusters.find(x=>(language==="tr"?Array.from(x.tr):language==="en"?Array.from(x.en):[]).some(v=>v.toLowerCase()===key));
+ const key=keyword.trim().toLowerCase();
+ const specific:Record<string,string>={"tr:çöp adam animasyonu yapma":"/tr/cubuk-adam-animasyonu","en:stickman animation maker":"/products/stickman-animation","tr:dudak senkronizasyonu":"/tr/yapay-zeka-dudak-senkronizasyonu","en:ai lip sync":"/products/lip-sync","tr:yapay zeka ses klonlama":"/tr/yapay-zeka-ses-klonlama","en:ai voice cloning":"/products/voice-clone","en:trendyol product video":"/trendyol-product-video","en:shopify product video generator":"/shopify-product-link-to-ad-video","en:amazon product video generator":"/amazon-product-ad-video","tr:uzun videodan kısa video yapma":"/tr/yapay-zeka-video-kirpma","en:long video to short clips":"/products/video-clipping","en:ai video clipper":"/products/video-clipping","tr:yapay zeka uygulama oluşturma":"/tr/yapay-zeka-mobil-uygulama-olusturucu","en:ai app builder":"/ai-app-builder","tr:yapay zeka saas oluşturma":"/tr/yapay-zeka-saas-olusturucu","en:ai saas builder":"/products/saas","tr:yapay zeka sinematik video":"/tr/yapay-zeka-sinematik-video","en:ai cinematic video generator":"/products/cinematic-video"};
+ if(specific[language+":"+key])return specific[language+":"+key];
+ const row=seoKeywordClusters.find(x=>(language==="tr"?Array.from(x.tr):language==="en"?Array.from(x.en):[]).some(v=>v.toLowerCase()===key));
  return row?(language==="tr"?row.trPath:row.enPath):null;
 }
 export const seoCompetitors=["higgsfield.ai","topview.ai","pollo.ai","openart.ai","heygen.com","runwayml.com","creatify.ai"];

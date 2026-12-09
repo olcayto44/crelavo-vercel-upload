@@ -25,6 +25,6 @@ export async function POST(req:Request){
  const keywords=seoSeeds(language,cluster);if(!keywords.length||keywords.length>150)return reply({error:"No valid keywords."},400);
  try{
   const data=await getKeywordVolume({keywords,locationName:m.locationName,allLanguages:true});
-  return reply({ok:true,market:m.id,keywordLanguage:language,languageFilter:"all",...parseMarketDemand(data,keywords,language)});
+  return reply({ok:true,market:m.id,keywordLanguage:language,languageFilter:"all",...parseMarketDemand(data,keywords,language,m.locationName)});
  }catch{return reply({error:"Provider data unavailable or incomplete. Check balance/credentials before any retry."},502)}
 }
