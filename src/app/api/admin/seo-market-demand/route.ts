@@ -1,3 +1,4 @@
+import {parseLegacySeoMeasurement} from "@/lib/seo-legacy-measurement";
 import {requireAdminPermission} from "@/lib/admin-guard";
 import {seoMarketById,seoSeeds} from "@/lib/seo-market-research";
 import {parseMarketDemand} from "@/lib/seo-market-demand";
@@ -21,6 +22,15 @@ export async function GET(req:Request){
  const parsed=selection.safeParse(Object.fromEntries(new URL(req.url).searchParams));if(!parsed.success)return reply({error:"Invalid selection."},400);
  const {market,language,cluster}=parsed.data,m=seoMarketById(market);
  if(!m||!Array.from(m.languages as readonly string[]).includes(language)||m.engine!=="google"||m.locationNeedsVerification)return reply({error:"Unsupported market/language."},400);
+ if(cluster==="legacy"){
+  if(!((market==="TR"&&language==="tr")||(market==="US"&&language==="en")))return reply({ok:true,found:false});
+  try{
+   const r=await supabaseAdmin().from("admin_keyword_research").select("market,state,keywords,result").eq("market",market).eq("state","complete").order("updated_at",{ascending:false}).limit(1).maybeSingle();
+   if(r.error)return reply({error:"Historical measurement unavailable."},503);
+   if(!r.data)return reply({ok:true,found:false});
+   return reply({ok:true,found:true,...parseLegacySeoMeasurement(r.data,market,language)});
+  }catch{return reply({error:"Historical measurement unavailable."},503);}
+ }
  const keywords=seoSeeds(language,cluster);if(!keywords.length||keywords.length>150)return reply({error:"No valid keywords."},400);
  try{
   const r=await supabaseAdmin().from("platform_configs").select("value").eq("key",cacheKey(market,language,cluster,m.locationName,keywords)).maybeSingle();

@@ -85,3 +85,12 @@ const competitorUi=fs.readFileSync("src/components/AdminSeoCompetitorAgent.tsx",
 assert(competitorUi.includes("competitorContentEvidence.map")&&competitorUi.includes("confirmProviderCost:true")&&competitorUi.includes("m.engine===\"google\"&&!m.locationNeedsVerification"));
 assert(competitorLib.includes("seoTarget(item.keyword,input.languageCode)")&&competitorLib.includes("Editoryal inceleme gerekiyor"));
 console.log("PASS public competitor evidence separated from rank reports; canonical target reuse and owner cost consent");
+
+const {parseLegacySeoMeasurement}=load("src/lib/seo-legacy-measurement.ts");
+const legacyFixture={market:"TR",state:"complete",keywords:["yapay zeka video oluşturma","ürün fotoğrafı"],result:{market:"TR",currency:"USD",updatedAt:"2026-12-05T15:55:28.683Z",cost:0.09,rows:[{keyword:"yapay zeka video oluşturma",volume:22200,cpc:1.18,competitionIndex:66,competition:"MEDIUM"},{keyword:"ürün fotoğrafı",volume:720,cpc:1.82,competitionIndex:48,competition:"MEDIUM"}]}};
+const legacyParsed=parseLegacySeoMeasurement(legacyFixture,"TR","tr");
+assert.equal(legacyParsed.requested,2);assert.equal(legacyParsed.measured,2);assert.equal(legacyParsed.rows[0].monthlySearches,22200);assert.equal(legacyParsed.checkedAt,legacyFixture.result.updatedAt);assert.equal(legacyParsed.legacy,true);assert.equal(legacyParsed.fromCache,true);
+assert.throws(()=>parseLegacySeoMeasurement(legacyFixture,"US","en"));assert.throws(()=>parseLegacySeoMeasurement({...legacyFixture,result:{...legacyFixture.result,rows:[legacyFixture.result.rows[0],legacyFixture.result.rows[0]]}},"TR","tr"));assert.throws(()=>parseLegacySeoMeasurement({...legacyFixture,result:{...legacyFixture.result,currency:"EUR"}},"TR","tr"));
+assert(readPart.includes('cluster==="legacy"')&&readPart.includes('.from("admin_keyword_research")')&&!readPart.includes("getKeywordVolume("));
+assert(demandUi.includes("loadSaved(true)")&&demandUi.includes("tamamını temsil etmez"));
+console.log("PASS historical measurement exact scope, preserved dates, duplicate rejection and no paid provider request");
