@@ -65,3 +65,14 @@ assert(readPart.includes('cacheKey(market,language,cluster,m.locationName,keywor
 assert(demandRoute.includes('confirmProviderCost:z.literal(true)')&&demandRoute.includes('createHash("sha256")')&&demandRoute.includes('let cacheSaved=false')&&demandRoute.includes('fromCache:false,cacheSaved'));
 assert(demandUi.includes('Kayıtlı ölçümü getir (ücretsiz)')&&demandUi.includes('report?.cacheSaved===false')&&demandUi.includes('window.confirm('));
 console.log("PASS owner-only exact-scope saved SEO demand reads, no provider spend on GET, explicit paid consent and safe cache failure handling");
+
+const englishVideoPage=fs.readFileSync("src/components/CategoryDetailPage.tsx","utf8"),turkishVideoPage=fs.readFileSync("src/components/TurkishCategoryPage.tsx","utf8");
+const {getLocalizedEuropePage}=load("src/lib/localized-europe-pages.ts");
+const turkishVideoMeta=getLocalizedEuropePage("tr","yapay-zeka-video-uretici");
+assert.equal(turkishVideoMeta.path,seoTarget("yapay zeka video oluşturma","tr"));
+assert.equal(seoTarget("ai video generator","en"),"/ai-video-generator");
+assert(turkishVideoMeta.title.includes("Video Oluşturma")&&turkishVideoPage.includes("Yapay zekâ ile video nasıl oluşturulur?"));
+for(const url of ["/products/text-to-video","/products/image-to-video","/ai-product-video-generator","/products/ai-product-photography","/ai-ecommerce-campaign-generator"])assert(englishVideoPage.includes(url),url);
+for(const url of ["/tr/metinden-video-olusturma","/tr/fotograftan-video-olusturma","/tr/yapay-zeka-urun-videosu","/tr/yapay-zeka-urun-fotografi","/tr/yapay-zeka-reklam-kampanyasi"])assert(turkishVideoPage.includes(url),url);
+assert(englishVideoPage.includes("paid generation availability")&&turkishVideoPage.includes("Üretim ve model erişimini onay öncesinde"));
+console.log("PASS measured video intent mapped to stable canonical paths, localized guides and honest availability copy");
