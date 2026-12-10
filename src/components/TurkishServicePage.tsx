@@ -1,3 +1,4 @@
+import {SeoIntentGuide} from "@/components/SeoIntentGuide";
 import Link from "next/link";
 import {Header} from "@/components/Header";
 import {publicOrigin} from "@/lib/category-detail-meta";
@@ -10,6 +11,7 @@ export function TurkishServicePage({profile:p}:{profile:LocalizedServiceProfile}
  <nav className={styles.crumb} aria-label="Sayfa yolu"><Link href="/">Crelavo</Link><span>/</span><Link href="/categories">Kategoriler</Link><span>/</span><span aria-current="page">{p.title}</span><Link href={localizedServiceAlternates(p)["en-US"]} hrefLang="en-US" lang="en">English</Link>{localizedServiceAlternates(p).ar&&<Link href={localizedServiceAlternates(p).ar!} hrefLang="ar" lang="ar">العربية</Link>}{localizedServiceAlternates(p)["zh-Hans"]&&<Link href={localizedServiceAlternates(p)["zh-Hans"]!} hrefLang="zh-Hans" lang="zh-Hans">简体中文</Link>}</nav>
  <section className={styles.hero}><div><p className={styles.eyebrow}>CRELAVO AI STUDIO</p><h1>{p.title}</h1><p className={styles.lead}>{p.description}</p><div className={styles.actions}><Link href={href} className={styles.primary}>Projeyi başlat</Link><Link href="/tr/pricing" className={styles.secondary}>Fiyatları incele</Link></div><p className={styles.note}>Üretim ve teslim kapsamı onaydan önce belirlenir. Stüdyo arayüzünün bazı bölümleri İngilizce olabilir.</p></div><article className={styles.briefPanel}><h2>Projenizi planlayın</h2><p>{p.intro}</p></article></section>
  {p.sections.map(([heading,body])=><section className={styles.section} key={heading}><h2>{heading}</h2><p>{body}</p></section>)}
+ <SeoIntentGuide path={path}/>
  <section className={styles.section}><h2>Sık sorulan sorular</h2><div className={styles.faq}>{p.faq.map(([q,answer])=><details key={q}><summary>{q}</summary><p>{answer}</p></details>)}</div></section>
  <section className={styles.section}><h2>İlgili yapay zekâ araçları</h2><div className={styles.related}>{p.related.map(([label,path])=><Link key={path} href={path}>{label}</Link>)}</div></section>
  <section className={styles.final}><div><h2>Projenizi hazırlayın</h2><p>Fikrinizi tanımlayın, kapsamı ve üretim koşullarını inceleyin.</p></div><Link href={href} className={styles.primary}>Projeyi başlat</Link></section></div></main></>;
