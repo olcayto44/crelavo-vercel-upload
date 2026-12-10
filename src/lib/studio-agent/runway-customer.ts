@@ -1,5 +1,5 @@
 import "server-only";
-import {createHash} from "node:crypto";
+import {createHash,randomBytes} from "node:crypto";
 import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import {mkdtemp,writeFile,rm} from "node:fs/promises";
@@ -46,19 +46,64 @@ export async function readRunwayReceipt(id:string,claimedAt:string,key:string){
  const b=await json("https://api.dev.runwayml.com/v1/organization/usage",{method:"POST",headers:{Authorization:"Bearer "+key,"X-Runway-Version":"2024-11-06","Content-Type":"application/json"},body:JSON.stringify({startDate,beforeDate,tags:[tag],groupBy:"tag:crelavo-job"})});return parseRunwayUsage(b,id,startDate,beforeDate);
 }
 async function privateBucket(db:DB){const b=await db.storage.getBucket(bucket);if(b.error||b.data?.public!==false||Number(b.data.file_size_limit)!==52428800||b.data.allowed_mime_types?.join(",")!=="video/mp4")throw Error("runway_storage_unverified");return db.storage.from(bucket)}
+// One fixed synthetic acceptance request; no normal customer can enter this lane.
+// Approval is created separately by the operator, expires within 30 minutes and
+// cannot recreate a task after the durable claim or settlement.
+const runwayPilotId="c0f2d1a3-0ab3-4e3d-94b6-b5c560bb41f1",runwayPilotKey="runway_customer_pilot_20261210";
+const runwayPilotEmail="runway-customer-acceptance-20261210@example.com",runwayPilotTag="runway-customer-acceptance-v1";
+const runwayPilotPrompt="A cobalt blue ceramic mug slowly rotates on an ivory tabletop, soft daylight.";
+export function validRunwayPilotApproval(value:unknown,state:"approved"|"prepared",now=Date.now()){
+ if(!value||typeof value!=="object"||Array.isArray(value))return false;
+ const v=value as Record<string,unknown>,expiry=typeof v.expiresAt==="string"?Date.parse(v.expiresAt):NaN;
+ return v.state===state&&v.maxMicroUSD===600000&&v.id===runwayPilotId&&Number.isFinite(expiry)&&expiry>now&&expiry<=now+1800000&&(state==="approved"?v.owner==null:typeof v.owner==="string"&&uuid.test(v.owner));
+}
+async function runwayPilotTransition(db:DB,owner:string,action:"reserve"|"claim",hash:string){
+ const r=await db.rpc("studio_runway_customer_pilot_transition",{p_user:owner,p_id:runwayPilotId,p_action:action,p_hash:hash,p_prompt:action==="reserve"?runwayPilotPrompt:null});
+ if(r.error)throw Error("runway_pilot_transition_review");
+ return r.data;
+}
+async function prepareRunwayPilot(db:DB){
+ if(!runwayAdmission()||await runwayPolicy(db))return;
+ const a=await db.from("platform_configs").select("value").eq("key",runwayPilotKey).maybeSingle();
+ if(a.error||!validRunwayPilotApproval(a.data?.value,"approved"))return;
+ const approval=a.data!.value;
+ // Claim preparation before any fixture creation. A crash is review-only.
+ const prior=await db.from(table).select("id").or("id.eq."+runwayPilotId+",state.in.(reserved,claimed,submitted,reconcile_required)").limit(1);
+ if(prior.error||prior.data?.length)return;
+ const claim=await db.from("platform_configs").update({value:{...approval,state:"preparing"},updated_at:new Date().toISOString()}).eq("key",runwayPilotKey).eq("value->>state","approved").eq("value->>expiresAt",approval.expiresAt).select("key").maybeSingle();
+ if(claim.error||!claim.data)return;
+ const created=await db.auth.admin.createUser({email:runwayPilotEmail,password:randomBytes(32).toString("base64url")+"Aa1!",email_confirm:true,app_metadata:{crelavo_fixture:runwayPilotTag}});
+ const u=created.data.user;if(created.error||!u||u.email!==runwayPilotEmail||!u.email_confirmed_at||u.app_metadata?.crelavo_fixture!==runwayPilotTag)throw Error("runway_pilot_fixture_create_review");
+ const owner=u.id;
+ const profile=await db.from("profiles").select("id,email,role").eq("id",owner).maybeSingle();
+ if(profile.error||profile.data&&(profile.data.email!==runwayPilotEmail||profile.data.role!=="user"))throw Error("runway_pilot_profile_review");
+ if(!profile.data){const r=await db.from("profiles").insert({id:owner,email:runwayPilotEmail,role:"user",full_name:"Synthetic Runway acceptance"});if(r.error)throw Error("runway_pilot_profile_create_review");}
+ const w=await db.from("credit_balances").select("balance,reserved,current_subscription_credits,rolled_over_credits,topup_credits,bonus_credits").eq("user_id",owner).maybeSingle();
+ if(w.error||w.data&&(w.data.reserved!==0||w.data.current_subscription_credits!==0||w.data.rolled_over_credits!==0||w.data.topup_credits!==0||w.data.balance!==w.data.bonus_credits))throw Error("runway_pilot_wallet_review");
+ const seed=await db.from("credit_balances").upsert({user_id:owner,balance:1200,reserved:0,current_subscription_credits:0,rolled_over_credits:0,topup_credits:0,bonus_credits:1200,billing_cycle_ends_at:null,topup_expires_at:null},{onConflict:"user_id"});
+ if(seed.error)throw Error("runway_pilot_seed_review");
+ const prepared={...approval,owner,state:"prepared"};
+ if(!validRunwayPilotApproval(prepared,"prepared"))throw Error("runway_pilot_expired");
+ const r=await db.from("platform_configs").update({value:prepared,updated_at:new Date().toISOString()}).eq("key",runwayPilotKey).eq("value->>state","preparing").eq("value->>expiresAt",approval.expiresAt).select("key").maybeSingle();
+ if(r.error||!r.data)throw Error("runway_pilot_prepare_review");
+ const queued=await runwayPilotTransition(db,owner,"reserve",runwayHash(owner,runwayPilotPrompt));
+ if(queued.state!=="reserved")throw Error("runway_pilot_reserve_review");
+}
 export async function runwayCustomerTick(){
  if(!runwayScope())return "disabled";
- const db=supabaseAdmin(),q=await db.from(table).select("*").in("state",["reserved","claimed","submitted","reconcile_required"]).order("created_at").limit(1);
+ const db=supabaseAdmin();await prepareRunwayPilot(db);const q=await db.from(table).select("*").in("state",["reserved","claimed","submitted","reconcile_required"]).order("created_at").limit(1);
  if(q.error)throw Error("runway_queue_unavailable");const j=q.data?.[0];if(!j)return "idle";
  const owner=j.user_id,id=j.id,hash=j.plan_hash;
  if(!uuid.test(owner)||!uuid.test(id)||j.credits!==runwayCredits||j.cap_micro_usd!==runwayCap||hash!==runwayHash(owner,j.prompt))throw Error("runway_job_scope");
- const call=(action:string,extra:Record<string,unknown>={})=>runwayTransition(db,owner,id,hash,action,extra);
+ const pilot=id===runwayPilotId;
+ const call=(action:string,extra:Record<string,unknown>={})=>pilot&&action==="claim"?runwayPilotTransition(db,owner,"claim",hash):runwayTransition(db,owner,id,hash,action,extra);
  if(j.state==="claimed"||j.state==="reconcile_required")return "review_required";
  const key=process.env.RUNWAY_API_KEY?.trim();
  const headers={Authorization:"Bearer "+key,"X-Runway-Version":"2024-11-06","Content-Type":"application/json"};
  if(j.state==="reserved"){
   if(Date.parse(j.expires_at)<=Date.now()){await call("cancel");return "expired_refunded"}
-  if(!runwayAdmission()||!await runwayPolicy(db)||!key)return "admission_disabled";
+  if(!runwayAdmission()||!key)return "admission_disabled";
+  if(pilot){const a=await db.from("platform_configs").select("value").eq("key",runwayPilotKey).maybeSingle();if(a.error||!validRunwayPilotApproval(a.data?.value,"prepared")||a.data?.value.owner!==owner||j.prompt!==runwayPilotPrompt)return "pilot_approval_required";}else if(!await runwayPolicy(db))return "admission_disabled";
   const org=await json("https://api.dev.runwayml.com/v1/organization",{headers});
   if(!Number.isSafeInteger(org.creditBalance)||org.creditBalance<60||!org.tier?.models?.["gen4.5"])return "provider_capacity_review";
   await privateBucket(db);const claim=await call("claim");if(claim.state!=="claimed")return "not_claimed";
