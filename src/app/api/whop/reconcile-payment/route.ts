@@ -30,19 +30,9 @@ function firstString(...values: unknown[]) {
   return "";
 }
 
-function numericAmount(value: unknown) {
-  const amount = Number(value ?? 0);
-  return Number.isFinite(amount) ? amount : null;
-}
-
-function amountMatchesUsd(amount: number | null, expectedUsd: number | undefined) {
-  if (amount === null || typeof expectedUsd !== "number") return false;
-  return amount === expectedUsd || amount === expectedUsd * 100;
-}
-
 function displayAmountInCents(amount: number | null) {
   if (amount === null) return null;
-  return amount < 1000 ? Math.round(amount * 100) : Math.round(amount);
+  return Math.round(amount * 100);
 }
 
 function paymentPlan(payment: WhopObject) {
@@ -62,11 +52,11 @@ function paymentId(payment: WhopObject) {
 }
 
 function paymentAmount(payment: WhopObject) {
-  return numericAmount(payment.usd_total ?? payment.total ?? payment.amount_total ?? payment.amount);
+  return whopReportedMoney(payment).amount;
 }
 
 function paymentCurrency(payment: WhopObject) {
-  return firstString(payment.currency, "usd").toLowerCase();
+  return whopReportedMoney(payment).currency??firstString(payment.currency, "usd").toLowerCase();
 }
 
 function paymentStatus(payment: WhopObject) {
@@ -344,7 +334,7 @@ export async function POST(request: Request) {
     });
     const activationReason = (activation as { reason?: string }).reason;
     const activationProfile = (activation as { profile?: { id?: string } }).profile;
-    await recordPaymentFulfillment({ paymentId: resolvedPaymentId, userId: activationProfile?.id ?? null, planId, productTitle: product.name, amountUsd: paymentAmount(payment), credits: activation.activated || activationReason === "already_processed" ? credits : 0, kind: "credits", status: activation.activated || activationReason === "already_processed" ? "fulfilled" : "pending_user", billingReason: paymentBillingReason(payment) || activationReason || null });
+    await recordPaymentFulfillment({ paymentId: resolvedPaymentId, userId: activationProfile?.id ?? null, planId, productTitle: product.name, amountUsd: verifiedWhopPurchase(payment,resolvedPaymentId)?.value??0, credits: activation.activated || activationReason === "already_processed" ? credits : 0, kind: "credits", status: activation.activated || activationReason === "already_processed" ? "fulfilled" : "pending_user", billingReason: paymentBillingReason(payment) || activationReason || null });
     if (activation.activated && activationProfile?.id) await recordCreditLedger({ userId: activationProfile.id, delta: credits, reason: "purchase", paymentId: resolvedPaymentId, note: `checkout reconciliation | package=${product.id} | billing=${mappedPlan.billing}` });
     const isAlreadyProcessed = (activation as { reason?: string }).reason === "already_processed";
     const adminNotification = isAlreadyProcessed
