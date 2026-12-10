@@ -184,11 +184,9 @@ export function buildSeoCompetitorReport(input: {
     keyword: item.keyword,
     pageSlug: item.pageSlug,
     status: item.automationStatus,
-    nextStep: item.automationStatus === "ready_to_draft"
-      ? "Generate page draft from the content brief and add internal links."
-      : item.automationStatus === "needs_manual_review"
-        ? "Review competitor/legal wording before publishing the page draft."
-        : "Monitor rank/CTR and refresh metadata instead of creating a new page."
+    nextStep: item.automationStatus === "needs_manual_review"
+      ? "Review search intent, existing target pages and competitor wording before any new URL."
+      : "Monitor rank/CTR and refresh the existing canonical page; do not create a competing URL."
   }));
 
   return {
