@@ -76,3 +76,12 @@ for(const url of ["/products/text-to-video","/products/image-to-video","/ai-prod
 for(const url of ["/tr/metinden-video-olusturma","/tr/fotograftan-video-olusturma","/tr/yapay-zeka-urun-videosu","/tr/yapay-zeka-urun-fotografi","/tr/yapay-zeka-reklam-kampanyasi"])assert(turkishVideoPage.includes(url),url);
 assert(englishVideoPage.includes("paid generation availability")&&turkishVideoPage.includes("Üretim ve model erişimini onay öncesinde"));
 console.log("PASS measured video intent mapped to stable canonical paths, localized guides and honest availability copy");
+
+const {competitorContentEvidence}=load("src/lib/seo-competitor-content-evidence.ts");
+assert.equal(competitorContentEvidence.length,7);
+assert.equal(new Set(competitorContentEvidence.map(r=>r.domain)).size,7);
+assert(competitorContentEvidence.every(r=>r.url.startsWith("https://")&&r.target.startsWith("/")&&!Object.hasOwn(r,"rank")));
+const competitorUi=fs.readFileSync("src/components/AdminSeoCompetitorAgent.tsx","utf8"),competitorLib=fs.readFileSync("src/lib/seo-competitor-agent.ts","utf8");
+assert(competitorUi.includes("competitorContentEvidence.map")&&competitorUi.includes("confirmProviderCost:true")&&competitorUi.includes("m.engine===\"google\"&&!m.locationNeedsVerification"));
+assert(competitorLib.includes("seoTarget(item.keyword,input.languageCode)")&&competitorLib.includes("Editoryal inceleme gerekiyor"));
+console.log("PASS public competitor evidence separated from rank reports; canonical target reuse and owner cost consent");

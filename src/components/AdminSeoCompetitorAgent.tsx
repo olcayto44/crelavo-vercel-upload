@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import {competitorContentEvidence} from "@/lib/seo-competitor-content-evidence";
+import {seoMarkets,seoSeeds} from "@/lib/seo-market-research";
 import type { SeoCompetitorAnalysisReport } from "@/lib/seo-competitor-agent";
 
 type AgentMode = "idle" | "running" | "ready" | "error";
 
 const defaultCompetitors = "higgsfield.ai\ntopview.ai\npollo.ai\nopenart.ai\nheygen.com\nrunwayml.com\ncreatify.ai";
-const defaultKeywords = "ai video generator\nai product video generator\nshopify video ad maker\nheygen alternative\nrunway alternative";
+const defaultKeywords = "ai video generator\nai product video generator\nai ad video generator\nai product photography\nai influencer generator";
 
 export function AdminSeoCompetitorAgent() {
   const [ownDomain, setOwnDomain] = useState("crelavo.com");
@@ -57,6 +59,11 @@ export function AdminSeoCompetitorAgent() {
       <h2>Rakip keyword boşluklarını güvenli SEO aksiyonlarına çevir</h2>
       <p style={{ color: "var(--muted)", marginTop: 0 }}>Bu araç yalnızca SERP/keyword sinyali toplar; ücretli medya üretimi, reklam başlatma veya sahte claim üretmez. Rakipleri kötülemeden landing page, comparison page ve içerik fırsatı çıkarır.</p>
 
+      <details open><summary>7 rakip: kamuya açık içerik incelemesi · 10 Aralık 2026</summary><p>Bu kayıtlar rakiplerin yayınladığı hizmet sayfalarıdır. Google sıralaması, arama hacmi veya doğrulanmış üretim sonucu değildir. Mevcut Crelavo URL’lerini kullan; her kelimeye yeni sayfa açma.</p><div className="provider-job-list">{competitorContentEvidence.map(row=><div className="provider-job-chip" key={row.domain}><strong>{row.domain} · {row.topic}</strong><span>{row.keyword} · <a href={row.url} target="_blank" rel="noreferrer">Kaynak sayfa</a> · <a href={row.target}>Crelavo hedefi</a></span><small>{row.action}</small></div>)}</div></details>
+      <div className="brief-two-col">
+        <label>Hazır pazar ve dil<select value={locationName+"|"+languageCode} onChange={event=>{const [location,language]=event.target.value.split("|");setLocationName(location);setLanguageCode(language);const seeds=seoSeeds(language);setKeywords(seeds.slice(0,5).join("\n"));setReport(null);setMessage("Pazar seçildi. En fazla beş kelimeyi düzenleyip ücret onayı verin.");}}>{!seoMarkets.some(m=>m.engine==="google"&&!m.locationNeedsVerification&&m.locationName===locationName&&(m.languages as readonly string[]).includes(languageCode))&&<option value={locationName+"|"+languageCode}>Özel / doğrulanmamış seçim</option>}{seoMarkets.filter(m=>m.engine==="google"&&!m.locationNeedsVerification).flatMap(m=>m.languages.map(language=><option key={m.id+"|"+language} value={m.locationName+"|"+language}>{m.label} · {language}</option>))}</select></label>
+        <p>Çin ana karası için Baidu/Bing araştırması gerekir; Dubai şehir kodu doğrulanmadan ücretli Google sorgusu gönderilmez.</p>
+      </div>
       <div className="brief-two-col">
         <p>Yalnızca canlı yönetici oturumu. En fazla beş kelime; ücretli sorgu öncesi açık onay gerekir.</p>
         <label>Own domain<input value={ownDomain} onChange={(event) => setOwnDomain(event.target.value)} placeholder="crelavo.com" /></label>

@@ -1,3 +1,4 @@
+import {seoTarget} from "@/lib/seo-market-research";
 import { buildSeoActionPlan, type SeoActionPlanItem } from "@/lib/seo-action-plan";
 
 export type SerpItemSummary = {
@@ -103,21 +104,21 @@ function classifyDifficulty(ownRank: number | null, competitorRanks: Array<{ dom
   if (ownRank && ownRank <= 10) return "easy" as const;
   if (competitorRanks.some((item) => item.rank <= 5)) return "hard" as const;
   if (competitorRanks.some((item) => item.rank <= 10)) return "medium" as const;
-  return "easy" as const;
+  return "medium" as const;
 }
 
 function actionFor(keyword: string, ownRank: number | null, difficulty: KeywordOpportunity["difficulty"], searchVolume?: number | null) {
   const volumeSignal = typeof searchVolume === "number" ? ` Aylık hacim sinyali: ${searchVolume}.` : "";
   if (ownRank && ownRank <= 10) return `Mevcut görünürlüğü güçlendir: ${keyword} sayfasında title/meta CTR testi, schema ve iç link ekle.${volumeSignal}`;
-  if (difficulty === "hard") return `Rakip güçlü: ${keyword} için karşılaştırma + kullanım senaryosu + pricing/credit farkı sayfası hazırla.${volumeSignal}`;
-  if (difficulty === "medium") return `Fırsat var: ${keyword} için özgün örnekler, fiyat/credit farkı, FAQ ve internal link içeren landing page oluştur.${volumeSignal}`;
-  return `Hızlı kazanım: ${keyword} için otomatik brief’li landing/blog/free-tool sayfası üret, kopya programmatic içerikten kaçın.${volumeSignal}`;
+  if (difficulty === "hard") return `Rakip görünür: ${keyword} için mevcut hedefte kullanım senaryosu ve doğrulanmış kapsamı incele.${volumeSignal}`;
+  if (difficulty === "medium") return `${keyword} için mevcut hedefi, örnekleri, FAQ ve iç bağlantıları incele.${volumeSignal}`;
+  return `${keyword} için mevcut görünürlüğü ve hedef URL’yi doğrula; yeni sayfa açmadan önce içerik çakışmasını incele.${volumeSignal}`;
 }
 
 function contentGapFor(snapshot: { ownRank: number | null; competitors: Array<{ domain: string; rank: number | null }>; topResults: SerpItemSummary[] }) {
   if (!snapshot.topResults.length) return "SERP boş ya da veri sınırlı; önce manuel SERP kontrolü yap.";
-  if (!snapshot.ownRank && snapshot.competitors.some((item) => typeof item.rank === "number" && item.rank <= 5)) return "Crelavo görünmüyor, rakip ilk 5’te; dedicated landing/comparison page gerekiyor.";
-  if (!snapshot.ownRank) return "Crelavo top 10’da değil; yeni sayfa + iç link ağı gerekiyor.";
+  if (!snapshot.ownRank && snapshot.competitors.some((item) => typeof item.rank === "number" && item.rank <= 5)) return "Crelavo ilk 10 organik sonuçta gözlenmedi; rakip ilk 5’te. Mevcut hedef sayfayı ve arama niyetini incele.";
+  if (!snapshot.ownRank) return "Crelavo ilk 10 organik sonuçta gözlenmedi; önce mevcut hedef ve iç bağlantıları incele.";
   if (snapshot.ownRank > 5) return "Crelavo top 10’da ama üst sıra değil; CTR, FAQ, schema ve internal link iyileştirmesi gerekiyor.";
   return "Crelavo görünür; sayfayı güncel tut, yeni iç linklerle koru.";
 }
@@ -172,17 +173,20 @@ export function buildSeoCompetitorReport(input: {
 
   const ownTop10Count = snapshots.filter((item) => typeof item.ownRank === "number" && item.ownRank <= 10).length;
   const competitorTop10Wins = snapshots.reduce((total, item) => total + item.competitors.filter((competitor) => typeof competitor.rank === "number" && competitor.rank <= 10).length, 0);
-  const actionPlan = buildSeoActionPlan(opportunities);
+  const actionPlan = buildSeoActionPlan(opportunities).map(item=>{
+    const target=seoTarget(item.keyword,input.languageCode);
+    if(!target)return {...item,pageSlug:"Editoryal inceleme gerekiyor",internalLinks:[],internalLinkPlan:[],automationStatus:"needs_manual_review" as const,brief:"Bu kelime için doğrulanmış mevcut hedef yok. Benzer sayfaları ve arama niyetini incelemeden yeni URL önerilmez."};
+    const internalLinkPlan=item.internalLinkPlan.filter(link=>link.from!==target).map(link=>({...link,to:target}));
+    return {...item,pageSlug:target,pageType:"landing" as const,internalLinks:internalLinkPlan.map(link=>link.from+" → "+link.to),internalLinkPlan,automationStatus:"monitor_only" as const,brief:"Mevcut canonical sayfayı incele: "+target+". Yeni URL açma; gerçek sıralama, CTR ve içerik farkına göre iyileştirme yap."};
+  });
   const internalLinkQueue = actionPlan.flatMap((item) => item.internalLinkPlan);
   const automationQueue = actionPlan.map((item) => ({
     keyword: item.keyword,
     pageSlug: item.pageSlug,
     status: item.automationStatus,
-    nextStep: item.automationStatus === "ready_to_draft"
-      ? "Generate page draft from the content brief and add internal links."
-      : item.automationStatus === "needs_manual_review"
-        ? "Review competitor/legal wording before publishing the page draft."
-        : "Monitor rank/CTR and refresh metadata instead of creating a new page."
+    nextStep: item.automationStatus === "needs_manual_review"
+      ? "Review search intent, existing target pages and competitor wording before any new URL."
+      : "Monitor rank/CTR and refresh the existing canonical page; do not create a competing URL."
   }));
 
   return {
