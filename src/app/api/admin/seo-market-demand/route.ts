@@ -4,9 +4,35 @@ import {parseMarketDemand} from "@/lib/seo-market-demand";
 import {getKeywordVolume} from "@/lib/providers/dataforseo";
 import {rateLimit,rateLimitResponse} from "@/lib/security";
 import {z} from "zod";
+import {createHash} from "node:crypto";
+import {supabaseAdmin} from "@/lib/supabase";
 export const runtime="nodejs",dynamic="force-dynamic";
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
-const schema=z.strictObject({market:z.string().min(2).max(12),language:z.string().min(2).max(8),cluster:z.string().min(1).max(40),confirmProviderCost:z.literal(true)});
+const selection=z.strictObject({market:z.string().min(2).max(12),language:z.string().min(2).max(8),cluster:z.string().min(1).max(40)});
+const schema=selection.extend({confirmProviderCost:z.literal(true)});
+function cacheKey(market:string,language:string,cluster:string,location:string,keywords:string[]){
+ return "seo_market_demand_v1:"+createHash("sha256").update(JSON.stringify([market,language,cluster,location,keywords])).digest("hex");
+}
+export async function GET(req:Request){
+ if(process.env.VERCEL_ENV!=="production"||new URL(req.url).origin!=="https://www.crelavo.com")return reply({error:"Production owner session required."},403);
+ const access=await requireAdminPermission(req,"owner");if(!access.ok)return access.response;
+ if(access.context.source!=="env-session")return reply({error:"Owner browser session required."},403);
+ const limit=rateLimit({key:"seo-market-cache:"+access.context.email,limit:20,windowMs:60000});if(!limit.allowed)return rateLimitResponse(limit.resetAt);
+ const parsed=selection.safeParse(Object.fromEntries(new URL(req.url).searchParams));if(!parsed.success)return reply({error:"Invalid selection."},400);
+ const {market,language,cluster}=parsed.data,m=seoMarketById(market);
+ if(!m||!Array.from(m.languages as readonly string[]).includes(language)||m.engine!=="google"||m.locationNeedsVerification)return reply({error:"Unsupported market/language."},400);
+ const keywords=seoSeeds(language,cluster);if(!keywords.length||keywords.length>150)return reply({error:"No valid keywords."},400);
+ try{
+  const r=await supabaseAdmin().from("platform_configs").select("value").eq("key",cacheKey(market,language,cluster,m.locationName,keywords)).maybeSingle();
+  if(r.error)return reply({error:"Saved measurement unavailable."},503);
+  if(!r.data)return reply({ok:true,found:false});
+  const v=r.data.value as Record<string,unknown>|null;
+  if(!v||v.market!==market||v.keywordLanguage!==language||v.requested!==keywords.length||v.source!=="DataForSEO Google Ads search volume"||typeof v.checkedAt!=="string"||!Number.isFinite(Date.parse(v.checkedAt))||Date.parse(v.checkedAt)>Date.now()||!Array.isArray(v.rows)||v.rows.length!==keywords.length)return reply({error:"Saved measurement unavailable."},503);
+  const actual=v.rows.map(x=>x?.keyword);
+  if(new Set(actual).size!==keywords.length||keywords.some(k=>!actual.includes(k)))return reply({error:"Saved measurement unavailable."},503);
+  return reply({...v,ok:true,found:true,fromCache:true,cacheSaved:true});
+ }catch{return reply({error:"Saved measurement unavailable."},503);}
+}
 export async function POST(req:Request){
  if(process.env.VERCEL_ENV!=="production"||new URL(req.url).origin!=="https://www.crelavo.com"||req.headers.get("origin")!=="https://www.crelavo.com")return reply({error:"Production owner session required."},403);
  const access=await requireAdminPermission(req,"owner");if(!access.ok)return access.response;
@@ -25,6 +51,9 @@ export async function POST(req:Request){
  const keywords=seoSeeds(language,cluster);if(!keywords.length||keywords.length>150)return reply({error:"No valid keywords."},400);
  try{
   const data=await getKeywordVolume({keywords,locationName:m.locationName,allLanguages:true});
-  return reply({ok:true,market:m.id,keywordLanguage:language,languageFilter:"all",...parseMarketDemand(data,keywords,language,m.locationName)});
+  const report={market:m.id,keywordLanguage:language,languageFilter:"all",...parseMarketDemand(data,keywords,language,m.locationName)};
+  // A storage failure must not turn a successful paid provider response into a retryable error.
+  let cacheSaved=false;try{const saved=await supabaseAdmin().from("platform_configs").upsert({key:cacheKey(market,language,cluster,m.locationName,keywords),value:report,description:"Owner-only verified SEO market measurement",updated_at:new Date().toISOString()},{onConflict:"key"});cacheSaved=!saved.error;}catch{/* report remains downloadable */}
+  return reply({ok:true,...report,fromCache:false,cacheSaved});
  }catch{return reply({error:"Provider data unavailable or incomplete. Check balance/credentials before any retry."},502)}
 }
