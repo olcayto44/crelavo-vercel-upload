@@ -2,7 +2,7 @@ import { requireAdminPermission } from "@/lib/admin-guard";
 import { normalizePartnerCode } from "@/lib/partner-program";
 import { supabaseAdmin } from "@/lib/supabase";
 
-const allowedPayoutStatuses = ["pending_review", "approved", "rejected", "paid", "manual_margin_review", "no_commission"];
+const allowedPayoutStatuses = ["pending_review", "rejected", "manual_margin_review", "no_commission"]; // A manual draft cannot create a payable record.
 
 function toMoney(value: unknown) {
   const normalized = String(value ?? "")
@@ -33,8 +33,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "Partner code, customer email, purchase category and package name are required." }, { status: 400 });
   }
 
-  if (purchaseAmount <= 0 || commissionPercent < 0) {
-    return Response.json({ error: "Purchase amount must be above 0 and commission percent cannot be negative." }, { status: 400 });
+  if (purchaseAmount <= 0 || commissionPercent < 0 || commissionPercent > 30 || commissionAmount !== toMoney((purchaseAmount * commissionPercent) / 100)) {
+    return Response.json({ error: "Purchase amount and commission must match the permitted 0–30% rate." }, { status: 400 });
   }
 
   if (!allowedPayoutStatuses.includes(payoutStatus)) {
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
       .from("partner_referral_events")
       .insert({
         partner_code: partnerCode,
-        event_type: "purchase",
+        event_type: "commission_pending",
         email: customerEmail,
         ip_address: "manual_admin",
         country: "Unknown",

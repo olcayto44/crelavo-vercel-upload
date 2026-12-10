@@ -8,7 +8,7 @@ export function ManualPartnerCommissionForm() {
   const [adminEmail, setAdminEmail] = useState("");
   const [adminToken, setAdminToken] = useState(() => getStoredAdminApiToken());
   const [purchaseAmount, setPurchaseAmount] = useState("499");
-  const [commissionPercent, setCommissionPercent] = useState("35");
+  const [commissionPercent, setCommissionPercent] = useState("15");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -66,7 +66,7 @@ export function ManualPartnerCommissionForm() {
   return (
     <form className="card" onSubmit={onSubmit} style={{ marginTop: 16 }}>
       <h3>Manual purchase / commission attribution</h3>
-      <p style={{ color: "var(--muted)" }}>Use this while Whop/referral attribution is reviewed manually before full automation. It creates one commission ledger record and one manual purchase referral event.</p>
+      <p style={{ color: "var(--muted)" }}>Use this while Whop/referral attribution is reviewed manually before full automation. It creates a review-only commission record, not a verified purchase or payable amount.</p>
       <div className="brief-two-col">
         <AdminCredentialFields adminEmail={adminEmail} adminToken={adminToken} onAdminEmailChange={setAdminEmail} onAdminTokenChange={setAdminToken} />
       </div>
@@ -80,7 +80,7 @@ export function ManualPartnerCommissionForm() {
         <div className="field"><label>Commission amount</label><input name="commission_amount" readOnly value={commissionAmount} /></div>
         <div className="field"><label>Currency</label><input name="currency" defaultValue="USD" /></div>
         <div className="field"><label>Payment reference</label><input name="payment_reference" placeholder="Whop payment reference, checkout receipt, manual invoice" /></div>
-        <div className="field"><label>Payout status</label><select name="payout_status" defaultValue="pending_review"><option value="pending_review">pending_review</option><option value="approved">approved</option><option value="manual_margin_review">manual_margin_review</option><option value="no_commission">no_commission</option></select></div>
+        <div className="field"><label>Payout status</label><select name="payout_status" defaultValue="pending_review"><option value="pending_review">pending_review</option><option value="manual_margin_review">manual_margin_review</option><option value="no_commission">no_commission</option></select></div>
         <div className="field"><label>Payout window</label><input name="payout_window" placeholder="2026-W28" /></div>
       </div>
       <div className="field"><label>Admin notes</label><textarea name="admin_notes" rows={3} placeholder="Why this commission was added manually" /></div>
