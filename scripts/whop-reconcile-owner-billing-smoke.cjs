@@ -87,3 +87,24 @@ assert(partnerMigration.includes('create unique index')&&partnerMigration.includ
 console.log("PASS affiliate application/profile lifecycle guard and Whop ledger schema migration contract");
 
 const {commissionReviewEvidence}=load("src/lib/partner-commission-release.ts");const cr={payment_reference:"pay_test123",purchase_amount:59,commission_amount:8.85,currency:"USD",source:"whop_webhook",payout_window:"2027-01-08"};const hold=Date.parse("2027-01-08T12:00:00Z");assert.equal(commissionReviewEvidence(pp,cr,hold-1),false);assert.equal(commissionReviewEvidence(pp,cr,hold),true);assert.equal(commissionReviewEvidence({...pp,refunded_at:paidTime},cr,hold),false);assert.equal(commissionReviewEvidence({...pp,dispute_created_at:paidTime},cr,hold),false);assert.equal(commissionReviewEvidence(pp,{...cr,source:"manual_admin"},hold),false);assert.equal(commissionReviewEvidence(pp,{...cr,commission_amount:56},hold),false);assert.equal(commissionReviewEvidence(pp,{...cr,payout_window:"2026-12-09"},hold),false);const approvalRoute=fs.readFileSync("src/app/api/admin/partners/commissions/[id]/status/route.ts","utf8"),manualRoute=fs.readFileSync("src/app/api/admin/partners/commissions/route.ts","utf8");assert(approvalRoute.includes("commissionReviewEvidence(payment,row)")&&approvalRoute.includes("body.marginReviewed!==true")&&approvalRoute.includes('payoutStatus==="paid"')&&approvalRoute.includes('.eq("payout_status",row.payout_status)'));assert(manualRoute.includes('["pending_review", "rejected", "manual_margin_review", "no_commission"]')&&!manualRoute.includes('event_type: "purchase"'));console.log("PASS 30-day affiliate hold, current refund/dispute and net checks, manual draft and terminal status guards");
+
+const {creditPaymentDecision}=load("src/lib/whop-credit-payment-decision.ts");
+const full={id:"pay_terms123",status:"paid",substatus:"succeeded",paid_at:paidTime,usd_total:{amount:"59.00",currency:"usd"},billing_reason:"subscription_cycle"};
+const business=findPaymentProduct("business"),topup=findPaymentProduct("topup_starter"),pro=findPaymentProduct("pro"),team=findPaymentProduct("team");
+assert.equal(creditPaymentDecision(business,"monthly",full,full.id,now).add,true);
+assert.equal(creditPaymentDecision(business,"monthly",{...full,usd_total:10},full.id,now).review,true);
+assert.equal(creditPaymentDecision(business,"monthly",{...full,usd_total:10,billing_reason:"subscription_create"},full.id,now).reason,"preview_setup_payment_no_full_credits");
+assert.equal(creditPaymentDecision(business,"monthly",{...full,usd_total:1,billing_reason:"subscription_create"},full.id,now).review,true);
+assert.equal(creditPaymentDecision(topup,"one_time",{...full,usd_total:0.10},full.id,now).review,true);
+assert.equal(creditPaymentDecision(topup,"one_time",{...full,usd_total:10},full.id,now).add,true);
+assert.equal(creditPaymentDecision(topup,"monthly",full,full.id,now).review,true);
+assert.equal(creditPaymentDecision(business,"monthly",{...full,status:"failed"},full.id,now).add,false);
+assert.equal(creditPaymentDecision(business,"monthly",{...full,refunded_at:paidTime},full.id,now).add,false);
+assert.equal(creditPaymentDecision(business,"monthly",{...full,usd_total:{amount:"59.00",currency:"eur"}},full.id,now).review,true);
+assert.equal(creditPaymentDecision(pro,"monthly",{...full,usd_total:0,membership:{status:"trialing"}},full.id,now).reason,"free_trial_started_no_full_credits");
+assert.equal(creditPaymentDecision(team,"yearly",{...full,usd_total:1300},full.id,now).add,true);
+assert.equal(creditPaymentDecision(team,"yearly",{...full,usd_total:130},full.id,now).review,true);
+assert(webhook.indexOf("if(activationDecision?.review)")<webhook.indexOf("const profile = email ? await profileByEmail(email, name) : null;"));
+assert(c.indexOf("if(activationDecision?.review)",start)<c.indexOf("const analyticsProfile",start));
+assert(webhook.includes("const verifiedPayment=verifiedWhopPurchase(payment,paymentReference)")&&!webhook.includes("inferWhopAmountUsd("));
+console.log("PASS shared Whop verified payment terms, structured USD, preview separation and underpayment rejection");
