@@ -40,6 +40,10 @@ try {
 const {seoIntentGuides}=load("src/lib/seo-intent-guides.ts");
 if(Object.keys(seoIntentGuides).length!==22)throw Error("Unexpected search intent guide scope");
 for(const [path,guide] of Object.entries(seoIntentGuides)){
+ if(!guide.title.trim()||!guide.intro.trim()||guide.steps.length!==3||guide.steps.some(([heading,body])=>!heading.trim()||!body.trim()))throw Error("Incomplete editorial guide "+path);
+ if(new Set(guide.links.map(([,url])=>url)).size!==guide.links.length||guide.links.some(([label,url])=>!label.trim()||url===path||!url.startsWith("/")))throw Error("Duplicate, self or external guide link "+path);
+}
+for(const [path,guide] of Object.entries(seoIntentGuides)){
  if(!allSitemapPaths.has(path)||guide.links.some(([,url])=>!allSitemapPaths.has(url)||retiredPaths.has(url)))throw Error("Noncanonical guide target "+path);
  const response=await page.goto(new URL(path,base).href,{waitUntil:"domcontentloaded",timeout:30000});
  if(response?.status()!==200)throw Error("Guide page HTTP "+path);
