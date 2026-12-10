@@ -1,6 +1,6 @@
 import {creditPaymentDecision} from "@/lib/whop-credit-payment-decision";
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
-import { whopReportedMoney } from "@/lib/whop-verified-revenue";
+import { whopReportedMoney, verifiedWhopPurchase } from "@/lib/whop-verified-revenue";
 import {verifiedPartnerPayment,matchesPartnerCheckout} from "@/lib/partner-paid-attribution";
 import crypto from "node:crypto";
 import { sendPaidAdConversions } from "@/lib/ad-conversions";
@@ -45,19 +45,9 @@ function firstString(...values: unknown[]) {
   return "";
 }
 
-function numericAmount(value: unknown) {
-  const amount = Number(value ?? 0);
-  return Number.isFinite(amount) ? amount : null;
-}
-
-function amountMatchesUsd(amount: number | null, expectedUsd: number | undefined) {
-  if (amount === null || typeof expectedUsd !== "number") return false;
-  return amount === expectedUsd || amount === expectedUsd * 100;
-}
-
 function displayAmountInCents(amount: number | null) {
   if (amount === null) return null;
-  return amount < 1000 ? Math.round(amount * 100) : Math.round(amount);
+  return Math.round(amount * 100);
 }
 
 function normalizeBase64(value: string) {
@@ -166,11 +156,11 @@ function paymentId(payment: WhopObject) {
 }
 
 function paymentAmount(payment: WhopObject) {
-  return numericAmount(payment.usd_total ?? payment.total ?? payment.amount_total ?? payment.amount);
+  return whopReportedMoney(payment).amount;
 }
 
 function paymentCurrency(payment: WhopObject) {
-  return firstString(payment.currency, "usd").toLowerCase();
+  return whopReportedMoney(payment).currency??firstString(payment.currency, "usd").toLowerCase();
 }
 
 function paymentStatus(payment: WhopObject) {
@@ -261,22 +251,7 @@ function paymentPartnerCode(payment: WhopObject) {
   ));
 }
 
-function expectedProductAmountUsd(product: Product, billing: string) {
-  if (product.planType === "subscription" || product.planType === "service_subscription") {
-    return billing === "yearly" && "yearlyPriceUsd" in product && typeof product.yearlyPriceUsd === "number" ? product.yearlyPriceUsd : billing === "yearly" ? product.priceUsd * 10 : product.priceUsd;
-  }
-  return product.priceUsd;
-}
 
-function inferWhopAmountUsd(amount: number | null, product: Product, billing: string) {
-  if (amount === null) return 0;
-  const expected = expectedProductAmountUsd(product, billing);
-  const setupFee = "setupFeeUsd" in product && typeof product.setupFeeUsd === "number" ? product.setupFeeUsd : null;
-  if (setupFee !== null && amount === setupFee * 100) return setupFee;
-  if (amount === expected * 100) return expected;
-  if (amount > 10000) return Number((amount / 100).toFixed(2));
-  return Number(amount.toFixed(2));
-}
 
 async function recordPartnerCommissionFromPayment(input: { payment: WhopObject; product: Product; billing: string; planId:string; paymentReference: string; customerEmail: string; ownerId:string|null; eligible:boolean }) {
   const partnerCode = paymentPartnerCode(input.payment);
@@ -495,13 +470,14 @@ async function handlePaymentSucceeded(event: string, payment: WhopObject, webhoo
   const partnerCommissionResult = await recordPartnerCommissionFromPayment({
     payment,product,billing:mappedPlan.billing,planId,paymentReference,customerEmail:email,ownerId:profile?.id??null,eligible:activationDecision.add
   }).catch(() => ({ skipped: true, reason: "partner_commission_record_failed" }));
-  const amountUsd = inferWhopAmountUsd(amount, product, mappedPlan.billing);
-  const adConversionEventName = activationDecision.add ? "business_paid" : activationDecision.reason === "preview_setup_payment_no_full_credits" ? "preview_paid" : null;
+  const verifiedPayment=verifiedWhopPurchase(payment,paymentReference);
+  const amountUsd = verifiedPayment?.value??0;
+  const adConversionEventName = verifiedPayment ? (activationDecision.add ? "business_paid" : activationDecision.reason === "preview_setup_payment_no_full_credits" ? "preview_paid" : null) : null;
   const adConversionResult = adConversionEventName ? await sendPaidAdConversions({
     eventName: adConversionEventName,
     eventId: `whop:${paymentReference}:${adConversionEventName}`,
     valueUsd: amountUsd,
-    currency: paymentCurrency(payment).toUpperCase(),
+    currency: "USD",
     email,
     productId: product.id,
     packageName: product.name,
