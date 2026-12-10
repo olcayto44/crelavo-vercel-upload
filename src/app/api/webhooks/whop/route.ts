@@ -1,3 +1,4 @@
+import {creditPaymentDecision} from "@/lib/whop-credit-payment-decision";
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
 import { whopReportedMoney } from "@/lib/whop-verified-revenue";
 import {verifiedPartnerPayment,matchesPartnerCheckout} from "@/lib/partner-paid-attribution";
@@ -319,29 +320,6 @@ function creditsForProduct(product: Product, billing: string) {
   return creditsForBilling(product, billing);
 }
 
-function shouldAddCredits(product: Product, billing: string, payment: WhopObject) {
-  if (!product.credits || product.credits <= 0) return { add: false, reason: "no_credits_to_add" };
-
-  const amount = paymentAmount(payment);
-  const reason = paymentBillingReason(payment);
-  const status = membershipStatus(payment);
-
-  if (product.planType === "topup") return { add: true, reason: "one_time_credit_purchase" };
-
-  if (product.planType !== "subscription") return { add: false, reason: "service_subscription_no_credit_balance" };
-
-  const setupFeeUsd = "setupFeeUsd" in product && typeof product.setupFeeUsd === "number" ? product.setupFeeUsd : undefined;
-  const expectedRenewalUsd = billing === "yearly" && "yearlyPriceUsd" in product && typeof product.yearlyPriceUsd === "number" ? product.yearlyPriceUsd : billing === "yearly" ? product.priceUsd * 10 : product.priceUsd;
-  const renewalSizedPayment = amountMatchesUsd(amount, expectedRenewalUsd);
-  const setupFeePayment = typeof setupFeeUsd === "number" && setupFeeUsd > 0 && amountMatchesUsd(amount, setupFeeUsd);
-  const previewPayment = status === "trialing" || setupFeePayment || (reason === "subscription_create" && !renewalSizedPayment);
-  if (previewPayment) return { add: false, reason: setupFeeUsd === 0 ? "free_trial_started_no_full_credits" : "preview_setup_payment_no_full_credits" };
-
-  const renewalPayment = ["subscription_cycle", "subscription", "subscription_create"].includes(reason) || renewalSizedPayment;
-  if (renewalPayment) return { add: true, reason: "subscription_renewal_credits" };
-
-  return { add: false, reason: "subscription_payment_not_eligible_for_full_credits" };
-}
 
 async function profileByEmail(email: string, customerNameValue?: string | null) {
   const supabase = supabaseAdmin();
@@ -464,6 +442,9 @@ async function handlePaymentSucceeded(event: string, payment: WhopObject, webhoo
   const membershipReference = membershipId(payment);
   const billingReason = paymentBillingReason(payment);
   const status = paymentStatus(payment) || membershipStatus(payment);
+  // Check verified full-payment terms before touching the customer, analytics, emails or wallet.
+  const activationDecision=mappedPlan&&product?creditPaymentDecision(product,mappedPlan.billing,payment,paymentReference):null;
+  if(activationDecision?.review)throw Error(activationDecision.reason);
   const profile = email ? await profileByEmail(email, name) : null;
   const priorFulfillment=await readPaymentFulfillment(paymentReference);
   if(priorFulfillment){
@@ -510,7 +491,7 @@ async function handlePaymentSucceeded(event: string, payment: WhopObject, webhoo
     return { receiptEmailResult, adminPaymentNotificationResult, activation, creditReconciliation };
   }
 
-  const activationDecision = shouldAddCredits(product, mappedPlan.billing, payment);
+  if(!activationDecision)throw Error("payment_terms_review_required");
   const partnerCommissionResult = await recordPartnerCommissionFromPayment({
     payment,product,billing:mappedPlan.billing,planId,paymentReference,customerEmail:email,ownerId:profile?.id??null,eligible:activationDecision.add
   }).catch(() => ({ skipped: true, reason: "partner_commission_record_failed" }));
