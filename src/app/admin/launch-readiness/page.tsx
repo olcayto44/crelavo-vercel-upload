@@ -26,7 +26,7 @@ export default function LaunchReadinessPage() {
         <span className="badge">Launch control</span>
         <h2>Production readiness summary</h2>
         <p style={{ color: "var(--muted)" }}>
-          This page never prints secret values. It only shows whether required environment variables and manual launch steps are ready, missing or pending.
+          This page never prints secret values. Configured means environment presence only. Actual paid release and production gates are not changed or approved by this screen.
         </p>
         <div className="admin-info-grid launch-readiness-summary">
           <div><span>Go / no-go</span><strong>{readiness.summary.goNoGo}</strong><small>Generated at {readiness.generatedAt}</small></div>
@@ -38,7 +38,7 @@ export default function LaunchReadinessPage() {
 
       <section className="card admin-wide-card" style={{ marginTop: 20 }}>
         <span className="badge">Next critical actions</span>
-        <h2>Fix these before opening traffic</h2>
+        <h2>Remaining configuration and acceptance checks</h2>
         <div className="admin-category-grid">
           {readiness.nextCriticalActions.length ? readiness.nextCriticalActions.map((entry) => (
             <div className="card admin-category-card" key={`${entry.priority}-${entry.group}-${entry.label}`}>
@@ -59,12 +59,12 @@ export default function LaunchReadinessPage() {
 
       <section className="card admin-wide-card" style={{ marginTop: 20 }}>
         <span className="badge">Launch modes</span>
-        <h2>What can safely open on launch day?</h2>
+        <h2>Configuration and commercial evidence</h2>
         <div className="admin-info-grid">
           {readiness.launchModes.map((mode) => (
             <div key={mode.label}>
               <span>{mode.label}</span>
-              <strong>{mode.ready ? "Ready" : "Blocked"}</strong>
+              <strong>{mode.ready ? "Configured" : "Evidence required"}</strong>
               <small>{mode.note}</small>
             </div>
           ))}

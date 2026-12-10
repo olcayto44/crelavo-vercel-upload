@@ -1,5 +1,5 @@
-import { defaultPackageConfig } from "./package-config.ts";
-import { lemonVariantEnvForProduct, type BillingMode } from "./payment-provider.ts";
+import { paymentProviderName } from "./payment-provider.ts";
+import { whopPlanIds } from "./whop";
 
 type LaunchReadinessStatus = "ready" | "missing" | "pending" | "optional";
 
@@ -41,28 +41,14 @@ function item(label: string, required: string[], note: string, action: string, o
   };
 }
 
-function lemonPackageVariantEnvNames() {
-  const config = defaultPackageConfig();
-  return Array.from(new Set(config.creditPackages.flatMap((plan) => {
-    const billingModes: BillingMode[] = plan.planType === "topup" || plan.planType === "production_one_time" ? ["one_time"] : ["monthly", "yearly"];
-    return billingModes.map((billing) => lemonVariantEnvForProduct(plan.id, billing));
-  })));
+function whopConfigured(){return paymentProviderName()==="whop"&&hasEnv("WHOP_API_KEY")&&hasEnv("WHOP_WEBHOOK_SECRET");}
+function productionDomainConfigured(){
+ try {const u=new URL(process.env.NEXT_PUBLIC_APP_URL??"");return u.protocol==="https:"&&["www.crelavo.com","crelavo.com"].includes(u.hostname)&&!u.port&&!u.username&&!u.password&&u.pathname==="/"&&!u.search&&!u.hash;}catch{return false;}
 }
-
-function lemonPackageVariantItem(): LaunchReadinessItem {
-  const required = lemonPackageVariantEnvNames();
-  const missing = required.filter((name) => !hasEnv(name));
-  return {
-    label: "Configured Lemon package variants",
-    status: missing.length === 0 ? "ready" : "missing",
-    required,
-    note: missing.length === 0
-      ? "Every configured subscription and top-up package has a Lemon Squeezy variant env value."
-      : `Missing Lemon Squeezy variant env names: ${missing.join(", ")}. Secret values are never printed here. Direct checkout URLs can still be used as an early-launch fallback.`,
-    action: "Use /admin/packages -> Check payment env to verify the active admin package config, then paste matching Lemon variant IDs or direct checkout URLs into local/Vercel env."
-  };
+function whopPlanItem(): LaunchReadinessItem {
+ const count=Object.values(whopPlanIds).flatMap(p=>Object.values(p)).filter(v=>typeof v==="string"&&/^plan_[A-Za-z0-9_-]+$/.test(v)).length;
+ return {label:"Whop plan mapping",status:count>0?"pending":"missing",required:["Whop plan mapping","Active catalogue review"],note:count+" configured plan references. This is a code map, not provider approval or payment proof.",action:"Review actual plan prices, credit grants and Whop receipts in /admin/packages and /admin/finance."};
 }
-
 function selectedVideoProvider() {
   const provider = (process.env.VIDEO_PROVIDER || process.env.GENERATION_PROVIDER || "replicate").toLowerCase();
   if (provider === "minimax") return "minimax";
@@ -117,7 +103,7 @@ function isHardBlocker(entry: LaunchReadinessItem) {
   const label = entry.label.toLowerCase();
   return entry.status === "missing" && (
     label.includes("supabase") ||
-    label.includes("lemon") ||
+    label.includes("whop") ||
     label.includes("payment") ||
     label.includes("app url") ||
     label.includes("domain") ||
@@ -130,10 +116,10 @@ function isHardBlocker(entry: LaunchReadinessItem) {
 
 function launchDayTimeline() {
   return [
-    { phase: "T-7 days", owner: "Admin", action: "Confirm domain, SSL, Supabase, Lemon Squeezy test mode, Resend DNS, provider routing and admin package variant/direct checkout setup." },
+    { phase: "T-7 days", owner: "Admin", action: "Review live HTTPS domain, Supabase, signed Whop payments, Resend delivery and production cost gates." },
     { phase: "T-3 days", owner: "Admin", action: "Run build, smoke tests, non-payment E2E, provider smoke test and partner intake test." },
     { phase: "T-1 day", owner: "Admin", action: "Freeze public copy, confirm Product Hunt/Reddit copy, reduce provider concurrency and prepare rollback notes." },
-    { phase: "Launch morning", owner: "Admin", action: "Run final health/API/provider readiness check, confirm Lemon Squeezy webhook, verify support inbox and open monitoring tabs." },
+    { phase: "Launch morning", owner: "Admin", action: "Run final health/API/provider readiness check, confirm Whop webhook, verify support inbox and open monitoring tabs." },
     { phase: "First traffic spike", owner: "Admin", action: "Watch errors, checkout, provider queue, API rate-limit responses, signup volume and support messages every 15 minutes." },
     { phase: "After 2 hours", owner: "Admin", action: "Review conversion, failures, provider spend, refund risk, partner applications and decide whether to scale traffic." }
   ];
@@ -150,10 +136,10 @@ function finalSetupSequence() {
     },
     {
       step: "2",
-      title: "Add production domain and app URL",
-      status: hasEnv("NEXT_PUBLIC_APP_URL") ? "pending" : "missing",
+      title: "Production domain configuration",
+      status: productionDomainConfigured() ? "ready" : "missing",
       owner: "Admin / hosting",
-      action: "Bind crelavo.com, enable SSL, then set NEXT_PUBLIC_APP_URL and retest auth/payment redirects."
+      action: "Check that NEXT_PUBLIC_APP_URL points to the existing HTTPS Crelavo domain; verify live redirects independently."
     },
     {
       step: "3",
@@ -164,10 +150,10 @@ function finalSetupSequence() {
     },
     {
       step: "4",
-      title: "Connect Lemon Squeezy checkout and webhook",
-      status: hasEnv("LEMON_SQUEEZY_API_KEY") && hasEnv("LEMON_SQUEEZY_STORE_ID") && hasEnv("LEMON_SQUEEZY_WEBHOOK_SECRET") && lemonPackageVariantEnvNames().every((name) => hasEnv(name)) ? "ready" : "missing",
-      owner: "Admin / Lemon Squeezy",
-      action: "Add Lemon Squeezy API key, store ID, webhook secret and package variant IDs or direct checkout URLs. Run order/subscription webhook and manual entitlement reconciliation tests."
+      title: "Verify Whop checkout and webhook",
+      status: whopConfigured() ? "ready" : "missing",
+      owner: "Admin / Whop",
+      action: "Review WHOP_API_KEY and WHOP_WEBHOOK_SECRET in the existing server environment. Verify paid receipts, account ownership, refund and credit reconciliation."
     },
     {
       step: "5",
@@ -199,9 +185,9 @@ function finalValidationPlan() {
 
 function monitoringAndRollbackPlan() {
   return [
-    { label: "Error monitoring", status: "pending", action: "Keep server logs, browser console, provider API failures and Lemon Squeezy webhook errors open during the first traffic spike." },
+    { label: "Error monitoring", status: "pending", action: "Keep server logs, browser console, provider API failures and Whop webhook errors open during the first traffic spike." },
     { label: "Cost guard", status: hasEnv("BULK_GENERATION_CONCURRENCY") ? "ready" : "pending", action: "Keep video/provider concurrency conservative and require credits before expensive jobs run." },
-    { label: "Checkout guard", status: hasEnv("LEMON_SQUEEZY_WEBHOOK_SECRET") ? "pending" : "missing", action: "Watch Lemon order/subscription events, failed payments, duplicate manual activations and webhook signature failures." },
+    { label: "Checkout guard", status: hasEnv("WHOP_WEBHOOK_SECRET") ? "pending" : "missing", action: "Watch Whop payment/subscription events, failed payments, duplicate manual activations and webhook signature failures." },
     { label: "Support guard", status: hasEnv("SUPPORT_EMAIL") && hasEnv("ADMIN_EMAIL") ? "ready" : "missing", action: "Keep support inbox and admin email active; respond quickly to payment/provider failures." },
     { label: "Rollback rule", status: "pending", action: "If checkout, auth or provider jobs fail repeatedly, pause paid/provider entry points and keep only public browsing/free tools open." }
   ];
@@ -211,28 +197,28 @@ export function buildLaunchReadiness() {
   const groups: LaunchReadinessGroup[] = [
     {
       title: "Current launch gate",
-      description: "Non-payment code checks can be ready while Lemon Squeezy and domain ownership are still pending.",
+      description: "Configuration presence is not proof of a successful customer transaction. The live finance and production gates are separate.",
       items: [
         {
           label: "Non-payment launch checks",
-          status: "ready",
+          status: "pending",
           required: ["npm run smoke", "npm run build", "non-payment E2E smoke"],
-          note: "Smoke, build and non-payment dry-run checks can pass before Lemon Squeezy/domain details are available.",
-          action: "Continue non-payment manual E2E and keep payment/provider live tests blocked until real keys are added."
+          note: "Read the actual latest CI and live deployment results; this page does not query GitHub.",
+          action: "Confirm the tested deployment and complete the remaining authenticated customer acceptance."
         },
         {
-          label: "Lemon Squeezy details",
-          status: hasEnv("LEMON_SQUEEZY_API_KEY") && hasEnv("LEMON_SQUEEZY_STORE_ID") && hasEnv("LEMON_SQUEEZY_WEBHOOK_SECRET") && lemonPackageVariantEnvNames().every((name) => hasEnv(name)) ? "ready" : "pending",
-          required: ["LEMON_SQUEEZY_API_KEY", "LEMON_SQUEEZY_STORE_ID", "LEMON_SQUEEZY_WEBHOOK_SECRET", ...lemonPackageVariantEnvNames()],
-          note: "Lemon Squeezy details and package variant IDs are required before full API checkout, webhook and paid-credit reconciliation tests can run.",
-          action: "Add Lemon Squeezy API key, store ID, webhook secret and every configured subscription/top-up variant ID or direct checkout URL when the Lemon account is ready."
+          label: "Whop configuration",
+          status: whopConfigured() ? "ready" : "pending",
+          required: ["PAYMENT_PROVIDER=whop","WHOP_API_KEY","WHOP_WEBHOOK_SECRET"],
+          note: "Whop key and webhook presence is configuration evidence only.",
+          action: "Check the existing Whop permissions and live payment reconciliation before opening additional paid production."
         },
         {
           label: "Domain details",
-          status: hasEnv("NEXT_PUBLIC_APP_URL") && process.env.NEXT_PUBLIC_APP_URL?.includes("crelavo.com") ? "pending" : "pending",
+          status: productionDomainConfigured() ? "ready" : "missing",
           required: ["crelavo.com DNS", "SSL", "hosting domain binding"],
-          note: "Domain ownership/hosting details are not available yet, so live redirects, SSL, Resend DNS and Search Console checks remain pending.",
-          action: "Connect the domain, enable SSL, then verify auth redirects, Lemon Squeezy redirects, webhook URL and Resend DNS."
+          note: "Production URL configuration is checked here. HTTPS reachability, email DNS and search indexing are independent observations.",
+          action: "Use the existing Crelavo domain; verify auth redirects, Whop callbacks and email delivery separately."
         }
       ]
     },
@@ -240,13 +226,13 @@ export function buildLaunchReadiness() {
       title: "Core app and domain",
       description: "Public URL, deployment target and production identity.",
       items: [
-        item("App URL", ["NEXT_PUBLIC_APP_URL"], "Production links, emails, Lemon Squeezy redirects and provider callbacks use this domain.", "Set NEXT_PUBLIC_APP_URL=https://crelavo.com."),
+        item("App URL", ["NEXT_PUBLIC_APP_URL"], "Production links, emails, Whop redirects and provider callbacks use this domain.", "Set NEXT_PUBLIC_APP_URL=https://crelavo.com."),
         {
-          label: "Domain and SSL",
-          status: hasEnv("NEXT_PUBLIC_APP_URL") ? "pending" : "missing",
+          label: "HTTPS app URL configuration",
+          status: productionDomainConfigured() ? "ready" : "missing",
           required: ["DNS / SSL"],
-          note: "The code can be ready before DNS propagation, but live auth/payment/email checks require the domain to resolve with SSL.",
-          action: "Connect crelavo.com to hosting, enable SSL and verify the live URL."
+          note: "Checks the configured HTTPS origin only; not a DNS or TLS probe.",
+          action: "Verify the existing live URL and redirect behavior."
         }
       ]
     },
@@ -260,19 +246,13 @@ export function buildLaunchReadiness() {
       ]
     },
     {
-      title: "Lemon Squeezy payments",
-      description: "Subscriptions, one-time top-ups, checkout and webhook notifications.",
+      title: "Whop payments",
+      description: "Active payment configuration, verified ownership and commercial release evidence.",
       items: [
-        item("Lemon Squeezy API keys", ["LEMON_SQUEEZY_API_KEY", "LEMON_SQUEEZY_STORE_ID"], "API checkout cannot run without Lemon Squeezy API key and store ID. Direct checkout URLs can still support early manual activation.", "Add Lemon Squeezy API key and store ID from the same account."),
-        item("Lemon Squeezy webhook", ["LEMON_SQUEEZY_WEBHOOK_SECRET"], "Payment receipt, admin payment alerts, renewals and failures depend on signed webhook events.", "Create webhook endpoint /api/lemon-squeezy/webhook and add the signing secret."),
-        lemonPackageVariantItem(),
-        {
-          label: "Admin package payment readiness",
-          status: "pending",
-          required: ["/admin/packages", "/api/admin/stripe-readiness"],
-          note: "Launch readiness uses the default package env map; the active admin package config can be checked from the package editor without exposing secrets. The legacy route name is kept for admin compatibility.",
-          action: "Open /admin/packages, enter ADMIN_EMAIL, click Check payment env, then add any listed Lemon env names or direct checkout URLs to local/Vercel."
-        }
+        item("Whop payment API key",["WHOP_API_KEY"],"Configuration only; provider permissions and payment data must be verified independently.","Review Whop API access without displaying keys."),
+        item("Whop payment webhook",["WHOP_WEBHOOK_SECRET"],"Configuration only; signed payment and refund events must be verified.","Review /api/webhooks/whop and actual receipt evidence."),
+        whopPlanItem(),
+        {label:"Payment ownership and net margin",status:"pending",required:["Verified Whop receipt","Confirmed Crelavo account","Net proceeds","Provider cost","Commercial approval"],note:"The readiness page cannot establish ownership or net margin. No automatic commercial approval is inferred.",action:"Use /admin/studio-reconciliation and /admin/finance for evidence and approval."}
       ]
     },
     {
@@ -383,7 +363,7 @@ export function buildLaunchReadiness() {
           label: "Partner program intake and payout readiness",
           status: hasAnyEnv(["PARTNER_APPLICATION_EMAIL", "RESEND_API_KEY"]) ? "pending" : "missing",
           required: ["PARTNER_APPLICATION_EMAIL", "RESEND_API_KEY", "affiliate tracking/payout provider"],
-          note: "Partner pages and admin workflow are prepared, but live creator applications and commission payouts need email delivery plus Lemon Squeezy or affiliate tracking.",
+          note: "Partner pages and admin workflow are prepared, but live creator applications and commission payouts need email delivery, verified Whop attribution and finance approval.",
           action: "Before starting the partner program, set application inbox, choose final commission percent, connect tracking provider and run one referral-to-paid-conversion test."
         }
       ]
@@ -403,7 +383,7 @@ export function buildLaunchReadiness() {
           label: "Security and abuse review",
           status: "pending",
           required: ["RLS / rate limits / webhook signatures"],
-          note: "Before public launch, review Supabase RLS, upload limits, auth redirects, private env exposure and Lemon Squeezy signature checks.",
+          note: "Before public launch, review Supabase RLS, upload limits, auth redirects, private env exposure and Whop signature checks.",
           action: "Complete final security review and block private/admin/API routes from indexing."
         }
       ]
@@ -418,9 +398,9 @@ export function buildLaunchReadiness() {
   const hardBlockers = groups.flatMap((group) => group.items.filter(isHardBlocker).map((item) => ({ group: group.title, ...item })));
   const softBlockers = groups.flatMap((group) => group.items.filter((item) => item.status === "pending").map((item) => ({ group: group.title, ...item })));
   const missingButNotHard = groups.flatMap((group) => group.items.filter((item) => item.status === "missing" && !isHardBlocker(item)).map((item) => ({ group: group.title, ...item })));
-  const canOpenPublicSite = hardBlockers.length === 0 && groupsWithStatus.find((group) => group.title === "Core app and domain")?.status !== "missing";
-  const canTakePayments = hasEnv("LEMON_SQUEEZY_API_KEY") && hasEnv("LEMON_SQUEEZY_STORE_ID") && hasEnv("LEMON_SQUEEZY_WEBHOOK_SECRET") && lemonPackageVariantEnvNames().every((name) => hasEnv(name));
-  const canRunRealAiJobs = hasAnyEnv(["ANTHROPIC_API_KEY", "OPENAI_API_KEY"]) && videoProviderItem().status === "ready";
+  const canOpenPublicSite = productionDomainConfigured(); // Configuration only, not a reachability probe.
+  const canTakePayments = false; // Evidence required; configuration alone is never commercial approval.
+  const canRunRealAiJobs = false; // Actual production release gates remain authoritative.
   const canRunPartnerIntake = hasEnv("RESEND_API_KEY") && hasEnv("PARTNER_APPLICATION_EMAIL");
   const goNoGo = hardBlockers.length > 0
     ? "NO_GO"
@@ -447,9 +427,9 @@ export function buildLaunchReadiness() {
       totalCount: totalItems.length
     },
     launchModes: [
-      { label: "Public browsing", ready: canOpenPublicSite, note: canOpenPublicSite ? "Public pages can open after final domain/SSL confirmation." : "Domain/core app blockers still prevent public launch." },
-      { label: "Paid checkout", ready: canTakePayments, note: canTakePayments ? "Lemon Squeezy checkout/webhook/variants are configured." : "Keep checkout blocked or use admin-approved direct checkout URLs until Lemon Squeezy API key, store ID, webhook secret and variant IDs are set." },
-      { label: "Real AI/provider jobs", ready: canRunRealAiJobs, note: canRunRealAiJobs ? "Brain and selected video provider are ready for controlled jobs." : "Keep production in safe planning/demo mode until brain + video provider keys and tests are done." },
+      { label: "Public browsing", ready: canOpenPublicSite, note: canOpenPublicSite ? "Public HTTPS origin is configured; check live reachability independently." : "Expected HTTPS app origin is not configured." },
+      { label: "Paid checkout", ready: canTakePayments, note: canTakePayments ? "Verified payment evidence available." : "Configuration is not a release approval. Check confirmed account ownership and net proceeds; existing checkout behavior is unchanged." },
+      { label: "Real AI/provider jobs", ready: canRunRealAiJobs, note: canRunRealAiJobs ? "Brain and selected video provider are ready for controlled jobs." : "Check actual per-operation release gates, provider receipts and customer acceptance; this page does not alter them." },
       { label: "Partner intake", ready: canRunPartnerIntake, note: canRunPartnerIntake ? "Partner application email intake can run." : "Partner page can stay visible, but live intake needs Resend + PARTNER_APPLICATION_EMAIL." }
     ],
     blockerBoard: {
