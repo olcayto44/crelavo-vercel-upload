@@ -1,3 +1,4 @@
+import {SeoIntentGuide} from "@/components/SeoIntentGuide";
 import Link from "next/link";
 import {localizedServiceAlternates,localizedServiceByEnSlug} from "@/lib/localized-service-profiles";
 import {CategoryDetailPage} from "@/components/CategoryDetailPage";
@@ -295,6 +296,7 @@ export function ServicePageView({ page }: { page: ServicePage }) {
         <div className="card admin-category-card"><span className="badge">Delivery</span><h2>How it can be delivered</h2>{page.delivery.map((item) => <p key={item}>{item}</p>)}</div>
       </section>
 
+      <SeoIntentGuide path={"/"+page.slug}/>
       {marketplaceGuide ? (
         <article className="card admin-wide-card service-seo-article" style={{ marginTop: 18 }}>
           <span className="badge">Marketplace video guide</span>
