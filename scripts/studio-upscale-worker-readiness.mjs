@@ -8,7 +8,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {verifyVideoEditSource} from "./studio-video-edit-source-proof.mjs";
 import {runUpscaleSourceQueue} from "./studio-upscale-source-queue.mjs";
-import {checkSpecialCustomerRate} from "../src/lib/studio-special-customer-transport.ts";
+import {checkSpecialCustomerAccountRate} from "../src/lib/studio-special-customer-transport.ts";
 const exec=promisify(execFile),e=process.env,origin="https://yahegfagwxvixjnybkaw.supabase.co";
 async function main(){
  const paidFlags=["CRELAVO_UPSCALE_WORKER_RELEASE","CRELAVO_UPSCALE_PROVIDER_ENABLED","CRELAVO_UPSCALE_MEDIA_ENABLED","CRELAVO_UPSCALE_BILLING_ENABLED"];
@@ -32,7 +32,7 @@ async function main(){
     if(a.data?.value?.state==="approved"){
      if(a.data.value.policy!=="three-model-20261210-v1"||a.data.value.basis!=="provisional_budgeted"||!Number.isFinite(Date.parse(a.data.value.expiresAt))||Date.parse(a.data.value.expiresAt)<=Date.now())throw Error("SPECIAL_APPROVAL_SCOPE");
      for(const name of ["studio-private","studio-video-edit-transfer","studio-video-edit-audio","studio-video-edit-special-results"]){const b=await db.storage.getBucket(name);if(b.error||b.data?.public!==false)throw Error("SPECIAL_BUCKET_REQUIRED");}
-     const [enhance,background,subtitles]=await Promise.all([checkSpecialCustomerRate("enhance",100000,e.FAL_BILLING_KEY),checkSpecialCustomerRate("background",60000,e.FAL_BILLING_KEY),checkSpecialCustomerRate("subtitles",10000,e.FAL_BILLING_KEY)]);
+     const [enhance,background,subtitles]=await Promise.all([checkSpecialCustomerAccountRate("enhance",100000,e.FAL_KEY,e.FAL_BILLING_KEY),checkSpecialCustomerAccountRate("background",60000,e.FAL_KEY,e.FAL_BILLING_KEY),checkSpecialCustomerAccountRate("subtitles",10000,e.FAL_KEY,e.FAL_BILLING_KEY)]);
      const r=await db.rpc("studio_special_release_three_v1",{p_rates:{enhance,background,subtitles}});
      if(r.error||!["released","already_released"].includes(r.data?.state))throw Error("SPECIAL_RELEASE_REVIEW");
      console.log(JSON.stringify({state:"special_three_bounded_release",rates:{enhance,background,subtitles},newProviderRequests:0,netProceedsVerified:false,qualityReviewRequired:true}));
