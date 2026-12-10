@@ -1,3 +1,4 @@
+import {SeoIntentGuide} from "@/components/SeoIntentGuide";
 import {marketCategoryLanguageNames} from "@/lib/market-category-profiles";
 import Image from "next/image";
 import {localizedCategoryArt} from "@/lib/category-localized-art";
@@ -30,6 +31,7 @@ export function LocalizedVideoCategoryPage({page}:{page:LocalizedEuropePage}){
  <nav className={styles.related} aria-label={t.languages}>{Object.entries(links).filter(([tag])=>tag!=="x-default").map(([tag,path])=><Link prefetch={false} key={tag} href={path} hrefLang={tag} lang={tag} aria-current={tag===lang?"page":undefined}>{marketCategoryLanguageNames[tag]??tag}</Link>)}</nav>
  <section className={styles.hero}><div><p className={styles.eyebrow}>{page.eyebrow}</p><h1>{page.h1}</h1><p className={styles.lead}>{page.lead}</p><div className={styles.actions}><Link href={href} className={styles.primary}>{page.primaryCta}</Link><Link href="/pricing" className={styles.secondary}>{page.secondaryCta}</Link></div><p className={styles.note}>{t.note}</p></div>{art?<figure className={styles.heroMedia}><Image src={art.src} alt={art.alt} fill sizes="(max-width: 960px) 100vw, 580px" priority/></figure>:<article className={styles.briefPanel}><h2>{t.uses}</h2><p>{page.marketNote}</p>{page.useCases.map((item,i)=><div key={item}><span>{i+1}</span>{item}</div>)}</article>}</section>
  <section className={styles.section}><h2>{t.steps}</h2><div className={styles.three}>{page.sections.map(section=><article key={section.title} className={styles.scope}><h3>{section.title}</h3><p>{section.body}</p></article>)}</div></section>
+ <SeoIntentGuide path={page.path}/>
  <section className={styles.section}><h2>{t.faq}</h2><div className={styles.faq}><details><summary>{t.question}</summary><p>{t.answer}</p></details><details><summary>{t.cost}</summary><p>{t.costAnswer}</p><p>{t.terms}</p><Link href="/pricing">{page.secondaryCta}</Link></details></div></section>
  <section className={styles.section}><h2>{t.related}</h2><div className={styles.related}>{related.map(id=><Link prefetch={false} key={id} href={categoryLanguagePaths(id)[lang]}>{relatedTitle(id)}</Link>)}</div></section>
  <section className={styles.final}><div><h2>{t.ready}</h2><p>{t.costAnswer}</p></div><Link href={href} className={styles.primary}>{page.primaryCta}</Link></section></div></main></>
