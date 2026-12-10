@@ -8,6 +8,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {verifyVideoEditSource} from "./studio-video-edit-source-proof.mjs";
 import {runUpscaleSourceQueue} from "./studio-upscale-source-queue.mjs";
+import {checkSpecialCustomerRate} from "../src/lib/studio-special-customer-transport.ts";
 const exec=promisify(execFile),e=process.env,origin="https://yahegfagwxvixjnybkaw.supabase.co";
 async function main(){
  const paidFlags=["CRELAVO_UPSCALE_WORKER_RELEASE","CRELAVO_UPSCALE_PROVIDER_ENABLED","CRELAVO_UPSCALE_MEDIA_ENABLED","CRELAVO_UPSCALE_BILLING_ENABLED"];
@@ -20,6 +21,23 @@ async function main(){
   if(e.CRELAVO_UPSCALE_SOURCE_QUEUE==="1"){
    const db=createClient(origin,e.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
    console.log("UPSCALE_SOURCE_"+(await runUpscaleSourceQueue(db)).toUpperCase());
+  }
+  if(special&&e.CRELAVO_SPECIAL_THREE_RELEASE_PREFLIGHT==="1"){
+   // No inference request here. Exact production account prices must pass before
+   // an expiring, owner-approved, fixed three-tariff migration may activate.
+   try{
+    const db=createClient(origin,e.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+    const a=await db.from("platform_configs").select("value").eq("key","special_three_bounded_release_v1").maybeSingle();
+    if(a.error)throw Error("SPECIAL_APPROVAL_READ");
+    if(a.data?.value?.state==="approved"){
+     if(a.data.value.policy!=="three-model-20261210-v1"||a.data.value.basis!=="provisional_budgeted"||!Number.isFinite(Date.parse(a.data.value.expiresAt))||Date.parse(a.data.value.expiresAt)<=Date.now())throw Error("SPECIAL_APPROVAL_SCOPE");
+     for(const name of ["studio-private","studio-video-edit-transfer","studio-video-edit-audio","studio-video-edit-special-results"]){const b=await db.storage.getBucket(name);if(b.error||b.data?.public!==false)throw Error("SPECIAL_BUCKET_REQUIRED");}
+     const [enhance,background,subtitles]=await Promise.all([checkSpecialCustomerRate("enhance",100000,e.FAL_BILLING_KEY),checkSpecialCustomerRate("background",60000,e.FAL_BILLING_KEY),checkSpecialCustomerRate("subtitles",10000,e.FAL_BILLING_KEY)]);
+     const r=await db.rpc("studio_special_release_three_v1",{p_rates:{enhance,background,subtitles}});
+     if(r.error||!["released","already_released"].includes(r.data?.state))throw Error("SPECIAL_RELEASE_REVIEW");
+     console.log(JSON.stringify({state:"special_three_bounded_release",rates:{enhance,background,subtitles},newProviderRequests:0,netProceedsVerified:false,qualityReviewRequired:true}));
+    }
+   }catch(err){console.error("Special preflight: "+(/^[A-Z_]+$/.test(err.message)?err.message:"SPECIAL_RELEASE_REVIEW"));}
   }
   if(special){const {stdout,stderr}=await exec(process.execPath,["scripts/studio-special-customer-worker.mjs"],{timeout:240000,maxBuffer:100000});if(stdout)process.stdout.write(stdout);if(stderr)process.stderr.write(stderr);}
   return;
