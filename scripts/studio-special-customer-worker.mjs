@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {mkdtemp,writeFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {specialCustomerWorkerAllowed,prepareSpecialCustomerPayload,checkSpecialCustomerRate,submitSpecialCustomerOnce,pollSpecialCustomerOriginal,readSpecialCustomerReceipt} from "../src/lib/studio-special-customer-transport.ts";
+import {specialCustomerWorkerAllowed,prepareSpecialCustomerPayload,checkSpecialCustomerAccountRate,submitSpecialCustomerOnce,pollSpecialCustomerOriginal,readSpecialCustomerReceipt} from "../src/lib/studio-special-customer-transport.ts";
 import {specialCustomerIdentity} from "../src/lib/studio-special-customer-contract.ts";
 import {scribeWordsToCaptions} from "../src/lib/studio-video-edit-special-provider.ts";
 import {assembleVerifiedSubtitleChunks} from "../src/lib/studio-video-edit-subtitle-assembly.ts";
@@ -91,7 +91,7 @@ async function main(){
  if(!a){
   if(Date.parse(release.data.expires_at)<=Date.now()){const x=checked(await db.rpc("studio_special_customer_cancel",{p_user:owner,p_id:id}),"SPECIAL_EXPIRED_HOLD");console.log("SPECIAL_EXPIRED "+x.state);return;}
   // Price and verified source are checked before the durable claim and the single POST.
-  await checkSpecialCustomerRate(r.operation,o.terms_snapshot.cost_per_unit_micro_usd,e.FAL_BILLING_KEY);
+  await checkSpecialCustomerAccountRate(r.operation,o.terms_snapshot.cost_per_unit_micro_usd,e.FAL_KEY,e.FAL_BILLING_KEY);
   const source=await stage(db,r,o),p=prepareSpecialCustomerPayload(identity,source.url,source.audioSha);if(p.requestHash!==o.request_hash)throw Error("SPECIAL_HASH");
   const result=await submitSpecialCustomerOnce(identity,source.url,source.audioSha,e.FAL_KEY,o.request_hash,async h=>checked(await db.rpc("studio_special_customer_claim",{p_user:owner,p_id:id,p_hash:h,p_source_sha:r.source_sha256}),"SPECIAL_CLAIM")===true);
   await observe(result.state,result.taskId);console.log("SPECIAL_SUBMISSION "+result.state);return;
