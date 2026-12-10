@@ -1,5 +1,6 @@
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
 import { whopReportedMoney } from "@/lib/whop-verified-revenue";
+import {verifiedPartnerPayment,matchesPartnerCheckout} from "@/lib/partner-paid-attribution";
 import crypto from "node:crypto";
 import { sendPaidAdConversions } from "@/lib/ad-conversions";
 import { applyCreditPurchaseToBuckets, creditsForBilling } from "@/lib/credit-rollover";
@@ -276,70 +277,37 @@ function inferWhopAmountUsd(amount: number | null, product: Product, billing: st
   return Number(amount.toFixed(2));
 }
 
-async function recordPartnerCommissionFromPayment(input: { payment: WhopObject; product: Product; billing: string; paymentReference: string; customerEmail: string; status: string }) {
+async function recordPartnerCommissionFromPayment(input: { payment: WhopObject; product: Product; billing: string; planId:string; paymentReference: string; customerEmail: string; ownerId:string|null; eligible:boolean }) {
   const partnerCode = paymentPartnerCode(input.payment);
-  if (!partnerCode) return { skipped: true, reason: "missing_partner_code" };
-  if (!input.customerEmail) return { skipped: true, reason: "missing_customer_email" };
-  const amountUsd = inferWhopAmountUsd(paymentAmount(input.payment), input.product, input.billing);
-  if (amountUsd <= 0) return { skipped: true, reason: "non_positive_payment_amount" };
-
-  const supabase = supabaseAdmin();
-  const { data: existing, error: existingError } = await supabase
-    .from("partner_commission_ledger")
-    .select("id")
-    .eq("payment_reference", input.paymentReference)
-    .maybeSingle();
-  if (existingError) throw existingError;
-  if (existing?.id) return { skipped: true, reason: "commission_already_recorded", commissionId: existing.id };
-
-  const isBusiness12000Campaign = input.product.id === business12000LaunchAffiliateCampaign.packageId && amountUsd === business12000LaunchAffiliateCampaign.saleAmountUsd;
-  const purchaseCategory = isBusiness12000Campaign ? "subscription campaign" : input.product.planType;
-  const packageName = isBusiness12000Campaign ? business12000LaunchAffiliateCampaign.packageName : input.product.name;
-  const commission = calculatePartnerCommission(amountUsd, purchaseCategory, packageName, input.status || "paid");
-  if (commission.commissionUsd <= 0) return { skipped: true, reason: commission.eligibility };
-
-  const payoutWindow = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const { data, error } = await supabase
-    .from("partner_commission_ledger")
-    .insert({
-      partner_code: partnerCode,
-      customer_email: input.customerEmail,
-      purchase_category: purchaseCategory,
-      package_name: packageName,
-      purchase_amount: amountUsd,
-      commission_percent: commission.percent,
-      commission_amount: commission.commissionUsd,
-      currency: paymentCurrency(input.payment).toUpperCase(),
-      source: "whop_webhook",
-      payment_reference: input.paymentReference,
-      payout_status: "pending_review",
-      payout_window: payoutWindow,
-      admin_notes: `Auto-created from Whop webhook. Eligibility: ${commission.eligibility}${isBusiness12000Campaign ? "; special campaign=business-12000" : ""}`
-    })
-    .select("id,partner_code,commission_amount,payout_status")
-    .single();
-  if (error) throw error;
-
-  await supabase.from("partner_referral_events").insert({
-    partner_code: partnerCode,
-    event_type: "purchase",
-    email: input.customerEmail,
-    ip_address: "whop_webhook",
-    country: "Unknown",
-    city: "Unknown",
-    metadata: {
-      source: "whop_webhook",
-      productId: input.product.id,
-      packageName,
-      purchaseAmount: amountUsd,
-      commissionPercent: commission.percent,
-      commissionAmount: commission.commissionUsd,
-      paymentReference: input.paymentReference,
-      payoutWindow
-    }
-  });
-
-  return { recorded: true, commission: data };
+  if (!partnerCode || !input.customerEmail || !input.ownerId) return { skipped: true, reason: "partner_or_owner_missing" };
+  const paid=verifiedPartnerPayment(input.payment,input.paymentReference,input.billing,input.product.planType,input.eligible);
+  if(!paid)return {skipped:true,reason:"verified_initial_paid_purchase_required"};
+  const db=supabaseAdmin(),email=input.customerEmail.trim().toLowerCase();
+  const account=await db.auth.admin.getUserById(input.ownerId);
+  if(account.error||!account.data.user?.email_confirmed_at||account.data.user.email?.trim().toLowerCase()!==email)return {skipped:true,reason:"confirmed_payment_owner_required"};
+  const profile=await db.from("partner_profiles").select("id,application_id,email,status,approved_at").eq("partner_code",partnerCode).maybeSingle();
+  if(profile.error)throw Error("partner_profile_unavailable");
+  const partner=profile.data;
+  if(!partner||partner.status!=="live"||partner.email?.trim().toLowerCase()===email||!partner.approved_at||Date.parse(partner.approved_at)>Date.parse(paid.paidAt))return {skipped:true,reason:"active_distinct_partner_required"};
+  const app=await db.from("partner_applications").select("status").eq("id",partner.application_id).eq("email",partner.email).maybeSingle();
+  if(app.error)throw Error("partner_application_unavailable");
+  if(app.data?.status!=="live")return {skipped:true,reason:"live_partner_application_required"};
+  const {data:intents,error:intentError}=await db.from("checkout_intents").select("checkout_url,started_at").eq("provider","whop").eq("user_id",input.ownerId).eq("product_id",input.product.id).eq("billing_interval",input.billing).gte("started_at",new Date(Date.parse(paid.paidAt)-30*86400000).toISOString()).lte("started_at",paid.paidAt).order("started_at",{ascending:false}).limit(51);
+  if(intentError)throw Error("checkout_evidence_unavailable");
+  // Reject uncertain or competing referral claims rather than pick one.
+  if(!intents?.length||intents.length>50||!intents.every(row=>matchesPartnerCheckout(row,input.planId,partnerCode,paid.paidAt)))return {skipped:true,reason:"unambiguous_checkout_attribution_required"};
+  const isCampaign=input.product.id===business12000LaunchAffiliateCampaign.packageId&&paid.value===business12000LaunchAffiliateCampaign.saleAmountUsd;
+  const purchaseCategory=isCampaign?"subscription campaign":input.product.planType;
+  const packageName=isCampaign?business12000LaunchAffiliateCampaign.packageName:input.product.name;
+  const commission=calculatePartnerCommission(paid.value,purchaseCategory,packageName,"paid");
+  if(commission.commissionUsd<=0||commission.commissionUsd>=paid.netUsd)return {skipped:true,reason:"commission_requires_margin_review"};
+  // DB unique payment reference prevents a concurrent replay from double-recording a commission.
+  const {data,error}=await db.from("partner_commission_ledger").insert({
+   partner_code:partnerCode,customer_email:email,customer_user_id:input.ownerId,purchase_category:purchaseCategory,package_name:packageName,purchase_amount:paid.value,commission_percent:commission.percent,commission_amount:commission.commissionUsd,currency:"USD",source:"whop_webhook",payment_reference:paid.transactionId,payout_status:"pending_review",payout_window:paid.holdUntil,admin_notes:"Verified initial paid USD purchase and matching checkout intent. Pending 30-day hold, current refund/chargeback review and finance margin approval; no payout authorized."
+  }).select("id,partner_code,commission_amount,payout_status").single();
+  if(error?.code==="23505")return {skipped:true,reason:"commission_already_recorded"};
+  if(error)throw Error("partner_commission_record_failed");
+  return {recorded:true,commission:data};
 }
 
 function conversionSourceUrl(payment: WhopObject) {
@@ -542,16 +510,10 @@ async function handlePaymentSucceeded(event: string, payment: WhopObject, webhoo
     return { receiptEmailResult, adminPaymentNotificationResult, activation, creditReconciliation };
   }
 
-  const partnerCommissionResult = await recordPartnerCommissionFromPayment({
-    payment,
-    product,
-    billing: mappedPlan.billing,
-    paymentReference,
-    customerEmail: email,
-    status: status || "paid"
-  }).catch((error) => ({ skipped: true, reason: error instanceof Error ? error.message : "partner_commission_record_failed" }));
-
   const activationDecision = shouldAddCredits(product, mappedPlan.billing, payment);
+  const partnerCommissionResult = await recordPartnerCommissionFromPayment({
+    payment,product,billing:mappedPlan.billing,planId,paymentReference,customerEmail:email,ownerId:profile?.id??null,eligible:activationDecision.add
+  }).catch(() => ({ skipped: true, reason: "partner_commission_record_failed" }));
   const amountUsd = inferWhopAmountUsd(amount, product, mappedPlan.billing);
   const adConversionEventName = activationDecision.add ? "business_paid" : activationDecision.reason === "preview_setup_payment_no_full_credits" ? "preview_paid" : null;
   const adConversionResult = adConversionEventName ? await sendPaidAdConversions({

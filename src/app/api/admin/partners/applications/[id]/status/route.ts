@@ -22,13 +22,28 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 
   try {
+    const db=supabaseAdmin();
+    const current=await db.from("partner_profiles").select("id,status,partner_code").eq("application_id",id).maybeSingle();
+    if(current.error)throw Error("partner_profile_review_required");
+    if(status==="live"){
+      if(!current.data||!["approved_pending_code","active","live","paused"].includes(current.data.status))return Response.json({error:"Create the approved partner profile before marking it live."},{status:409});
+      const links=await db.from("partner_referral_links").select("id",{count:"exact",head:true}).eq("partner_profile_id",current.data.id).eq("partner_code",current.data.partner_code).eq("status","active");
+      if(links.error||!links.count)return Response.json({error:"Active referral links are required."},{status:409});
+    }
+    // Both the application and the profile must be live for an automatic
+    // commission candidate. Any partial write therefore fails closed.
+    if(current.data&&status!=="live"){
+      const nextProfile=status==="rejected"?"rejected":status==="paused"?"paused":"approved_pending_code";
+      const sync=await db.from("partner_profiles").update({status:nextProfile}).eq("id",current.data.id).eq("status",current.data.status).select("id").maybeSingle();
+      if(sync.error||!sync.data)throw Error("partner_profile_status_conflict");
+    }
     const update = {
       status,
       admin_notes: adminNotes || null,
       reviewed_at: ["approved", "rejected", "approved_pending_code", "live", "paused"].includes(status) ? new Date().toISOString() : null
     };
 
-    const { data, error } = await supabaseAdmin()
+    const { data, error } = await db
       .from("partner_applications")
       .update(update)
       .eq("id", id)
@@ -36,6 +51,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .single();
 
     if (error) throw error;
+    if(status==="live"&&current.data){
+      const sync=await db.from("partner_profiles").update({status:"live"}).eq("id",current.data.id).eq("status",current.data.status).select("id").maybeSingle();
+      if(sync.error||!sync.data)throw Error("partner_profile_status_conflict");
+    }
 
     return Response.json({ application: data });
   } catch (error) {

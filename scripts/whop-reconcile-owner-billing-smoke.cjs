@@ -64,3 +64,24 @@ assert.equal(memberEmailForPayment(scope,{...member,id:"mber_other123"}),"");
 assert(audit.includes('retrieve("members",scope.memberId')&&audit.includes("creditPending")&&audit.includes("previewPending"));
 assert(audit.indexOf("Array.from(ps,")<audit.indexOf("Array.from(ms,"));
 console.log("PASS current and legacy Whop member shapes, exact company/member/user identity, email conflict rejection, payment priority; no credit mutation");
+
+const {verifiedPartnerPayment,matchesPartnerCheckout}=load("src/lib/partner-paid-attribution.ts");
+const paidTime="2026-12-09T12:00:00Z",now=Date.parse("2026-12-09T12:01:00Z");
+const pp={id:"pay_test123",status:"paid",substatus:"succeeded",paid_at:paidTime,usd_total:59,amount_after_fees:{currency:"usd",amount:"55.00"},billing_reason:"subscription_create"};
+assert(verifiedPartnerPayment(pp,"pay_test123","monthly","subscription",true,now)?.value===59);
+assert.equal(verifiedPartnerPayment({...pp,billing_reason:"subscription_cycle"},"pay_test123","monthly","subscription",true,now),null);
+assert.equal(verifiedPartnerPayment({...pp,refunded_at:paidTime},"pay_test123","monthly","subscription",true,now),null);
+assert.equal(verifiedPartnerPayment({...pp,amount_after_fees:null},"pay_test123","monthly","subscription",true,now),null);
+assert.equal(verifiedPartnerPayment(pp,"pay_test123","monthly","subscription",false,now),null);
+const intent={checkout_url:"https://whop.com/checkout/plan_test?ref=CRELAVO-TEST",started_at:"2026-12-08T12:00:00Z"};
+assert(matchesPartnerCheckout(intent,"plan_test","CRELAVO-TEST",paidTime));
+assert(!matchesPartnerCheckout({...intent,checkout_url:intent.checkout_url+"&ref=OTHER"},"plan_test","CRELAVO-TEST",paidTime));
+assert(!matchesPartnerCheckout({...intent,started_at:"2026-10-01T00:00:00Z"},"plan_test","CRELAVO-TEST",paidTime));
+assert(webhook.includes('partner.status!=="live"')&&webhook.includes("confirmed_payment_owner_required")&&webhook.includes("intents.every")&&webhook.includes('error?.code==="23505"')&&webhook.includes('payout_status:"pending_review"'));
+console.log("PASS affiliate exact paid receipt, net evidence, no renewals or preview, bounded checkout attribution, duplicate guard, pending only");
+
+const partnerStatusRoute=fs.readFileSync("src/app/api/admin/partners/applications/[id]/status/route.ts","utf8"),partnerCreateRoute=fs.readFileSync("src/app/api/admin/partners/applications/[id]/create-profile/route.ts","utf8"),partnerMigration=fs.readFileSync("docs/sql/partner-commission-payment-reference-unique.sql","utf8");
+assert(partnerStatusRoute.includes('status:"live"')&&partnerStatusRoute.includes('Active referral links are required')&&partnerStatusRoute.includes('partner_profile_status_conflict'));
+assert(partnerCreateRoute.includes('Approve the application before creating referral links'));
+assert(partnerMigration.includes('create unique index')&&partnerMigration.includes("'whop_webhook'")&&partnerMigration.includes("'stripe_webhook'"));
+console.log("PASS affiliate application/profile lifecycle guard and Whop ledger schema migration contract");
