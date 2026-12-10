@@ -1,3 +1,4 @@
+import {recordNewWhopNetObservation} from "@/lib/whop-net-credit-observation";
 import {creditPaymentDecision} from "@/lib/whop-credit-payment-decision";
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
 import { whopReportedMoney, verifiedWhopPurchase } from "@/lib/whop-verified-revenue";
@@ -538,6 +539,7 @@ async function handlePaymentSucceeded(event: string, payment: WhopObject, webhoo
     status: fulfillmentComplete ? "fulfilled" : "pending_user",
     billingReason,
   }).catch(() => null);
+  if(activation.activated&&activationProfileId&&!priorFulfillment)await recordNewWhopNetObservation(supabaseAdmin(),payment,{reference:paymentReference,owner:activationProfileId,email,plan:planId,credits}).catch(()=>false);
   if (activation.activated && activationProfileId) {
     await recordCreditLedger({ userId: activationProfileId, delta: credits, reason: "purchase", paymentId: paymentReference, note: `${product.name} / ${mappedPlan.billing}` }).catch(() => null);
   }

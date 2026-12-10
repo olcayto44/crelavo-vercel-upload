@@ -1,3 +1,4 @@
+import {recordNewWhopNetObservation} from "@/lib/whop-net-credit-observation";
 import {creditPaymentDecision} from "@/lib/whop-credit-payment-decision";
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
 import { whopReportedMoney, verifiedWhopPurchase } from "@/lib/whop-verified-revenue";
@@ -335,6 +336,7 @@ export async function POST(request: Request) {
     const activationReason = (activation as { reason?: string }).reason;
     const activationProfile = (activation as { profile?: { id?: string } }).profile;
     await recordPaymentFulfillment({ paymentId: resolvedPaymentId, userId: activationProfile?.id ?? null, planId, productTitle: product.name, amountUsd: verifiedWhopPurchase(payment,resolvedPaymentId)?.value??0, credits: activation.activated || activationReason === "already_processed" ? credits : 0, kind: "credits", status: activation.activated || activationReason === "already_processed" ? "fulfilled" : "pending_user", billingReason: paymentBillingReason(payment) || activationReason || null });
+    if(activation.activated&&activationProfile?.id&&!priorFulfillment)await recordNewWhopNetObservation(supabaseAdmin(),payment,{reference:resolvedPaymentId,owner:activationProfile.id,email,plan:planId,credits}).catch(()=>false);
     if (activation.activated && activationProfile?.id) await recordCreditLedger({ userId: activationProfile.id, delta: credits, reason: "purchase", paymentId: resolvedPaymentId, note: `checkout reconciliation | package=${product.id} | billing=${mappedPlan.billing}` });
     const isAlreadyProcessed = (activation as { reason?: string }).reason === "already_processed";
     const adminNotification = isAlreadyProcessed
