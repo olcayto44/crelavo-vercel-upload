@@ -20,3 +20,16 @@ export function auditUpscaleCreditEconomics(maps:Mapping[],counts:{payments:numb
  // Catalogue and gross payment totals are never accepted as verified net-credit proceeds.
  return {issues,...counts,netCreditFloorMicroUSD:null,commercialApproval:false as const,paidDispatch:false as const,blockers:[...(issues.length?["credit_mapping_review"]:[]),...(counts.pending?["unmatched_payments"]:[]),"verified_net_proceeds_missing","variable_delivery_cost_review"]};
 }
+
+/** Project only bounded aggregate counters; never expose raw provider data. */
+export function summarizeWhopCommercialEvidence(value:unknown, now=Date.now()){
+ const object=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
+ const root=object(value), payments=object(root.payments), memberships=object(root.memberships);
+ const checked=typeof root.checkedAt==="string"?Date.parse(root.checkedAt):NaN;
+ if(root.schemaVersion!==4||root.mode!=="read_only_no_credit_changes"||!Number.isFinite(checked)||checked>now)return null;
+ const project=(v:Record<string,unknown>)=>{
+  const count=(x:unknown)=>typeof x==="number"&&Number.isSafeInteger(x)&&x>=0?x:null;
+  return {total:count(v.total),apiVerified:count(v.apiVerified),forbidden:count(object(v.http)["403"]??0),ownerVerified:count(v.ownerVerified),verifiedPaid:count(v.verifiedPaid),ownerVerifiedUsdNet:count(v.ownerVerifiedUsdNet)};
+ };
+ return {checkedAt:new Date(checked).toISOString(),stale:now-checked>=86400000,payments:project(payments),memberships:project(memberships)};
+}
