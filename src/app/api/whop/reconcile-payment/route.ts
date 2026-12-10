@@ -1,3 +1,4 @@
+import {creditPaymentDecision} from "@/lib/whop-credit-payment-decision";
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
 import { whopReportedMoney, verifiedWhopPurchase } from "@/lib/whop-verified-revenue";
 import { applyCreditPurchaseToBuckets, creditsForBilling } from "@/lib/credit-rollover";
@@ -29,19 +30,9 @@ function firstString(...values: unknown[]) {
   return "";
 }
 
-function numericAmount(value: unknown) {
-  const amount = Number(value ?? 0);
-  return Number.isFinite(amount) ? amount : null;
-}
-
-function amountMatchesUsd(amount: number | null, expectedUsd: number | undefined) {
-  if (amount === null || typeof expectedUsd !== "number") return false;
-  return amount === expectedUsd || amount === expectedUsd * 100;
-}
-
 function displayAmountInCents(amount: number | null) {
   if (amount === null) return null;
-  return amount < 1000 ? Math.round(amount * 100) : Math.round(amount);
+  return Math.round(amount * 100);
 }
 
 function paymentPlan(payment: WhopObject) {
@@ -61,11 +52,11 @@ function paymentId(payment: WhopObject) {
 }
 
 function paymentAmount(payment: WhopObject) {
-  return numericAmount(payment.usd_total ?? payment.total ?? payment.amount_total ?? payment.amount);
+  return whopReportedMoney(payment).amount;
 }
 
 function paymentCurrency(payment: WhopObject) {
-  return firstString(payment.currency, "usd").toLowerCase();
+  return whopReportedMoney(payment).currency??firstString(payment.currency, "usd").toLowerCase();
 }
 
 function paymentStatus(payment: WhopObject) {
@@ -109,28 +100,6 @@ function paymentSucceeded(payment: WhopObject) {
   return paymentStatus(payment) === "paid" || paymentSubstatus(payment) === "succeeded" || Boolean(payment.paid_at);
 }
 
-function shouldAddCredits(product: Product, billing: string, payment: WhopObject) {
-  if (!product.credits || product.credits <= 0) return { add: false, reason: "no_credits_to_add" };
-
-  const amount = paymentAmount(payment);
-  const reason = paymentBillingReason(payment);
-  const status = membershipStatus(payment);
-
-  if (product.planType === "topup") return { add: true, reason: "one_time_credit_purchase" };
-  if (product.planType !== "subscription") return { add: false, reason: "service_subscription_no_credit_balance" };
-
-  const setupFeeUsd = "setupFeeUsd" in product && typeof product.setupFeeUsd === "number" ? product.setupFeeUsd : undefined;
-  const expectedRenewalUsd = billing === "yearly" && "yearlyPriceUsd" in product && typeof product.yearlyPriceUsd === "number" ? product.yearlyPriceUsd : billing === "yearly" ? product.priceUsd * 10 : product.priceUsd;
-  const renewalSizedPayment = amountMatchesUsd(amount, expectedRenewalUsd);
-  const setupFeePayment = typeof setupFeeUsd === "number" && setupFeeUsd > 0 && amountMatchesUsd(amount, setupFeeUsd);
-  const previewPayment = status === "trialing" || setupFeePayment || (reason === "subscription_create" && !renewalSizedPayment);
-  if (previewPayment) return { add: false, reason: setupFeeUsd === 0 ? "free_trial_started_no_full_credits" : "preview_setup_payment_no_full_credits" };
-
-  const renewalPayment = ["subscription_cycle", "subscription", "subscription_create"].includes(reason) || renewalSizedPayment;
-  if (renewalPayment) return { add: true, reason: "subscription_renewal_credits" };
-
-  return { add: false, reason: "subscription_payment_not_eligible_for_full_credits" };
-}
 
 function whopApiKey() {
   const raw = clean(process.env.WHOP_API_KEY).replace(/^['\"]|['\"]$/g, "");
@@ -310,6 +279,8 @@ export async function POST(request: Request) {
     const email = customerEmail(payment);
     const name = customerName(payment);
     const membershipReference = membershipId(payment);
+    const activationDecision=mappedPlan&&product?creditPaymentDecision(product,mappedPlan.billing,payment,resolvedPaymentId):null;
+    if(activationDecision?.review)return Response.json({ok:true,activated:false,reason:activationDecision.reason},{status:409});
     const analyticsProfile = email ? await profileByEmail(email, name) : null;
     if(analyticsProfile?.id!==owner.id)return Response.json({ok:false,reason:"payment_owner_review_required"},{status:403});
     await recordWhopAnalytics({ eventId: `reconcile:${resolvedPaymentId}`, eventType: "checkout_complete_fallback", paymentId: resolvedPaymentId, membershipId: membershipReference, customerId: firstString(payment.customer_id, payment.customerId), planId, productId: mappedPlan?.productId, userId: analyticsProfile?.id, ...whopReportedMoney(payment), status: paymentStatus(payment) || paymentSubstatus(payment) || "paid", billingReason: paymentBillingReason(payment) }).catch(() => undefined);
@@ -337,7 +308,7 @@ export async function POST(request: Request) {
       return Response.json({ ok: true, activated: false, reason: "whop_plan_not_mapped", planId, adminNotification });
     }
 
-    const activationDecision = shouldAddCredits(product, mappedPlan.billing, payment);
+    if(!activationDecision)return Response.json({ok:false,reason:"payment_terms_review_required"},{status:409});
     if (!activationDecision.add) {
       const adminNotification = await sendAdminPaymentNotificationEmail(adminNotificationInput);
       return Response.json({ ok: true, activated: false, reason: activationDecision.reason, productId: product.id, adminNotification });
@@ -363,7 +334,7 @@ export async function POST(request: Request) {
     });
     const activationReason = (activation as { reason?: string }).reason;
     const activationProfile = (activation as { profile?: { id?: string } }).profile;
-    await recordPaymentFulfillment({ paymentId: resolvedPaymentId, userId: activationProfile?.id ?? null, planId, productTitle: product.name, amountUsd: paymentAmount(payment), credits: activation.activated || activationReason === "already_processed" ? credits : 0, kind: "credits", status: activation.activated || activationReason === "already_processed" ? "fulfilled" : "pending_user", billingReason: paymentBillingReason(payment) || activationReason || null });
+    await recordPaymentFulfillment({ paymentId: resolvedPaymentId, userId: activationProfile?.id ?? null, planId, productTitle: product.name, amountUsd: verifiedWhopPurchase(payment,resolvedPaymentId)?.value??0, credits: activation.activated || activationReason === "already_processed" ? credits : 0, kind: "credits", status: activation.activated || activationReason === "already_processed" ? "fulfilled" : "pending_user", billingReason: paymentBillingReason(payment) || activationReason || null });
     if (activation.activated && activationProfile?.id) await recordCreditLedger({ userId: activationProfile.id, delta: credits, reason: "purchase", paymentId: resolvedPaymentId, note: `checkout reconciliation | package=${product.id} | billing=${mappedPlan.billing}` });
     const isAlreadyProcessed = (activation as { reason?: string }).reason === "already_processed";
     const adminNotification = isAlreadyProcessed
