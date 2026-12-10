@@ -15,11 +15,11 @@ export function netCreditObservation(payment:Record<string,unknown>,reference:st
 // New, successfully activated payment only. Do not mutate any balance, historical
 // fulfillment, approval, or tariff. A receipt at purchase time is NOT settlement
 // reconciliation or proof of ongoing margin after refunds and other costs.
-export async function recordNewWhopNetObservation(db:DB,payment:Record<string,unknown>,scope:{reference:string;owner:string;plan:string;credits:number}){
+export async function recordNewWhopNetObservation(db:DB,payment:Record<string,unknown>,scope:{reference:string;owner:string;email:string;plan:string;credits:number}){
  const value=netCreditObservation(payment,scope.reference,scope.credits);
  if(!value)return false;
  const [a,f]=await Promise.all([db.auth.admin.getUserById(scope.owner),db.from("payment_fulfillments").select("user_id,plan_id,credits,kind,status,amount_usd").eq("whop_payment_id",scope.reference).maybeSingle()]);
- if(a.error||a.data.user?.id!==scope.owner||!a.data.user.email_confirmed_at||f.error||!f.data||f.data.user_id!==scope.owner||f.data.plan_id!==scope.plan||f.data.credits!==scope.credits||f.data.kind!=="credits"||f.data.status!=="fulfilled"||Math.abs(Number(f.data.amount_usd)*1000000-value.grossMicroUSD)>1)return false;
+ if(a.error||a.data.user?.id!==scope.owner||!a.data.user.email_confirmed_at||!scope.email||a.data.user.email?.trim().toLowerCase()!==scope.email.trim().toLowerCase()||f.error||!f.data||f.data.user_id!==scope.owner||f.data.plan_id!==scope.plan||f.data.credits!==scope.credits||f.data.kind!=="credits"||f.data.status!=="fulfilled"||Math.abs(Number(f.data.amount_usd)*1000000-value.grossMicroUSD)>1)return false;
  const key=prefix+createHash("sha256").update(scope.reference).digest("hex");
  const r=await db.from("platform_configs").upsert({key,value,description:"Purchase-time Whop USD net observation; not settled income or release approval"},{onConflict:"key",ignoreDuplicates:true});
  return !r.error;
