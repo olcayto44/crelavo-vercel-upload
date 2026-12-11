@@ -11,7 +11,7 @@ import {parseVerifiedResultSrt} from "../src/lib/studio-video-result-library.ts"
 import {upscaleProductionWorkerScope} from "../src/lib/studio-video-edit-worker-config.ts";
 import {visualPrompt,visualEvidence,subtitleEvidence,policy,visionModel} from "./studio-independent-review-contract.mjs";
 const e=process.env,exec=promisify(execFile),sha=b=>createHash("sha256").update(b).digest("hex");
-const origin="https://yahegfagwxvixjnybkaw.supabase.co",gate="special_independent_review_pilot_v1";
+const origin="https://yahegfagwxvixjnybkaw.supabase.co",gate="special_independent_review_cohere_pilot_v1";
 const fixtures=[
  {op:"background",id:"54048bee-5bda-441c-a8be-5406608acf04",source:"d6bb6c2d5e2d842be4481aa3da2406a6c73bee46c70c81d63d6fb7e883071ccd",result:"0c79bf40d13cd4840ed63e3c883e798f6578ff893210d3a709fbdf97f28e6c85"},
  {op:"object",id:"f19d0877-266f-4121-977d-a80300dd2cc9",source:"215b2eecd69210d2e3d25c9d364cdd338abb4d710d0b178219e4cbef81fa18f3",result:"5f3e8058946a71eff3eedbbc8e6a150dd5a84a9f82e10539f5bb1f7b324af9a9"},
@@ -31,7 +31,7 @@ async function main(){
  if(e.CRELAVO_INDEPENDENT_REVIEW_PILOT!=="1")return;
  if(!upscaleProductionWorkerScope(e)||!e.FAL_KEY||!e.FAL_BILLING_KEY||!e.SUPABASE_SERVICE_ROLE_KEY)throw Error("PILOT_SCOPE");
  const db=createClient(origin,e.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
- const cfg=ok(await db.from("platform_configs").select("value").eq("key",gate).single(),"PILOT_CONFIG").value;
+ const config=await db.from("platform_configs").select("value").eq("key",gate).maybeSingle();if(config.error)throw Error("PILOT_CONFIG");if(!config.data)return;const cfg=config.data.value;
  if(cfg.policy!==policy||cfg.enabled!==true||Date.parse(cfg.expiresAt)<=Date.now()||!["preflight","subtitle_only"].includes(cfg.mode))return;
  const rateEndpoint=async model=>{
   const u=new URL("https://api.fal.ai/v1/models/pricing");u.searchParams.set("endpoint_id",model);
@@ -44,7 +44,7 @@ async function main(){
   }catch{}
   return null;
  };
- const models={visual:"openrouter/router/vision",audio:"fal-ai/speech-to-text"};
+ const models={visual:"openrouter/router/vision",audio:"fal-ai/cohere-transcribe"};
  const preKey=gate+":rates";
  const rates={visual:await rateEndpoint(models.visual),audio:await rateEndpoint(models.audio)};
  ok(await db.from("platform_configs").upsert({key:preKey,value:{...rates,checkedAt:new Date().toISOString(),policy},description:"Read-only independent reviewer rate preflight"}).select("key").single(),"PILOT_RATE_WRITE");
@@ -52,8 +52,12 @@ async function main(){
  // Variable-token vision requires a separate verified cost bound and privacy release.
  // It must never send private images simply because a public model price exists.
  if(cfg.mode!=="subtitle_only")return;
+ // This replacement is a separate, explicitly activated synthetic English pilot; the deprecated endpoint and its request are never replayed.
+ if(cfg.language!=="en"||cfg.replacementFor!=="01a26682-9f87-7442-ba43-30d27812ae16")throw Error("PILOT_REPLACEMENT_SCOPE");
+ const retired=ok(await db.from("platform_configs").select("value").eq("key","special_independent_review_pilot_v1:cb673132-9b8a-4f6c-b159-9af4b52b641d:provider-terminal").single(),"PILOT_RETIRED_EVIDENCE").value;
+ if(retired.taskId!==cfg.replacementFor||retired.httpStatus!==410||retired.retryAllowed!==false)throw Error("PILOT_REPLACEMENT_SCOPE");
  const f=fixtures[2],model=models.audio,max=10000,k=gate+":"+f.id;
- if(cfg.subtitleCapMicroUSD!==max||rates.audio?.unit!=="seconds"||rates.audio.rate>0.0008)throw Error("PILOT_RATE_SCOPE");
+ if(cfg.subtitleCapMicroUSD!==max||rates.audio?.unit!=="seconds"||rates.audio.rate>0.00007)throw Error("PILOT_RATE_SCOPE");
  const r=ok(await db.from("studio_video_edit_reservations").select("*").eq("id",f.id).single(),"PILOT_RESERVATION");
  const a=ok(await db.from("studio_video_edit_artifacts").select("*").eq("reservation_id",f.id).single(),"PILOT_ARTIFACT");
  const p=ok(await db.from("studio_projects").select("title,user_id").eq("id",r.project_id).single(),"PILOT_PROJECT");
@@ -77,7 +81,7 @@ async function main(){
   const c=await db.from("platform_configs").insert({key:k,value:claimed,description:"Single-use synthetic reviewer claim; no customer billing"}).select("key").single();
   if(c.error)return;
   try{
-   const result=await request("https://queue.fal.run/"+model,e.FAL_KEY,{audio_url:"data:audio/wav;base64,"+wav.toString("base64"),use_pnc:true});
+   const result=await request("https://queue.fal.run/"+model,e.FAL_KEY,{audio_url:"data:audio/wav;base64,"+wav.toString("base64"),language:"en",punctuation:true,max_new_tokens:64});
    if(!uuid.test(result.request_id)||result.status_url!=="https://queue.fal.run/"+model+"/requests/"+result.request_id+"/status"||result.response_url!=="https://queue.fal.run/"+model+"/requests/"+result.request_id)throw Error("PILOT_TASK");
    await update({...claimed,state:"submitted",taskId:result.request_id});console.log("INDEPENDENT_SUBTITLE_SUBMITTED");
   }catch{console.log("INDEPENDENT_SUBTITLE_SUBMISSION_UNKNOWN");}
@@ -110,8 +114,8 @@ async function main(){
  if(failed){await update({...previous,state:"completed",actualMicroUSD:cost,evidence:{policy,decision:"manual_review",reason:"provider_failure"},negativeRejected:false,receiptSha:sha(Buffer.from(JSON.stringify(b))),completedAt:new Date().toISOString()});return;}
  let out;try{out=await request(url,e.FAL_KEY);}catch{await observe("completed","verified","result_unavailable");return;}
  const srt=await read(db,"studio-video-edit-special-results",a.object_path,f.result),cues=parseVerifiedResultSrt(srt.toString("utf8"),a.duration_ms);
- if(out.partial===true||typeof out.output!=="string")throw Error("PILOT_TRANSCRIPT");
- const evidence=subtitleEvidence(cues,out.output),negative=subtitleEvidence(cues.map(x=>({...x,text:"Completely unrelated replacement words"})),out.output);
+ if(typeof out.text!=="string")throw Error("PILOT_TRANSCRIPT");
+ const evidence=subtitleEvidence(cues,out.text),negative=subtitleEvidence(cues.map(x=>({...x,text:"Completely unrelated replacement words"})),out.text);
  await update({...previous,state:"completed",actualMicroUSD:cost,evidence,negativeRejected:negative.decision==="manual_review",receiptSha:sha(Buffer.from(JSON.stringify(b))),completedAt:new Date().toISOString()});
  console.log("INDEPENDENT_SUBTITLE_EVIDENCE "+evidence.decision);
 }
