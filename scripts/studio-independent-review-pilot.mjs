@@ -97,8 +97,16 @@ async function main(){
  if(bill.has_more||bill.next_cursor||!Array.isArray(bill.billing_events)||bill.billing_events.length>1){await observe(failed?"failed":"completed","ambiguous",errorType);return;}
  if(!bill.billing_events.length){await observe(failed?"failed":"completed","pending",errorType);return;}
  const b=bill.billing_events[0],cost=Math.ceil(Number(b.cost_estimate_nano_usd)/1000);
- if(b.request_id!==previous.taskId||b.endpoint_id!==model||!Number.isSafeInteger(cost)||cost<=0||cost>max||Math.abs(Number(b.cost_total)*1e9-Number(b.cost_estimate_nano_usd))>1)throw Error("PILOT_COST");
- await observe(failed?"failed":"completed","verified",errorType);
+ const nano=Number(b.cost_estimate_nano_usd),total=Number(b.cost_total);
+ const validNumeric=(x)=>typeof x==="number"&&Number.isFinite(x)||typeof x==="string"&&/^\d+(?:\.\d+)?$/.test(x)&&Number.isFinite(Number(x));
+ const checks={requestMatch:b.request_id===previous.taskId,endpointMatch:b.endpoint_id===model,validNano:validNumeric(b.cost_estimate_nano_usd)&&Number.isSafeInteger(nano)&&nano>=0,validTotal:validNumeric(b.cost_total)&&total>=0,withinCap:Number.isSafeInteger(cost)&&cost>=0&&cost<=max,amountMatch:Math.abs(total*1e9-nano)<=1};
+ if(!Object.values(checks).every(Boolean)){
+  await observe(failed?"failed":"completed","receipt_mismatch",errorType);
+  ok(await db.from("platform_configs").upsert({key:k+":receipt-diagnostic",value:{taskId:previous.taskId,checks,costMicroUSD:Number.isSafeInteger(cost)?cost:null,actualTotalUSD:checks.validTotal?total:null,estimatedNanoUSD:checks.validNano?nano:null,observedAt:new Date().toISOString()},description:"Receipt mismatch diagnostic; amounts and flags only, no approval or new inference"}).select("key").single(),"PILOT_OBSERVATION_WRITE");
+  return;
+ }
+ if(cost===0){await observe(failed?"failed":"completed","verified_zero",errorType);} 
+ await observe(failed?"failed":"completed",cost===0?"verified_zero":"verified",errorType);
  if(failed){await update({...previous,state:"completed",actualMicroUSD:cost,evidence:{policy,decision:"manual_review",reason:"provider_failure"},negativeRejected:false,receiptSha:sha(Buffer.from(JSON.stringify(b))),completedAt:new Date().toISOString()});return;}
  let out;try{out=await request(url,e.FAL_KEY);}catch{await observe("completed","verified","result_unavailable");return;}
  const srt=await read(db,"studio-video-edit-special-results",a.object_path,f.result),cues=parseVerifiedResultSrt(srt.toString("utf8"),a.duration_ms);
