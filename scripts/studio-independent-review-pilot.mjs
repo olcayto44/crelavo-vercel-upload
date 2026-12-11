@@ -10,6 +10,7 @@ import {join} from "node:path";
 import {parseVerifiedResultSrt} from "../src/lib/studio-video-result-library.ts";
 import {upscaleProductionWorkerScope} from "../src/lib/studio-video-edit-worker-config.ts";
 import {visualPrompt,visualEvidence,subtitleEvidence,policy,visionModel} from "./studio-independent-review-contract.mjs";
+import {runIndependentMediaPilot} from "./studio-independent-media-pilot.mjs";
 const e=process.env,exec=promisify(execFile),sha=b=>createHash("sha256").update(b).digest("hex");
 const origin="https://yahegfagwxvixjnybkaw.supabase.co",gate="special_independent_review_cohere_pilot_v1";
 const fixtures=[
@@ -63,6 +64,7 @@ async function main(){
  if(!upscaleProductionWorkerScope(e)||!e.FAL_KEY||!e.FAL_BILLING_KEY||!e.SUPABASE_SERVICE_ROLE_KEY)throw Error("PILOT_SCOPE");
  const db=createClient(origin,e.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
  await openaiPilot(db);
+ await runIndependentMediaPilot(db);
  const config=await db.from("platform_configs").select("value").eq("key",gate).maybeSingle();if(config.error)throw Error("PILOT_CONFIG");if(!config.data)return;const cfg=config.data.value;
  if(cfg.policy!==policy||cfg.enabled!==true||Date.parse(cfg.expiresAt)<=Date.now()||!["preflight","subtitle_only"].includes(cfg.mode))return;
  const rateEndpoint=async model=>{
