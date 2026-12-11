@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {visualEvidence,visualPrompt,subtitleEvidence} from "./studio-independent-review-contract.mjs";
+const bg=Array.from({length:5},(_,i)=>({index:i+1,subjectPreserved:true,backgroundRemoved:true,noVisibleArtifacts:true}));
+const obj=Array.from({length:5},(_,i)=>({index:i+1,targetRemoved:true,outsideMaskPreserved:true,plausibleFill:true}));
+for(const [op,rows,field] of [["background",bg,"backgroundRemoved"],["object",obj,"targetRemoved"]]){
+ assert.equal(visualEvidence(op,JSON.stringify({frames:rows}),5).decision,"candidate");
+ const altered=structuredClone(rows);altered[2][field]=false;
+ assert.equal(visualEvidence(op,JSON.stringify({frames:altered}),5).decision,"manual_review");
+ assert.equal(visualEvidence(op,JSON.stringify({frames:rows.slice(0,4)}),5).decision,"manual_review");
+ assert.equal(visualEvidence(op,JSON.stringify({frames:rows.map(r=>({...r,extra:true}))}),5).decision,"manual_review");
+ assert.equal(visualEvidence(op,"not JSON",5).decision,"manual_review");
+ assert.match(visualPrompt(op,5),/all 5 rows/);
+}
+assert.equal(subtitleEvidence([{text:"Today we test captions."}],"Today we test captions").decision,"candidate");
+assert.equal(subtitleEvidence([{text:"Today we test captions."}],"Today we reject captions").decision,"manual_review");
+assert.equal(subtitleEvidence([{text:"Pay 15 dollars now"}],"Pay 50 dollars now").decision,"manual_review");
+assert.equal(subtitleEvidence([{text:"I am here"}],"").decision,"manual_review");
+console.log("Independent review contract: positive, wrong mask, missing rows, invalid JSON, wrong words, wrong amounts and empty transcript checks passed");
