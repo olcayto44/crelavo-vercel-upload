@@ -25,7 +25,7 @@ export async function GET(request:Request){
  if(process.env.VERCEL_ENV!=="production"||!origins.has(new URL(request.url).origin))return reply({ok:false,state:"disabled"},403);
  // Only the native authenticated cron can schedule a read-only snapshot. Never block the production queue.
  const cron=process.env.CRON_SECRET?.trim();
- if(cron&&cron.length>=24&&actual==="Bearer "+cron)after(async()=>{try{await recordNativeGscSnapshot();}catch{console.warn("native_gsc_snapshot_unconfirmed");}});
+ if(cron&&cron.length>=24&&actual==="Bearer "+cron&&process.env.GA4_SERVICE_ACCOUNT_JSON){try{after(async()=>{try{await recordNativeGscSnapshot();}catch{console.warn("native_gsc_snapshot_unconfirmed");}});}catch{console.warn("native_gsc_schedule_unavailable");}}
  try{await recordMagi2Readiness();}catch{console.warn("magi2_readiness_write_unconfirmed");}
  try{await recordWhopHistoricalEvidence();}catch{console.warn("whop_historical_audit_unconfirmed");}
  if(!customerVideoWorkerEnabled()){console.info("magi2_customer_worker_disabled");return reply({ok:true,state:"disabled",processed:0});}
