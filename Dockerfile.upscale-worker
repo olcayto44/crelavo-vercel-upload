@@ -5,7 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY scripts/studio-upscale-source-queue.mjs scripts/studio-upscale-worker-readiness.mjs scripts/studio-upscale-live-worker.mjs scripts/studio-video-edit-media-worker.mjs scripts/studio-video-edit-source-proof.mjs ./scripts/
 COPY src/lib/studio-video-edit-fal-transport.ts src/lib/studio-video-edit-fal-billing.ts src/lib/studio-video-edit-settlement-policy.ts src/lib/studio-video-edit-worker-config.ts ./src/lib/
-COPY scripts/studio-special-customer-worker.mjs scripts/studio-video-edit-special-media.mjs ./scripts/
+COPY scripts/studio-special-customer-worker.mjs scripts/studio-video-edit-special-media.mjs scripts/studio-special-quality-local.mjs ./scripts/
 COPY src/lib/studio-special-customer-contract.ts src/lib/studio-special-customer-transport.ts src/lib/studio-video-edit-special-provider.ts src/lib/studio-video-edit-subtitle-assembly.ts src/lib/studio-video-result-library.ts ./src/lib/
 USER node
 CMD ["node","scripts/studio-upscale-worker-readiness.mjs"]
