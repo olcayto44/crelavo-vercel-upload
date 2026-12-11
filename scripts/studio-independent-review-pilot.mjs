@@ -84,13 +84,24 @@ async function main(){
   return;
  }
  if(previous.state!=="submitted"||!uuid.test(previous.taskId)||previous.fixture!==f.id||previous.sourceSha!==f.source||previous.resultSha!==f.result||previous.model!==model||previous.capMicroUSD!==max)throw Error("PILOT_STATE_SCOPE");
- const url="https://queue.fal.run/"+model+"/requests/"+previous.taskId,status=await request(url+"/status",e.FAL_KEY);
- if(status.request_id!==previous.taskId||status.status!=="COMPLETED"||status.error)return;
+ const url="https://queue.fal.run/"+model+"/requests/"+previous.taskId;
+ const observe=async (queueState,billingState,errorType=null)=>ok(await db.from("platform_configs").upsert({key:k+":observation",value:{taskId:previous.taskId,queueState,billingState,errorType,observedAt:new Date().toISOString()},description:"Sanitized read-only pilot observation; no transcript or signed URL"}).select("key").single(),"PILOT_OBSERVATION_WRITE");
+ let status;try{status=await request(url+"/status",e.FAL_KEY);}catch{await observe("unavailable","not_checked");return;}
+ if(status.request_id!==previous.taskId||!["COMPLETED","IN_QUEUE","IN_PROGRESS"].includes(status.status)){await observe("identity_or_schema_mismatch","not_checked");return;}
+ const failed=Boolean(status.error||status.error_type);
+ const errorType=typeof status.error_type==="string"&&/^[a-z_]{1,64}$/.test(status.error_type)?status.error_type:null;
+ if(status.status!=="COMPLETED"){await observe(status.status,"not_checked");return;}
+ await observe(failed?"failed":"completed","checking",errorType);
  const u=new URL("https://api.fal.ai/v1/models/billing-events");u.searchParams.set("request_id",previous.taskId);u.searchParams.set("endpoint_id",model);u.searchParams.set("start",new Date(Date.parse(previous.startedAt)-300000).toISOString());u.searchParams.set("end",new Date().toISOString());u.searchParams.set("limit","100");
- const bill=await request(u,e.FAL_BILLING_KEY);if(bill.has_more||bill.next_cursor||bill.billing_events?.length!==1)return;
+ let bill;try{bill=await request(u,e.FAL_BILLING_KEY);}catch{await observe(failed?"failed":"completed","unavailable",errorType);return;}
+ if(bill.has_more||bill.next_cursor||!Array.isArray(bill.billing_events)||bill.billing_events.length>1){await observe(failed?"failed":"completed","ambiguous",errorType);return;}
+ if(!bill.billing_events.length){await observe(failed?"failed":"completed","pending",errorType);return;}
  const b=bill.billing_events[0],cost=Math.ceil(Number(b.cost_estimate_nano_usd)/1000);
  if(b.request_id!==previous.taskId||b.endpoint_id!==model||!Number.isSafeInteger(cost)||cost<=0||cost>max||Math.abs(Number(b.cost_total)*1e9-Number(b.cost_estimate_nano_usd))>1)throw Error("PILOT_COST");
- const out=await request(url,e.FAL_KEY),srt=await read(db,"studio-video-edit-special-results",a.object_path,f.result),cues=parseVerifiedResultSrt(srt.toString("utf8"),a.duration_ms);
+ await observe(failed?"failed":"completed","verified",errorType);
+ if(failed){await update({...previous,state:"completed",actualMicroUSD:cost,evidence:{policy,decision:"manual_review",reason:"provider_failure"},negativeRejected:false,receiptSha:sha(Buffer.from(JSON.stringify(b))),completedAt:new Date().toISOString()});return;}
+ let out;try{out=await request(url,e.FAL_KEY);}catch{await observe("completed","verified","result_unavailable");return;}
+ const srt=await read(db,"studio-video-edit-special-results",a.object_path,f.result),cues=parseVerifiedResultSrt(srt.toString("utf8"),a.duration_ms);
  if(out.partial===true||typeof out.output!=="string")throw Error("PILOT_TRANSCRIPT");
  const evidence=subtitleEvidence(cues,out.output),negative=subtitleEvidence(cues.map(x=>({...x,text:"Completely unrelated replacement words"})),out.output);
  await update({...previous,state:"completed",actualMicroUSD:cost,evidence,negativeRejected:negative.decision==="manual_review",receiptSha:sha(Buffer.from(JSON.stringify(b))),completedAt:new Date().toISOString()});
