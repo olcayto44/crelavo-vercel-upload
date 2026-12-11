@@ -32,6 +32,15 @@ export async function checkSpecialCustomerRate(op:SpecialCustomerOperation,unitC
  if(d.has_more||p.endpoint_id!==model(op)||p.unit!==expectedUnit||!Number.isSafeInteger(rate)||rate<=0||rate*limit>unitCost)throw Error("SPECIAL_RATE_CHANGED");
  return {rate,unit:p.unit};
 }
+// Pricing may be available to the inference credential but not the billing-events
+// credential. Only retry a read-only unavailable endpoint, never an invalid rate.
+export async function checkSpecialCustomerAccountRate(op:SpecialCustomerOperation,unitCost:number,inferenceKey:string,billingKey:string,send:typeof fetch=fetch,env=process.env){
+ try{return await checkSpecialCustomerRate(op,unitCost,inferenceKey,send,env);}
+ catch(err){
+  if(!(err instanceof Error)||err.message!=="SPECIAL_RATE_UNAVAILABLE"||!billingKey.trim()||billingKey===inferenceKey)throw err;
+  return checkSpecialCustomerRate(op,unitCost,billingKey,send,env);
+ }
+}
 export async function submitSpecialCustomerOnce(raw:unknown,signed:string,audioSha:string|undefined,key:string,expectedHash:string,claim:(hash:string)=>Promise<boolean>,send:typeof fetch=fetch,env=process.env){
  guard(env);if(!key.trim())throw Error("SPECIAL_PROVIDER_KEY");
  const p=prepareSpecialCustomerPayload(raw,signed,audioSha);

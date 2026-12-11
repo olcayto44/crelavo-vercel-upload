@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs");
-const {prepareSpecialCustomerPayload,specialCustomerWorkerAllowed,submitSpecialCustomerOnce,pollSpecialCustomerOriginal,checkSpecialCustomerRate,readSpecialCustomerReceipt}=load("src/lib/studio-special-customer-transport.ts");
+const {prepareSpecialCustomerPayload,specialCustomerWorkerAllowed,submitSpecialCustomerOnce,pollSpecialCustomerOriginal,checkSpecialCustomerRate,checkSpecialCustomerAccountRate,readSpecialCustomerReceipt}=load("src/lib/studio-special-customer-transport.ts");
 const owner="11111111-1111-4111-8111-111111111111",project="22222222-2222-4222-8222-222222222222",id="33333333-3333-4333-8333-333333333333",task="44444444-4444-4444-8444-444444444444",sha="a".repeat(64),origin="https://yahegfagwxvixjnybkaw.supabase.co";
 const env={SUPABASE_URL:origin,RAILWAY_PROJECT_ID:"e7b2949f-86f6-4edf-a929-1112959885c9",RAILWAY_ENVIRONMENT_ID:"7cca3e9d-4f1a-43e2-a005-0d09c5dfed30",RAILWAY_SERVICE_ID:"6311785c-b34b-487a-a7df-c02d1c31ba5c",RAILWAY_SERVICE_NAME:"upscale-worker",CRELAVO_UPSCALE_PINNED_RUNTIME_RELEASE:"1",CRELAVO_SPECIAL_CUSTOMER_WORKER_ENABLED:"1"};
 (async()=>{
@@ -19,5 +19,10 @@ const env={SUPABASE_URL:origin,RAILWAY_PROJECT_ID:"e7b2949f-86f6-4edf-a929-11129
   await checkSpecialCustomerRate(operation,100000,"fixture",async()=>Response.json({prices:[{endpoint_id:p.model,currency:"USD",unit:units,unit_price:".01".replace(/^\./,"0.")}]}),env);
   const pending=await readSpecialCustomerReceipt(operation,task,new Date().toISOString(),"fixture",async()=>Response.json({billing_events:[],has_more:false,next_cursor:null}),env);assert.equal(pending.state,"pending");
  }
+ let requests=[];
+ const reply=()=>Response.json({prices:[{endpoint_id:"topaz/upscale/video/precision",currency:"USD",unit:"units",unit_price:"0.01"}]});
+ await checkSpecialCustomerAccountRate("enhance",100000,"inference-fixture","billing-fixture",async(u,o)=>{requests.push(o.headers.Authorization);return reply()},env);assert.deepEqual(requests,["Key inference-fixture"]);
+ requests=[];await checkSpecialCustomerAccountRate("enhance",100000,"inference-fixture","billing-fixture",async(u,o)=>{requests.push(o.headers.Authorization);return requests.length===1?new Response("",{status:403}):reply()},env);assert.deepEqual(requests,["Key inference-fixture","Key billing-fixture"]);
+ requests=[];await assert.rejects(()=>checkSpecialCustomerAccountRate("enhance",100000,"inference-fixture","billing-fixture",async(u,o)=>{requests.push(o.headers.Authorization);return Response.json({prices:[{endpoint_id:"topaz/upscale/video/precision",currency:"USD",unit:"units",unit_price:0.02}]})},env),/SPECIAL_RATE_CHANGED/);assert.equal(requests.length,1);
  console.log("PASS gated four-model transport, no request before claim, original task, Bria alternative, rate and missing receipt guard");
 })().catch(err=>{console.error(err);process.exitCode=1});

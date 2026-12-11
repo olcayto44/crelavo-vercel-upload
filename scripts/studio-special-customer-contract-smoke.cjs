@@ -12,6 +12,6 @@ console.log("PASS special customer quote/identity: 4 models, bounded source, cur
 const fs=require("node:fs"),migration=fs.readFileSync("docs/sql/special-edit-bounded-commercial-release.sql","utf8"),worker=fs.readFileSync("scripts/studio-upscale-worker-readiness.mjs","utf8");
 assert(migration.includes("netProceedsVerified',false")&&migration.includes("'provisional_budgeted'")&&migration.includes("special_release_expired")&&migration.includes("from public,anon,authenticated,service_role"));
 assert(migration.includes("special_rate_changed")&&migration.includes("studio-upscale-global-budget-v1")&&!migration.includes("bounded-object-v1"));
-assert(worker.indexOf("checkSpecialCustomerRate(\"enhance\",100000")<worker.indexOf('db.rpc("studio_special_release_three_v1"'));
+assert(worker.indexOf("checkSpecialCustomerAccountRate(\"enhance\",100000")<worker.indexOf('db.rpc("studio_special_release_three_v1"'));
 assert(worker.includes("newProviderRequests:0")&&worker.includes("SPECIAL_BUCKET_REQUIRED"));
 console.log("PASS bounded three-tool release proof, unchanged object gate, explicit provisional terms and live rate preflight");
