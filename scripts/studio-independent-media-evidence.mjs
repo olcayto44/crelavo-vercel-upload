@@ -7,7 +7,7 @@ export function speechWindow(pcm,rate=16000){
  const limit=Math.max(.008,peak*.08);const active=levels.map(x=>x>=limit);
  // Require at least three consecutive active 20ms frames for an onset/offset.
  let first=-1,last=-1;for(let i=0;i+2<active.length;i++)if(active[i]&&active[i+1]&&active[i+2]){if(first<0)first=i;last=i+2;}
- return first<0?null:{start:first*.02,end:(last+1)*.02};
+ return first<0?null:{start:first/50,end:(last+1)/50};
 }
 export function timingEvidence(cues,window,duration){
  const fail={decision:"manual_review",method:"local-speech-energy-window-v1",wordTimingVerified:false};
