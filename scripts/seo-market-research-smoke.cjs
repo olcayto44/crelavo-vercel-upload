@@ -94,3 +94,12 @@ assert.throws(()=>parseLegacySeoMeasurement(legacyFixture,"US","en"));assert.thr
 assert(readPart.includes('cluster==="legacy"')&&readPart.includes('.from("admin_keyword_research")')&&!readPart.includes("getKeywordVolume("));
 assert(demandUi.includes("loadSaved(true)")&&demandUi.includes("tamamını temsil etmez"));
 console.log("PASS historical measurement exact scope, preserved dates, duplicate rejection and no paid provider request");
+
+const nativeGsc=load("src/lib/native-gsc-report.ts",{"@/lib/supabase":{supabaseAdmin:()=>{throw Error("offline")}}});
+assert.deepEqual(nativeGsc.settledGscDates(new Date("2026-12-11T12:00:00Z")),{startDate:"2026-11-11",endDate:"2026-12-08"});
+assert.deepEqual(nativeGsc.checkedGscRows({rows:[{keys:["tur"],clicks:3,impressions:20,ctr:.15,position:8.2}]},1,100),[{keys:["tur"],clicks:3,impressions:20,ctr:.15,position:8.2}]);
+assert.throws(()=>nativeGsc.checkedGscRows({rows:[{keys:["tur"],clicks:21,impressions:20,ctr:1,position:8.2}]},1,100));
+assert.throws(()=>nativeGsc.checkedGscRows({rows:[{keys:["tur"],clicks:1,impressions:20,ctr:.05,position:8.2}]},2,100));
+assert.deepEqual(nativeGsc.checkedGscRows({},1,100),[]);
+const nativeCode=fs.readFileSync("src/lib/native-gsc-report.ts","utf8");assert(nativeCode.includes("webmasters.readonly")&&nativeCode.includes('dataState:"final"')&&nativeCode.includes("GSC_PROPERTY_NOT_GRANTED"));assert(!nativeCode.includes("dataforseo"));
+console.log("PASS native GSC readonly scope, settled dates, strict metrics and missing data fences");
