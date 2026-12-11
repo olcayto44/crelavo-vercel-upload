@@ -13,6 +13,7 @@ import {parseVerifiedResultSrt} from "../src/lib/studio-video-result-library.ts"
 import {verifyVideoEditSource} from "./studio-video-edit-source-proof.mjs";
 import {inspectTransparentWebm,extractCaptionAudioChunks} from "./studio-video-edit-special-media.mjs";
 import {inspectEnhancementFidelity} from "./studio-special-quality-local.mjs";
+import {inspectFullFrameEnhancement} from "./studio-special-quality-full-frame.mjs";
 import {verifyObjectMask} from "./studio-object-mask-proof.mjs";
 const e=process.env,origin="https://yahegfagwxvixjnybkaw.supabase.co",operations=["enhance","background","object","subtitles"],sha=b=>createHash("sha256").update(b).digest("hex");
 const mediaOptions={ffmpeg:e.FFMPEG_PATH,ffprobe:e.FFPROBE_PATH};
@@ -137,6 +138,18 @@ async function main(){
     if(!existing.data){checked(await db.from("platform_configs").insert({key,value:evidence,description:"Private local enhancement fidelity review; not a semantic approval"}).select("key").single(),"QUALITY_EVIDENCE_WRITE");}
     else if(existing.data.value?.sourceSha!==r.source_sha256||existing.data.value?.resultSha!==x.sha256||existing.data.value?.taskId!==x.task_id)throw Error("QUALITY_EVIDENCE_CONFLICT");
     console.log("SPECIAL_LOCAL_QUALITY "+result.decision);
+    if(e.CRELAVO_ENHANCE_FULL_FRAME_EVIDENCE==="1"){
+     const full=await inspectFullFrameEnhancement(original,output,p,g,mediaOptions),proof={...full,reservationId:id,taskId:x.task_id,sourceSha:r.source_sha256,resultSha:x.sha256};
+     const fullKey="special_full_frame_quality_v2:"+id,prior=await db.from("platform_configs").select("value").eq("key",fullKey).maybeSingle();
+     if(prior.error)throw Error("QUALITY_FULL_READ");
+     if(!prior.data)checked(await db.from("platform_configs").insert({key:fullKey,value:proof,description:"Machine quality evidence; all decoded frames, frame times and mono waveform; not a human review"}).select("key").single(),"QUALITY_FULL_WRITE");
+     else if(prior.data.value?.sourceSha!==r.source_sha256||prior.data.value?.resultSha!==x.sha256||prior.data.value?.taskId!==x.task_id||prior.data.value?.policy!==full.policy)throw Error("QUALITY_FULL_CONFLICT");
+     console.log("SPECIAL_FULL_FRAME_QUALITY "+full.decision);
+     if(full.decision==="eligible"&&e.CRELAVO_ENHANCE_FULL_FRAME_AUTO_APPROVAL==="1"){
+      const settled=checked(await db.rpc("studio_enhance_machine_review_v2",{p_id:id,p_task:x.task_id,p_sha:x.sha256}),"QUALITY_MACHINE_REVIEW");
+      console.log("SPECIAL_MACHINE_SETTLEMENT "+settled.state);return;
+     }
+    }
    }catch{console.log("SPECIAL_LOCAL_QUALITY manual_review");}
   }
   console.log("SPECIAL_AWAIT_QUALITY_REVIEW");return;
