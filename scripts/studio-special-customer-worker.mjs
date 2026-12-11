@@ -13,6 +13,7 @@ import {parseVerifiedResultSrt} from "../src/lib/studio-video-result-library.ts"
 import {verifyVideoEditSource} from "./studio-video-edit-source-proof.mjs";
 import {inspectTransparentWebm,extractCaptionAudioChunks} from "./studio-video-edit-special-media.mjs";
 import {inspectEnhancementFidelity} from "./studio-special-quality-local.mjs";
+import {verifyObjectMask} from "./studio-object-mask-proof.mjs";
 const e=process.env,origin="https://yahegfagwxvixjnybkaw.supabase.co",operations=["enhance","background","object","subtitles"],sha=b=>createHash("sha256").update(b).digest("hex");
 const mediaOptions={ffmpeg:e.FFMPEG_PATH,ffprobe:e.FFPROBE_PATH};
 const checked=(r,code)=>{if(r.error||r.data==null)throw Error(code);return r.data};
@@ -35,6 +36,19 @@ async function stage(db,r,o){
  const t=o.terms_snapshot;
  if(proof.sha256!==r.source_sha256||proof.bytes!==Number(a.byte_size)||proof.duration_ms!==o.source_duration_ms||proof.width*proof.height>t.max_pixels||Math.max(proof.width,proof.height)>t.max_edge||proof.duration_ms>t.max_duration_ms||!Number.isFinite(proof.fps)||proof.fps<=0||proof.fps>30.1||r.operation==="enhance"&&(proof.width*proof.height>921600||Math.max(proof.width,proof.height)>1280)||r.operation==="subtitles"&&!proof.hasAudio)throw Error("SPECIAL_SOURCE_REVIEW");
  await immutable(db,"studio-video-edit-transfer",sourcePath(r),bytes,"video/mp4");
+ if(r.operation==="object"){
+  const [,maskId,maskSha]=o.object_prompt.split(":");
+  if(maskId===r.asset_id)throw Error("MASK_ASSET_SCOPE");
+  const m=checked(await db.from("studio_assets").select("object_path,byte_size,content_type").eq("id",maskId).eq("user_id",r.user_id).eq("project_id",r.project_id).eq("bucket_id","studio-private").eq("kind","video").single(),"MASK_ASSET");
+  if(!m.object_path.startsWith(r.user_id+"/"+r.project_id+"/")||m.content_type!=="video/mp4")throw Error("MASK_ASSET_SCOPE");
+  const mask=await readPrivate(db,"studio-private",m.object_path);
+  if(mask.length!==Number(m.byte_size)||sha(mask)!==maskSha)throw Error("MASK_ASSET_HASH");
+  const mp=await verifyObjectMask(bytes,mask,mediaOptions);
+  if(mp.sourceSha!==r.source_sha256||mp.maskSha!==maskSha)throw Error("MASK_PROOF_SCOPE");
+  const path=r.user_id+"/"+r.project_id+"/"+r.id+"/mask-"+maskSha+".mp4";
+  await immutable(db,"studio-video-edit-transfer",path,mask,"video/mp4");
+  return {url:await sign(db,"studio-video-edit-transfer",sourcePath(r)),maskUrl:await sign(db,"studio-video-edit-transfer",path)};
+ }
  if(r.operation!=="subtitles")return {url:await sign(db,"studio-video-edit-transfer",sourcePath(r))};
  const dir=await mkdtemp(join(tmpdir(),"special-customer-audio-"));
  try{
@@ -93,8 +107,9 @@ async function main(){
   if(Date.parse(release.data.expires_at)<=Date.now()){const x=checked(await db.rpc("studio_special_customer_cancel",{p_user:owner,p_id:id}),"SPECIAL_EXPIRED_HOLD");console.log("SPECIAL_EXPIRED "+x.state);return;}
   // Price and verified source are checked before the durable claim and the single POST.
   await checkSpecialCustomerAccountRate(r.operation,o.terms_snapshot.cost_per_unit_micro_usd,e.FAL_KEY,e.FAL_BILLING_KEY);
-  const source=await stage(db,r,o),p=prepareSpecialCustomerPayload(identity,source.url,source.audioSha);if(p.requestHash!==o.request_hash)throw Error("SPECIAL_HASH");
-  const result=await submitSpecialCustomerOnce(identity,source.url,source.audioSha,e.FAL_KEY,o.request_hash,async h=>checked(await db.rpc("studio_special_customer_claim",{p_user:owner,p_id:id,p_hash:h,p_source_sha:r.source_sha256}),"SPECIAL_CLAIM")===true);
+  let source;try{source=await stage(db,r,o);}catch(err){if(r.operation==="object"&&(/^MASK_/.test(err.message)||err.message==="INVALID_MP4"||err.message==="INCOMPLETE_VIDEO_DECODE")){const x=checked(await db.rpc("studio_special_customer_cancel",{p_user:owner,p_id:id}),"MASK_CANCEL");console.log("SPECIAL_MASK_REJECTED "+x.state);return;}throw err;}
+  const p=prepareSpecialCustomerPayload(identity,source.url,source.audioSha,source.maskUrl);if(p.requestHash!==o.request_hash)throw Error("SPECIAL_HASH");
+  const result=await submitSpecialCustomerOnce(identity,source.url,source.audioSha,e.FAL_KEY,o.request_hash,async h=>checked(await db.rpc("studio_special_customer_claim",{p_user:owner,p_id:id,p_hash:h,p_source_sha:r.source_sha256}),"SPECIAL_CLAIM")===true,fetch,e,source.maskUrl);
   await observe(result.state,result.taskId);console.log("SPECIAL_SUBMISSION "+result.state);return;
  }
  if(!a.provider_task_id||!["submitted","processing","completed_review","failed_review"].includes(a.state)){console.log("SPECIAL_ORIGINAL_REVIEW");return;}
