@@ -21,3 +21,11 @@ console.log("Independent review contract: positive, wrong mask, missing rows, in
 const {readFileSync}=await import("node:fs");
 const docker=readFileSync(new URL("../Dockerfile.upscale-worker",import.meta.url),"utf8");
 assert.match(docker,/^COPY[^\n]*scripts\/studio-independent-review-pilot\.mjs[^\n]*scripts\/studio-independent-review-contract\.mjs[^\n]*\.\/scripts\//m);
+
+const pilot=readFileSync(new URL("../scripts/studio-independent-review-pilot.mjs",import.meta.url),"utf8");
+assert.ok(pilot.includes('audio:"fal-ai/cohere-transcribe"'));
+assert.ok(!pilot.includes('audio:"fal-ai/speech-to-text"'));
+assert.ok(pilot.includes('gate="special_independent_review_cohere_pilot_v1"'));
+assert.ok(pilot.includes('if(!config.data)return;'));
+assert.ok(pilot.includes('retired.httpStatus!==410'));
+assert.ok(pilot.includes('typeof out.text!=="string"'));
