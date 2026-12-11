@@ -16,3 +16,8 @@ assert.equal(subtitleEvidence([{text:"Today we test captions."}],"Today we rejec
 assert.equal(subtitleEvidence([{text:"Pay 15 dollars now"}],"Pay 50 dollars now").decision,"manual_review");
 assert.equal(subtitleEvidence([{text:"I am here"}],"").decision,"manual_review");
 console.log("Independent review contract: positive, wrong mask, missing rows, invalid JSON, wrong words, wrong amounts and empty transcript checks passed");
+
+// The production image is intentionally allowlisted; verify both reviewer imports ship.
+const {readFileSync}=await import("node:fs");
+const docker=readFileSync(new URL("../Dockerfile.upscale-worker",import.meta.url),"utf8");
+assert.match(docker,/^COPY[^\n]*scripts\/studio-independent-review-pilot\.mjs[^\n]*scripts\/studio-independent-review-contract\.mjs[^\n]*\.\/scripts\//m);
