@@ -29,10 +29,10 @@ async function compare(file,background){
 async function main(){
  if(e.RAILWAY_SERVICE_NAME!=="model-media-worker"||e.MODEL_MEDIA_TEST_DATABASE_URL!==iso||e.MODEL_MEDIA_TEST_DATABASE_ORIGIN!==iso||e.LIVE_ACCEPTANCE_DATABASE_ORIGIN!==prod||!e.LIVE_ACCEPTANCE_SERVICE_KEY||!e.LIVE_ACCEPTANCE_PUBLISHABLE_KEY||process.argv[2]!==batch||Date.now()>Date.parse("2026-12-11T19:30:00Z"))throw Error("FOUR_EDIT_SCOPE_REQUIRED");
  const db=createClient(prod,e.LIVE_ACCEPTANCE_SERVICE_KEY,opts),client=createClient(prod,e.LIVE_ACCEPTANCE_PUBLISHABLE_KEY,opts);
- const prior=await db.from("platform_configs").select("key").eq("key",batch).maybeSingle();if(prior.error||prior.data)throw Error("FOUR_EDIT_ALREADY_CLAIMED");
+ const prior=await db.from("platform_configs").select("key,value").eq("key",batch).maybeSingle();if(prior.error||!prior.data||prior.data.value?.state!=="retry_authorized_no_spend"||prior.data.value?.reservedCostMicroUSD!==0)throw Error("FOUR_EDIT_ALREADY_CLAIMED");
  const active=checked(await db.from("studio_video_edit_reservations").select("id").in("state",["reserved","reconcile_required"]).limit(1),"FOUR_EDIT_QUEUE");if(active.length)throw Error("FOUR_EDIT_QUEUE_BUSY");
  // Claim before creating fixture or any paid order; no automatic retry after ambiguity.
- checked(await db.from("platform_configs").insert({key:batch,value:{state:"claimed",capMicroUSD:cap,createdAt:new Date().toISOString()},description:"Synthetic four-operation acceptance; no real sale"}).select("key").single(),"FOUR_EDIT_CLAIM");
+ checked(await db.from("platform_configs").update({value:{...prior.data.value,state:"claimed",claimedAt:new Date().toISOString()}}).eq("key",batch).eq("value->>state","retry_authorized_no_spend").select("key").single(),"FOUR_EDIT_CLAIM");
  const dir=await mkdtemp(join(tmpdir(),"four-edit-"));
  let owner,sessionToken,project;
  const summary=[];let reservedCost=0;
@@ -43,9 +43,15 @@ async function main(){
   const raw=await readFile(input),proof=await verifyVideoEditSource(raw,{includeMediaDetails:true,requireAudio:true});
   if(proof.duration_ms<2800||proof.duration_ms>3300||proof.width!==640||proof.height!==360||!await compare(input,false))throw Error("FOUR_EDIT_SOURCE");
   const password=randomBytes(32).toString("base64url")+"Aa1!";
-  const u=checked(await db.auth.admin.createUser({email,password,email_confirm:true,app_metadata:{crelavo_fixture:batch}}),"FOUR_EDIT_CREATE").user;owner=u.id;
+  const existing=checked(await db.auth.admin.getUserById(prior.data.value.fixtureOwner),"FOUR_EDIT_FIXTURE").user;
+  if(existing.email!==email||existing.app_metadata?.crelavo_fixture!==batch||!existing.email_confirmed_at)throw Error("FOUR_EDIT_FIXTURE_SCOPE");
+  owner=existing.id;
+  const jobs=checked(await db.from("studio_video_edit_reservations").select("id").eq("user_id",owner).limit(1),"FOUR_EDIT_EXISTING_JOBS"),projects=checked(await db.from("studio_projects").select("id").eq("user_id",owner).limit(1),"FOUR_EDIT_EXISTING_PROJECTS");
+  if(jobs.length||projects.length)throw Error("FOUR_EDIT_RETRY_UNSAFE");
+  checked(await db.auth.admin.updateUserById(owner,{password}),"FOUR_EDIT_FIXTURE_PASSWORD");
   const login=checked(await client.auth.signInWithPassword({email,password}),"FOUR_EDIT_LOGIN");if(login.user.id!==owner||!login.user.email_confirmed_at)throw Error("FOUR_EDIT_OWNER");sessionToken=login.session.access_token;
   const wallet=async()=>checked(await db.from("credit_balances").select("balance,reserved,bonus_credits,rolled_over_credits,current_subscription_credits,topup_credits").eq("user_id",owner).single(),"FOUR_EDIT_WALLET");
+  const found=await db.from("credit_balances").select("user_id").eq("user_id",owner).maybeSingle();if(found.error)throw Error("FOUR_EDIT_WALLET_READ");if(!found.data)checked(await db.from("credit_balances").insert({user_id:owner,balance:0,reserved:0,bonus_credits:0}).select("user_id").single(),"FOUR_EDIT_FIXTURE_WALLET_CREATE");
   const w=await wallet();if(w.reserved!==0||w.topup_credits!==0||w.current_subscription_credits!==0||w.rolled_over_credits!==0||w.balance!==w.bonus_credits)throw Error("FOUR_EDIT_WALLET_SCOPE");
   checked(await db.from("credit_balances").update({balance:1000,bonus_credits:1000}).eq("user_id",owner).eq("balance",w.balance).eq("reserved",0).select("user_id").single(),"FOUR_EDIT_FIXTURE_CREDIT");
   project=randomUUID();const asset=randomUUID(),path=owner+"/"+project+"/"+asset+".mp4";
