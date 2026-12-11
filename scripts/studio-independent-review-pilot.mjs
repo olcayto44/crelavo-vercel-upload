@@ -1,7 +1,7 @@
 // Synthetic-only independent-review pilot. No wallet mutation or semantic settlement.
 // An immutable claim precedes each paid request. A lost response never retries.
 import {createClient} from "@supabase/supabase-js";
-import {createHash} from "node:crypto";
+import {createHash,randomBytes} from "node:crypto";
 import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import {mkdtemp,writeFile,rm} from "node:fs/promises";
@@ -27,10 +27,42 @@ async function request(url,key,body){
  return JSON.parse(Buffer.concat(parts).toString("utf8"));
 }
 const uuid=/^[a-f0-9-]{36}$/;
+// New independent provider uses the existing Vercel secret. Only the immutable synthetic WAV crosses HTTPS.
+async function openaiPilot(db){
+ const g="special_independent_review_openai_pilot_v1",f=fixtures[2],k=g+":"+f.id,model="gpt-transcribe";
+ const cfgResult=await db.from("platform_configs").select("value").eq("key",g).maybeSingle();
+ if(cfgResult.error)throw Error("PILOT_OPENAI_CONFIG");
+ const cfg=cfgResult.data?.value;
+ if(!cfg||cfg.enabled!==true||cfg.mode!=="subtitle_only"||cfg.policy!==policy||cfg.capMicroUSD!==10000||!(Date.parse(cfg.expiresAt)>Date.now()))return;
+ for(const retired of ["special_independent_review_pilot_v1","special_independent_review_cohere_pilot_v1"]){
+  const x=ok(await db.from("platform_configs").select("value").eq("key",retired).single(),"PILOT_OPENAI_RETIRE");
+  if(x.value.enabled!==false)throw Error("PILOT_OPENAI_RETIRE");
+ }
+ const prior=await db.from("platform_configs").select("key").eq("key",k).maybeSingle();
+ if(prior.error)throw Error("PILOT_OPENAI_STATE");if(prior.data)return;
+ const r=ok(await db.from("studio_video_edit_reservations").select("*").eq("id",f.id).single(),"PILOT_RESERVATION");
+ const a=ok(await db.from("studio_video_edit_artifacts").select("*").eq("reservation_id",f.id).single(),"PILOT_ARTIFACT");
+ const p=ok(await db.from("studio_projects").select("title,user_id").eq("id",r.project_id).single(),"PILOT_PROJECT");
+ const v=ok(await db.from("studio_video_edit_delivery_reviews").select("*").eq("reservation_id",f.id).single(),"PILOT_PRIOR_REVIEW");
+ if(r.state!=="settled"||r.operation!=="subtitles"||p.title!=="Synthetic four edit acceptance only"||p.user_id!==r.user_id||r.source_sha256!==f.source||a.sha256!==f.result||v.semantic_verified!==true||v.result_sha256!==f.result||v.source_sha256!==f.source||a.duration_ms!==3008)throw Error("PILOT_OPENAI_FIXTURE");
+ if(ok(await db.storage.getBucket("studio-video-edit-transfer"),"PILOT_BUCKET").public!==false)throw Error("PILOT_PRIVATE");
+ const source=await read(db,"studio-video-edit-transfer",r.user_id+"/"+r.project_id+"/"+r.id+"/"+r.source_sha256+".mp4",f.source);
+ const dir=await mkdtemp(join(tmpdir(),"crelavo-openai-review-"));let wav;
+ try{const path=join(dir,"source.mp4");await writeFile(path,source,{mode:0o600});wav=(await exec(e.FFMPEG_PATH||"ffmpeg",["-hide_banner","-nostdin","-v","error","-xerror","-protocol_whitelist","file,pipe","-f","mov","-i",path,"-map","0:a:0","-vn","-ac","1","-ar","16000","-t","5","-c:a","pcm_s16le","-f","wav","pipe:1"],{encoding:"buffer",timeout:15000,maxBuffer:200000})).stdout;}finally{await rm(dir,{recursive:true,force:true})}
+ if(wav.length<44||wav.length>160100||sha(wav)!=="b2062111f967ff101cb3216bd82bf4f430bc743f7013c6a3b845c922e2d2291d")throw Error("PILOT_OPENAI_AUDIO");
+ const token=randomBytes(32).toString("hex");
+ const claim=await db.from("platform_configs").insert({key:k,value:{state:"claimed",model,fixture:f.id,sourceSha:f.source,resultSha:f.result,audioSha:sha(wav),tokenHash:sha(token),expiresAt:new Date(Math.min(Date.parse(cfg.expiresAt),Date.now()+180000)).toISOString(),capMicroUSD:10000},description:"One-use synthetic bridge claim; no secret stored"}).select("key").single();
+ if(claim.error)return;
+ try{
+ const res=await fetch("https://www.crelavo.com/api/internal/independent-review-pilot",{method:"POST",redirect:"error",headers:{Authorization:"Bearer "+token,"Content-Type":"audio/wav","Content-Length":String(wav.length)},body:wav,signal:AbortSignal.timeout(65000)});
+ console.log("INDEPENDENT_OPENAI_BRIDGE_STATUS "+res.status);
+ }catch{console.log("INDEPENDENT_OPENAI_BRIDGE_UNKNOWN");}
+}
 async function main(){
  if(e.CRELAVO_INDEPENDENT_REVIEW_PILOT!=="1")return;
  if(!upscaleProductionWorkerScope(e)||!e.FAL_KEY||!e.FAL_BILLING_KEY||!e.SUPABASE_SERVICE_ROLE_KEY)throw Error("PILOT_SCOPE");
  const db=createClient(origin,e.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+ await openaiPilot(db);
  const config=await db.from("platform_configs").select("value").eq("key",gate).maybeSingle();if(config.error)throw Error("PILOT_CONFIG");if(!config.data)return;const cfg=config.data.value;
  if(cfg.policy!==policy||cfg.enabled!==true||Date.parse(cfg.expiresAt)<=Date.now()||!["preflight","subtitle_only"].includes(cfg.mode))return;
  const rateEndpoint=async model=>{
