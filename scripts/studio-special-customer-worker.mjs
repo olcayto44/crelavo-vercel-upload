@@ -12,6 +12,7 @@ import {assembleVerifiedSubtitleChunks} from "../src/lib/studio-video-edit-subti
 import {parseVerifiedResultSrt} from "../src/lib/studio-video-result-library.ts";
 import {verifyVideoEditSource} from "./studio-video-edit-source-proof.mjs";
 import {inspectTransparentWebm,extractCaptionAudioChunks} from "./studio-video-edit-special-media.mjs";
+import {inspectEnhancementFidelity} from "./studio-special-quality-local.mjs";
 const e=process.env,origin="https://yahegfagwxvixjnybkaw.supabase.co",operations=["enhance","background","object","subtitles"],sha=b=>createHash("sha256").update(b).digest("hex");
 const mediaOptions={ffmpeg:e.FFMPEG_PATH,ffprobe:e.FFPROBE_PATH};
 const checked=(r,code)=>{if(r.error||r.data==null)throw Error(code);return r.data};
@@ -101,8 +102,29 @@ async function main(){
   if(receipt.data.task_id!==a.provider_task_id)throw Error("SPECIAL_RECEIPT_TASK");
   const [v,j]=await Promise.all([db.from("studio_video_edit_delivery_reviews").select("reservation_id").eq("reservation_id",id).maybeSingle(),db.from("studio_special_edit_rejections").select("reservation_id").eq("reservation_id",id).maybeSingle()]);
   if(v.error||j.error)throw Error("SPECIAL_REVIEW_READ");
-  if(receipt.data.outcome==="confirmed_failure"||v.data||j.data)await finish(a.provider_task_id);
-  else console.log("SPECIAL_AWAIT_QUALITY_REVIEW");return;
+  if(receipt.data.outcome==="confirmed_failure"||v.data||j.data){await finish(a.provider_task_id);return;}
+  // Evidence-only until the exact policy has an independently approved release.
+  // Do not treat alpha or syntactic SRT checks as semantic proof.
+  if(r.operation==="enhance"&&e.CRELAVO_ENHANCE_LOCAL_QUALITY_EVIDENCE==="1"){
+   try{
+    const [artifact,candidate]=await Promise.all([db.from("studio_video_edit_artifacts").select("*").eq("reservation_id",id).single(),db.from("studio_special_edit_candidate_proofs").select("*").eq("reservation_id",id).single()]);
+    const x=checked(artifact,"QUALITY_ARTIFACT"),c=checked(candidate,"QUALITY_CANDIDATE");
+    if(a.state!=="completed_review"||receipt.data.outcome!=="delivered"||receipt.data.task_id!==a.provider_task_id||Number(receipt.data.actual_micro_usd)<=0||Number(receipt.data.actual_micro_usd)>Number(r.estimated_micro_usd)||x.task_id!==a.provider_task_id||c.task_id!==x.task_id||c.source_sha256!==r.source_sha256||c.result_sha256!==x.sha256||c.audio_preserved!==true||x.object_path!==owner+"/"+r.project_id+"/"+id+".mp4")throw Error("QUALITY_SCOPE");
+    const original=await readPrivate(db,"studio-video-edit-transfer",sourcePath(r)),output=await readPrivate(db,"studio-video-edit-special-results",x.object_path);
+    if(sha(original)!==r.source_sha256||sha(output)!==x.sha256||output.length!==Number(x.bytes))throw Error("QUALITY_HASH");
+    const p=await verifyVideoEditSource(original,{...mediaOptions,includeMediaDetails:true}),g=await verifyVideoEditSource(output,{...mediaOptions,includeMediaDetails:true});
+    if(p.width!==g.width||p.height!==g.height||Math.abs(p.duration_ms-g.duration_ms)>150||p.hasAudio!==g.hasAudio)throw Error("QUALITY_GEOMETRY");
+    const result=await inspectEnhancementFidelity(original,output,p,mediaOptions);
+    // Persist no raw media, captions or signed URLs; bind all metrics to exact input/output and task.
+    const evidence={...result,reservationId:id,taskId:x.task_id,sourceSha:r.source_sha256,resultSha:x.sha256};
+    const key="special_local_quality_v1:"+id,existing=await db.from("platform_configs").select("value").eq("key",key).maybeSingle();
+    if(existing.error)throw Error("QUALITY_EVIDENCE_READ");
+    if(!existing.data){checked(await db.from("platform_configs").insert({key,value:evidence,description:"Private local enhancement fidelity review; not a semantic approval"}).select("key").single(),"QUALITY_EVIDENCE_WRITE");}
+    else if(existing.data.value?.sourceSha!==r.source_sha256||existing.data.value?.resultSha!==x.sha256||existing.data.value?.taskId!==x.task_id)throw Error("QUALITY_EVIDENCE_CONFLICT");
+    console.log("SPECIAL_LOCAL_QUALITY "+result.decision);
+   }catch{console.log("SPECIAL_LOCAL_QUALITY manual_review");}
+  }
+  console.log("SPECIAL_AWAIT_QUALITY_REVIEW");return;
  }
  const out=await pollSpecialCustomerOriginal(r.operation,a.provider_task_id,e.FAL_KEY);
  if(out.state!==a.state)await observe(out.state,a.provider_task_id);
