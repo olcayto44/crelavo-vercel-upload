@@ -1,6 +1,6 @@
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {rateLimit,rateLimitResponse} from "@/lib/security";
-import {specialCustomerOperation,specialCustomerModels,specialCustomerQuote,specialCustomerIdentity} from "@/lib/studio-special-customer-contract";
+import {specialCustomerOperation,specialCustomerModels,specialCustomerQuote,specialCustomerIdentity,objectMaskRef} from "@/lib/studio-special-customer-contract";
 import {z} from "zod";
 export const runtime="nodejs",dynamic="force-dynamic";
 const origin="https://www.crelavo.com",dbOrigin="https://yahegfagwxvixjnybkaw.supabase.co",uuid=z.string().uuid(),sha=z.string().regex(/^[a-f0-9]{64}$/);
@@ -46,7 +46,7 @@ export async function POST(req:Request){
    const r=await db.rpc("studio_special_customer_cancel",{p_user:user.id,p_id:p.id});
    return r.error?reply({ok:false,code:"cancel_unconfirmed_check_history"},409):reply({ok:true,...r.data});
   }
-  if((p.operation==="object")!==(p.prompt!==null))return reply({ok:false,code:"invalid_prompt"},400);
+  if((p.operation==="object")!==(p.prompt!==null)||p.operation==="object"&&!objectMaskRef.safeParse(p.prompt).success)return reply({ok:false,code:"invalid_prompt"},400);
   if(p.action==="reserve"){
    const old=await db.from("studio_video_edit_reservations").select("id,project_id,asset_id,operation,quote_hash,credits,state").eq("id",p.id).eq("user_id",user.id).maybeSingle();
    if(old.error)return reply({ok:false},503);
@@ -67,6 +67,17 @@ export async function POST(req:Request){
   if([asset,proof,job,wallet,tariff].some(r=>r.error||!r.data))return reply({ok:false,code:"verified_source_tariff_wallet_required"},409);
   const a=asset.data!,f=proof.data!,j=job.data!,w=wallet.data!,t=tariff.data!;
   if(j.state!=="verified"||j.object_path!==a.object_path||Number(j.bytes)!==Number(a.byte_size)||Number(f.bytes)!==Number(a.byte_size)||!a.object_path.startsWith(user.id+"/"+p.project+"/")||!Number.isSafeInteger(w.balance)||!Number.isSafeInteger(w.reserved)||w.reserved<0||w.balance<w.reserved)return reply({ok:false,code:"source_wallet_review"},409);
+  if(p.operation==="object"){
+   const [,maskId,maskSha]=p.prompt!.split(":");
+   if(maskId===p.asset)return reply({ok:false,code:"mask_source_conflict"},400);
+   const [ma,mp,mj]=await Promise.all([
+    db.from("studio_assets").select("id,object_path,byte_size").eq("id",maskId).eq("user_id",user.id).eq("project_id",p.project).eq("kind","video").eq("bucket_id","studio-private").eq("content_type","video/mp4").maybeSingle(),
+    db.from("studio_video_edit_proofs").select("sha256,width,height,duration_ms,bytes,verified_at").eq("asset_id",maskId).eq("user_id",user.id).eq("project_id",p.project).maybeSingle(),
+    db.from("studio_upscale_source_jobs").select("state,object_path,bytes").eq("asset_id",maskId).eq("user_id",user.id).eq("project_id",p.project).order("created_at",{ascending:false}).limit(1).maybeSingle()
+   ]);
+   const m=ma.data,b=mp.data,k=mj.data,age=Date.now()-Date.parse(b?.verified_at??"");
+   if(ma.error||mp.error||mj.error||!m||!b||!k||k.state!=="verified"||k.object_path!==m.object_path||!m.object_path.startsWith(user.id+"/"+p.project+"/")||Number(m.byte_size)!==Number(k.bytes)||Number(b.bytes)!==Number(m.byte_size)||b.sha256!==maskSha||b.width!==f.width||b.height!==f.height||Math.abs(b.duration_ms-f.duration_ms)>100||!Number.isFinite(age)||age<0||age>86400000)return reply({ok:false,code:"verified_mask_required"},409);
+  }
   const terms=await db.from("studio_special_edit_terms").select("*").eq("tariff_id",t.id).eq("approved",true).maybeSingle();
   if(terms.error||!terms.data)return reply({ok:false,code:"special_terms_closed"},409);
   const q=specialCustomerQuote({owner:user.id,project:p.project,asset:p.asset,operation:p.operation,prompt:p.prompt},{...f,bytes:Number(f.bytes)},t,terms.data,w.balance-w.reserved);

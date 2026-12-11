@@ -39,6 +39,20 @@ async function main(){
     }
    }catch(err){console.error("Special preflight: "+(/^[A-Z_]+$/.test(err.message)?err.message:"SPECIAL_RELEASE_REVIEW"));}
   }
+  if(special&&e.CRELAVO_OBJECT_MASK_RELEASE_PREFLIGHT==="1"){
+   try{
+    const db=createClient(origin,e.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+    const a=await db.from("platform_configs").select("value").eq("key","object_mask_bounded_release_v1").maybeSingle();
+    if(a.error)throw Error("MASK_RELEASE_READ");
+    if(a.data?.value?.state==="approved"){
+     if(a.data.value.policy!=="mask-model-20261211-v1"||a.data.value.webWorkerVerified!==true||Date.parse(a.data.value.expiresAt)<=Date.now())throw Error("MASK_RELEASE_SCOPE");
+     const price=await checkSpecialCustomerAccountRate("object",140000,e.FAL_KEY,e.FAL_BILLING_KEY);
+     const r=await db.rpc("studio_object_mask_release_v1",{p_rate:price.rate,p_unit:price.unit});
+     if(r.error||!["released","already_released"].includes(r.data?.state))throw Error("MASK_RELEASE_REVIEW");
+     console.log(JSON.stringify({state:"object_mask_bounded_release",rate:price.rate,unit:price.unit,newProviderRequests:0,netProceedsVerified:false}));
+    }
+   }catch(err){console.error("Object preflight: "+(/^[A-Z_]+$/.test(err.message)?err.message:"MASK_RELEASE_REVIEW"));}
+  }
   if(special){const {stdout,stderr}=await exec(process.execPath,["scripts/studio-special-customer-worker.mjs"],{timeout:240000,maxBuffer:100000});if(stdout)process.stdout.write(stdout);if(stderr)process.stderr.write(stderr);}
   return;
  }

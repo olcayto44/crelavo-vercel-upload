@@ -40,13 +40,14 @@ export async function GET(req:Request){
     return reply({ok:true,projectId:project.data,assetId:asset,...estimate,...creditPreflight});
    }catch{return reply({ok:false,code:"estimate_unavailable"},409)}
   }
-  const [r,j,g]=await Promise.all([
+  const [r,j,g,proofs]=await Promise.all([
    db.from("studio_assets").select("id,label,byte_size").eq("user_id",user.id).eq("project_id",project.data).eq("kind","video").eq("bucket_id","studio-private").eq("content_type","video/mp4").gte("byte_size",32).lte("byte_size",50000000).order("created_at",{ascending:false}).limit(30),
    db.from("studio_upscale_source_jobs").select("id,asset_id,state,created_at").eq("user_id",user.id).eq("project_id",project.data).order("created_at",{ascending:false}).limit(30),
-   db.from("studio_upscale_source_release").select("enabled").eq("singleton",true).single()
+   db.from("studio_upscale_source_release").select("enabled").eq("singleton",true).single(),
+   db.from("studio_video_edit_proofs").select("asset_id,sha256,verified_at").eq("user_id",user.id).eq("project_id",project.data).limit(30)
   ]);
-  if(r.error||j.error||g.error)return reply({ok:false,code:"source_unavailable"},503);
-  return reply({ok:true,projectId:project.data,enabled:g.data?.enabled===true,paidDispatch:false,sources:(r.data||[]).map(a=>({id:a.id,label:String(a.label||"Video").slice(0,130),bytes:Number(a.byte_size),state:j.data?.find(x=>x.asset_id===a.id)?.state||"not_verified"}))});
+  if(r.error||j.error||g.error||proofs.error)return reply({ok:false,code:"source_unavailable"},503);
+  return reply({ok:true,projectId:project.data,enabled:g.data?.enabled===true,paidDispatch:false,sources:(r.data||[]).map(a=>({id:a.id,label:String(a.label||"Video").slice(0,130),bytes:Number(a.byte_size),state:j.data?.find(x=>x.asset_id===a.id)?.state||"not_verified",verifiedSha:proofs.data?.find(x=>x.asset_id===a.id&&Date.now()-Date.parse(x.verified_at)>=0&&Date.now()-Date.parse(x.verified_at)<=86400000)?.sha256??null}))});
  }catch{return reply({ok:false,code:"source_unavailable"},503)}
 }
 export async function POST(req:Request){

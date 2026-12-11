@@ -5,15 +5,15 @@ const env={SUPABASE_URL:origin,RAILWAY_PROJECT_ID:"e7b2949f-86f6-4edf-a929-11129
 (async()=>{
  assert(specialCustomerWorkerAllowed(env));assert(!specialCustomerWorkerAllowed({...env,CRELAVO_SPECIAL_CUSTOMER_WORKER_ENABLED:"0"}));
  for(const operation of ["enhance","background","object","subtitles"]){
-  const raw={id,owner,project,sourceSha:sha,quoteHash:sha,operation,prompt:operation==="object"?"red square":null},audio=operation==="subtitles",url=origin+"/storage/v1/object/sign/"+(audio?"studio-video-edit-audio":"studio-video-edit-transfer")+"/"+owner+"/"+project+"/"+id+"/"+(audio?"0-"+sha+".wav":sha+".mp4")+"?token=fixture",p=prepareSpecialCustomerPayload(raw,url,audio?sha:undefined);
-  assert.throws(()=>prepareSpecialCustomerPayload(raw,url+"&token=duplicate",audio?sha:undefined));
-  if(operation==="object"){assert.equal(p.model,"bria/video/erase/prompt");assert.equal(p.input.auto_trim,false);assert.equal(p.input.preserve_audio,true);}
+  const raw={id,owner,project,sourceSha:sha,quoteHash:sha,operation,prompt:operation==="object"?"mask:66666666-6666-4666-8666-666666666666:"+"b".repeat(64):null},audio=operation==="subtitles",url=origin+"/storage/v1/object/sign/"+(audio?"studio-video-edit-audio":"studio-video-edit-transfer")+"/"+owner+"/"+project+"/"+id+"/"+(audio?"0-"+sha+".wav":sha+".mp4")+"?token=fixture",mask=operation==="object"?origin+"/storage/v1/object/sign/studio-video-edit-transfer/"+owner+"/"+project+"/"+id+"/mask-"+"b".repeat(64)+".mp4?token=fixture":undefined,p=prepareSpecialCustomerPayload(raw,url,audio?sha:undefined,mask);
+  assert.throws(()=>prepareSpecialCustomerPayload(raw,url+"&token=duplicate",audio?sha:undefined,mask));
+  if(operation==="object"){assert.equal(p.model,"bria/bria_video_eraser/erase/mask");assert.equal(p.input.mask_video_url,mask);assert.equal(p.input.auto_trim,false);assert.throws(()=>prepareSpecialCustomerPayload(raw,url,undefined,mask.replace(owner,project)));assert.equal(p.input.preserve_audio,true);}
   const root="https://queue.fal.run/"+p.model.split("/").slice(0,2).join("/")+"/requests/"+task;
   let calls=0;const send=async()=>{calls++;return Response.json({request_id:task,status_url:root+"/status",response_url:root});};
-  await assert.rejects(()=>submitSpecialCustomerOnce(raw,url,audio?sha:undefined,"fixture",p.requestHash,async()=>true,send,{...env,CRELAVO_SPECIAL_CUSTOMER_WORKER_ENABLED:"0"}));assert.equal(calls,0);
-  await assert.rejects(()=>submitSpecialCustomerOnce(raw,url,audio?sha:undefined,"fixture",p.requestHash,async()=>false,send,env));assert.equal(calls,0);
-  const out=await submitSpecialCustomerOnce(raw,url,audio?sha:undefined,"fixture",p.requestHash,async()=>true,send,env);assert.equal(out.taskId,task);assert.equal(calls,1);
-  const ambiguous=await submitSpecialCustomerOnce(raw,url,audio?sha:undefined,"fixture",p.requestHash,async()=>true,async()=>{throw Error("network")},env);assert.equal(ambiguous.state,"submission_unknown");
+  await assert.rejects(()=>submitSpecialCustomerOnce(raw,url,audio?sha:undefined,"fixture",p.requestHash,async()=>true,send,{...env,CRELAVO_SPECIAL_CUSTOMER_WORKER_ENABLED:"0"},mask));assert.equal(calls,0);
+  await assert.rejects(()=>submitSpecialCustomerOnce(raw,url,audio?sha:undefined,"fixture",p.requestHash,async()=>false,send,env,mask));assert.equal(calls,0);
+  const out=await submitSpecialCustomerOnce(raw,url,audio?sha:undefined,"fixture",p.requestHash,async()=>true,send,env,mask);assert.equal(out.taskId,task);assert.equal(calls,1);
+  const ambiguous=await submitSpecialCustomerOnce(raw,url,audio?sha:undefined,"fixture",p.requestHash,async()=>true,async()=>{throw Error("network")},env,mask);assert.equal(ambiguous.state,"submission_unknown");
   const waiting=await pollSpecialCustomerOriginal(operation,task,"fixture",async(u)=>{assert.equal(u,root+"/status");return Response.json({request_id:task,status:"IN_PROGRESS"})},env);assert.equal(waiting.state,"processing");
   const units=operation==="enhance"?"units":audio?"minutes":"seconds";
   await checkSpecialCustomerRate(operation,100000,"fixture",async()=>Response.json({prices:[{endpoint_id:p.model,currency:"USD",unit:units,unit_price:".01".replace(/^\./,"0.")}]}),env);

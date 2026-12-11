@@ -13,11 +13,13 @@ async function json(response:Response,max=2000000){
  try{for(;;){const x=await rd.read();if(x.done)break;size+=x.value.length;if(size>max)throw Error("SPECIAL_RESPONSE_SIZE");parts.push(x.value)}}finally{await rd.cancel().catch(()=>{})}
  return JSON.parse(Buffer.concat(parts).toString("utf8")) as unknown;
 }
-export function prepareSpecialCustomerPayload(raw:unknown,signedUrl:string,audioSha?:string){
+export function prepareSpecialCustomerPayload(raw:unknown,signedUrl:string,audioSha?:string,maskUrl?:string){
  const {r,model,requestHash}=specialCustomerIdentity(raw),u=new URL(signedUrl),audio=r.operation==="subtitles";
  const path="/storage/v1/object/sign/"+(audio?"studio-video-edit-audio":"studio-video-edit-transfer")+"/"+r.owner+"/"+r.project+"/"+r.id+"/"+(audio?"0-"+sha.parse(audioSha)+".wav":r.sourceSha+".mp4");
  if(u.origin!==origin||u.username||u.password||u.hash||u.pathname!==path||[...u.searchParams.keys()].length!==1||!u.searchParams.get("token"))throw Error("SPECIAL_TRANSFER_SCOPE");
- const input=r.operation==="enhance"?{video_url:signedUrl,model:"Proteus",upscale_factor:1,H264_output:true,enable_safety_checker:true}:r.operation==="background"?{video_url:signedUrl,background_color:"Transparent",output_container_and_codec:"webm_vp9",preserve_audio:true,auto_zoom:false}:r.operation==="object"?{video_url:signedUrl,prompt:r.prompt,output_container_and_codec:"mp4_h264",auto_trim:false,preserve_audio:true}:{audio_url:signedUrl,tag_audio_events:false,diarize:false};
+ let checkedMask:string|undefined;
+ if(r.operation==="object"){const m=new URL(maskUrl??"");const h=sha.parse(r.prompt?.split(":")[2]);const path="/storage/v1/object/sign/studio-video-edit-transfer/"+r.owner+"/"+r.project+"/"+r.id+"/mask-"+h+".mp4";if(m.origin!==origin||m.username||m.password||m.hash||m.pathname!==path||[...m.searchParams.keys()].length!==1||!m.searchParams.get("token"))throw Error("SPECIAL_MASK_SCOPE");checkedMask=m.href;}
+ const input=r.operation==="enhance"?{video_url:signedUrl,model:"Proteus",upscale_factor:1,H264_output:true,enable_safety_checker:true}:r.operation==="background"?{video_url:signedUrl,background_color:"Transparent",output_container_and_codec:"webm_vp9",preserve_audio:true,auto_zoom:false}:r.operation==="object"?{video_url:signedUrl,mask_video_url:checkedMask,output_container_and_codec:"mp4_h264",auto_trim:false,preserve_audio:true}:{audio_url:signedUrl,tag_audio_events:false,diarize:false};
  return {operation:r.operation,model,requestHash,input};
 }
 export async function checkSpecialCustomerRate(op:SpecialCustomerOperation,unitCost:number,key:string,send:typeof fetch=fetch,env=process.env){
@@ -41,9 +43,9 @@ export async function checkSpecialCustomerAccountRate(op:SpecialCustomerOperatio
   return checkSpecialCustomerRate(op,unitCost,billingKey,send,env);
  }
 }
-export async function submitSpecialCustomerOnce(raw:unknown,signed:string,audioSha:string|undefined,key:string,expectedHash:string,claim:(hash:string)=>Promise<boolean>,send:typeof fetch=fetch,env=process.env){
+export async function submitSpecialCustomerOnce(raw:unknown,signed:string,audioSha:string|undefined,key:string,expectedHash:string,claim:(hash:string)=>Promise<boolean>,send:typeof fetch=fetch,env=process.env,maskUrl?:string){
  guard(env);if(!key.trim())throw Error("SPECIAL_PROVIDER_KEY");
- const p=prepareSpecialCustomerPayload(raw,signed,audioSha);
+ const p=prepareSpecialCustomerPayload(raw,signed,audioSha,maskUrl);
  if(sha.parse(expectedHash)!==p.requestHash||!await claim(p.requestHash))throw Error("SPECIAL_CLAIM_REQUIRED");
  try{
   const response=await send(base+p.model,{method:"POST",redirect:"error",signal:AbortSignal.timeout(30000),headers:{Authorization:"Key "+key,"Content-Type":"application/json"},body:JSON.stringify(p.input)});
