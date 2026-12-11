@@ -28,3 +28,5 @@ COPY --chown=node:node scripts/studio-four-edit-live-acceptance.mjs ./scripts/
 COPY --chown=node:node scripts/studio-special-quality-local.mjs scripts/studio-existing-quality-acceptance.mjs ./scripts/
 
 COPY --chown=node:node scripts/studio-object-mask-live-acceptance.mjs ./scripts/
+
+COPY --chown=node:node scripts/studio-enhance-detail-live-acceptance.mjs ./scripts/
