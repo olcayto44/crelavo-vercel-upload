@@ -53,6 +53,7 @@ async function main(){
     }
    }catch(err){console.error("Object preflight: "+(/^[A-Z_]+$/.test(err.message)?err.message:"MASK_RELEASE_REVIEW"));}
   }
+  if(special&&e.CRELAVO_INDEPENDENT_REVIEW_PILOT==="1"){try{const {stdout,stderr}=await exec(process.execPath,["scripts/studio-independent-review-pilot.mjs"],{timeout:180000,maxBuffer:100000});if(stdout)process.stdout.write(stdout);if(stderr)process.stderr.write(stderr);}catch{console.error("INDEPENDENT_REVIEW_PILOT_FAILED");}}
   if(special){const {stdout,stderr}=await exec(process.execPath,["scripts/studio-special-customer-worker.mjs"],{timeout:240000,maxBuffer:100000});if(stdout)process.stdout.write(stdout);if(stderr)process.stderr.write(stderr);}
   return;
  }
