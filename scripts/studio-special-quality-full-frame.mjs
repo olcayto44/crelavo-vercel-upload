@@ -26,6 +26,11 @@ export async function inspectFullFrameEnhancement(source,result,p,g,options={}){
   const ffmpeg=options.ffmpeg||"ffmpeg",ffprobe=options.ffprobe||"ffprobe",base=["-hide_banner","-nostdin","-v","error","-xerror","-err_detect","explode","-threads","1","-max_pixels","921600","-protocol_whitelist","file,pipe","-f","mov"];
   const decode=async(file,fmt,channels)=>(await exec(ffmpeg,[...base,"-i",file,"-map","0:V:0","-vf","scale=160:90,format="+fmt,"-fps_mode","passthrough","-frames:v",String(frameMax+1),"-threads","1","-pix_fmt",fmt,"-f","rawvideo","pipe:1"],{encoding:"buffer",timeout:30000,maxBuffer:size*channels*(frameMax+1)+1024})).stdout;
   const timestamps=async(file)=>{const {stdout}=await exec(ffprobe,["-v","error","-protocol_whitelist","file,pipe","-f","mov","-select_streams","V:0","-show_frames","-show_entries","frame=best_effort_timestamp_time","-of","json",file],{timeout:15000,maxBuffer:100000});return JSON.parse(stdout).frames.map(f=>Number(f.best_effort_timestamp_time));};
+  const streams=async(file)=>{const {stdout}=await exec(ffprobe,["-v","error","-protocol_whitelist","file,pipe","-f","mov","-show_entries","stream=codec_type,channels:stream_disposition=attached_pic","-of","json",file],{timeout:15000,maxBuffer:20000});return JSON.parse(stdout).streams;};
+  const [sa,sb]=await Promise.all([streams(a),streams(b)]);
+  // Mono only for automated waveform comparison; stereo/multitrack stays manual.
+  const scoped=s=>s.filter(x=>x.codec_type==="video").length===1&&!s.some(x=>x.disposition?.attached_pic)&&s.every(x=>["video","audio"].includes(x.codec_type))&&s.filter(x=>x.codec_type==="audio").length===(p.hasAudio?1:0)&&s.filter(x=>x.codec_type==="audio").every(x=>x.channels===1);
+  if(!scoped(sa)||!scoped(sb))return fail("audio_or_stream_scope");
   const [ta,tb]=await Promise.all([timestamps(a),timestamps(b)]),n=ta.length;
   if(n<5||n>frameMax||tb.length!==n||!ta.every((t,i)=>Number.isFinite(t)&&Number.isFinite(tb[i])&&Math.abs(t-tb[i])<=.5/p.fps&&(i===0||t>ta[i-1]&&tb[i]>tb[i-1])))return fail("frame_timing");
   const ag=await decode(a,"gray",1),bg=await decode(b,"gray",1),ac=await decode(a,"rgb24",3),bc=await decode(b,"rgb24",3);
