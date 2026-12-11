@@ -11,6 +11,9 @@ for(const operation of ["enhance","background","object","subtitles"]){
  const url="https://yahegfagwxvixjnybkaw.supabase.co/storage/v1/object/sign/studio-video-edit-special-results/"+out.path+"?token=fixture";
  assert(checkedSpecialDeliveryUrl(out,owner,project,url));assert.throws(()=>checkedSpecialDeliveryUrl(out,owner,project,url+"&token=duplicate"));
  assert.throws(()=>verify({...r,state:"reserved"}));assert.throws(()=>verify(r,{...a,duration_ms:7084}));assert.throws(()=>verify(r,a,p,c,j,{...v,audio_preserved:false}));assert.throws(()=>verify(r,a,p,c,j,{...v,semantic_verified:false}));assert.throws(()=>verify(r,a,p,{...c,actual_micro_usd:100001}));assert.throws(()=>verify(r,a,{...p,sha256:resultSha}));assert.throws(()=>verify(r,a,p,c,{...j,provider_task_id:asset}));
+ const machine={...v,review_method:"machine_fidelity_v2",semantic_verified:false};
+ if(operation==="enhance")assert.equal(verify(r,a,p,c,j,machine).operation,"enhance");else assert.throws(()=>verify(r,a,p,c,j,machine));
+ assert.throws(()=>verify(r,a,p,c,j,{...machine,semantic_verified:true}));
  if(operation==="background")assert.throws(()=>verify(r,a,p,c,j,{...v,alpha_mixed:1}));
 }
 console.log("PASS all four special deliveries: owner, cost, exact task, source, media review, alpha and signed URL scope");
