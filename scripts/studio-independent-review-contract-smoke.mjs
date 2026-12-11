@@ -29,3 +29,14 @@ assert.ok(pilot.includes('gate="special_independent_review_cohere_pilot_v1"'));
 assert.ok(pilot.includes('if(!config.data)return;'));
 assert.ok(pilot.includes('retired.httpStatus!==410'));
 assert.ok(pilot.includes('typeof out.text!=="string"'));
+
+const bridge=readFileSync(new URL("../src/app/api/internal/independent-review-pilot/route.ts",import.meta.url),"utf8");
+assert.ok(bridge.includes('const model = "gpt-transcribe"'));
+assert.ok(bridge.includes('timingSafeEqual'));
+assert.ok(bridge.includes('key:k+":dispatch"'));
+assert.ok(bridge.includes('hash(wav)!==audioSha'));
+assert.ok(bridge.includes('semanticApproval:false'));
+assert.ok(bridge.includes('actualMicroUSD:null'));
+assert.ok(pilot.includes('const token=randomBytes(32).toString("hex")'));
+assert.ok(pilot.includes('tokenHash:sha(token)'));
+assert.ok(pilot.includes('if(prior.data)return;'));
