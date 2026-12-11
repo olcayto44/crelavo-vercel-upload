@@ -51,4 +51,26 @@ begin
 end $$;
 revoke all on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text) from public,anon,authenticated,service_role;
 grant execute on function public.studio_special_customer_enqueue(uuid,uuid,uuid,uuid,text,text,uuid,text,text,text,integer,bigint,text) to service_role;
+-- One-time activation only after production web and worker releases are verified.
+create or replace function public.studio_object_mask_release_v1(p_rate integer,p_unit text)
+returns jsonb language plpgsql security definer set search_path='' as $release$
+declare approval jsonb; tariff uuid; rate_sha text; policy_sha text;
+begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('studio-upscale-global-budget-v1',0));
+ select value into approval from public.platform_configs where key='object_mask_bounded_release_v1' for update;
+ if approval->>'state'='released' then return jsonb_build_object('state','already_released');end if;
+ if approval->>'state' is distinct from 'approved' or approval->>'basis' is distinct from 'provisional_budgeted' or approval->>'policy' is distinct from 'mask-model-20261211-v1' or approval->>'webWorkerVerified' is distinct from 'true' or (approval->>'expiresAt')::timestamptz is null or (approval->>'expiresAt')::timestamptz<=now() or (approval->>'expiresAt')::timestamptz>now()+interval '60 minutes' then raise exception 'object_mask_release_not_approved';end if;
+ if p_rate is null or p_rate not between 1 and 140000 or p_unit is distinct from 'seconds' then raise exception 'object_mask_rate_changed';end if;
+ if exists(select 1 from public.studio_video_edit_tariffs where operation='object' and enabled) or exists(select 1 from public.studio_video_edit_reservations where state in ('reserved','reconcile_required') and operation='object') then raise exception 'object_mask_release_scope';end if;
+ rate_sha:=encode(sha256(convert_to(jsonb_build_object('model','bria/bria_video_eraser/erase/mask','rate',p_rate,'unit',p_unit,'checkedAt',now())::text,'UTF8')),'hex');
+ policy_sha:=encode(sha256(convert_to(jsonb_build_object('basis','provisional_budgeted','assumed_floor_micro_usd',1000,'overhead_allowance_micro_usd',20000,'target_margin_bps',3000,'credits_per_second',250,'cost_cap_per_second',140000,'net_proceeds_verified',false,'release','mask-model-20261211-v1')::text,'UTF8')),'hex');
+ insert into public.studio_video_edit_tariffs(version,operation,model,target,micro_usd_per_second,credits_per_second,min_billable_seconds,max_seconds,enabled,evidence) values('bounded-object-mask-v1','object','bria/bria_video_eraser/erase/mask',null,140000,250,1,5,false,'Isolated mask pilot: geometry, audio and known-object removal verified; real account rate required') returning id into tariff;
+ insert into public.studio_special_edit_terms(tariff_id,billing_basis,cost_per_unit_micro_usd,credits_per_unit,max_duration_ms,max_pixels,max_edge,account_rate_evidence,commercial_evidence,provider_acceptance_evidence,net_credit_floor_micro_usd,overhead_per_job_micro_usd,margin_bps,approved,commercial_basis) values(tariff,'rounded_seconds',140000,250,4999,921600,1280,rate_sha,policy_sha,'ed5be4498ca7a6a341d6101a08af054f72661f36227db3d46eb4bb8bc83f1f4f',1000,20000,3000,true,'provisional_budgeted');
+ update public.studio_video_edit_tariffs set enabled=true where id=tariff;
+ update public.platform_configs set value=approval||jsonb_build_object('state','released','rate',p_rate,'releasedAt',now(),'netProceedsVerified',false,'qualityReviewRequired',true),updated_at=now() where key='object_mask_bounded_release_v1';
+ return jsonb_build_object('state','released','netProceedsVerified',false,'qualityReviewRequired',true);
+end $release$;
+revoke all on function public.studio_object_mask_release_v1(integer,text) from public,anon,authenticated,service_role;
+grant execute on function public.studio_object_mask_release_v1(integer,text) to service_role;
+
 commit;
