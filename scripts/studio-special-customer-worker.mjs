@@ -152,6 +152,18 @@ async function main(){
     }
    }catch{console.log("SPECIAL_LOCAL_QUALITY manual_review");}
   }
+  // Only identical independently reviewed content can reuse a semantic decision.
+  // Distinct content and any unavailable evidence remain in the review queue.
+  if(["background","object","subtitles"].includes(r.operation)&&e.CRELAVO_SPECIAL_EXACT_REUSE==="1"){
+   const artifact=checked(await db.from("studio_video_edit_artifacts").select("sha256,task_id,bytes,object_path").eq("reservation_id",id).single(),"REUSE_ARTIFACT");
+   const suffix=r.operation==="background"?".webm":r.operation==="object"?".mp4":".srt";
+   if(artifact.task_id!==a.provider_task_id||artifact.object_path!==owner+"/"+r.project_id+"/"+id+suffix)throw Error("REUSE_SCOPE");
+   const bytes=await readPrivate(db,"studio-video-edit-special-results",artifact.object_path);
+   if(sha(bytes)!==artifact.sha256||bytes.length!==Number(artifact.bytes))throw Error("REUSE_HASH");
+   const decision=checked(await db.rpc("studio_special_reuse_review_v1",{p_id:id,p_task:a.provider_task_id,p_sha:artifact.sha256}),"REUSE_REVIEW");
+   if(decision.state==="settled"){console.log("SPECIAL_EXACT_CONTENT_SETTLEMENT settled");return;}
+   if(decision.state!=="manual_review")throw Error("REUSE_RECONCILE");
+  }
   console.log("SPECIAL_AWAIT_QUALITY_REVIEW");return;
  }
  const out=await pollSpecialCustomerOriginal(r.operation,a.provider_task_id,e.FAL_KEY);
