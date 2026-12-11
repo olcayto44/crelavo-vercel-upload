@@ -19,6 +19,11 @@ export function compareLuma(a,b){
  const ssim=((2*meanA*meanB+c1)*(2*cov+c2))/((meanA*meanA+meanB*meanB+c1)*(va+vb+c2));
  return {ssim,mae:abs/N,largeChange:bad/N,sourceDetail:edgeA/N,detailRatio:edgeB/Math.max(1,edgeA),edgeError:edgeError/N};
 }
+export function compareRgb(a,b){
+ if(!Buffer.isBuffer(a)||!Buffer.isBuffer(b)||a.length!==N*3||b.length!==N*3)throw Error("QUALITY_COLOR_SCOPE");
+ let total=0,bad=0;for(let i=0;i<N;i++){let max=0;for(let j=0;j<3;j++){const d=Math.abs(a[3*i+j]-b[3*i+j]);total+=d;max=Math.max(max,d);}if(max>40)bad++;}
+ return {colorMae:total/(N*3),colorLargeChange:bad/N};
+}
 export function comparePcm(a,b){
  if(!Buffer.isBuffer(a)||!Buffer.isBuffer(b)||a.length%2||b.length%2)throw Error("QUALITY_AUDIO_SCOPE");
  const n=a.length/2,m=b.length/2;if(n<4000||m<4000||n>90000||m>90000||Math.abs(n-m)>2000)return {pass:false,correlation:0,energyRatio:0,lagSamples:0};
@@ -29,7 +34,7 @@ export function comparePcm(a,b){
  return {pass:best>=.98&&ratio>=.80&&ratio<=1.25,correlation:best,energyRatio:ratio,lagSamples:lag};
 }
 export function assessEnhancement({frames,audio,hasAudio,geometryPassed}){
- const pass=geometryPassed===true&&Array.isArray(frames)&&frames.length>=5&&frames.every(f=>Number.isFinite(f.ssim)&&f.ssim>=.96&&f.mae<=6&&f.largeChange<=.025&&f.sourceDetail>=2&&f.detailRatio>=.98&&f.detailRatio<=1.8&&f.edgeError<=5)&&(!hasAudio||audio?.pass===true);
+ const pass=geometryPassed===true&&Array.isArray(frames)&&frames.length>=5&&frames.every(f=>Number.isFinite(f.ssim)&&f.ssim>=.96&&f.mae<=6&&f.largeChange<=.025&&f.sourceDetail>=2&&f.detailRatio>=.98&&f.detailRatio<=1.8&&f.edgeError<=5&&f.colorMae<=7&&f.colorLargeChange<=.025)&&(!hasAudio||audio?.pass===true);
  return {policy:qualityPolicy,decision:pass?"eligible":"manual_review",geometryPassed:geometryPassed===true,frames:frames??[],audio:audio??null};
 }
 export async function inspectEnhancementFidelity(source,result,proof,options={}){
@@ -38,8 +43,8 @@ export async function inspectEnhancementFidelity(source,result,proof,options={})
  try{
   const a=join(dir,"source.mp4"),b=join(dir,"output.mp4");await writeFile(a,source,{mode:0o600});await writeFile(b,result,{mode:0o600});
   const base=["-hide_banner","-nostdin","-v","error","-xerror","-threads","1","-max_pixels","8294400","-protocol_whitelist","file,pipe","-f","mov"];
-  const frame=async(file,at)=>(await exec(ffmpeg,[...base,"-ss",String(at),"-i",file,"-map","0:v:0","-vf","scale=160:90,format=gray","-frames:v","1","-threads","1","-pix_fmt","gray","-f","rawvideo","pipe:1"],{encoding:"buffer",timeout:15000,maxBuffer:N+1024})).stdout;
-  const frames=[];for(let i=0;i<5;i++){const t=proof.duration_ms/1000*(i+.5)/5;frames.push(compareLuma(await frame(a,t),await frame(b,t)));}
+  const frame=async(file,at,fmt)=>(await exec(ffmpeg,[...base,"-ss",String(at),"-i",file,"-map","0:v:0","-vf","scale=160:90,format="+fmt,"-frames:v","1","-threads","1","-pix_fmt",fmt,"-f","rawvideo","pipe:1"],{encoding:"buffer",timeout:15000,maxBuffer:N*3+1024})).stdout;
+  const frames=[];for(let i=0;i<5;i++){const t=proof.duration_ms/1000*(i+.5)/5;frames.push({...compareLuma(await frame(a,t,"gray"),await frame(b,t,"gray")),...compareRgb(await frame(a,t,"rgb24"),await frame(b,t,"rgb24"))});}
   const pcm=async(file)=>(await exec(ffmpeg,[...base,"-i",file,"-map","0:a:0","-vn","-ac","1","-ar","8000","-t","5.1","-c:a","pcm_s16le","-f","s16le","pipe:1"],{encoding:"buffer",timeout:15000,maxBuffer:100000})).stdout;
   const audio=proof.hasAudio?comparePcm(await pcm(a),await pcm(b)):null;
   return assessEnhancement({frames,audio,hasAudio:proof.hasAudio,geometryPassed:true});
