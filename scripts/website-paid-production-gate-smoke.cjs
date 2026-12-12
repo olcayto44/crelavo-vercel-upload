@@ -39,3 +39,5 @@ for(const env of [
   console.log('website-paid-production-gate-smoke ok: all gates fail closed; no DB call');
  }finally{process.env.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED=was.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED;}
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+require("node:child_process").execFileSync(process.execPath,["scripts/website-paid-builder-bridge-smoke.cjs"],{stdio:"inherit"});
