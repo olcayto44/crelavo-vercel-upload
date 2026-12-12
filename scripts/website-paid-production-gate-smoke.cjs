@@ -41,13 +41,14 @@ for(const env of [
  const was={...process.env};
  try{
   delete process.env.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED;
+  delete process.env.CRELAVO_WEBSITE_ATOMIC_ADMIN_PILOT;
   const reply=await executePaidWebsiteProduction({productionId:'00000000-0000-4000-8000-000000000000',planHash:'a'.repeat(64)},{id:'00000000-0000-4000-8000-000000000001'});
   assert.equal(reply.status,503);
   assert.equal(reply.payload.executionReady,false);
   assert.equal(reply.payload.safeToRetryAutomatically,false);
   assert.equal(databaseReads,0);
   console.log('website-paid-production-gate-smoke ok: all gates fail closed; no DB call');
- }finally{process.env.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED=was.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED;}
+ }finally{for(const key of ['CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED','CRELAVO_WEBSITE_ATOMIC_ADMIN_PILOT']){if(was[key]===undefined)delete process.env[key];else process.env[key]=was[key];}}
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 require("node:child_process").execFileSync(process.execPath,["scripts/website-paid-builder-bridge-smoke.cjs"],{stdio:"inherit"});
