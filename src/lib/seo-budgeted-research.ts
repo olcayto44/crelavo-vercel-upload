@@ -75,7 +75,7 @@ export async function runBudgetedSeo(){
   let raw:unknown,receipt:ReturnType<typeof parseReceipt>|undefined,result:unknown,state="unknown";
   try{
    raw=await provider(t);receipt=parseReceipt(raw,t);
-   if(!receipt.verified){state="provider_unverified";stop=true;}
+   if(!receipt.verified){state="provider_unverified";if(receipt.overCap)stop=true;}
    else if(t.kind==="volume"){
     const keywords=t.keywords!,report={market:t.market,keywordLanguage:t.language,languageFilter:"all",...parseMarketDemand(raw,keywords,t.language,t.location)};
     const saved=await db.from("platform_configs").upsert({key:cacheKey(t.market,t.language,"all",t.location,keywords),value:report,description:"Owner-only verified SEO market measurement",updated_at:new Date().toISOString()},{onConflict:"key"});
@@ -91,14 +91,15 @@ export async function runBudgetedSeo(){
     const rows=Array.isArray(receipt.task.result)?receipt.task.result:[];
     if(rows.length!==1)throw Error("SEO_GEO");result={engine:t.engine,prompt:t.keyword,...geoEvidence(rows[0])};state="complete";
    }
-  }catch{state="unverified";stop=true;}
+  }catch{state="unverified";if(!receipt||receipt.overCap)stop=true;}
   const record={state,kind:t.kind,market:t.market,language:t.language,device:t.device??null,keyword:t.keyword??null,engine:t.engine??null,capMicroUSD:t.cap,actualMicroUSD:receipt?.micro??null,providerTaskId:receipt?.id??null,evidence:result??null,checkedAt:new Date().toISOString(),retryAllowed:false};
   const saved=await db.from("platform_configs").update({value:record,updated_at:new Date().toISOString()}).eq("key",key).select("key").single();
   if(saved.error){stop=true;return;}
   receipts.push({id:t.id,state,micro:receipt?.micro??null});
  }
  // A failed task stops new waves, but in-flight requests are accounted for.
- for(let i=0;i<plan.length&&!stop;i+=8)await Promise.all(plan.slice(i,i+8).map(execute));
+ const lane=async(tasks:Task[],width:number)=>{for(let i=0;i<tasks.length&&!stop;i+=width)await Promise.all(tasks.slice(i,i+width).map(execute));};
+ await Promise.all([lane(plan.filter(t=>t.kind==="volume"),4),lane(plan.filter(t=>t.kind==="serp"),8),lane(plan.filter(t=>t.kind==="geo"),2)]);
  const actualKnown=receipts.filter(r=>r.micro!==null).reduce((n,r)=>n+(r.micro??0),0);
  const state=receipts.length===plan.length&&receipts.every(r=>r.state==="complete")?"complete":"partial";
  await db.from("platform_configs").update({value:{state,reservedMicroUSD:reserved,taskCount:plan.length,finished:receipts.length,completed:receipts.filter(r=>r.state==="complete").length,actualKnownMicroUSD:actualKnown,unknownCostCount:receipts.filter(r=>r.micro===null).length,checkedAt:new Date().toISOString(),retryAllowed:false}}).eq("key",batchKey+":dispatch");
