@@ -83,7 +83,7 @@ export async function runIsolatedWebsiteGeneration(
   await deps.ledger.record({
     ...identity,
     outcome: "ready",
-    result: { files: artifact.files, websiteContent: artifact.websiteContent, pageManifest: artifact.pageManifest },
+    result: { files: artifact.files, websiteContent: artifact.websiteContent, pageManifest: artifact.pageManifest, ...(artifact.plan ? {plan:{...artifact.plan,status:"approved"}} : {}) },
   });
   const settlement = await deps.ledger.finalize({ ...identity, outcome: "ready" });
   if (!settlement || typeof settlement !== "object" ||
