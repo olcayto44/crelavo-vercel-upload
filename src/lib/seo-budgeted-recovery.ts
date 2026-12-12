@@ -24,7 +24,7 @@ export function parseReceipt(raw:unknown,t:Task){
  const micro=Math.round(cost*1000000);
  const id=typeof task.id==="string"&&/^[a-zA-Z0-9-]{1,100}$/.test(task.id)?task.id:null;
  const data=asObject(task.data);
- const verified=r.status_code===20000&&task.status_code===20000&&id!==null&&data.location_code===t.locationCode&&(t.kind==="volume"||data.keyword===t.keyword&&data.language_code===t.language&&(t.kind!=="serp"||data.device===t.device));
+ const verified=r.status_code===20000&&task.status_code===20000&&id!==null&&Number.isSafeInteger(t.locationCode)&&data.location_code===t.locationCode&&(t.kind==="volume"||data.keyword===t.keyword&&data.language_code===t.language&&(t.kind!=="serp"||data.device===t.device));
  return {micro,id,verified:verified&&micro<=t.cap,task,overCap:micro>t.cap};
 }
 export function verifiedLocation(raw:unknown,market:string){
@@ -46,7 +46,7 @@ async function catalog(t:Task){
 async function provider(t:Task){
  const login=requireProviderEnv("dataForSeoLogin"),password=requireProviderEnv("dataForSeoPassword");
  const path=t.kind==="volume"?"/keywords_data/google_ads/search_volume/live":t.kind==="serp"?"/serp/google/organic/live/advanced":"/ai_optimization/"+t.engine+"/llm_scraper/live/advanced";
- const task=t.kind==="volume"?{keywords:t.keywords,location_code:t.locationCode,tag:batchKey+":"+t.id}:t.kind==="serp"?{keyword:t.keyword,location_name:t.location,language_code:t.language,device:t.device,depth:10,tag:batchKey+":"+t.id}:{keyword:t.keyword,location_name:t.location,language_code:t.language,...(t.engine==="chat_gpt"?{force_web_search:true}:{}),tag:batchKey+":"+t.id};
+ const task=t.kind==="volume"?{keywords:t.keywords,location_code:t.locationCode,tag:batchKey+":"+t.id}:t.kind==="serp"?{keyword:t.keyword,location_code:t.locationCode,language_code:t.language,device:t.device,depth:10,tag:batchKey+":"+t.id}:{keyword:t.keyword,location_code:t.locationCode,language_code:t.language,...(t.engine==="chat_gpt"?{force_web_search:true}:{}),tag:batchKey+":"+t.id};
  const res=await fetch("https://api.dataforseo.com/v3"+path,{method:"POST",headers:{Authorization:"Basic "+Buffer.from(login+":"+password).toString("base64"),"Content-Type":"application/json"},body:JSON.stringify([task]),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(t.kind==="geo"?125000:30000)});
  if(!res.ok)throw Error("SEO_HTTP_"+res.status);
  const reader=res.body?.getReader();if(!reader)throw Error("SEO_BODY");const chunks:Uint8Array[]=[];let n=0;
@@ -77,7 +77,7 @@ export async function runRecoverySeo(){
   let raw:unknown,receipt:ReturnType<typeof parseReceipt>|undefined,result:unknown,state="unknown",reason:string|null=null;
   let resolved=false;
   try{
-   Object.assign(t,await locationFor(t));resolved=true;
+   Object.assign(t,await locationFor(t));if(stop||Date.parse(v.expiresAt)<=Date.now())throw Error("SEO_DISPATCH_STOPPED");resolved=true;
    raw=await provider(t);receipt=parseReceipt(raw,t);
    if(!receipt.verified){state="provider_unverified";reason="provider_status_"+String(receipt.task.status_code??"missing");if(receipt.overCap)stop=true;}
    else if(t.kind==="volume"){
