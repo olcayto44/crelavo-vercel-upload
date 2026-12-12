@@ -54,10 +54,11 @@ export async function executePaidWebsiteProduction(raw: unknown, user: { id: str
   // A ready flag alone is not payment proof; repeated calls cannot claim success
   // without a matching, durably settled reservation.
   if (row.status === "ready" && row.output_json?.websiteBillingMode === "atomic_v1") {
+    if(state?.planHash!==planHash||state?.approvedHash!==planHash)return reply({ok:false,code:"website_current_approval_required"},409);
     const { data: settlement, error: settlementError } = await db
-      .from("website_credit_reservations").select("state,credits")
+      .from("website_credit_reservations").select("state,credits,plan_hash")
       .eq("production_id", productionId).eq("user_id", user.id).maybeSingle();
-    if (settlementError || !websiteCreditDeliveryProof(row, settlement))
+    if (settlementError || settlement?.plan_hash!==planHash || !websiteCreditDeliveryProof(row, settlement))
       return reply({ ok: false, code: "website_generation_reconciliation_required" }, 409);
     return reply({ ok: true, state: "already_ready", productionId, charged: 0 }, 200);
   }
@@ -102,7 +103,8 @@ export async function executePaidWebsiteProduction(raw: unknown, user: { id: str
     if (result.state === "generation_failed")
       return reply({ ok: false, state: result.state, code: "website_generation_failed_credits_released" }, 502);
     return reply({ ok: false, state: result.state, code: "website_generation_reconciliation_required" }, 409);
-  } catch {
+  } catch (error) {
+    if(error instanceof Error&&error.message==="website_insufficient_credits")return reply({ok:false,code:"insufficient_credits",required:credits},402);
     // The reservation may already exist. Never auto-retry or call legacy spending.
     return reply({ ok: false, code: "website_generation_reconciliation_required" }, 503);
   }
