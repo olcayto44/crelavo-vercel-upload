@@ -69,6 +69,7 @@ export async function POST(req: NextRequest) {
       // through the independent, fail-closed atomic credit coordinator.
       if (action === "render" || body.render === true) {
         if (!user.email_confirmed_at) return NextResponse.json({ok:false,spend:false,code:"verified_account_required"},{status:403});
+        if(req.headers.get("origin")!==new URL(req.url).origin)return NextResponse.json({ok:false,spend:false,code:"invalid_origin"},{status:403});
         // Apply the same bounded, authenticated input controls on Studio render as
         // on the standalone paid-render endpoint before any database operation.
         if (JSON.stringify(body).length > 4096)
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
         if (!renderLimit.allowed) return rateLimitResponse(renderLimit.resetAt);
         const outcome = await executePaidWebsiteProduction({
           productionId: body.productionId, planHash: body.planHash,
-        }, { id: user.id });
+        }, { id: user.id, email:user.email,email_confirmed_at:user.email_confirmed_at });
         if (outcome.status !== 200)
           return NextResponse.json(outcome.payload, {
             status: outcome.status, headers: { "Cache-Control": "no-store" },

@@ -54,7 +54,9 @@ const {load}=require('./studio-agent-test-loader.cjs');
   const generate=async(brief,id)=>{
    assert.equal(id,productionId);assert.equal(brief.brand,'Offline Brand');
    generated++;
-   return generateWebsiteArtifact(brief,id);
+   assert.equal(brief.copyMode,'local');
+   const oldFetch=global.fetch,oldKey=process.env.OPENAI_API_KEY;process.env.OPENAI_API_KEY='fixture';let remote=0;
+   try{global.fetch=async()=>{remote++;throw Error('unexpected remote provider')};const output=await generateWebsiteArtifact(brief,id);assert.equal(remote,0);return output;}finally{global.fetch=oldFetch;if(oldKey===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=oldKey;}
   };
   const result=await runIsolatedWebsiteGeneration({userId:owner,productionId,planHash,credits},{ledger,loadReserved,generate});
   assert.equal(result.state,'ready');assert.equal(result.charged,true);assert.equal(generated,1);

@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {load}=require('./studio-agent-test-loader.cjs');
 let databaseReads=0;
-const {websitePaidProductionEnabled,websitePaidCanaryAllowed,executePaidWebsiteProduction}=load('src/lib/assistant-work/website-paid-production.ts',{
+const {websitePaidProductionEnabled,websitePaidCanaryAllowed,websitePaidAccountAllowed,websiteAdminPilotEnabled,executePaidWebsiteProduction}=load('src/lib/assistant-work/website-paid-production.ts',{
  '@/lib/supabase':{supabaseAdmin:()=>{databaseReads++;throw Error('database_must_not_be_called_when_disabled');}},
  '@/lib/crelavo/categoryCatalog':{getCategory:()=>({packs:[]})},
  './website-credit-ledger':{createWebsiteCreditLedger:()=>{throw Error('ledger_must_not_be_created_when_disabled');}},
@@ -19,6 +19,16 @@ assert.equal(websitePaidCanaryAllowed(user,{...base,CRELAVO_WEBSITE_ATOMIC_CANAR
 assert.equal(websitePaidCanaryAllowed('invalid',{...base,CRELAVO_WEBSITE_ATOMIC_CANARY_USER_IDS:user}),false);
 assert.equal(websitePaidCanaryAllowed(user,{...base,CRELAVO_WEBSITE_ATOMIC_CANARY_USER_IDS:'*'}),false);
 
+const pilot={...base,CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED:'false',CRELAVO_WEBSITE_ATOMIC_ADMIN_PILOT:'true',ADMIN_EMAIL:'owner@example.test',NEXT_PUBLIC_SUPABASE_URL:'https://yahegfagwxvixjnybkaw.supabase.co'};
+const owner={id:user,email:'owner@example.test',email_confirmed_at:'2026-01-01'};
+assert.equal(websiteAdminPilotEnabled(pilot),true);
+assert.equal(websitePaidProductionEnabled(pilot),true);
+assert.equal(websitePaidAccountAllowed(owner,pilot),true);
+assert.equal(websitePaidAccountAllowed({...owner,email:'other@example.test'},pilot),false);
+assert.equal(websitePaidAccountAllowed({...owner,email_confirmed_at:undefined},pilot),false);
+assert.equal(websitePaidAccountAllowed(owner,{...pilot,VERCEL_ENV:'preview'}),false);
+assert.equal(websitePaidAccountAllowed(owner,{...pilot,NEXT_PUBLIC_SUPABASE_URL:'https://example.supabase.co'}),false);
+assert.equal(websitePaidAccountAllowed(owner,{...pilot,CRELAVO_WEBSITE_ATOMIC_ADMIN_PILOT:'false'}),false);
 for(const env of [
  {...base,VERCEL_ENV:'preview'},
  {...base,VERCEL_ENV:'development'},

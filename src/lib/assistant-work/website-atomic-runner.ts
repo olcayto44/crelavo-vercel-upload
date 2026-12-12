@@ -68,7 +68,7 @@ export async function runIsolatedWebsiteGeneration(
   let artifact: WebsiteArtifact;
   try {
     artifact = await (deps.generate ?? generateWebsiteArtifact)(
-      websiteEngineInput(brief), input.productionId,
+      {...websiteEngineInput(brief),copyMode:"local"}, input.productionId,
     );
   } catch {
     // The deterministic local generator has no remote provider submission.

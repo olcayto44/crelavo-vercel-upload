@@ -10,7 +10,7 @@ import { runIsolatedWebsiteGeneration } from "./website-atomic-runner";
 // Never reuse the mock/isolated test database or the legacy non-atomic spend API.
 export function websitePaidProductionEnabled(env: NodeJS.ProcessEnv = process.env) {
   return env.VERCEL_ENV === "production" &&
-    env.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED === "true" &&
+    (env.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED === "true" || websiteAdminPilotEnabled(env)) &&
     env.STUDIO_AGENT_ISOLATED_PREVIEW !== "true" &&
     Boolean(env.SUPABASE_SERVICE_ROLE_KEY && env.NEXT_PUBLIC_SUPABASE_URL);
 }
@@ -25,6 +25,16 @@ export function websitePaidCanaryAllowed(userId: string, env: NodeJS.ProcessEnv 
   return entries.includes(userId.toLowerCase());
 }
 
+export function websiteAdminPilotEnabled(env:NodeJS.ProcessEnv=process.env){
+ return env.VERCEL_ENV==="production"&&env.CRELAVO_WEBSITE_ATOMIC_ADMIN_PILOT==="true"&&env.STUDIO_AGENT_ISOLATED_PREVIEW!=="true"&&env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")==="https://yahegfagwxvixjnybkaw.supabase.co";
+}
+// Explicit owner-only pilot, separately switched; no wildcard or public admission.
+export function websitePaidAccountAllowed(user:{id:string;email?:string;email_confirmed_at?:string},env:NodeJS.ProcessEnv=process.env){
+  if(!user.email_confirmed_at||!z.string().uuid().safeParse(user.id).success)return false;
+  if(env.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED==="true"&&websitePaidCanaryAllowed(user.id,env))return true;
+  const admin=env.ADMIN_EMAIL?.trim().toLowerCase();
+  return websiteAdminPilotEnabled(env)&&!!admin&&user.email?.trim().toLowerCase()===admin;
+}
 const inputSchema = z.strictObject({
   productionId: z.string().uuid(),
   planHash: z.string().regex(/^[a-f0-9]{64}$/),
@@ -34,13 +44,13 @@ const reply = (payload: Record<string, unknown>, status: number) => ({
   status, payload: { ...payload, executionReady: status === 200, safeToRetryAutomatically: false },
 });
 
-export async function executePaidWebsiteProduction(raw: unknown, user: { id: string }) {
+export async function executePaidWebsiteProduction(raw: unknown, user: { id: string; email?:string; email_confirmed_at?:string }) {
   if (!websitePaidProductionEnabled()) {
     return reply({ ok: false, code: "website_atomic_production_not_enabled" }, 503);
   }
   const parsed = inputSchema.safeParse(raw);
   if (!parsed.success) return reply({ ok: false, code: "website_render_invalid_request" }, 400);
-  if (!websitePaidCanaryAllowed(user.id))
+  if (!websitePaidAccountAllowed(user))
     return reply({ ok: false, code: "website_paid_canary_account_not_enabled" }, 403);
   const { productionId, planHash } = parsed.data;
   const db = supabaseAdmin();

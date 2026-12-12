@@ -10,7 +10,7 @@ import { requireVerifiedRequestUser, supabaseAdmin } from "@/lib/supabase";
 
 import {bearerTokenFromRequest} from "@/lib/supabase";
 import {getCategory} from "@/lib/crelavo/categoryCatalog";
-import {websitePaidProductionEnabled,websitePaidCanaryAllowed} from "@/lib/assistant-work/website-paid-production";
+import {websitePaidProductionEnabled,websitePaidAccountAllowed,websiteAdminPilotEnabled} from "@/lib/assistant-work/website-paid-production";
 
 const MAX_BRIEF_LENGTH = 6000;
 
@@ -22,9 +22,9 @@ export async function GET(request:Request){
   const token=bearerTokenFromRequest(request);if(!token)return reply({ok:false,code:"sign_in"},401);
   const {data,error}=await supabaseAdmin().auth.getUser(token);
   if(error||!data.user?.email_confirmed_at)return reply({ok:false,code:"verified_account_required"},403);
-  const paid=process.env.VERCEL_ENV==="production"&&process.env.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED==="true";
+  const paid=(process.env.VERCEL_ENV==="production"&&process.env.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED==="true")||(websiteAdminPilotEnabled()&&websitePaidAccountAllowed(data.user));
   const packs=(getCategory("website")?.packs??[]).filter(p=>typeof p.credits==="number"&&p.credits>0&&!/admin|commerce|checkout/i.test(p.label)).map(p=>({id:p.id,label:p.label,credits:p.credits}));
-  return reply({ok:true,mode:paid?"paid":"legacy",available:!paid||websitePaidProductionEnabled()&&websitePaidCanaryAllowed(data.user.id),packs});
+  return reply({ok:true,mode:paid?"paid":"legacy",available:!paid||websitePaidProductionEnabled()&&websitePaidAccountAllowed(data.user),packs});
  }catch{return reply({ok:false,code:"website_status_unavailable"},503)}
 }
 
@@ -56,6 +56,12 @@ export async function POST(request: Request) {
     if (!userId || !userEmail) return Response.json({ error: "user_required" }, { status: 401 });
     const verified = await requireVerifiedRequestUser(request, userId);
     if (!verified.ok) return verified.response;
+    if(websiteAdminPilotEnabled()){
+      const token=bearerTokenFromRequest(request);
+      const auth=token?await supabaseAdmin().auth.getUser(token):null;
+      if(!auth||auth.error||auth.data.user?.id!==userId)return Response.json({error:"verified_account_required"},{status:403});
+      if(websitePaidAccountAllowed(auth.data.user))return Response.json({error:"website_paid_studio_required"},{status:409,headers:{"Cache-Control":"no-store"}});
+    }
 
     const brief = String(body.brief ?? "").trim().slice(0, MAX_BRIEF_LENGTH);
     const brand = String(body.brand ?? "").trim().slice(0, 160);
