@@ -15,3 +15,25 @@ export function resolveWorkspaceCategory(category: string, type: string, prompt:
   const directSiteRequest = /(?:web\s*sitesi|website|\bsite(?:si|sini|yi)?)\s+(?:oluştur|olustur|kur|tasarla|hazırla|hazirla|yap)|(?:build|create|design|make)\s+(?:a\s+)?(?:website|site)/.test(text);
   return website && request && !rejected && (!media || directSiteRequest) ? "website" : current;
 }
+
+export type StudioHandoff="website_builder"|"video_quote"|"video_editor"|"image_editor"|"planning_only";
+export function studioHandoff(category:string):StudioHandoff {
+  switch(category){
+    case "website":return "website_builder";
+    case "video":return "video_quote";
+    case "video_tools":case "video_clipping":return "video_editor";
+    case "image":case "visual_clone":case "brand_kit":case "virtual_model_studio":return "image_editor";
+    default:return "planning_only";
+  }
+}
+// Static application facts, not live provider authorization. The assistant cannot
+// manufacture a route or override the existing explicit credit quote/approval.
+export function workspaceHandoffInstruction(category:string){
+  switch(studioHandoff(category)){
+    case "website_builder":return "Website Builder supports static website preview and source ZIP. Paid generation is subject to server release, package and approval checks; hosting, backend and checkout are not promised.";
+    case "video_quote":return "Use the Video production plan for editable text-to-video quotes: MAGI-2 4s 1080p, Wan 2.2 Turbo 5s 480p 16:9, Runway only the settings shown in its quote panel. Never invent availability, pricing, reference upload or a longer duration; server quote and explicit confirmation are required.";
+    case "video_editor":return "Open the video editor to import the source and choose the supported edit or clip tool. Local export and each paid tool have separate conditions; do not claim audio analysis, a cut, a render, or paid availability before confirmation.";
+    case "image_editor":return "The separate local image editor supports importing, cropping, rotation, color adjustments and PNG export. It is not a verified AI image-generation or identity-training connection. Do not substitute a local edit for the requested AI generation.";
+    default:return "This category has planning assistance but no verified production handoff in this chat. Provide a useful plan and explain the limitation. Do not redirect the customer to another category or pretend to render.";
+  }
+}

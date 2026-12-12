@@ -76,6 +76,34 @@ const valueNames={service_business_website:"Hizmet işletmesi sitesi",corporate_
  const fieldLabel=id=>fieldNames[id]||(window.__studioB2?.requirements?.[current.id]||[]).find(f=>f.id===id)?.label||id.replace(/_/g,' ');
 window.studioBriefPresentation={label:fieldLabel,value:valueLabel,openPlan:()=>showAux("brief")};
 function remember(data){project=data.project;serverPlanning=data.planning&&project?{...data.planning,projectId:project.id,categoryId:project.categoryId}:null;mockState=data.mockState||'';if(project&&session){try{sessionStorage.setItem(key(),JSON.stringify({projectId:project.id,mockState}));}catch(_error){/* Storage can be unavailable in private or restricted browser contexts. */}}if(project){try{const url=new URL(parent.location.href);url.searchParams.set('chatProject',project.id);url.searchParams.set('category',current.id);parent.history.replaceState(null,'',url);}catch(_error){/* A restricted embed may deny parent navigation; keep the conversation usable. */}}draw(data.wallets);}
+function categoryHandoff(){
+ switch(current.id){
+ case 'website':return 'website_builder';
+ case 'video':return 'video_quote';
+ case 'video_tools':case 'video_clipping':return 'video_editor';
+ case 'image':case 'visual_clone':case 'brand_kit':case 'virtual_model_studio':return 'image_editor';
+ default:return 'planning_only';
+ }
+}
+function appendAssistantHandoff(card){
+ if(!session||mode!=='real'||status?.isolatedPreview)return;
+ const action=categoryHandoff(),tr=language==='tr';
+ const options={
+  video_quote:[tr?'Video model ve kredi teklifine geç':'Open video model and credit quote',tr?'Metinden videoya. Sunucu teklifi ve ayrıca açık onay gerekir.':'Text to video only; server quote and explicit approval required.'],
+  video_editor:[tr?'Video düzenleyiciyi aç':'Open video editor',tr?'Kaynağı içe aktarın; düzenleme ve teslimat seçenekleri editörde doğrulanır.':'Import a source; editing and delivery options are verified in the editor.'],
+  image_editor:[tr?'Yerel görsel düzenleyiciyi aç':'Open local image editor',tr?'Yerel kırpma, döndürme ve PNG dışa aktarma. AI görsel üretimi değildir.':'Local crop, rotation and PNG export. Not AI generation.']
+ };
+ if(action==='image_editor'&&!['image','character','brand'].includes(current.kind))return;
+ if(!options[action]){card.append(node('small',tr?'Bu kategoride sohbet planı var; doğrudan üretim bağlantısı henüz doğrulanmadı.':'This category supports planning; direct production is not verified.'));return;}
+ const [label,detail]=options[action],button=node('button',label);button.type='button';button.disabled=busy;
+ button.onclick=()=>{
+  if(!session||mode!=='real'||categoryHandoff()!==action)return;
+  if(action==='video_quote'){const panel=$('.studio-video-plan');if(panel){panel.scrollIntoView({block:'nearest'});panel.querySelector('textarea')?.focus();}}
+  else if(action==='video_editor')openStudioVideoEditor();
+  else if(action==='image_editor')openStudioImageEditor();
+ };
+ card.append(node('small',detail),button);
+}
 function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPlanning.categoryId===current.id&&serverPlanning.briefRevision===project.snapshot.revision)return {revision:serverPlanning.briefRevision,missing:serverPlanning.missingFields.map(fieldId=>({fieldId})),state:serverPlanning.state,advanced:serverPlanning.advanced};const fields=project?.snapshot.fields||{},missing=(window.__studioB2?.requirements?.[current.id]||[]).filter(f=>f.required&&!Object.prototype.hasOwnProperty.call(fields,f.id));return {revision:project?.snapshot.revision||0,missing,state:missing.length?"collecting":"draft_ready"};} function draw(wallets){
  if(wallets)walletCache=wallets;if($('#advanced-open-plan'))$('#advanced-open-plan').disabled=busy||!project;
  const messages=$('#messages');messages.replaceChildren();(project?.messages||[]).forEach(message=>{const item=node('div',message.content,'message'+(message.role==='user'?' user':''));item.dataset.userContent='true';item.dataset.b2Role=message.role;messages.appendChild(item)});
@@ -117,6 +145,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
   card.appendChild(node('small','Sohbet taslağı · üretim henüz başlatılmadı · kredi tahsil edilmedi'));
   const button=node('button','Planı Canvas\'ta incele');button.type='button';button.disabled=busy;
   button.onclick=()=>showAux('brief');card.appendChild(button);
+  appendAssistantHandoff(card);
   messages.appendChild(card);
  }
  if(['video','clips','video_edit','series','avatar','localization'].includes(current.kind)&&mode==='real'){
@@ -644,7 +673,7 @@ async function sendMessage(defaults=[]){
    const response=await request('/api/assistant-work',{category:current.id,type:current.label,
      prompt:message,messages:history,render:false});
    if(seq!==epoch)return;
-   if(typeof response.reply!=='string'||!response.reply.trim()||response.spend!==false)
+   if(typeof response.reply!=='string'||!response.reply.trim()||response.spend!==false||response.category!==current.id||response.handoff!==categoryHandoff())
      throw Error('Planlama sohbeti yanıtı doğrulanamadı; üretim yapılmadı.');
    project.messages=[...(project.messages||[]),{role:'user',content:message},
      {role:'assistant',content:response.reply.slice(0,6000)}].slice(-24);
