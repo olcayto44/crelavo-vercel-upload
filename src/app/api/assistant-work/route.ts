@@ -68,6 +68,7 @@ export async function POST(req: NextRequest) {
       // Studio's existing plan approval stays intact; paid rendering goes ONLY
       // through the independent, fail-closed atomic credit coordinator.
       if (action === "render" || body.render === true) {
+        if (!user.email_confirmed_at) return NextResponse.json({ok:false,spend:false,code:"verified_account_required"},{status:403});
         // Apply the same bounded, authenticated input controls on Studio render as
         // on the standalone paid-render endpoint before any database operation.
         if (JSON.stringify(body).length > 4096)
