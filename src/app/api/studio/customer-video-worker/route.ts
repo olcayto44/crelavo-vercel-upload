@@ -6,6 +6,7 @@ import {runwayTaggedAcceptance} from "@/lib/studio-agent/runway-tagged-acceptanc
 import {runwayCustomerTick} from "@/lib/studio-agent/runway-customer";
 import {wanCustomerTick} from "@/lib/studio-agent/wan-customer";
 import {runwayOnceAcceptance} from "@/lib/studio-agent/runway-once-acceptance";
+import {recordStudioProviderReadiness} from "@/lib/studio-agent/provider-runtime-readiness";
 import {recordMagi2Readiness} from "@/lib/studio-agent/magi2-runtime-readiness";
 import {videoLiveTick} from "@/lib/studio-agent/video-live-worker";
 import {customerVideoWorkerEnabled} from "@/lib/studio-agent/customer-video-config";
@@ -26,6 +27,7 @@ export async function GET(request:Request){
  // Only the native authenticated cron can schedule a read-only snapshot. Never block the production queue.
  const cron=process.env.CRON_SECRET?.trim();
  if(cron&&cron.length>=24&&actual==="Bearer "+cron&&process.env.GA4_SERVICE_ACCOUNT_JSON){try{after(async()=>{try{await recordNativeGscSnapshot();}catch{console.warn("native_gsc_snapshot_unconfirmed");}});}catch{console.warn("native_gsc_schedule_unavailable");}}
+ if(cron&&cron.length>=24&&actual==="Bearer "+cron){try{after(async()=>{try{await recordStudioProviderReadiness()}catch{console.warn("studio_provider_readiness_unconfirmed")}})}catch{console.warn("studio_provider_readiness_schedule_unavailable")}}
  try{await recordMagi2Readiness();}catch{console.warn("magi2_readiness_write_unconfirmed");}
  try{await recordWhopHistoricalEvidence();}catch{console.warn("whop_historical_audit_unconfirmed");}
  // The shared scheduler switch is independent of any one provider's credentials.
