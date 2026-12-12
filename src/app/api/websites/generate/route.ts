@@ -8,7 +8,26 @@ import { clientIpFromRequest, rateLimit, rateLimitResponse, rejectSuspiciousText
 import { validateProductionSafety } from "@/lib/content-safety";
 import { requireVerifiedRequestUser, supabaseAdmin } from "@/lib/supabase";
 
+import {bearerTokenFromRequest} from "@/lib/supabase";
+import {getCategory} from "@/lib/crelavo/categoryCatalog";
+import {websitePaidProductionEnabled,websitePaidCanaryAllowed} from "@/lib/assistant-work/website-paid-production";
+
 const MAX_BRIEF_LENGTH = 6000;
+
+// This read-only endpoint advertises the actual server mode; the form never
+// assumes that a failed paid quote may fall back to the legacy generator.
+export async function GET(request:Request){
+ const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
+ try{
+  const token=bearerTokenFromRequest(request);if(!token)return reply({ok:false,code:"sign_in"},401);
+  const {data,error}=await supabaseAdmin().auth.getUser(token);
+  if(error||!data.user?.email_confirmed_at)return reply({ok:false,code:"verified_account_required"},403);
+  const paid=process.env.VERCEL_ENV==="production"&&process.env.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED==="true";
+  const packs=(getCategory("website")?.packs??[]).filter(p=>typeof p.credits==="number"&&p.credits>0&&!/admin|commerce|checkout/i.test(p.label)).map(p=>({id:p.id,label:p.label,credits:p.credits}));
+  return reply({ok:true,mode:paid?"paid":"legacy",available:!paid||websitePaidProductionEnabled()&&websitePaidCanaryAllowed(data.user.id),packs});
+ }catch{return reply({ok:false,code:"website_status_unavailable"},503)}
+}
+
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Website generation failed.";
