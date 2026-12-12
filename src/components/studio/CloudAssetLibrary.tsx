@@ -40,11 +40,15 @@ export default function CloudAssetLibrary() {
   setItems((data||[]) as CloudRecord[]);
  },[db]);
  useEffect(()=>{
-  let mounted=true;
+  let mounted=true,observedOwner="";
+  const {data:authEvents}=db.auth.onAuthStateChange((_event,next)=>{
+   if(observedOwner&&next?.user.id!==observedOwner){mounted=false;setOwner("");setProjectId("");setItems([]);setPreview(null);setFile(null);setRights(false);setStatus("Account changed. Reopen the reference library to continue.");}
+  });
   void (async()=>{
    try {
     const {data:{user},error}=await db.auth.getUser();
     if(error||!user?.id||!user.email_confirmed_at)throw new Error("Sign in with a verified account to synchronize references.");
+    observedOwner=user.id;
     const {data:existing,error:lookupError}=await db.from("studio_projects").select("id")
      .eq("user_id",user.id).eq("category","elements").order("created_at",{ascending:true}).limit(1);
     if(lookupError)throw lookupError;
@@ -63,7 +67,7 @@ export default function CloudAssetLibrary() {
     if(mounted)setStatus("Cloud library ready. Files are private to this account.");
    }catch(err){if(mounted)setStatus(errorText(err));}
   })();
-  return ()=>{mounted=false};
+  return ()=>{mounted=false;authEvents.subscription.unsubscribe()};
  },[db,refresh]);
  async function upload(){
   if(busy||!owner||!projectId||!file)return;
