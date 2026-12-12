@@ -43,7 +43,7 @@ export async function getHeyGenAvatars() {
 export async function getHeyGenVoices() {
   const result=await heygenJson<{data:Record<string,unknown>[];has_more?:boolean;next_token?:string|null}>("/v3/voices?limit=50");
   if(!Array.isArray(result.data))throw Error("HeyGen voice catalog response is unconfirmed.");
-  return {data:{voices:result.data.filter(row=>typeof row.id==="string"&&!!row.id).map(row=>({...row,voice_id:row.id,display_name:row.name}))},has_more:result.has_more,next_token:result.next_token};
+  return {data:{voices:result.data.filter(row=>typeof row.voice_id==="string"&&!!row.voice_id).map(row=>({...row,display_name:row.name}))},has_more:result.has_more,next_token:result.next_token};
 }
 
 export async function getHeyGenVoicesV3(input?: { limit?: number; token?: string }) {
