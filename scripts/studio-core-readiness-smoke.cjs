@@ -35,5 +35,11 @@ async function request(p,origin="https://www.crelavo.com",token="test"){return P
   global.fetch=async()=>Response.json({error:"fixture"}, {status:400});
   result=await runMediaEngine({category:"lip_sync",prompt:"https://cdn.example.test/video.mp4 https://cdn.example.test/audio.wav"});assert.equal(result.ok,false);assert.equal(result.spend,false);
  }finally{global.fetch=original}
+ const {studioHandoff,workspaceHandoffInstruction}=load("src/lib/assistant-work/workspace-chat.ts");
+ for(const [id,expected] of Object.entries({website:"website_builder",video:"video_quote",video_tools:"video_editor",video_clipping:"video_editor",image:"image_editor",visual_clone:"image_editor",brand_kit:"image_editor",virtual_model_studio:"image_editor",documentary:"planning_only",lip_sync:"planning_only",general:"planning_only","https://evil.test":"planning_only"}))assert.equal(studioHandoff(id),expected);
+ assert.match(workspaceHandoffInstruction("video"),/explicit confirmation/);assert.match(workspaceHandoffInstruction("image"),/not a verified AI/);assert.match(workspaceHandoffInstruction("documentary"),/no verified production handoff/);
+ assert(client.includes("response.handoff!==categoryHandoff()")&&client.includes("response.category!==current.id")&&client.includes("appendAssistantHandoff(card)"));
+ const assistantSource=fs.readFileSync("src/app/api/assistant-work/route.ts","utf8");
+ assert(assistantSource.includes("handoff: studioHandoff(category)")&&assistantSource.includes('spend: false, engine: "assistant_plan"'));
  console.log("PASS category memory owner/category/version guards, browser syntax and distinct lip-sync sources; no real provider calls.");
 })().catch(e=>{console.error(e);process.exitCode=1});
