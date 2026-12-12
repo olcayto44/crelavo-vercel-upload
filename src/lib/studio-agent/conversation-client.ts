@@ -2,7 +2,7 @@ export const studioConversationClientScript=String.raw`(()=>{
 const $=selector=>document.querySelector(selector);
 let session=null,project=null,mockState='',mode=window.__studioB2?.mockAllowed?'mock':'real',epoch=0,busy=false,pending=null,status=null,walletCache=null,uiError='';
 let liveProductionBalance=null;
-let activeVideoSelection=null;
+let activeVideoSelection=null,assistantImageReference=null;
 let serverPlanning=null;let canvasState='empty',selectedProduction=null,websiteData=null,device='desktop',activeView='canvas',referenceFile=null,previewEpoch=0;
 const availableStudioLanguages=['en','tr','de','es','fr','ar'];
 let storedStudioLanguage='en',siteLanguageExplicit=false;
@@ -613,11 +613,14 @@ async function restoreCloudReferenceSelection(){
   if(seq!==epoch||session?.userId!==owner||current.id!==category)return;
   const ref=result.reference;
   if(ref?.id!==picked.id||ref.storageConfirmed!==true||result.providerAttached!==false||result.spend!==false)throw Error('reference_unconfirmed');
-  const note=language==='tr'?'Özel referans (yalnızca brief notu): ':'Private reference (brief notes only): ';
+  const note=language==='tr'?'Özel referans: ':'Private reference: ';
   const details=note+ref.label+' — '+ref.kind+(ref.description?' — '+ref.description:'');
   const prompt=$('#prompt');
   if(!prompt.value.includes(details))prompt.value=(prompt.value?prompt.value+'\n':'')+details;
-  $('#b2-attachment').textContent=language==='tr'?'Referans özel depoda doğrulandı; dosya henüz modele aktarılmadı.':'Private reference storage confirmed; media is not attached to a model.';
+  const eligible=current.id!=='website'&&!status?.realEnabled&&['image/png','image/jpeg','image/webp'].includes(ref.mime)&&Number.isSafeInteger(ref.bytes)&&ref.bytes>0&&ref.bytes<=4*1024*1024;
+  assistantImageReference=eligible?{id:ref.id,epoch:seq,owner,category,label:ref.label}:null;
+  $('#b2-attachment').textContent=eligible?(language==='tr'?'Görsel seçildi. Gönderirken OpenAI ile paylaşım onayı alınacak.':'Image selected. Sending requires permission to share with OpenAI.'):(language==='tr'?'Referans özel depoda doğrulandı; dosya henüz modele aktarılmadı.':'Private reference storage confirmed; media is not attached to a model.');
+  if(eligible){const remove=node('button',language==='tr'?'Görseli ayır':'Detach image');remove.type='button';remove.onclick=()=>{assistantImageReference=null;$('#b2-attachment').textContent='';};$('#b2-attachment').append(' ',remove);}
   sessionStorage.removeItem(storageKey);
   prompt.focus();
  }catch(error){if(seq===epoch){uiError=language==='tr'?'Özel referans doğrulanamadı. Referans kütüphanesini kontrol edin.':'Private reference could not be verified. Check the library.';draw();}}
@@ -679,7 +682,10 @@ async function recoverCloudDraft(asCopy){
 }
 async function sendMessage(defaults=[]){
  const message=$('#prompt').value.trim();if(!message||busy||!session)return;
- const seq=epoch;busy=true;uiError='';draw();
+ const seq=epoch;
+ const image=assistantImageReference?.epoch===seq&&assistantImageReference.owner===session.userId&&assistantImageReference.category===current.id&&cloudCategoryMode()?assistantImageReference:null;
+ if(image&&!confirm(language==='tr'?'Bu özel görselin küçültülmüş kopyasını yalnızca bu sohbet mesajını analiz etmek için OpenAI ile paylaşmayı onaylıyor musunuz? Üretim başlatılmaz.':'Share a resized copy of this private image with OpenAI for this message only? No production will start.'))return;
+ busy=true;uiError='';draw();
  try{
   if(current.id==='website'&&mode==='real'&&!status?.realEnabled){
    const result=await websiteAssistantRequest({action:'revise',prompt:message,
@@ -691,13 +697,14 @@ async function sendMessage(defaults=[]){
    if(!project||project.categoryId!==current.id)restoreLocalCategoryChat();
    const history=(project?.messages||[]).slice(-12);
    const response=await request('/api/assistant-work',{category:current.id,type:current.label,
-     prompt:message,messages:history,render:false});
+     prompt:message,messages:history,render:false,...(image?{referenceId:image.id,analyzeReference:true}:{})});
    if(seq!==epoch)return;
-   if(typeof response.reply!=='string'||!response.reply.trim()||response.spend!==false||response.category!==current.id||response.handoff!==categoryHandoff())
+   if(typeof response.reply!=='string'||!response.reply.trim()||response.spend!==false||response.category!==current.id||response.handoff!==categoryHandoff()||(image&&response.referenceSent!==true))
      throw Error('Planlama sohbeti yanıtı doğrulanamadı; üretim yapılmadı.');
    project.messages=[...(project.messages||[]),{role:'user',content:message},
      {role:'assistant',content:response.reply.slice(0,6000)}].slice(-24);
    project.snapshot.revision+=1;project.cloudDirty=true;
+   if(image&&assistantImageReference===image){assistantImageReference=null;$('#b2-attachment').textContent=language==='tr'?'Görsel bu sohbet mesajında modele gönderildi. Üretim yapılmadı.':'Image sent to the model for this message. No production started.';}
    $('#prompt').value='';pending=null;saveLocalCategoryChat();try{await saveCloudCategoryChat();}catch(error){if(seq===epoch)uiError=language==='tr'?'Yanıt hazır; sunucuya kaydedilemedi. Sekme taslağı korunuyor.':'Reply ready; server save failed. The tab draft is retained.';}if(seq===epoch)draw();return;
   }
   if(!project)await createProject();
@@ -853,7 +860,7 @@ function setup(){
  $('#b2-defaults').onclick=()=>{const list=Object.keys(window.__studioB2?.defaults?.[current.id]||{});if(!list.length)return;$('#prompt').value=language==='tr'?'Önerilen varsayılanları kullan.':'Use the proposed defaults.';sendMessage(list)};
  $('#b2-projects').onfocus=()=>savedConversations().catch(showError);$('#b2-projects').onchange=async()=>{const value=$('#b2-projects').value;if(!value||busy)return;if(project?.cloudDirty&&!confirm(language==='tr'?'Kaydedilmemiş taslağı bırakıp kayıtlı sohbeti açmak istiyor musunuz?':'Discard the unsaved draft and open the saved conversation?'))return;epoch++;clearCanvas();const seq=epoch;try{if(cloudCategoryMode()){busy=true;draw();try{const data=await request('/api/studio/category-chat-memory',{action:'load',category:current.id,id:value});if(seq===epoch)applyCloudThread(data.thread);}finally{if(seq===epoch){busy=false;draw();}}return;}const data=await api({action:'load',projectId:value});if(seq!==epoch)return;remember(data);if(current.id==='website'&&project.productionId){selectedProduction=project.productionId;await previewWebsite(selectedProduction)}}catch(error){if(seq===epoch)showError(error)}};
  $('#send').onclick=()=>sendMessage();$('#prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendMessage()}};
- $('#file').accept=current.panel.accept||'image/*,audio/*,video/*,.pdf,.txt';$('#file').onchange=()=>{referenceFile=$('#file').files?.[0]||null;$('#b2-attachment').textContent=referenceFile?referenceFile.name+' — '+t(9):'';window.studioWorkspace?.refresh(project,websiteData,referenceFile);if(activeView==='assets')showAux('assets')};$('#b2-file-button').onclick=()=>$('#file').click();$('#add-reference').onclick=()=>$('#file').click();
+ $('#file').accept=current.panel.accept||'image/*,audio/*,video/*,.pdf,.txt';$('#file').onchange=()=>{assistantImageReference=null;referenceFile=$('#file').files?.[0]||null;$('#b2-attachment').textContent=referenceFile?referenceFile.name+' — '+t(9):'';window.studioWorkspace?.refresh(project,websiteData,referenceFile);if(activeView==='assets')showAux('assets')};$('#b2-file-button').onclick=()=>$('#file').click();$('#add-reference').onclick=()=>$('#file').click();
  $('#b2-saved-sites').onclick=()=>savedWebsites().catch(showError);$('#open-projects').onclick=()=>{if(innerWidth<=900)setPanel('categories');savedWebsites().catch(showError)};$('#start-conversation').onclick=()=>{if(innerWidth<=900)setPanel('assistant');$('#prompt').focus()};$('#studio-home').onclick=()=>setPanel('canvas');document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showAux(b.dataset.view));document.querySelectorAll('[data-device]').forEach(b=>b.onclick=()=>setDevice(b.dataset.device));$('#website-pages').onchange=()=>{if(selectedProduction)previewWebsite(selectedProduction,$('#website-pages').value)};$('#refresh-preview').onclick=()=>{if(selectedProduction)previewWebsite(selectedProduction,$('#website-pages').value||'index.html');else showCanvas('empty')};tools();showCanvas(canvasState);draw();
 }
 addEventListener('crelavo-studio-video-metadata',event=>{
@@ -877,7 +884,7 @@ addEventListener('crelavo-studio-video-selected',event=>{
  $('#project-title').textContent=detail.title;
  draw();
 });
-const originalSelect=selectCategory;selectCategory=function(...args){epoch++;activeVideoSelection=null;project=null;mockState='';pending=null;busy=false;uiError='';referenceFile=null;$('#file').value='';$('#b2-attachment').textContent='';resetProjectNav();originalSelect(...args);clearCanvas();showAux('canvas');setup();if(session){
+const originalSelect=selectCategory;selectCategory=function(...args){epoch++;assistantImageReference=null;activeVideoSelection=null;project=null;mockState='';pending=null;busy=false;uiError='';referenceFile=null;$('#file').value='';$('#b2-attachment').textContent='';resetProjectNav();originalSelect(...args);clearCanvas();showAux('canvas');setup();if(session){
  if(status?.realEnabled||mode==='mock'&&status?.mockAllowed)restore();
  else if(current.id!=='website')void restoreCloudCategoryChat();
  void loadReadyVideoCanvas();
@@ -897,7 +904,7 @@ addEventListener('message',event=>{
  void previewWebsite(id);
 });
 addEventListener('resize',resizePreview);new ResizeObserver(resizePreview).observe($('.canvas'));
-addEventListener('message',async event=>{if(event.source!==parent||event.origin!==parent.location.origin||event.data?.type!=='crelavo-studio-session')return;const incoming=event.data.accessToken&&event.data.userId?{accessToken:event.data.accessToken,userId:event.data.userId}:null;if(session&&incoming&&session.userId===incoming.userId){session=incoming;return;}epoch++;session=incoming;status=null;walletCache=null;liveProductionBalance=null;$('#prompt').value='';$('#file').value='';$('#b2-attachment').textContent='';referenceFile=null;project=null;mockState='';busy=false;pending=null;uiError='';resetProjectNav();clearCanvas();setup();if(!session)return;try{status=await request('/api/studio/conversation');
+addEventListener('message',async event=>{if(event.source!==parent||event.origin!==parent.location.origin||event.data?.type!=='crelavo-studio-session')return;const incoming=event.data.accessToken&&event.data.userId?{accessToken:event.data.accessToken,userId:event.data.userId}:null;if(session&&incoming&&session.userId===incoming.userId){session=incoming;return;}epoch++;assistantImageReference=null;session=incoming;status=null;walletCache=null;liveProductionBalance=null;$('#prompt').value='';$('#file').value='';$('#b2-attachment').textContent='';referenceFile=null;project=null;mockState='';busy=false;pending=null;uiError='';resetProjectNav();clearCanvas();setup();if(!session)return;try{status=await request('/api/studio/conversation');
  try{
   const credits=await request('/api/credits/balance?user_id='+encodeURIComponent(session.userId));
   liveProductionBalance=Number.isFinite(credits.available)?credits.available:null;

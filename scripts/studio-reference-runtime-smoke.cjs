@@ -7,9 +7,9 @@ const lib=fs.readFileSync("src/components/studio/CloudAssetLibrary.tsx","utf8");
 assert(lib.includes("!user.email_confirmed_at")&&lib.includes("if(!rights)")&&lib.includes("storage.from(BUCKET).upload")&&lib.includes("crelavo-studio-cloud-reference-v1"));
 const {probeStudioProviders}=load("src/lib/studio-agent/provider-runtime-readiness.ts",{"@/lib/supabase":{supabaseAdmin:()=>{throw Error("unexpected db")}}});
 const owner="11111111-1111-4111-8111-111111111111",other="22222222-2222-4222-8222-222222222222",project="33333333-3333-4333-8333-333333333333",id="44444444-4444-4444-8444-444444444444",filename=id+".png";
-let actor=owner,permission=true,publicBucket=false,objectSize=1024;
-const row=()=>({id,project_id:project,user_id:owner,kind:"reference",bucket_id:"studio-private",label:"Fixture",object_path:owner+"/"+project+"/"+filename,content_type:"image/png",byte_size:1024,metadata:{referenceKind:"character",description:"Fixture reference",permission}});
-const db={auth:{getUser:async()=>({data:{user:{id:actor,email_confirmed_at:"2026-01-01"}}})},from(name){const filters=[];const q={select(){return q},eq(k,v){filters.push([k,v]);return q},async maybeSingle(){const value=name==="studio_assets"?row():{id:project,user_id:owner,category:"elements"};return{data:filters.every(([k,v])=>value[k]===v)?value:null,error:null}}};return q;},storage:{getBucket:async()=>({data:{public:publicBucket}}),from:()=>({list:async()=>({data:[{name:filename,metadata:{size:objectSize,mimetype:"image/png"}}]})})}};
+let actor=owner,permission=true,publicBucket=false,objectSize=1024,recordSize=1024,blob=null;
+const row=()=>({id,project_id:project,user_id:owner,kind:"reference",bucket_id:"studio-private",label:"Fixture",object_path:owner+"/"+project+"/"+filename,content_type:"image/png",byte_size:recordSize,metadata:{referenceKind:"character",description:"Fixture reference",permission}});
+const db={auth:{getUser:async()=>({data:{user:{id:actor,email_confirmed_at:"2026-01-01"}}})},from(name){const filters=[];const q={select(){return q},eq(k,v){filters.push([k,v]);return q},async maybeSingle(){const value=name==="studio_assets"?row():{id:project,user_id:owner,category:"elements"};return{data:filters.every(([k,v])=>value[k]===v)?value:null,error:null}}};return q;},storage:{getBucket:async()=>({data:{public:publicBucket}}),from:()=>({list:async()=>({data:[{name:filename,metadata:{size:objectSize,mimetype:"image/png"}}]}),download:async()=>({data:blob})})}};
 const {GET}=load("src/app/api/studio/reference-context/route.ts",{"@/lib/supabase":{supabaseAdmin:()=>db,bearerTokenFromRequest:r=>r.headers.get("authorization")},"@/lib/security":{rateLimit:()=>({allowed:true}),rateLimitResponse:()=>new Response("",{status:429})}});
 (async()=>{
  const env={HEYGEN_API_KEY:"fixture-heygen",OPENAI_API_KEY:"fixture-openai",MINIMAX_KEY:"fixture-minimax",FAL_API_KEY:"fixture-fal",RUNWAY_API_KEY:"fixture-runway",ELEVENLABS_KEY:"fixture-eleven",SHOTSTACK_KEY:"fixture-shotstack"};
@@ -25,5 +25,18 @@ const {GET}=load("src/app/api/studio/reference-context/route.ts",{"@/lib/supabas
  publicBucket=true;assert.equal((await GET(req())).status,409);publicBucket=false;
  objectSize=2;assert.equal((await GET(req())).status,409);objectSize=1024;
  const response=await GET(req());assert.equal(response.status,200);const result=await response.json();assert.equal(result.reference.storageConfirmed,true);assert.equal(result.providerAttached,false);assert.equal(result.spend,false);assert(!JSON.stringify(result).includes(owner+"/"));
+ const sharp=require("sharp"),{loadOwnedAssistantImage}=load("src/lib/studio-agent/assistant-image-reference.ts",{sharp:{__esModule:true,default:sharp}});
+ const png=await sharp({create:{width:32,height:24,channels:3,background:"#123456"}}).png().toBuffer();
+ recordSize=objectSize=png.length;blob=new Blob([png],{type:"image/png"});
+ await assert.rejects(loadOwnedAssistantImage(db,other,id),/reference_not_eligible/);
+ permission=false;await assert.rejects(loadOwnedAssistantImage(db,owner,id),/reference_not_eligible/);permission=true;
+ publicBucket=true;await assert.rejects(loadOwnedAssistantImage(db,owner,id),/reference_storage_unconfirmed/);publicBucket=false;
+ const image=await loadOwnedAssistantImage(db,owner,id);assert.match(image,/^data:image\/jpeg;base64,/);
+ const info=await sharp(Buffer.from(image.split(",")[1],"base64")).metadata();assert.equal(info.format,"jpeg");assert.equal(info.width,32);assert.equal(info.height,24);assert(!info.exif);
+ blob=new Blob([Buffer.alloc(png.length)],{type:"image/png"});await assert.rejects(loadOwnedAssistantImage(db,owner,id));
+ const {converseWorkspacePlan}=load("src/lib/assistant-work/conversation.ts");process.env.OPENAI_API_KEY="fixture-key";
+ const originalFetch=global.fetch;try{global.fetch=async(url,init)=>{assert.equal(String(url),"https://api.openai.com/v1/chat/completions");const body=JSON.parse(init.body);assert.equal(body.messages.at(-1).content[1].image_url.url,image);assert.equal(body.messages.at(-1).content[1].image_url.detail,"low");return Response.json({choices:[{message:{content:"Fixture image analysis"}}]})};assert.equal(await converseWorkspacePlan("Describe this reference","image",[],image),"Fixture image analysis")}finally{global.fetch=originalFetch}
+ assert(client.includes("analyzeReference:true")&&client.includes("image&&response.referenceSent!==true"));
+ const route=fs.readFileSync("src/app/api/assistant-work/route.ts","utf8");assert(route.includes("body.analyzeReference!==true")&&route.includes("loadOwnedAssistantImage(supabase,user.id,body.referenceId)"));
  console.log("PASS provider read-only classification, owner and rights-scoped private reference metadata and browser syntax. No generation.");
 })().catch(e=>{console.error(e);process.exitCode=1});
