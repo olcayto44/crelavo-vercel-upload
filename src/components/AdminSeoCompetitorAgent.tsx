@@ -16,19 +16,20 @@ export function AdminSeoCompetitorAgent() {
   const [keywords, setKeywords] = useState(defaultKeywords);
   const [locationName, setLocationName] = useState("United States");
   const [languageCode, setLanguageCode] = useState("en");
-  const [device,setDevice]=useState<"desktop"|"mobile">("desktop");
+  const [device,setDevice]=useState<"desktop"|"mobile"|"both">("both");
   const [mode, setMode] = useState<AgentMode>("idle");
   const [message, setMessage] = useState("");
+  const [deviceReports,setDeviceReports]=useState<(SeoCompetitorAnalysisReport&{device:"desktop"|"mobile";depth:number})[]>([]);
   const [report, setReport] = useState<(SeoCompetitorAnalysisReport & {device?:"desktop"|"mobile";depth?:number}) | null>(null);
 
 
   const canRun = useMemo(() => Boolean(ownDomain.trim() && competitors.trim() && keywords.trim() && keywords.split(/[\n,]+/).filter(k=>k.trim()).length<=5), [ownDomain, competitors, keywords]);
 
   async function runAnalysis() {
-    if(mode==="running"||!canRun||!window.confirm("Bu analiz en fazla 5 ücretli organik SERP isteği ve 1 hacim isteği gönderebilir. Devam edilsin mi?"))return;
+    if(mode==="running"||!canRun||!window.confirm("Bu analiz "+(device==="both"?"en fazla 10":"en fazla 5")+" ücretli organik SERP isteği ve 1 hacim isteği gönderebilir. Liste tarifesi yaklaşık $"+(device==="both"?"0.11":"0.10")+"; hesap tarifesi değişebilir. Devam edilsin mi?"))return;
     setMode("running");
     setMessage("");
-    setReport(null);
+    setReport(null);setDeviceReports([]);
     try {
 
       const response = await fetch("/api/admin/seo-competitor-agent", {
@@ -46,8 +47,8 @@ export function AdminSeoCompetitorAgent() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "SEO competitor analysis failed.");
-      if(data.report?.device!==device||data.report?.depth!==10)throw Error("Cihaz ölçümü doğrulanamadı.");
-      setReport(data.report);
+      const reports=data.deviceReports;if(!Array.isArray(reports)||reports.length!==(device==="both"?2:1)||reports.some(r=>r?.depth!==10||!["desktop","mobile"].includes(r.device))||new Set(reports.map(r=>r.device)).size!==reports.length||(device!=="both"&&reports[0]?.device!==device))throw Error("Cihaz ölçümü doğrulanamadı.");
+      setDeviceReports(reports);setReport(reports[0]);
       setMode("ready");
       setMessage("Rakip analiz raporu hazır. Sonuçları sayfa planına çevirirken guardrail’leri koru.");
     } catch (error) {
@@ -71,7 +72,7 @@ export function AdminSeoCompetitorAgent() {
         <p>Yalnızca canlı yönetici oturumu. En fazla beş kelime; ücretli sorgu öncesi açık onay gerekir.</p>
         <label>Own domain<input value={ownDomain} onChange={(event) => setOwnDomain(event.target.value)} placeholder="crelavo.com" /></label>
         <label>Market<input value={locationName} onChange={(event) => setLocationName(event.target.value)} placeholder="United States" /></label>
-        <label>Cihaz<select value={device} disabled={mode==="running"} onChange={e=>{setDevice(e.target.value==="mobile"?"mobile":"desktop");setReport(null);}}><option value="desktop">PC / masaüstü</option><option value="mobile">Mobil</option></select></label><label>Language code<input value={languageCode} onChange={(event) => setLanguageCode(event.target.value)} placeholder="en" /></label>
+        <label>Cihaz<select value={device} disabled={mode==="running"} onChange={e=>{setDevice(e.target.value==="mobile"?"mobile":e.target.value==="both"?"both":"desktop");setReport(null);setDeviceReports([]);}}><option value="both">Mobil + PC birlikte</option><option value="desktop">PC / masaüstü</option><option value="mobile">Mobil</option></select></label><label>Language code<input value={languageCode} onChange={(event) => setLanguageCode(event.target.value)} placeholder="en" /></label>
       </div>
 
       <div className="brief-two-col" style={{ marginTop: 12 }}>
@@ -82,6 +83,7 @@ export function AdminSeoCompetitorAgent() {
       <button className="btn" type="button" onClick={runAnalysis} disabled={!canRun || mode === "running"}>{mode === "running" ? "Analyzing..." : "Ücretli rakip ve organik sıra ölçümü"}</button>
       {message ? <p className={`workspace-action-note ${mode === "error" ? "error" : ""}`}>{message}</p> : null}
 
+      {report&&deviceReports.length===2&&<div style={{overflowX:"auto",marginTop:16}}><h3>Mobil ve PC — ilk 10 organik sonuç karşılaştırması</h3><table style={{minWidth:640,textAlign:"left"}}><thead><tr><th>Kelime</th><th>PC Crelavo</th><th>Mobil Crelavo</th><th>PC rakipleri</th><th>Mobil rakipleri</th></tr></thead><tbody>{deviceReports[0].serpSnapshots.map(s=>{const m=deviceReports[1].serpSnapshots.find(x=>x.keyword===s.keyword);const format=(v:typeof s|undefined)=>v?.competitors.filter(r=>r.rank!==null).map(r=>r.domain+" #"+r.rank).join(" · ")||"—";return <tr key={s.keyword}><td>{s.keyword}</td><td>{s.ownRank??"İlk 10 dışında"}</td><td>{m?.ownRank??"İlk 10 dışında"}</td><td>{format(s)}</td><td>{format(m)}</td></tr>;})}</tbody></table></div>}
       {report ? (
         <div style={{ marginTop: 16 }}>
           <div className="admin-info-grid">
