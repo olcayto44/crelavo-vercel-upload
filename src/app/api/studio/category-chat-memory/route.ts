@@ -30,6 +30,6 @@ export async function POST(req:Request){
   const fields={title:p.title,messages:p.messages,version:p.version+1,updated_at:new Date().toISOString()};
   const result=p.version===0?await table().insert({...fields,id:p.id,user_id:user,category:p.category}).select("version").maybeSingle():await table().update(fields).eq("user_id",user).eq("category",p.category).eq("id",p.id).eq("version",p.version).select("version").maybeSingle();
   if(result.error?.code==="23505"||!result.error&&!result.data)return reply({ok:false,code:"thread_version_conflict"},409);
-  if(result.error)throw Error("save");return reply({ok:true,version:result.data.version});
+  if(result.error||!result.data)throw Error("save");return reply({ok:true,version:result.data.version});
  }catch{return reply({ok:false,code:"memory_unavailable"},503)}
 }
