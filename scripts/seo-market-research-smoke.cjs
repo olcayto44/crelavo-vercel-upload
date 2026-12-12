@@ -103,3 +103,17 @@ assert.throws(()=>nativeGsc.checkedGscRows({rows:[{keys:["tur"],clicks:1,impress
 assert.deepEqual(nativeGsc.checkedGscRows({},1,100),[]);
 const nativeCode=fs.readFileSync("src/lib/native-gsc-report.ts","utf8");assert(nativeCode.includes("webmasters.readonly")&&nativeCode.includes('dataState:"final"')&&nativeCode.includes("GSC_PROPERTY_NOT_GRANTED"));assert(!nativeCode.includes("dataforseo"));
 console.log("PASS native GSC readonly scope, settled dates, strict metrics and missing data fences");
+
+assert.equal(nativeGsc.gscMarkets.length,14);
+assert.deepEqual(nativeGsc.gscDevices,["MOBILE","DESKTOP","TABLET"]);
+assert.equal(nativeGsc.inspectPaths.length,13);
+assert.equal(nativeGsc.aiReferralSource("www.perplexity.ai"),"Perplexity");
+assert.equal(nativeGsc.aiReferralSource("CHATGPT.COM"),"ChatGPT");
+assert.equal(nativeGsc.aiReferralSource("gemini.google.com"),"Gemini");
+assert.equal(nativeGsc.aiReferralSource("chatgpt.com.fake.example"),null);
+assert.equal(nativeGsc.aiReferralSource("google"),null);
+assert(nativeCode.includes('query(["country","device"],750)')&&nativeCode.includes('index:inspect')&&nativeCode.includes('analytics.readonly')&&nativeCode.includes('gscRevision+":"+day'));
+assert(competitorRoute.includes('device==="both"?["desktop","mobile"]')&&competitorRoute.includes("data?.device!==selected")&&competitorRoute.includes('depth:10'));
+const marketUi=fs.readFileSync("src/components/AdminSeoMarketResearch.tsx","utf8");assert(marketUi.includes("deviceRows?.[device]")&&marketUi.includes("tüm cihazlar toplamıdır")&&marketUi.includes("AI cevaplarında marka sırası"));
+assert(competitorUi.includes("Mobil + PC birlikte")&&competitorUi.includes("deviceReports[1]"));
+console.log("PASS device-specific GSC and SERP evidence, read-only URL inspection and exact AI referral source separation");
