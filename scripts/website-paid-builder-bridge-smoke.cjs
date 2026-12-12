@@ -5,6 +5,7 @@ assert(form.indexOf('action:"website_approve"')<form.indexOf('action:"render",re
 assert(form.includes('approved.website?.approvedHash!==quote.planHash')&&form.includes('paidQuote?.signature===paidSignature'));
 assert(form.includes('openProject(quote.productionId,true)')&&form.includes('data.paidDeliveryReady!==true')&&form.includes('if(await openProject(paidPendingId,true))'));
 assert(form.includes('submitLock.current')&&form.includes('No automatic retry.'));
+assert(form.includes('response.status===402&&data.code==="insufficient_credits"')&&form.includes('response.status===502&&data.code==="website_generation_failed_credits_released"'));
 const content=fs.readFileSync("src/app/api/website-content/[id]/route.ts","utf8");
 assert(content.includes('if (billingBlock) return billingBlock; const output=')&&content.includes('paidDeliveryReady:data.status==="ready"')&&content.includes('Array.isArray(output.websiteFiles)'));
 const assistant=fs.readFileSync("src/app/api/assistant-work/route.ts","utf8");
