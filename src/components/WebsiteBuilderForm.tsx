@@ -8,7 +8,7 @@ import { supabaseBrowser } from "@/lib/supabase";
 type WebsitePlan = { projectId?: string; brief?: { businessName?: string; businessDescription?: string }; manifest?: { entryPage?: string; pages?: Array<{ slug: string; title: string }>; features?: string[] }; status?: string };
 type WebsiteContent = { heroTitle: string; heroBody: string; primaryCta: string; [key: string]: unknown };
 type PaidPack = {id:string;label:string;credits:number};
-type PaidQuote = {productionId:string;planHash:string;credits:number;packId:string;signature:string};
+type PaidQuote = {productionId:string;planHash:string;credits:number;packId:string;signature:string;summary:string[]};
 type Outputs = { previewUrl: string; zipUrl: string; sourceUrl: string; readmeUrl: string; scope?: string; plan?: WebsitePlan; content?: WebsiteContent };
 
 export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onContentChange }: { initialProjectId?: string; editorOnly?: boolean; onContentChange?: () => void } = {}) {
@@ -156,8 +156,11 @@ export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onCon
         if(!pack){setStatus("Select a website package and review the credit quote.");return;}
         const quoteResponse=await fetch("/api/assistant-work",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({category:"website",type:"Website",action:"revise",prompt:"Review this website brief.",uiAction:true,packId:pack.id,websiteBrief:{brand:fields.brand,brief:fields.brief,audience:fields.audience,siteType:fields.siteType,style:fields.style,pages:list(fields.pages),features:list(fields.features)}})});
         const quote=await quoteResponse.json().catch(()=>({})),website=quote.website;
-        if(!quoteResponse.ok||quote.ok!==true||quote.spend!==false||website?.review?.ready!==true||website.packId!==pack.id||website.credits!==pack.credits||typeof quote.productionId!=="string"||!/^[0-9a-f-]{36}$/i.test(quote.productionId)||typeof website.planHash!=="string"||!/^[a-f0-9]{64}$/.test(website.planHash))throw new Error(quote.message||"Website plan could not be verified. Check the required fields and supported scope.");
-        setPaidQuote({productionId:quote.productionId,planHash:website.planHash,credits:website.credits,packId:pack.id,signature:paidSignature});
+        if(!quoteResponse.ok||quote.ok!==true||quote.spend!==false||website?.review?.ready!==true||website.packId!==pack.id||website.credits!==pack.credits||typeof quote.productionId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(quote.productionId)||typeof website.planHash!=="string"||!/^[a-f0-9]{64}$/.test(website.planHash))throw new Error(quote.message||"Website plan could not be verified. Check the required fields and supported scope.");
+        const brief=website.brief;
+        if(!brief||typeof brief.brand!=="string"||typeof brief.brief!=="string"||typeof brief.audience!=="string"||typeof brief.siteType!=="string"||typeof brief.style!=="string"||!Array.isArray(brief.pages)||!Array.isArray(brief.features))throw new Error("Website brief could not be verified.");
+        const summary=[pack.label,brief.brand,brief.siteType,brief.brief,brief.audience,brief.style,brief.pages.join(", "),brief.features.join(", "),brief.locale==="tr"?"Türkçe":"English"];
+        setPaidQuote({productionId:quote.productionId,planHash:website.planHash,credits:website.credits,packId:pack.id,signature:paidSignature,summary});
         setStatus("Review the quoted credits and approve before generating. No credits have been spent.");
         return;
       }
@@ -259,7 +262,7 @@ export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onCon
         <label>{t("Style / visual direction")}<input required value={fields.style} onChange={(event) => update("style", event.target.value)} /></label>
         {paidPacks.length>0?<label>{t("Website package")}<select disabled={busy} value={paidPackId} onChange={event=>{setPaidPackId(event.target.value);setPaidQuote(null)}}><option value="">{t("Select a package")}</option>{paidPacks.map(pack=><option key={pack.id} value={pack.id}>{pack.label} — {pack.credits} credits</option>)}</select></label>:null}
         <button className="btn" type="submit" disabled={busy||!!paidPendingId}>{busy ? t("Building...") : t(paidPacks.length?"Review website plan and credits":"Generate website package")}</button>
-        {currentQuote?<div><p>{t("Approved production price:")} {currentQuote.credits} credits</p><button type="button" className="btn" disabled={busy} onClick={confirmPaidWebsite}>{t("Approve and generate website")}</button></div>:null}
+        {currentQuote?<div><p>{t("Production plan to approve")}</p><dl>{["Website package","Brand / product","Site type","Website brief","Target audience","Style / visual direction","Pages","Features","Language"].map((label,i)=><div key={label}><dt>{t(label)}</dt><dd style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{currentQuote.summary[i]}</dd></div>)}</dl><p>{t("Production price:")} {currentQuote.credits} credits</p><button type="button" className="btn" disabled={busy} onClick={confirmPaidWebsite}>{t("Approve and generate website")}</button></div>:null}
         {paidPendingId?<div><p>{t("Check the saved production before starting another paid request.")}</p><button type="button" className="btn secondary" disabled={busy||contentBusy} onClick={async()=>{if(await openProject(paidPendingId,true))setPaidPendingId("")}}>{t("Check saved website")}</button></div>:null}
       </form>
       </> : null}
