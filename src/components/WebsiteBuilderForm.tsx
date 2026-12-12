@@ -113,9 +113,9 @@ export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onCon
     try { const { user, token } = await session(); const response = await fetch(`/api/websites?user_id=${encodeURIComponent(user.id)}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Project list failed.'); setSavedProjects(data.websites || []); setStatusVariables({ count: data.websites?.length ?? 0 }); setStatus("{count} saved websites found."); }
     catch (error) { setStatus(error instanceof Error ? error.message : 'Project list failed.'); } finally { setContentBusy(false); }
   }
-  async function openProject(id: string) {
+  async function openProject(id: string, requirePaidReady=false) {
     if (!id.trim()) return false; setPreviewHtml(""); setContentBusy(true);
-    try { const { user, token } = await session(); const response = await fetch(`/api/website-content/${encodeURIComponent(id.trim())}?user_id=${encodeURIComponent(user.id)}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Project could not be opened.'); const base = `/api/productions/${encodeURIComponent(id.trim())}/delivery`; setContent({ heroTitle: '', heroBody: '', primaryCta: '', ...data.content }); setHistory(data.history || []); setPreviewPages(Array.isArray(data.pageManifest) ? data.pageManifest : []); setOutputs({ previewUrl: `${base}?file=preview`, zipUrl: `${base}?file=zip`, sourceUrl: `${base}?file=source`, readmeUrl: `${base}?file=readme`, plan: { ...data.plan, projectId: id.trim() }, scope: data.scope }); setProjectId(id.trim()); setStatus('Saved website opened. Latest content and history loaded.'); return true; }
+    try { const { user, token } = await session(); const response = await fetch(`/api/website-content/${encodeURIComponent(id.trim())}?user_id=${encodeURIComponent(user.id)}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Project could not be opened.'); if(requirePaidReady&&data.paidDeliveryReady!==true)throw new Error('Paid website output is not yet verified.'); const base = `/api/productions/${encodeURIComponent(id.trim())}/delivery`; setContent({ heroTitle: '', heroBody: '', primaryCta: '', ...data.content }); setHistory(data.history || []); setPreviewPages(Array.isArray(data.pageManifest) ? data.pageManifest : []); setOutputs({ previewUrl: `${base}?file=preview`, zipUrl: `${base}?file=zip`, sourceUrl: `${base}?file=source`, readmeUrl: `${base}?file=readme`, plan: { ...data.plan, projectId: id.trim() }, scope: data.scope }); setProjectId(id.trim()); setStatus('Saved website opened. Latest content and history loaded.'); return true; }
     catch (error) { setStatus(error instanceof Error ? error.message : 'Project could not be opened.'); return false; } finally { setContentBusy(false); }
   }
   async function downloadOutput(url: string, preview = false, anchor = "") {
@@ -189,7 +189,7 @@ export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onCon
       renderAttempted=true;setPaidPendingId(quote.productionId);setStatus("Generating approved website package...");
       const rendered=await invoke({action:"render",render:true});
       if(rendered.productionId!==quote.productionId||rendered.status!=="ready"||!Number.isSafeInteger(rendered.charged)||rendered.charged<0||rendered.charged>quote.credits)throw new Error("Website delivery could not be verified.");
-      const opened=await openProject(quote.productionId);
+      const opened=await openProject(quote.productionId,true);
       if(!opened)throw new Error("Website is ready but the saved output could not be opened.");
       setPaidPendingId("");setStatus("Website generation complete. Preview, ZIP, README and plan details are ready.");
       if(window.parent!==window)window.parent.postMessage({type:"crelavo-studio-website-created",productionId:quote.productionId},window.location.origin);
@@ -260,7 +260,7 @@ export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onCon
         {paidPacks.length>0?<label>{t("Website package")}<select disabled={busy} value={paidPackId} onChange={event=>{setPaidPackId(event.target.value);setPaidQuote(null)}}><option value="">{t("Select a package")}</option>{paidPacks.map(pack=><option key={pack.id} value={pack.id}>{pack.label} — {pack.credits} credits</option>)}</select></label>:null}
         <button className="btn" type="submit" disabled={busy||!!paidPendingId}>{busy ? t("Building...") : t(paidPacks.length?"Review website plan and credits":"Generate website package")}</button>
         {currentQuote?<div><p>{t("Approved production price:")} {currentQuote.credits} credits</p><button type="button" className="btn" disabled={busy} onClick={confirmPaidWebsite}>{t("Approve and generate website")}</button></div>:null}
-        {paidPendingId?<div><p>{t("Check the saved production before starting another paid request.")}</p><button type="button" className="btn secondary" disabled={busy||contentBusy} onClick={async()=>{if(await openProject(paidPendingId))setPaidPendingId("")}}>{t("Check saved website")}</button></div>:null}
+        {paidPendingId?<div><p>{t("Check the saved production before starting another paid request.")}</p><button type="button" className="btn secondary" disabled={busy||contentBusy} onClick={async()=>{if(await openProject(paidPendingId,true))setPaidPendingId("")}}>{t("Check saved website")}</button></div>:null}
       </form>
       </> : null}
       {status ? <p role="status" style={{ marginTop: "1rem" }}>{t(status, statusVariables)}</p> : null}
