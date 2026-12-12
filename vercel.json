@@ -9,6 +9,10 @@
     {
       "path": "/api/studio/customer-video-worker",
       "schedule": "*/2 * * * *"
+    },
+    {
+      "path": "/api/internal/budgeted-seo-research",
+      "schedule": "*/2 * * * *"
     }
   ]
 }
