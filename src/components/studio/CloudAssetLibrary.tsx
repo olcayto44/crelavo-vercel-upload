@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -32,7 +32,7 @@ export default function CloudAssetLibrary() {
  const [rights,setRights]=useState(false);
  const [file,setFile]=useState<File|null>(null);
  const [preview,setPreview]=useState<{id:string;url:string;mime:string}|null>(null);
- const db=supabaseBrowser() as SupabaseClient<any>;
+ const db=useMemo(()=>supabaseBrowser() as SupabaseClient<any>,[]);
  const refresh=useCallback(async (uid:string, pid:string)=>{
   const {data,error}=await db.from("studio_assets").select("id,label,kind,content_type,byte_size,object_path,metadata")
    .eq("user_id",uid).eq("project_id",pid).order("created_at",{ascending:false}).limit(100);
@@ -44,7 +44,7 @@ export default function CloudAssetLibrary() {
   void (async()=>{
    try {
     const {data:{user},error}=await db.auth.getUser();
-    if(error||!user)throw new Error("Sign in to synchronize references across devices.");
+    if(error||!user?.id||!user.email_confirmed_at)throw new Error("Sign in with a verified account to synchronize references.");
     const {data:existing,error:lookupError}=await db.from("studio_projects").select("id")
      .eq("user_id",user.id).eq("category","elements").order("created_at",{ascending:true}).limit(1);
     if(lookupError)throw lookupError;
@@ -70,7 +70,9 @@ export default function CloudAssetLibrary() {
   if(!label.trim())return setStatus("Enter a reference name.");
   if(file.size===0||file.size>25_000_000)return setStatus("File must be between 1 byte and 25 MB.");
   if(!allowed.test(file.type))return setStatus("Unsupported media type. Choose PNG, JPEG, WebP, GIF, MP4, WebM, MOV, MP3, M4A, WAV or OGG.");
-  if((kind==="character"||kind==="voice")&&!rights)return setStatus("Confirm permission before uploading a face or voice reference.");
+  if(!rights)return setStatus("Confirm you have the rights or permission to use this media.");
+  if(kind==="voice"&&!file.type.startsWith("audio/"))return setStatus("Voice references require audio.");
+  if(kind==="character"&&!/^(image|video)\//.test(file.type))return setStatus("Character references require an image or video.");
   const path=owner+"/"+projectId+"/"+uuid()+safeExtension(file);
   setBusy(true);setStatus("Uploading private reference…");
   try {
@@ -104,12 +106,13 @@ export default function CloudAssetLibrary() {
   finally{setBusy(false)}
  }
  function useNotes(item:CloudRecord){
-  if(window.parent===window)return setStatus("Open Elements within Studio to insert notes.");
-  window.parent.postMessage({
-   type:"crelavo-studio-asset-reference",owner,name:item.label,
-   kind:item.metadata?.referenceKind||"reference",description:item.metadata?.description||""
-  },window.location.origin);
-  setStatus("Reference notes inserted. Media is not yet attached to AI generation.");
+  if(!owner||!item.id||item.metadata?.permission!==true)return setStatus("A reference with confirmed usage permission is required.");
+  const category=new URLSearchParams(window.location.search).get("studioCategory")||"video";
+  if(!/^[a-z][a-z0-9_]{0,63}$/.test(category))return setStatus("Invalid Studio category.");
+  try{
+   sessionStorage.setItem("crelavo-studio-cloud-reference-v1",JSON.stringify({id:item.id,owner,category}));
+   window.location.assign("/dashboard/studio-v2?category="+encodeURIComponent(category));
+  }catch{setStatus("Could not transfer reference selection.")}
  }
  async function remove(item:CloudRecord){
   if(busy||!window.confirm("Permanently remove this cloud reference?"))return;
@@ -135,8 +138,8 @@ export default function CloudAssetLibrary() {
    <label style={{fontSize:11}}>Media file (max 25 MB)<input id="studio-cloud-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/webm" onChange={e=>setFile(e.target.files?.[0]||null)} style={{display:"block",maxWidth:"100%"}} /></label>
    <label style={{fontSize:11}}>Description<input value={description} onChange={e=>setDescription(e.target.value)} maxLength={500} style={{display:"block",width:"100%"}} /></label>
   </div>
-  {(kind==="character"||kind==="voice")&&<label style={{display:"block",marginTop:10,fontSize:11}}><input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)} /> I have the rights or permission to use this identity.</label>}
-  <button onClick={()=>void upload()} disabled={busy||!owner||!projectId||!file||!label.trim()} style={{marginTop:10,background:"#713cb0",color:"white"}}>Upload to private cloud</button>
+  <label style={{display:"block",marginTop:10,fontSize:11}}><input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)} /> I have the rights or permission to use this media, including any face or voice.</label>
+  <button onClick={()=>void upload()} disabled={busy||!owner||!projectId||!file||!label.trim()||!rights} style={{marginTop:10,background:"#713cb0",color:"white"}}>Upload to private cloud</button>
   <div style={{display:"grid",gap:8,marginTop:14}}>
    {items.map(item=><div key={item.id} style={{border:"1px solid #50375f",borderRadius:8,padding:10,fontSize:12}}>
     <strong>{item.label}</strong> <span style={{color:"#ad9aba"}}>({item.metadata?.referenceKind||item.kind}, {((item.byte_size||0)/1048576).toFixed(1)} MB)</span>
