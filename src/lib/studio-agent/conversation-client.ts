@@ -110,6 +110,12 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
  if(!project?.messages.length)messages.appendChild(node('div',session?t(16):t(5),'message'));
  if(busy&&$('#prompt').value.trim()){const draft=node('div',$('#prompt').value.trim(),'message user');draft.dataset.b2Role='pending';draft.dataset.userContent='true';messages.append(draft,node('div',t(15),'message'));}
  if(uiError)messages.appendChild(node('div',uiError,'message error'));
+ if(cloudCategoryMode()&&project?.cloudDirty){
+  const recovery=node('section',undefined,'studio-chat-recovery');recovery.append(node('small',language==='tr'?'Kaydedilmemiş sohbet taslağı':'Unsaved conversation draft'));
+  for(const [copy,label] of [[false,language==='tr'?'Tekrar kaydet':'Retry save'],[true,language==='tr'?'Ayrı kopya kaydet':'Save separate copy']]){
+   const button=node('button',label);button.type='button';button.disabled=busy;button.onclick=()=>recoverCloudDraft(copy);recovery.append(button);
+  }messages.append(recovery);
+ }
  if(current.id==='website'&&mode==='real'&&session){
   const progress=node('section',null,'studio-website-progress');
   progress.setAttribute('aria-label','Website proje durumu');
@@ -619,11 +625,13 @@ async function restoreCloudReferenceSelection(){
 function localCategoryKey(){return 'crelavo-studio-category-chat:'+session?.userId+':'+current.id;}
 function restoreLocalCategoryChat(){
  if(current.id==='website'||!session||status?.realEnabled)return;
- let saved=[];try{const parsed=JSON.parse(sessionStorage.getItem(localCategoryKey())||'[]');if(Array.isArray(parsed))saved=parsed;}catch(_error){}
- const messages=saved.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string')
+ let saved=null;try{saved=JSON.parse(sessionStorage.getItem(localCategoryKey())||'null');}catch(_error){}
+ const envelope=saved&&typeof saved==='object'&&!Array.isArray(saved)&&saved.owner===session.userId&&saved.category===current.id&&/^[a-f0-9-]{36}$/i.test(saved.id||'')&&Number.isSafeInteger(saved.version)&&saved.version>=0?saved:null;
+ const source=envelope?.messages||(Array.isArray(saved)?saved:[]);
+ const messages=(Array.isArray(source)?source:[]).filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string')
   .slice(-24).map(item=>({role:item.role,content:item.content.slice(0,6000)}));
- project={id:crypto.randomUUID(),userId:session.userId,categoryId:current.id,title:current.label,
-  productionId:null,snapshot:{categoryId:current.id,revision:messages.length,fields:{}},messages};
+ project={id:envelope?.id||crypto.randomUUID(),userId:session.userId,categoryId:current.id,title:typeof envelope?.title==='string'?envelope.title.slice(0,120):current.label,
+  productionId:null,snapshot:{categoryId:current.id,revision:messages.length,fields:{}},messages,cloudVersion:envelope?.version||0,cloudDirty:!!messages.length&&(!envelope||envelope.dirty!==false)};
  serverPlanning=null;walletCache=null;draw();
 }
 function cloudCategoryMode(){return mode==='real'&&!status?.realEnabled&&current.id!=='website'&&!!session;}
@@ -631,7 +639,7 @@ function applyCloudThread(thread){
  if(!thread||typeof thread.id!=='string'||!Number.isSafeInteger(thread.version)||thread.version<1||!Array.isArray(thread.messages))throw Error('Sohbet kaydı doğrulanamadı.');
  const messages=thread.messages.filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string').slice(-24);
  project={id:thread.id,userId:session.userId,categoryId:current.id,title:thread.title||current.label,productionId:null,
- snapshot:{categoryId:current.id,revision:messages.length,fields:{}},messages,cloudVersion:thread.version};
+ snapshot:{categoryId:current.id,revision:messages.length,fields:{}},messages,cloudVersion:thread.version,cloudDirty:false};
  serverPlanning=null;walletCache=null;saveLocalCategoryChat();draw();
 }
 async function restoreCloudCategoryChat(){
@@ -640,22 +648,34 @@ async function restoreCloudCategoryChat(){
  try{
   const data=await request('/api/studio/category-chat-memory',{action:'list',category:current.id});
   if(seq!==epoch||!cloudCategoryMode())return;
-  const latest=data.threads?.[0];
+  // Never overwrite a draft whose previous save failed, even when another device
+  // has a newer version. The user can retry or explicitly save a separate copy.
+  if(project?.cloudDirty){uiError=language==='tr'?'Bu sekmede kaydedilmemiş sohbet var. Taslağınız korundu.':'This tab has an unsaved conversation. Your draft is preserved.';return;}
+  const latest=project?.cloudVersion>0?{id:project.id}:data.threads?.[0];
   if(latest){const loaded=await request('/api/studio/category-chat-memory',{action:'load',category:current.id,id:latest.id});if(seq===epoch&&cloudCategoryMode())applyCloudThread(loaded.thread);}
  }catch(error){if(seq===epoch)uiError=language==='tr'?'Sunucu sohbet kaydı yüklenemedi; bu sekmedeki taslak korunuyor.':'Saved chat unavailable; this tab retains the draft.';}
  finally{if(seq===epoch){busy=false;draw();}}
 }
 async function saveCloudCategoryChat(){
  if(!cloudCategoryMode()||!project||!project.messages?.length)return;
- const seq=epoch,id=project.id;
+ const seq=epoch,id=project.id,version=project.cloudVersion||0;
+ project.cloudDirty=true;saveLocalCategoryChat();
  let messages=project.messages.slice(-24).map(m=>({role:m.role,content:m.content.slice(0,6000)}));
  while(messages.length>2&&new TextEncoder().encode(JSON.stringify(messages)).length>85000)messages=messages.slice(2);
- const data=await request('/api/studio/category-chat-memory',{action:'save',category:current.id,id,version:project.cloudVersion||0,title:String(project.title||current.label).slice(0,120),messages});
- if(seq===epoch&&project?.id===id){if(!Number.isSafeInteger(data.version)||data.version<1)throw Error('Sohbet kaydı doğrulanamadı.');project.cloudVersion=data.version;}
+ const data=await request('/api/studio/category-chat-memory',{action:'save',category:current.id,id,version,title:String(project.title||current.label).slice(0,120),messages});
+ if(seq===epoch&&project?.id===id){if(data.version!==version+1)throw Error('Sohbet kaydı doğrulanamadı.');project.cloudVersion=data.version;project.cloudDirty=false;saveLocalCategoryChat();}
 }
 function saveLocalCategoryChat(){
  if(current.id==='website'||!session||!project)return;
- try{sessionStorage.setItem(localCategoryKey(),JSON.stringify(project.messages.slice(-24)));}catch(_error){}
+ try{sessionStorage.setItem(localCategoryKey(),JSON.stringify({owner:session.userId,category:current.id,id:project.id,version:project.cloudVersion||0,dirty:project.cloudDirty!==false,title:project.title,messages:project.messages.slice(-24)}));}catch(_error){}
+}
+async function recoverCloudDraft(asCopy){
+ if(busy||!cloudCategoryMode()||!project?.cloudDirty)return;
+ const seq=epoch;
+ if(asCopy){project.id=crypto.randomUUID();project.cloudVersion=0;saveLocalCategoryChat();}
+ busy=true;uiError='';draw();
+ try{await saveCloudCategoryChat();}catch(error){if(seq===epoch)uiError=language==='tr'?'Sunucu kaydı doğrulanamadı. Taslak korunuyor; gerekirse ayrı kopya kaydedin.':'Save unconfirmed. Draft retained; save a separate copy if necessary.';}
+ finally{if(seq===epoch){busy=false;draw();}}
 }
 async function sendMessage(defaults=[]){
  const message=$('#prompt').value.trim();if(!message||busy||!session)return;
@@ -677,7 +697,7 @@ async function sendMessage(defaults=[]){
      throw Error('Planlama sohbeti yanıtı doğrulanamadı; üretim yapılmadı.');
    project.messages=[...(project.messages||[]),{role:'user',content:message},
      {role:'assistant',content:response.reply.slice(0,6000)}].slice(-24);
-   project.snapshot.revision+=1;
+   project.snapshot.revision+=1;project.cloudDirty=true;
    $('#prompt').value='';pending=null;saveLocalCategoryChat();try{await saveCloudCategoryChat();}catch(error){if(seq===epoch)uiError=language==='tr'?'Yanıt hazır; sunucuya kaydedilemedi. Sekme taslağı korunuyor.':'Reply ready; server save failed. The tab draft is retained.';}if(seq===epoch)draw();return;
   }
   if(!project)await createProject();
@@ -829,9 +849,9 @@ function setup(){
   }
  }else $('#website-builder-rail')?.remove();
  const modes=$('#b2-mode');modes.replaceChildren();['mock','real'].forEach(value=>{const o=node('option',value==='mock'?'Mock demo':'Real AI');o.value=value;o.disabled=value==='mock'?!status?.mockAllowed:false;modes.appendChild(o)});modes.value=mode;modes.onchange=()=>{mode=modes.value;epoch++;project=null;mockState='';walletCache=null;pending=null;busy=false;uiError='';resetProjectNav();clearCanvas();setup();if(status?.realEnabled||mode==='mock'&&status?.mockAllowed)restore();else if(current.id!=='website')void restoreCloudCategoryChat()};
- $('#b2-new-project').onclick=()=>{epoch++;project=null;websiteData=null;selectedProduction=null;mockState='';pending=null;uiError='';clearCanvas();draw();if(!status?.realEnabled){if(current.id==='website'){$('#prompt').focus();return;}try{sessionStorage.removeItem(localCategoryKey());}catch(_error){}restoreLocalCategoryChat();$('#prompt').focus();return;}createProject().catch(showError)};
+ $('#b2-new-project').onclick=()=>{if(busy)return;if(project?.cloudDirty&&!confirm(language==='tr'?'Bu sekmede kaydedilmemiş sohbet var. Yeni proje açmak için taslağı bırakmak istiyor musunuz?':'Unsaved conversation. Discard the tab draft and open a new project?'))return;epoch++;project=null;websiteData=null;selectedProduction=null;mockState='';pending=null;uiError='';clearCanvas();draw();if(!status?.realEnabled){if(current.id==='website'){$('#prompt').focus();return;}try{sessionStorage.removeItem(localCategoryKey());}catch(_error){}restoreLocalCategoryChat();$('#prompt').focus();return;}createProject().catch(showError)};
  $('#b2-defaults').onclick=()=>{const list=Object.keys(window.__studioB2?.defaults?.[current.id]||{});if(!list.length)return;$('#prompt').value=language==='tr'?'Önerilen varsayılanları kullan.':'Use the proposed defaults.';sendMessage(list)};
- $('#b2-projects').onfocus=()=>savedConversations().catch(showError);$('#b2-projects').onchange=async()=>{const value=$('#b2-projects').value;if(!value)return;epoch++;clearCanvas();const seq=epoch;try{if(cloudCategoryMode()){busy=true;draw();try{const data=await request('/api/studio/category-chat-memory',{action:'load',category:current.id,id:value});if(seq===epoch)applyCloudThread(data.thread);}finally{if(seq===epoch){busy=false;draw();}}return;}const data=await api({action:'load',projectId:value});if(seq!==epoch)return;remember(data);if(current.id==='website'&&project.productionId){selectedProduction=project.productionId;await previewWebsite(selectedProduction)}}catch(error){if(seq===epoch)showError(error)}};
+ $('#b2-projects').onfocus=()=>savedConversations().catch(showError);$('#b2-projects').onchange=async()=>{const value=$('#b2-projects').value;if(!value||busy)return;if(project?.cloudDirty&&!confirm(language==='tr'?'Kaydedilmemiş taslağı bırakıp kayıtlı sohbeti açmak istiyor musunuz?':'Discard the unsaved draft and open the saved conversation?'))return;epoch++;clearCanvas();const seq=epoch;try{if(cloudCategoryMode()){busy=true;draw();try{const data=await request('/api/studio/category-chat-memory',{action:'load',category:current.id,id:value});if(seq===epoch)applyCloudThread(data.thread);}finally{if(seq===epoch){busy=false;draw();}}return;}const data=await api({action:'load',projectId:value});if(seq!==epoch)return;remember(data);if(current.id==='website'&&project.productionId){selectedProduction=project.productionId;await previewWebsite(selectedProduction)}}catch(error){if(seq===epoch)showError(error)}};
  $('#send').onclick=()=>sendMessage();$('#prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendMessage()}};
  $('#file').accept=current.panel.accept||'image/*,audio/*,video/*,.pdf,.txt';$('#file').onchange=()=>{referenceFile=$('#file').files?.[0]||null;$('#b2-attachment').textContent=referenceFile?referenceFile.name+' — '+t(9):'';window.studioWorkspace?.refresh(project,websiteData,referenceFile);if(activeView==='assets')showAux('assets')};$('#b2-file-button').onclick=()=>$('#file').click();$('#add-reference').onclick=()=>$('#file').click();
  $('#b2-saved-sites').onclick=()=>savedWebsites().catch(showError);$('#open-projects').onclick=()=>{if(innerWidth<=900)setPanel('categories');savedWebsites().catch(showError)};$('#start-conversation').onclick=()=>{if(innerWidth<=900)setPanel('assistant');$('#prompt').focus()};$('#studio-home').onclick=()=>setPanel('canvas');document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showAux(b.dataset.view));document.querySelectorAll('[data-device]').forEach(b=>b.onclick=()=>setDevice(b.dataset.device));$('#website-pages').onchange=()=>{if(selectedProduction)previewWebsite(selectedProduction,$('#website-pages').value)};$('#refresh-preview').onclick=()=>{if(selectedProduction)previewWebsite(selectedProduction,$('#website-pages').value||'index.html');else showCanvas('empty')};tools();showCanvas(canvasState);draw();
