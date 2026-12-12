@@ -84,6 +84,27 @@ const {load}=require('./studio-agent-test-loader.cjs');
   const {websiteCreditDeliveryProof}=load('src/lib/assistant-work/website-paid-delivery.ts');
   const reservation=(await db.query('select state,credits from website_credit_reservations where production_id=$1',[productionId])).rows[0];
   assert.equal(websiteCreditDeliveryProof(delivered,reservation),true);
+  // A confirmed local failure releases the reservation; an insufficient balance
+  // never reaches the generator or creates a debit.
+  async function newProject(){
+   const q=await db.query(`insert into production_requests(user_id,production_type,package_id,title,prompt,status,generation_status,estimated_credits,input_json,output_json)
+   values($1,'website',$2,'Offline Brand','Fixture','pending','pending',$3,'{}'::jsonb,$4::jsonb) returning id`,[owner,packId,credits,JSON.stringify({websiteAssistant:{phase:'approved',approvedHash:planHash,planHash,packId,credits,brief:hashBrief}})]);
+   return q.rows[0].id;
+  }
+  const failedId=await newProject();
+  const failed=await runIsolatedWebsiteGeneration({userId:owner,productionId:failedId,planHash,credits},{ledger,loadReserved,generate:async()=>{throw Error('confirmed fixture failure')}});
+  assert.equal(failed.state,'generation_failed');
+  const released=(await db.query('select state from website_credit_reservations where production_id=$1',[failedId])).rows[0];
+  assert.equal(released.state,'released');
+  const afterFailure=(await db.query('select balance,reserved from credit_balances where user_id=$1',[owner])).rows[0];
+  assert.equal(afterFailure.balance,1500);assert.equal(afterFailure.reserved,0);
+  const deniedId=await newProject();
+  await db.query('update credit_balances set balance=100,current_subscription_credits=100,topup_credits=0 where user_id=$1',[owner]);
+  let deniedCalls=0;
+  await assert.rejects(runIsolatedWebsiteGeneration({userId:owner,productionId:deniedId,planHash,credits},{ledger,loadReserved,generate:async()=>{deniedCalls++;throw Error('must not run')}}));
+  assert.equal(deniedCalls,0);
+  assert.equal((await db.query('select count(*)::int n from website_credit_reservations where production_id=$1',[deniedId])).rows[0].n,0);
+  assert.equal((await db.query("select count(*)::int n from credit_events where type='spend'")).rows[0].n,1);
   console.log('website-atomic-flow-smoke ok: isolated owner-scoped approved brief -> atomic reserve -> one claim -> persisted files -> one spend -> verified preview and delivery links. Real deterministic source files and ZIP in isolated PostgreSQL; no real provider, multi-session DB or browser payment.');
  }finally{await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
