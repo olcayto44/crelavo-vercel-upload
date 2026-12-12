@@ -137,3 +137,9 @@ assert.equal(paid.geoEvidence({markdown:"A different brand",sources:[]}).mention
 const batchCode=fs.readFileSync("src/lib/seo-budgeted-research.ts","utf8");
 assert(batchCode.includes('v.enabled!==true')&&batchCode.includes('batchKey+":dispatch"')&&batchCode.includes("retryAllowed:false")&&batchCode.includes("enabled:false"));
 console.log("PASS bounded one-use $2 research plan, 16 market-language volumes, 40 paired SERPs, 4 assistant prompt samples, cost and citation evidence guards");
+
+const recovery=load("src/lib/seo-budgeted-recovery.ts",{"@/lib/supabase":{supabaseAdmin:()=>{throw Error("offline")}},"@/lib/providers/env":{requireProviderEnv:()=>{throw Error("offline")}},"@/lib/seo-budgeted-research":paid});
+const recoveryPlan=recovery.researchPlan();assert.equal(recoveryPlan.length,16);assert.equal(recoveryPlan.reduce((a,t)=>a+t.cap,0),644000);assert(972000+recoveryPlan.reduce((a,t)=>a+t.cap,0)<=2000000);
+const countryCatalog={status_code:20000,cost:0,tasks:[{status_code:20000,cost:0,result:[{country_iso_code:"TR",location_type:"Country",location_code:2792,location_name:"Türkiye"},{country_iso_code:"TR",location_type:"City",location_code:1,location_name:"Istanbul"}]}]};assert.deepEqual(recovery.verifiedLocation(countryCatalog,"TR"),{locationCode:2792,providerLocation:"Türkiye"});assert.throws(()=>recovery.verifiedLocation(countryCatalog,"US"));assert.throws(()=>recovery.verifiedLocation({...countryCatalog,cost:1},"TR"));
+const retrySample={...recoveryPlan.find(t=>t.kind==="serp"),locationCode:2792};assert.equal(recovery.parseReceipt({status_code:20000,cost:.002,tasks:[{id:"test-2",status_code:20000,cost:.002,data:{location_code:2792,keyword:retrySample.keyword,language_code:retrySample.language,device:retrySample.device}}]},retrySample).verified,true);
+console.log("PASS only 16 zero-cost rejected tasks eligible, exact country catalog code and cumulative budget");
