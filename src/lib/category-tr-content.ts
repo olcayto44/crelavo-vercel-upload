@@ -419,16 +419,16 @@ export const turkishCategoryProfiles:Record<string,TurkishCategoryProfile>={
   },
   "stickman_animation": {
     "slug": "cubuk-adam-animasyonu",
-    "title": "Çöp Adam Animasyonu Oluşturucu",
-    "description": "Basit karakterlerle eğitici anlatımlar, kısa komedi ve açıklayıcı hikâyeler için sahne ve diyalog planı oluşturun.",
+    "title": "Çöp Adam Animasyonu Yapma — Yapay Zekâ ile Sahne Planlama",
+    "description": "Çöp adam animasyonu yapmak için karakter, hareket, kısa diyalog ve sahne planı hazırlayın. Mobil dikey video veya masaüstü yatay video için üretim ve teslim seçeneklerini inceleyin.",
     "uses": [
       "Eğitici animasyon",
       "Komedi",
       "Kısa açıklama",
       "Basit hikâye"
     ],
-    "question": "Etkili bir çubuk adam videosu nasıl planlanır?",
-    "answer": "Tek bir mesaj veya espriye odaklanın; kısa diyalog, anlaşılır hareket ve anlatıma uygun sahne sırası oluşturun."
+    "question": "Çöp adam animasyonu nasıl yapılır?",
+    "answer": "Önce tek bir mesaj seçin, kısa bir senaryo yazın ve her sahne için karakterin hareketini tarif edin. Telefon ekranında okunabilir bir dikey kadraj veya yatay video için uygun kompozisyon belirleyin. Önizleme, model, kredi ve teslim koşullarını Studio içinde doğrulayın."
   },
   "studio": {
     "slug": "yapay-zeka-film-dizi-studyosu",
