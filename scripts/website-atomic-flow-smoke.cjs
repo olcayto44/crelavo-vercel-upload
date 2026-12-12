@@ -101,7 +101,7 @@ const {load}=require('./studio-agent-test-loader.cjs');
   const deniedId=await newProject();
   await db.query('update credit_balances set balance=100,current_subscription_credits=100,topup_credits=0 where user_id=$1',[owner]);
   let deniedCalls=0;
-  await assert.rejects(runIsolatedWebsiteGeneration({userId:owner,productionId:deniedId,planHash,credits},{ledger,loadReserved,generate:async()=>{deniedCalls++;throw Error('must not run')}}));
+  await assert.rejects(runIsolatedWebsiteGeneration({userId:owner,productionId:deniedId,planHash,credits},{ledger,loadReserved,generate:async()=>{deniedCalls++;throw Error('must not run')}}),/website_insufficient_credits/);
   assert.equal(deniedCalls,0);
   assert.equal((await db.query('select count(*)::int n from website_credit_reservations where production_id=$1',[deniedId])).rows[0].n,0);
   assert.equal((await db.query("select count(*)::int n from credit_events where type='spend'")).rows[0].n,1);

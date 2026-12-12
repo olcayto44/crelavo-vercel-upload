@@ -185,7 +185,11 @@ export function WebsiteBuilderForm({ initialProjectId, editorOnly = false, onCon
       const {token}=await session();if(!token)throw new Error("You must sign in to continue.");
       const invoke=async(body:Record<string,unknown>)=>{
         const response=await fetch("/api/assistant-work",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({category:"website",type:"Website",prompt:"",productionId:quote.productionId,planHash:quote.planHash,...body})});
-        const data=await response.json().catch(()=>({}));if(!response.ok||data.ok!==true)throw new Error(data.message||data.code||"Website operation failed.");return data;
+        const data=await response.json().catch(()=>({}));if(!response.ok||data.ok!==true){
+          if(body.action==="render"&&response.status===402&&data.code==="insufficient_credits"){renderAttempted=false;setPaidPendingId("");throw new Error("Not enough credits. Top up your balance and review the plan again. No production started.");}
+          if(body.action==="render"&&response.status===502&&data.code==="website_generation_failed_credits_released"){renderAttempted=false;setPaidPendingId("");throw new Error("Website generation failed. Reserved credits were released. Review the plan before starting again.");}
+          throw new Error(data.message||data.code||"Website operation failed.");
+        }return data;
       };
       const approved=await invoke({action:"website_approve"});
       if(approved.spend!==false||approved.status!=="approved"||approved.website?.approvedHash!==quote.planHash||approved.website?.credits!==quote.credits)throw new Error("Website approval could not be verified.");
