@@ -22,12 +22,16 @@ async function request(p,origin="https://www.crelavo.com",token="test"){return P
  assert.equal((await request({...body,version:1})).status,409);
  tokenOwner=owner;response=await request({...body,version:1});assert.equal(response.status,200);assert.equal((await response.json()).version,2);
  assert(lastFilters.some(([k,v])=>k==="user_id"&&v===owner)&&lastFilters.some(([k,v])=>k==="category"&&v==="video")&&lastFilters.some(([k,v])=>k==="version"&&v===1));
- const {runMediaEngine}=load("src/lib/assistant-work/runMediaEngine.ts");
+ const {runMediaEngine,pollMediaJob}=load("src/lib/assistant-work/runMediaEngine.ts");
  process.env.HEYGEN_API_KEY="fixture-only";let calls=[];const original=global.fetch;
  try{
-  global.fetch=async(url,init)=>{calls.push({url:String(url),body:JSON.parse(init.body)});return Response.json({data:{video_id:"fixture-task"}})};
+  global.fetch=async(url,init)=>{calls.push({url:String(url),body:JSON.parse(init.body)});return Response.json({data:{lipsync_id:"fixture-task"}})};
   let result=await runMediaEngine({category:"lip_sync",prompt:"https://cdn.example.test/video.mp4"});assert.equal(result.ok,false);assert.equal(result.spend,false);assert.equal(calls.length,0);
-  result=await runMediaEngine({category:"lip_sync",prompt:"https://cdn.example.test/video.mp4 https://cdn.example.test/audio.wav"});assert.equal(result.ok,true);assert.equal(calls.length,1);assert(calls[0].url.endsWith("/v3/lipsyncs"));assert.equal(calls[0].body.audio_url,"https://cdn.example.test/audio.wav");
+  result=await runMediaEngine({category:"lip_sync",prompt:"https://cdn.example.test/video.mp4 https://cdn.example.test/audio.wav"});assert.equal(result.ok,true);assert.equal(calls.length,1);assert(calls[0].url.endsWith("/v3/lipsyncs"));assert.deepEqual(calls[0].body.audio,{type:"url",url:"https://cdn.example.test/audio.wav"});assert.deepEqual(calls[0].body.video,{type:"url",url:"https://cdn.example.test/video.mp4"});assert.equal(result.taskId,"fixture-task");
+  global.fetch=async(url,init)=>{assert(String(url).endsWith("/v3/lipsyncs/fixture-task"));assert.equal(init.method,"GET");return Response.json({data:{id:"fixture-task",status:"completed",video_url:"https://cdn.example.test/final.mp4"}})};const final=await pollMediaJob("lip_sync","fixture-task");assert.equal(final.status,"ready");assert.equal(final.mediaUrl,"https://cdn.example.test/final.mp4");
+  const {getHeyGenAvatars,getHeyGenVoices,getHeyGenVideoStatus}=load("src/lib/providers/heygen.ts");
+  global.fetch=async(url,init)=>{assert(!String(url).includes("/v2/"));if(String(url).includes("/v3/avatars/looks?"))return Response.json({data:[{id:"look-fixture",group_id:"group-fixture",name:"Fixture"}]});if(String(url).includes("/v3/voices?"))return Response.json({data:[{voice_id:"voice-fixture",name:"Fixture"}]});assert(String(url).endsWith("/v3/videos/video-fixture"));return Response.json({data:{id:"video-fixture",status:"completed"}})};
+  assert.equal((await getHeyGenAvatars()).data.avatars[0].avatar_id,"look-fixture");assert.equal((await getHeyGenVoices()).data.voices[0].voice_id,"voice-fixture");assert.equal((await getHeyGenVideoStatus("video-fixture")).data.id,"video-fixture");
   global.fetch=async()=>Response.json({error:"fixture"}, {status:400});
   result=await runMediaEngine({category:"lip_sync",prompt:"https://cdn.example.test/video.mp4 https://cdn.example.test/audio.wav"});assert.equal(result.ok,false);assert.equal(result.spend,false);
  }finally{global.fetch=original}

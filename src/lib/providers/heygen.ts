@@ -34,11 +34,16 @@ async function heygenJson<T>(path: string, init?: RequestInit) {
 }
 
 export async function getHeyGenAvatars() {
-  return heygenJson("/v2/avatars");
+  const result=await heygenJson<{data:Record<string,unknown>[];has_more?:boolean;next_token?:string|null}>("/v3/avatars/looks?limit=50&ownership=public");
+  if(!Array.isArray(result.data))throw Error("HeyGen avatar catalog response is unconfirmed.");
+  // Preserve the existing consumer shape; v3 look IDs, not group IDs, are render IDs.
+  return {data:{avatars:result.data.filter(row=>typeof row.id==="string"&&!!row.id).map(row=>({...row,avatar_id:row.id,avatar_name:row.name,preview_image_url:row.preview_image_url,preview_video_url:row.preview_video_url})),talking_photos:[]},has_more:result.has_more,next_token:result.next_token};
 }
 
 export async function getHeyGenVoices() {
-  return heygenJson("/v2/voices");
+  const result=await heygenJson<{data:Record<string,unknown>[];has_more?:boolean;next_token?:string|null}>("/v3/voices?limit=50");
+  if(!Array.isArray(result.data))throw Error("HeyGen voice catalog response is unconfirmed.");
+  return {data:{voices:result.data.filter(row=>typeof row.voice_id==="string"&&!!row.voice_id).map(row=>({...row,display_name:row.name}))},has_more:result.has_more,next_token:result.next_token};
 }
 
 export async function getHeyGenVoicesV3(input?: { limit?: number; token?: string }) {
@@ -50,7 +55,7 @@ export async function getHeyGenVoicesV3(input?: { limit?: number; token?: string
 }
 
 export async function getHeyGenVideoStatus(videoId: string) {
-  return heygenJson(`/v1/video_status.get?video_id=${encodeURIComponent(videoId)}`);
+  return heygenJson(`/v3/videos/${encodeURIComponent(videoId)}`);
 }
 
 export async function createHeyGenTalkingVideo(input: Record<string, unknown>) {
