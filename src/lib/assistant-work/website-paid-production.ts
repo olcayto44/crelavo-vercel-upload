@@ -28,9 +28,14 @@ export function websitePaidCanaryAllowed(userId: string, env: NodeJS.ProcessEnv 
 export function websiteAdminPilotEnabled(env:NodeJS.ProcessEnv=process.env){
  return env.VERCEL_ENV==="production"&&env.CRELAVO_WEBSITE_ATOMIC_ADMIN_PILOT==="true"&&env.STUDIO_AGENT_ISOLATED_PREVIEW!=="true"&&env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")==="https://yahegfagwxvixjnybkaw.supabase.co";
 }
-// Explicit owner-only pilot, separately switched; no wildcard or public admission.
+// General customer release is separately explicit and tied to the real database.
+export function websitePublicAdmissionEnabled(env:NodeJS.ProcessEnv=process.env){
+ return env.CRELAVO_WEBSITE_ATOMIC_PUBLIC_ENABLED==="true"&&env.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED==="true"&&env.VERCEL_ENV==="production"&&env.STUDIO_AGENT_ISOLATED_PREVIEW!=="true"&&env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")==="https://yahegfagwxvixjnybkaw.supabase.co"&&!!env.SUPABASE_SERVICE_ROLE_KEY;
+}
+// Verified customers may enter the atomic production flow only after public release.
 export function websitePaidAccountAllowed(user:{id:string;email?:string;email_confirmed_at?:string},env:NodeJS.ProcessEnv=process.env){
   if(!user.email_confirmed_at||!z.string().uuid().safeParse(user.id).success)return false;
+  if(websitePublicAdmissionEnabled(env))return true;
   if(env.CRELAVO_WEBSITE_ATOMIC_PAID_ENABLED==="true"&&websitePaidCanaryAllowed(user.id,env))return true;
   const admin=env.ADMIN_EMAIL?.trim().toLowerCase();
   return websiteAdminPilotEnabled(env)&&!!admin&&user.email?.trim().toLowerCase()===admin;
