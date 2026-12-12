@@ -2,7 +2,7 @@ import {recordNewWhopNetObservation} from "@/lib/whop-net-credit-observation";
 import {creditPaymentDecision} from "@/lib/whop-credit-payment-decision";
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
 import { whopReportedMoney, verifiedWhopPurchase } from "@/lib/whop-verified-revenue";
-import {verifiedPartnerPayment,matchesPartnerCheckout} from "@/lib/partner-paid-attribution";
+import {verifiedPartnerPayment,matchesPartnerCheckout,matchesFulfilledPartnerPayment} from "@/lib/partner-paid-attribution";
 import crypto from "node:crypto";
 import { sendPaidAdConversions } from "@/lib/ad-conversions";
 import { applyCreditPurchaseToBuckets, creditsForBilling } from "@/lib/credit-rollover";
@@ -260,6 +260,9 @@ async function recordPartnerCommissionFromPayment(input: { payment: WhopObject; 
   const paid=verifiedPartnerPayment(input.payment,input.paymentReference,input.billing,input.product.planType,input.eligible);
   if(!paid)return {skipped:true,reason:"verified_initial_paid_purchase_required"};
   const db=supabaseAdmin(),email=input.customerEmail.trim().toLowerCase();
+  const fulfilled=await db.from("payment_fulfillments").select("whop_payment_id,user_id,plan_id,amount_usd,credits,kind,status").eq("whop_payment_id",input.paymentReference).maybeSingle();
+  if(fulfilled.error)throw Error("partner_fulfillment_unavailable");
+  if(!matchesFulfilledPartnerPayment(fulfilled.data,{reference:input.paymentReference,owner:input.ownerId,plan:input.planId,credits:creditsForProduct(input.product,input.billing),amount:paid.value}))return {skipped:true,reason:"fulfilled_credit_purchase_required"};
   const account=await db.auth.admin.getUserById(input.ownerId);
   if(account.error||!account.data.user?.email_confirmed_at||account.data.user.email?.trim().toLowerCase()!==email)return {skipped:true,reason:"confirmed_payment_owner_required"};
   const profile=await db.from("partner_profiles").select("id,application_id,email,status,approved_at").eq("partner_code",partnerCode).maybeSingle();
@@ -468,9 +471,6 @@ async function handlePaymentSucceeded(event: string, payment: WhopObject, webhoo
   }
 
   if(!activationDecision)throw Error("payment_terms_review_required");
-  const partnerCommissionResult = await recordPartnerCommissionFromPayment({
-    payment,product,billing:mappedPlan.billing,planId,paymentReference,customerEmail:email,ownerId:profile?.id??null,eligible:activationDecision.add
-  }).catch(() => ({ skipped: true, reason: "partner_commission_record_failed" }));
   const verifiedPayment=verifiedWhopPurchase(payment,paymentReference);
   const amountUsd = verifiedPayment?.value??0;
   const adConversionEventName = verifiedPayment ? (activationDecision.add ? "business_paid" : activationDecision.reason === "preview_setup_payment_no_full_credits" ? "preview_paid" : null) : null;
@@ -505,7 +505,7 @@ async function handlePaymentSucceeded(event: string, payment: WhopObject, webhoo
     }).catch(() => null);
     const activation = { activated: false, reason: activationDecision.reason, productId: product.id };
     const creditReconciliation = buildWhopCreditReconciliation({ event, webhookId, paymentReference, customerEmail: email, activation, receiptEmailResult, adminPaymentNotificationResult });
-    return { receiptEmailResult, adminPaymentNotificationResult, partnerCommissionResult, adConversionResult, activation, creditReconciliation };
+    return { receiptEmailResult, adminPaymentNotificationResult, partnerCommissionResult:{skipped:true,reason:"fulfilled_credit_purchase_required"}, adConversionResult, activation, creditReconciliation };
   }
 
   const credits = creditsForProduct(product, mappedPlan.billing);
@@ -539,6 +539,7 @@ async function handlePaymentSucceeded(event: string, payment: WhopObject, webhoo
     status: fulfillmentComplete ? "fulfilled" : "pending_user",
     billingReason,
   }).catch(() => null);
+  const partnerCommissionResult = fulfillmentComplete && activationProfileId ? await recordPartnerCommissionFromPayment({payment,product,billing:mappedPlan.billing,planId,paymentReference,customerEmail:email,ownerId:activationProfileId,eligible:activationDecision.add}).catch(()=>({skipped:true,reason:"partner_commission_record_failed"})) : {skipped:true,reason:"fulfilled_credit_purchase_required"};
   if(activation.activated&&activationProfileId&&!priorFulfillment)await recordNewWhopNetObservation(supabaseAdmin(),payment,{reference:paymentReference,owner:activationProfileId,email,plan:planId,credits}).catch(()=>false);
   if (activation.activated && activationProfileId) {
     await recordCreditLedger({ userId: activationProfileId, delta: credits, reason: "purchase", paymentId: paymentReference, note: `${product.name} / ${mappedPlan.billing}` }).catch(() => null);
