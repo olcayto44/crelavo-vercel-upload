@@ -33,7 +33,14 @@ export async function GET(req:Request){
  }
  const keywords=seoSeeds(language,cluster);if(!keywords.length||keywords.length>150)return reply({error:"No valid keywords."},400);
  try{
-  const r=await supabaseAdmin().from("platform_configs").select("value").eq("key",cacheKey(market,language,cluster,m.locationName,keywords)).maybeSingle();
+  const db=supabaseAdmin();let r=await db.from("platform_configs").select("value").eq("key",cacheKey(market,language,cluster,m.locationName,keywords)).maybeSingle();
+  if(!r.error&&!r.data&&cluster!=="all"){
+   const all=seoSeeds(language,"all"),parent=await db.from("platform_configs").select("value").eq("key",cacheKey(market,language,"all",m.locationName,all)).maybeSingle();
+   if(parent.error)return reply({error:"Saved measurement unavailable."},503);
+   const v=parent.data?.value;if(v&&v.market===market&&v.keywordLanguage===language&&v.requested===all.length&&Array.isArray(v.rows)&&v.rows.length===all.length&&all.every(k=>v.rows.filter((row:{keyword?:string})=>row?.keyword===k).length===1)){
+    const rows=v.rows.filter((row:{keyword:string})=>keywords.includes(row.keyword));r={...r,data:{value:{...v,rows,requested:keywords.length,measured:rows.filter((row:{monthlySearches?:number|null})=>typeof row.monthlySearches==="number").length,providerCostUsd:null,derivedFromAll:true}}};
+   }
+  }
   if(r.error)return reply({error:"Saved measurement unavailable."},503);
   if(!r.data)return reply({ok:true,found:false});
   const v=r.data.value as Record<string,unknown>|null;
