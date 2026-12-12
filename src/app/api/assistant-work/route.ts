@@ -132,8 +132,16 @@ export async function POST(req: NextRequest) {
       const safe = rejectSuspiciousText([prompt, JSON.stringify(body.messages ?? [])]);
       if (!safe.ok) return NextResponse.json({ ok: false, error: safe.message }, { status: 400 });
       try {
-        const reply = await converseWorkspacePlan(prompt, category, body.messages);
-        return NextResponse.json({ ok: true, spend: false, engine: "assistant_plan", category, type, handoff: studioHandoff(category), status: "draft", title: "Production brief", reply, body: reply, plan: { stage: "draft", scene, direction: prompt, nextAction: "Review the plan and credit estimate before final production." }, media: null, files: [] });
+        let referenceImage:string|undefined;
+        if(body.referenceId!==undefined||body.analyzeReference!==undefined){
+          if(body.analyzeReference!==true||typeof body.referenceId!=="string"||!user.email_confirmed_at||req.headers.get("origin")!==new URL(req.url).origin||!getCatalogCategory(category))return NextResponse.json({ok:false,spend:false,code:"reference_confirmation_required"},{status:403});
+          try{
+            const {loadOwnedAssistantImage}=await import("@/lib/studio-agent/assistant-image-reference");
+            referenceImage=await loadOwnedAssistantImage(supabase,user.id,body.referenceId);
+          }catch{return NextResponse.json({ok:false,spend:false,code:"reference_image_unavailable"},{status:409});}
+        }
+        const reply = referenceImage?await converseWorkspacePlan(prompt,category,body.messages,referenceImage):await converseWorkspacePlan(prompt, category, body.messages);
+        return NextResponse.json({ ok: true, spend: false, engine: "assistant_plan", category, type, handoff: studioHandoff(category), referenceSent:!!referenceImage, status: "draft", title: "Production brief", reply, body: reply, plan: { stage: "draft", scene, direction: prompt, nextAction: "Review the plan and credit estimate before final production." }, media: null, files: [] });
       } catch {
         const language = resolveReplyLanguage(prompt, body.messages);
         const message = translateWorkspaceText("The assistant reply service is unavailable. Please try again.", language) + " " + translateWorkspaceText("No production has started and no credits have been spent.", language);
