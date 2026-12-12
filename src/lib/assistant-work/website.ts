@@ -46,7 +46,7 @@ export async function handleWebsiteAssistant(body: Json, user: { id: string; ema
     let output = json(row!.output_json); let state = json(output.websiteAssistant);
     if (body.action === 'website_open') return { status: 200, payload: payload() };
     // Atomic production rows are immutable to the old planning/retry path once held.
-    if (row!.reserved_credits > 0 || output.websiteBillingMode === 'atomic_v1' || ['reserved','generating','awaiting_payment','ready'].includes(state.phase)) return fail(409, 'website_production_locked_open_saved_project');
+    if (row!.reserved_credits > 0 || output.websiteBillingMode === 'atomic_v1' || state.phase === 'reserved') return fail(409, 'website_production_locked_open_saved_project');
     if (body.action === "website_retry") {
       if (state.phase !== "generating" || Date.now() - Date.parse(String(state.generationStartedAt || row!.updated_at)) < 180000) return fail(409, "website_generation_not_stale_refresh_project");
       await save({ status: "failed", generation_status: "failed", output_json: { ...output, websiteAssistant: { ...state, phase: "generation_failed", error: "interrupted_generation_recovered" } } }, "generating");
