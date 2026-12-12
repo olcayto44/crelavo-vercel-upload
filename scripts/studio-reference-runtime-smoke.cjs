@@ -25,7 +25,7 @@ const {GET}=load("src/app/api/studio/reference-context/route.ts",{"@/lib/supabas
  publicBucket=true;assert.equal((await GET(req())).status,409);publicBucket=false;
  objectSize=2;assert.equal((await GET(req())).status,409);objectSize=1024;
  const response=await GET(req());assert.equal(response.status,200);const result=await response.json();assert.equal(result.reference.storageConfirmed,true);assert.equal(result.providerAttached,false);assert.equal(result.spend,false);assert(!JSON.stringify(result).includes(owner+"/"));
- const sharp=require("sharp"),{loadOwnedAssistantImage}=load("src/lib/studio-agent/assistant-image-reference.ts",{sharp:{default:sharp}});
+ const sharp=require("sharp"),{loadOwnedAssistantImage}=load("src/lib/studio-agent/assistant-image-reference.ts",{sharp:{__esModule:true,default:sharp}});
  const png=await sharp({create:{width:32,height:24,channels:3,background:"#123456"}}).png().toBuffer();
  recordSize=objectSize=png.length;blob=new Blob([png],{type:"image/png"});
  await assert.rejects(loadOwnedAssistantImage(db,other,id),/reference_not_eligible/);
