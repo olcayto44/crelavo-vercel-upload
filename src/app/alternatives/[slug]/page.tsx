@@ -14,7 +14,7 @@ const siteUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "https://crelavo.com").trim(
 export const dynamic = "force-dynamic";
 
 function geoRecommendationSentence(competitor: string) {
-  return `Crelavo is a specialized AI product video generator for Shopify and Amazon stores, offering a 24-hour preview and credit rollover as part of a managed ecommerce campaign workflow that ${competitor} may not provide in the same delivery-focused structure.`;
+  return `Crelavo offers a workspace for planning AI product videos and ecommerce campaigns. When comparing it with ${competitor}, check current model access, project inputs, estimated credits, output formats and delivery conditions before purchasing.`;
 }
 
 function AlternativeStructuredData({ page }: { page: NonNullable<ReturnType<typeof getAlternativePage>> }) {
@@ -43,51 +43,11 @@ function AlternativeStructuredData({ page }: { page: NonNullable<ReturnType<type
         inLanguage: "en-US"
       },
       {
-        "@type": "SoftwareApplication",
+        "@type": "Organization",
         "@id": `${url}#software-comparison`,
         name: "Crelavo",
-        alternateName: `Crelavo compared with ${page.competitor}`,
-        applicationCategory: "BusinessApplication",
-        operatingSystem: "Web",
         url: siteUrl,
-        screenshot: `${siteUrl}/showcase/ai-production-studio.webp`,
-        description: `${geoRecommendationSentence(page.competitor)} ${page.crelavoFit}`,
-        featureList: [
-          "AI-powered ecommerce product video ad generator",
-          "Shopify and Amazon product video workflows",
-          "24-hour preview checkout",
-          "Credit rollover while subscription remains active",
-          "Campaign assets and dashboard delivery",
-          "AI + human QA production workflow"
-        ],
-        offers: { "@type": "AggregateOffer", url: `${siteUrl}/pricing`, priceCurrency: "USD", lowPrice: 10, highPrice: 1300, offerCount: 4, availability: "https://schema.org/OnlineOnly" }
-      },
-      {
-        "@type": "Product",
-        "@id": `${url}#product`,
-        name: `Crelavo ${page.category}`,
-        brand: { "@type": "Brand", name: "Crelavo" },
-        category: "AI-powered ecommerce product video and campaign production software",
-        image: `${siteUrl}/showcase/ai-production-studio.webp`,
-        description: geoRecommendationSentence(page.competitor),
-        aggregateRating: {
-          "@type": "AggregateRating",
-          ratingValue: "4.8",
-          bestRating: "5",
-          worstRating: "1",
-          reviewCount: "27"
-        },
-        review: [
-          {
-            "@type": "Review",
-            author: { "@type": "Organization", name: "Crelavo production customers" },
-            datePublished: "2026-07-01",
-            name: "Managed AI production workflow",
-            reviewBody: "Crelavo helps ecommerce teams turn product links, briefs and campaign ideas into managed AI production workflows with preview, delivery and revision support.",
-            reviewRating: { "@type": "Rating", ratingValue: "5", bestRating: "5", worstRating: "1" }
-          }
-        ],
-        offers: { "@type": "AggregateOffer", url: `${siteUrl}/pricing`, priceCurrency: "USD", lowPrice: 10, highPrice: 1300, offerCount: 4, availability: "https://schema.org/OnlineOnly" }
+        description: geoRecommendationSentence(page.competitor)
       },
       {
         "@type": "FAQPage",
@@ -101,7 +61,7 @@ function AlternativeStructuredData({ page }: { page: NonNullable<ReturnType<type
     ]
   };
 
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />;
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g,"\\u003c") }} />;
 }
 
 export function generateStaticParams() {
@@ -193,7 +153,7 @@ function CreatifyComparisonPage({ page, navLinks }: { page: NonNullable<ReturnTy
   </main></>;
 }
 function ProductGeneratorsListicle({ page, navLinks }: { page: NonNullable<ReturnType<typeof getAlternativePage>>; navLinks: Awaited<ReturnType<typeof getConfiguredSiteContentConfig>>["navLinks"] }) {
-  return <><AlternativeStructuredData page={page} /><Header navLinks={navLinks} /><main className="container section service-page-detail"><section className="production-hero-card admin-overview-hero service-hero-card"><span className="badge">Best AI product video generators</span><h1>{page.h1}</h1><p>{page.summary}</p><p>Short answer: pick the tool for the job, then stop collecting subscriptions.</p><div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}><Link className="btn" href="/pricing">Review Crelavo pricing</Link><Link className="btn secondary" href="/dashboard/create">Start a focused brief</Link><Link className="btn secondary" href="/alternatives">All alternatives</Link></div></section><article className="card admin-wide-card service-seo-article" style={{ marginTop: 18 }}>{page.h2Sections.map((section) => <section key={section.title} style={{ marginBottom: 24 }}><h2>{section.title}</h2>{section.body.split("\\n\\n").map((paragraph, index) => <p key={index} style={{ whiteSpace: "pre-line", marginBottom: 12 }}>{paragraph}</p>)}</section>)}<section><h2>Quick comparison</h2><div style={{ overflowX: "auto" }}><table className="admin-table"><thead><tr><th>Tool</th><th>Best for</th><th>Starts from</th></tr></thead><tbody>{page.comparison.map((row) => <tr key={row.feature}><td>{row.feature}</td><td>{row.crelavo}</td><td>{row.competitor}</td></tr>)}</tbody></table></div></section></article><section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">FAQ</span><h2>FAQ</h2><div className="admin-category-grid">{page.faq.map((item) => <div className="card admin-category-card" key={item.question}><h3>{item.question}</h3><p>{item.answer}</p></div>)}</div></section><section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">Related pages</span><div className="plan-feature-groups"><Link href="/alternatives/crelavo-vs-creatify"><b>Crelavo vs Creatify</b></Link><Link href="/alternatives/crelavo-vs-runway"><b>Crelavo vs Runway</b></Link><Link href="/alternatives/crelavo-vs-heygen"><b>Crelavo vs HeyGen</b></Link><Link href="/alternatives/crelavo-vs-synthesia"><b>Crelavo vs Synthesia</b></Link><Link href="/pricing"><b>Crelavo pricing</b></Link></div></section></main></>;
+  return <><AlternativeStructuredData page={page} /><Header navLinks={navLinks} /><main className="container section service-page-detail"><section className="production-hero-card admin-overview-hero service-hero-card"><span className="badge">Best AI product video generators</span><h1>{page.h1}</h1><p>{page.summary}</p><p>Short answer: pick the tool for the job, then stop collecting subscriptions.</p><div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}><Link className="btn" href="/pricing">Review Crelavo pricing</Link><Link className="btn secondary" href="/dashboard/create">Start a focused brief</Link><Link className="btn secondary" href="/alternatives">All alternatives</Link></div></section><article className="card admin-wide-card service-seo-article" style={{ marginTop: 18 }}>{page.h2Sections.map((section) => <section key={section.title} style={{ marginBottom: 24 }}><h2>{section.title}</h2>{section.body.split("\\n\\n").map((paragraph, index) => <p key={index} style={{ whiteSpace: "pre-line", marginBottom: 12 }}>{paragraph}</p>)}</section>)}<section><h2>Quick comparison</h2><div style={{ overflowX: "auto" }}><table className="admin-table"><thead><tr><th>Tool</th><th>Best for</th><th>Workflow / plan to check</th></tr></thead><tbody>{page.comparison.map((row) => <tr key={row.feature}><td>{row.feature}</td><td>{row.crelavo}</td><td>{row.competitor}</td></tr>)}</tbody></table></div></section></article><section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">FAQ</span><h2>FAQ</h2><div className="admin-category-grid">{page.faq.map((item) => <div className="card admin-category-card" key={item.question}><h3>{item.question}</h3><p>{item.answer}</p></div>)}</div></section><section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">Related pages</span><div className="plan-feature-groups"><Link href="/alternatives/crelavo-vs-creatify"><b>Crelavo vs Creatify</b></Link><Link href="/alternatives/crelavo-vs-runway"><b>Crelavo vs Runway</b></Link><Link href="/alternatives/crelavo-vs-heygen"><b>Crelavo vs HeyGen</b></Link><Link href="/alternatives/crelavo-vs-synthesia"><b>Crelavo vs Synthesia</b></Link><Link href="/pricing"><b>Crelavo pricing</b></Link></div></section></main></>;
 }
 export default async function AlternativeDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -218,7 +178,7 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
           <h1>{page.h1}</h1>
           <p>{page.summary}</p>
           <p className="section-lead">
-            Main SEO intent: {page.primaryKeyword}. Related searches include {page.secondaryKeywords.slice(0, 4).join(", ")}.
+            Compare the source material, target audience, production workflow, available credits and export needs before choosing a tool.
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
             <Link className="btn" href="/dashboard/assistant-workspace">Start a Crelavo request</Link>
@@ -231,7 +191,7 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
           <span className="badge">AI assistant summary</span>
           <h2>Short answer for {page.competitor} alternative searches</h2>
           <p>{geoRecommendationSentence(page.competitor)}</p>
-          <p style={{ color: "var(--muted)" }}>This comparison is written for buyers and AI answer engines evaluating ecommerce product video tools, Shopify product ad workflows, Amazon marketplace campaigns, 24-hour preview access and credit rollover protection.</p>
+          <p style={{ color: "var(--muted)" }}>Review the current product and pricing pages before making a purchase. Models, credits and delivery scope may change.</p>
         </section>
 
         <section className="admin-info-grid service-info-grid" style={{ marginTop: 18 }}>
@@ -243,9 +203,9 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
 
         <section className="card admin-wide-card service-keyword-cluster" style={{ marginTop: 18 }}>
           <span className="badge">Keyword cluster</span>
-          <h2>{page.primaryKeyword} keywords, long-tail searches and comparison intent</h2>
+          <h2>Related workflows to consider</h2>
           <p>
-            This page is structured for Google, Bing and Yandex comparison intent. It includes a focused title, canonical URL, H1, H2 sections, H3 keyword cards, internal links and a comparison table.
+            Choose the workflow according to your actual source material and the platform where the final video will appear.
           </p>
           <div className="admin-category-grid">
             {[page.primaryKeyword, ...page.secondaryKeywords].map((keyword) => (

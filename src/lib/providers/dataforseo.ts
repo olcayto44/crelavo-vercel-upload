@@ -28,9 +28,11 @@ async function dataForSeoJson<T>(path: string, body: unknown) {
   return response.json() as Promise<T>;
 }
 
-export async function getSerpLive(input: { keyword: string; locationName?: string; languageCode?: string }) {
+export async function getSerpLive(input: { keyword: string; locationName?: string; languageCode?: string; device?: "mobile"|"desktop" }) {
   const task = {
     keyword: input.keyword,
+    device: input.device??"desktop",
+    depth: 10,
     location_name: input.locationName || optionalEnv("DATAFORSEO_LOCATION_NAME") || "United States",
     language_code: input.languageCode || optionalEnv("DATAFORSEO_LANGUAGE_CODE") || "en"
   };

@@ -30,7 +30,7 @@ function parseKeywordVolumes(result: unknown) {
   return map;
 }
 
-export const runtime="nodejs",dynamic="force-dynamic",maxDuration=60;
+export const runtime="nodejs",dynamic="force-dynamic",maxDuration=120;
 export async function POST(request: Request) {
   if(process.env.VERCEL_ENV!=="production"||new URL(request.url).origin!=="https://www.crelavo.com"||request.headers.get("origin")!=="https://www.crelavo.com")return Response.json({error:"Production owner session required."},{status:403});
   const access=await requireAdminPermission(request,"owner");if(!access.ok)return access.response;if(access.context.source!=="env-session")return Response.json({error:"Owner browser session required."},{status:403});
@@ -44,6 +44,7 @@ export async function POST(request: Request) {
 
   if(!body||typeof body!=="object"||Array.isArray(body)||body.confirmProviderCost!==true)return Response.json({error:"Explicit provider cost confirmation required."},{status:400});
 
+  const device=body.device??"desktop";if(device!=="desktop"&&device!=="mobile"&&device!=="both")return Response.json({error:"Unsupported device."},{status:400});
   const ownDomain = clean(body.own_domain ?? body.ownDomain) || "crelavo.com";
   const competitors = normalizeDomains(listFrom(body.competitors)).slice(0, 7);
   const keywords = [...new Set(listFrom(body.keywords))];
@@ -56,12 +57,13 @@ export async function POST(request: Request) {
   if (!keywords.length) return Response.json({ error: "At least one keyword is required." }, { status: 400 });
 
   try {
-    const serpResults = [];
+    const devices:("desktop"|"mobile")[]=device==="both"?["desktop","mobile"]:[device];
+    const measured=await Promise.all(devices.map(async selected=>{const serpResults=[];
     for (const keyword of keywords) {
-      const result = await getSerpLive({ keyword, locationName, languageCode });
-      const envelope=result as {status_code?:number;tasks?:Array<{status_code?:number;result?:Array<{items?:unknown[]}>}>};if(envelope.status_code!==20000||envelope.tasks?.[0]?.status_code!==20000||!Array.isArray(envelope.tasks[0].result?.[0]?.items))throw Error("SERP data unavailable");
+      const result = await getSerpLive({ keyword, locationName, languageCode, device:selected });
+      const envelope=result as {status_code?:number;tasks?:Array<{status_code?:number;data?:{device?:string;keyword?:string;location_name?:string;language_code?:string};result?:Array<{items?:unknown[]}>}>};if(envelope.status_code!==20000||envelope.tasks?.[0]?.status_code!==20000||envelope.tasks[0].data?.device!==selected||envelope.tasks[0].data?.keyword!==keyword||envelope.tasks[0].data?.location_name!==locationName||envelope.tasks[0].data?.language_code!==languageCode||!Array.isArray(envelope.tasks[0].result?.[0]?.items))throw Error("SERP data unavailable");
       serpResults.push({ keyword, result });
-    }
+    }return {device:selected,serpResults};}));
 
     let volumeResults: Record<string, number | null> = {};
     try {
@@ -70,17 +72,17 @@ export async function POST(request: Request) {
       console.warn("DataForSEO search volume enrichment skipped", volumeError instanceof Error ? volumeError.message : volumeError);
     }
 
-    const report = buildSeoCompetitorReport({
+    const deviceReports = measured.map(row=>({...buildSeoCompetitorReport({
       ownDomain,
       competitors,
       keywords,
       locationName,
       languageCode,
-      serpResults,
+      serpResults:row.serpResults,
       volumeResults
-    });
+    }),device:row.device,depth:10}));
 
-    return Response.json({ report },{headers:{"Cache-Control":"private, no-store"}});
+    return Response.json({ report:deviceReports[0],deviceReports },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     return Response.json({error:"Provider data unavailable or incomplete. Check provider billing before retry."},{status:502});
   }
