@@ -34,7 +34,12 @@ assert.match(client,/localCategoryKey\(\)/,'other categories must isolate tab-lo
 assert.match(client,/sessionStorage\.setItem\(localCategoryKey\(\)/,'non-Website conversation must persist in active tab');
 assert.match(client,/prompt:message,messages:history,render:false/,'all-category chat must never invoke rendering');
 assert.match(client,/response\.spend!==false/,'planning must reject a response that performed debit');
-assert.match(client,/if\(!status\?\.realEnabled&&mode==='real'&&current\.id!=='website'\)/,'do not claim server conversation storage for other categories');
+assert.match(client,/function cloudCategoryMode\(\)/,'fallback planning memory must be scoped to the correct mode');
+assert.match(client,/await saveCloudCategoryChat\(\)/,'server save must be attempted after verified planning reply');
+assert.match(client,/sunucuya kaydedilemedi/,'server persistence failures must remain visible');
+const memoryRoute=read('src/app/api/studio/category-chat-memory/route.ts');
+assert.match(memoryRoute,/auth\.getUser\(token\)/,'cloud memory must authenticate the owner');
+assert.match(memoryRoute,/\.eq\("user_id",user\)\.eq\("category",p\.category\)/,'cloud memory queries must be owner and category scoped');
 assert.match(client,/Kategori planı · sohbet taslağı/,'non-Website plan must be inspectable in Canvas');
 assert.match(client,/Planı Canvas/,'non-Website chat must expose a visible plan control');
 assert.match(client,/restoreLocalCategoryChat/,'plan conversation should restore active tab history');
