@@ -16,9 +16,10 @@ export function AdminSeoCompetitorAgent() {
   const [keywords, setKeywords] = useState(defaultKeywords);
   const [locationName, setLocationName] = useState("United States");
   const [languageCode, setLanguageCode] = useState("en");
+  const [device,setDevice]=useState<"desktop"|"mobile">("desktop");
   const [mode, setMode] = useState<AgentMode>("idle");
   const [message, setMessage] = useState("");
-  const [report, setReport] = useState<SeoCompetitorAnalysisReport | null>(null);
+  const [report, setReport] = useState<(SeoCompetitorAnalysisReport & {device?:"desktop"|"mobile";depth?:number}) | null>(null);
 
 
   const canRun = useMemo(() => Boolean(ownDomain.trim() && competitors.trim() && keywords.trim() && keywords.split(/[\n,]+/).filter(k=>k.trim()).length<=5), [ownDomain, competitors, keywords]);
@@ -39,12 +40,14 @@ export function AdminSeoCompetitorAgent() {
           keywords,
           location_name: locationName,
           language_code: languageCode,
+          device,
           confirmProviderCost:true
         })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "SEO competitor analysis failed.");
-      setReport(data.report as SeoCompetitorAnalysisReport);
+      if(data.report?.device!==device||data.report?.depth!==10)throw Error("Cihaz ölçümü doğrulanamadı.");
+      setReport(data.report);
       setMode("ready");
       setMessage("Rakip analiz raporu hazır. Sonuçları sayfa planına çevirirken guardrail’leri koru.");
     } catch (error) {
@@ -68,7 +71,7 @@ export function AdminSeoCompetitorAgent() {
         <p>Yalnızca canlı yönetici oturumu. En fazla beş kelime; ücretli sorgu öncesi açık onay gerekir.</p>
         <label>Own domain<input value={ownDomain} onChange={(event) => setOwnDomain(event.target.value)} placeholder="crelavo.com" /></label>
         <label>Market<input value={locationName} onChange={(event) => setLocationName(event.target.value)} placeholder="United States" /></label>
-        <label>Language code<input value={languageCode} onChange={(event) => setLanguageCode(event.target.value)} placeholder="en" /></label>
+        <label>Cihaz<select value={device} disabled={mode==="running"} onChange={e=>{setDevice(e.target.value==="mobile"?"mobile":"desktop");setReport(null);}}><option value="desktop">PC / masaüstü</option><option value="mobile">Mobil</option></select></label><label>Language code<input value={languageCode} onChange={(event) => setLanguageCode(event.target.value)} placeholder="en" /></label>
       </div>
 
       <div className="brief-two-col" style={{ marginTop: 12 }}>
@@ -82,7 +85,7 @@ export function AdminSeoCompetitorAgent() {
       {report ? (
         <div style={{ marginTop: 16 }}>
           <div className="admin-info-grid">
-            <div><span>Checked keywords</span><strong>{report.summary.checkedKeywords}</strong><small>{report.locationName} · {report.languageCode}</small></div>
+            <div><span>Checked keywords</span><strong>{report.summary.checkedKeywords}</strong><small>{report.locationName} · {report.languageCode} · {report.device==="mobile"?"Mobil":"PC"}</small></div>
             <div><span>Crelavo top 10</span><strong>{report.summary.ownTop10Count}</strong><small>{report.ownDomain}</small></div>
             <div><span>Competitor top 10 wins</span><strong>{report.summary.competitorTop10Wins}</strong><small>{report.competitors.join(", ")}</small></div>
             <div><span>Priority</span><strong>{report.summary.priority}</strong><small>Use Search Console before final publishing.</small></div>
@@ -94,7 +97,7 @@ export function AdminSeoCompetitorAgent() {
               <div className="provider-job-chip active" key={item.keyword}>
                 <strong>{item.keyword} · {item.difficulty} · volume {item.searchVolume ?? "n/a"}</strong>
                 <span>Crelavo rank: {item.ownRank ?? "ilk 10 organik sonuçta gözlenmedi"}</span>
-                <small>{item.contentGap}</small>
+                <small>{item.competitorRanks.map(r=>r.domain+" #"+r.rank).join(" · ")||"İlk 10 içinde izlenen rakip gözlenmedi."}</small><small>{item.contentGap}</small>
                 <small>{item.action}</small>
               </div>
             ))}
