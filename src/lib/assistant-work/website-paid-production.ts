@@ -25,6 +25,13 @@ export function websitePaidCanaryAllowed(userId: string, env: NodeJS.ProcessEnv 
   return entries.includes(userId.toLowerCase());
 }
 
+// Explicit owner-only pilot, separately switched; no wildcard or public admission.
+export function websitePaidAccountAllowed(user:{id:string;email?:string;email_confirmed_at?:string},env:NodeJS.ProcessEnv=process.env){
+  if(!user.email_confirmed_at||!z.string().uuid().safeParse(user.id).success)return false;
+  if(websitePaidCanaryAllowed(user.id,env))return true;
+  const admin=env.ADMIN_EMAIL?.trim().toLowerCase();
+  return env.CRELAVO_WEBSITE_ATOMIC_ADMIN_PILOT==="true"&&!!admin&&user.email?.trim().toLowerCase()===admin;
+}
 const inputSchema = z.strictObject({
   productionId: z.string().uuid(),
   planHash: z.string().regex(/^[a-f0-9]{64}$/),
@@ -34,13 +41,13 @@ const reply = (payload: Record<string, unknown>, status: number) => ({
   status, payload: { ...payload, executionReady: status === 200, safeToRetryAutomatically: false },
 });
 
-export async function executePaidWebsiteProduction(raw: unknown, user: { id: string }) {
+export async function executePaidWebsiteProduction(raw: unknown, user: { id: string; email?:string; email_confirmed_at?:string }) {
   if (!websitePaidProductionEnabled()) {
     return reply({ ok: false, code: "website_atomic_production_not_enabled" }, 503);
   }
   const parsed = inputSchema.safeParse(raw);
   if (!parsed.success) return reply({ ok: false, code: "website_render_invalid_request" }, 400);
-  if (!websitePaidCanaryAllowed(user.id))
+  if (!websitePaidAccountAllowed(user))
     return reply({ ok: false, code: "website_paid_canary_account_not_enabled" }, 403);
   const { productionId, planHash } = parsed.data;
   const db = supabaseAdmin();
