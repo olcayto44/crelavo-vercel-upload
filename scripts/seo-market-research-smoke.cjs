@@ -106,7 +106,7 @@ console.log("PASS native GSC readonly scope, settled dates, strict metrics and m
 
 assert.equal(nativeGsc.gscMarkets.length,14);
 assert.deepEqual(nativeGsc.gscDevices,["MOBILE","DESKTOP","TABLET"]);
-assert.equal(nativeGsc.inspectPaths.length,13);
+assert.equal(nativeGsc.inspectPaths.length,16);
 assert.equal(nativeGsc.aiReferralSource("www.perplexity.ai"),"Perplexity");
 assert.equal(nativeGsc.aiReferralSource("CHATGPT.COM"),"ChatGPT");
 assert.equal(nativeGsc.aiReferralSource("gemini.google.com"),"Gemini");
@@ -117,3 +117,9 @@ assert(competitorRoute.includes('device==="both"?["desktop","mobile"]')&&competi
 const marketUi=fs.readFileSync("src/components/AdminSeoMarketResearch.tsx","utf8");assert(marketUi.includes("deviceRows?.[device]")&&marketUi.includes("tüm cihazlar toplamıdır")&&marketUi.includes("AI cevaplarında marka sırası"));
 assert(competitorUi.includes("Mobil + PC birlikte")&&competitorUi.includes("deviceReports[1]"));
 console.log("PASS device-specific GSC and SERP evidence, read-only URL inspection and exact AI referral source separation");
+
+const comparisonSchema=fs.readFileSync("src/app/alternatives/[slug]/page.tsx","utf8").split("export function generateStaticParams")[0];
+assert(!comparisonSchema.includes("aggregateRating")&&!comparisonSchema.includes("reviewCount")&&!comparisonSchema.includes("AggregateOffer"));assert(comparisonSchema.includes('"@type": "Organization"'));
+const stickman=load("src/lib/category-tr-content.ts").turkishCategoryProfiles.stickman_animation;assert(stickman.title.includes("Çöp Adam Animasyonu Yapma"));assert(stickman.answer.includes("kadraj"));
+const alternatives=load("src/lib/alternative-pages.ts").alternativePages;const measuredPages=alternatives.filter(p=>["best-ecommerce-video-creation-tools","best-ai-product-video-generators"].includes(p.slug));assert.equal(measuredPages.length,2);assert(measuredPages.every(p=>!p.summary.includes("programmatic SEO")&&p.h2Sections.some(s=>/mobile|phone/i.test(s.body))));
+console.log("PASS observed-query content improvement and unsupported rating removal");
