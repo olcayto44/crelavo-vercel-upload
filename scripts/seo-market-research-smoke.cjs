@@ -145,3 +145,7 @@ const retrySample={...recoveryPlan.find(t=>t.kind==="serp"),locationCode:2792};a
 console.log("PASS only 16 zero-cost rejected tasks eligible, exact country catalog code and cumulative budget");
 
 const recoveryCode=fs.readFileSync("src/lib/seo-budgeted-recovery.ts","utf8");assert(!recoveryCode.includes("location_name:t.location")&&recoveryCode.includes("location_code:t.locationCode")&&recoveryCode.includes("a.actualMicroUSD!==0"));
+
+const goto="https://google.com/goto?url=test";assert(recovery.isGoto(goto));assert(!recovery.isGoto("https://google.com.fake.example/goto?url=test"));
+const conversion={status_code:20000,cost:.001,tasks:[{id:"test",status_code:20000,cost:.001,result:[{goto,url:"https://www.crelavo.com/ai-video-generator"}]}]};assert.equal(recovery.parseConversions(conversion,[goto]).map.get(goto),"https://www.crelavo.com/ai-video-generator");assert.throws(()=>recovery.parseConversions(conversion,["https://google.com/goto?url=other"]));assert.throws(()=>recovery.parseConversions({...conversion,cost:.1},[goto]));assert(972000+644000+6000<=2000000);
+console.log("PASS archived redirect converter receipt and total budget");
