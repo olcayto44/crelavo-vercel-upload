@@ -123,3 +123,17 @@ assert(!comparisonSchema.includes("aggregateRating")&&!comparisonSchema.includes
 const stickman=load("src/lib/category-tr-content.ts").turkishCategoryProfiles.stickman_animation;assert(stickman.title.includes("Çöp Adam Animasyonu Yapma"));assert(stickman.answer.includes("kadraj"));
 const alternatives=load("src/lib/alternative-pages.ts").alternativePages;const measuredPages=alternatives.filter(p=>["best-ecommerce-video-creation-tools","best-ai-product-video-generators"].includes(p.slug));assert.equal(measuredPages.length,2);assert(measuredPages.every(p=>!p.summary.includes("programmatic SEO")&&p.h2Sections.some(s=>/mobile|phone/i.test(s.body))));
 console.log("PASS observed-query content improvement and unsupported rating removal");
+
+const paid=load("src/lib/seo-budgeted-research.ts",{"@/lib/supabase":{supabaseAdmin:()=>{throw Error("offline")}},"@/lib/providers/env":{requireProviderEnv:()=>{throw Error("no external provider")}}});
+const plan=paid.researchPlan();assert.equal(plan.filter(t=>t.kind==="volume").length,16);assert.equal(plan.filter(t=>t.kind==="serp").length,40);assert.equal(plan.filter(t=>t.kind==="geo").length,4);
+assert.equal(plan.reduce((n,t)=>n+t.cap,0),1760000);assert(plan.reduce((n,t)=>n+t.cap,0)<paid.budgetMicroUsd);
+assert.equal(new Set(plan.map(t=>t.id)).size,plan.length);
+assert(plan.filter(t=>t.kind==="serp").every(t=>plan.some(x=>x.market===t.market&&x.keyword===t.keyword&&x.device!==t.device&&x.kind==="serp")));
+const sample=plan.find(t=>t.kind==="serp");const receipt={status_code:20000,cost:.002,tasks:[{id:"test-1",status_code:20000,cost:.002,data:{keyword:sample.keyword,location_name:sample.location,language_code:sample.language,device:sample.device}}]};assert.equal(paid.parseReceipt(receipt,sample).verified,true);
+assert.equal(paid.parseReceipt({...receipt,cost:.02,tasks:[{...receipt.tasks[0],cost:.02}]},sample).overCap,true);
+assert.throws(()=>paid.parseReceipt({...receipt,cost:.03},sample));
+assert.equal(paid.geoEvidence({markdown:"Crelavo",sources:[{url:"https://www.crelavo.com/ai-video-generator"},{url:"https://crelavo.com.fake.example"}]}).ownUrls.length,1);
+assert.equal(paid.geoEvidence({markdown:"A different brand",sources:[]}).mentioned,false);
+const batchCode=fs.readFileSync("src/lib/seo-budgeted-research.ts","utf8");
+assert(batchCode.includes('v.enabled!==true')&&batchCode.includes('batchKey+":dispatch"')&&batchCode.includes("retryAllowed:false")&&batchCode.includes("enabled:false"));
+console.log("PASS bounded one-use $2 research plan, 16 market-language volumes, 40 paired SERPs, 4 assistant prompt samples, cost and citation evidence guards");
