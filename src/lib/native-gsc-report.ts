@@ -4,7 +4,7 @@ import {supabaseAdmin} from "@/lib/supabase";
 const base="https://www.googleapis.com/webmasters/v3",tokenUrl="https://oauth2.googleapis.com/token";
 export const gscMarkets=["tur","usa","sgp","chn","are","qat","gbr","can","aus","deu","fra","esp","bra","ind"] as const;
 export const gscDevices=["MOBILE","DESKTOP","TABLET"] as const;
-export const inspectPaths=["/","/tr/cubuk-adam-animasyonu","/ai-video-generator","/tr/yapay-zeka-video-uretici","/products/ai-product-photography","/tr/yapay-zeka-urun-fotografi","/ai-product-video-generator","/products/video-tools","/products/avatar","/products/lip-sync","/ai-website-builder","/zh/ai-video-generator","/ar/text-to-video"] as const;
+export const inspectPaths=["/","/tr/cubuk-adam-animasyonu","/ai-video-generator","/tr/yapay-zeka-video-uretici","/products/ai-product-photography","/tr/yapay-zeka-urun-fotografi","/ai-product-video-generator","/products/video-tools","/products/avatar","/products/lip-sync","/ai-website-builder","/zh/ai-video-generator","/ar/text-to-video","/alternatives/best-ecommerce-video-creation-tools","/alternatives/best-ai-product-video-generators","/ai-website-builder-for-ecommerce"] as const;
 export const gscRevision="device-index-geo-v2";
 export const gscKey="native_gsc_snapshot_v1";
 const b64=(x:object)=>Buffer.from(JSON.stringify(x)).toString("base64url");
