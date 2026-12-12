@@ -41,5 +41,18 @@ async function request(p,origin="https://www.crelavo.com",token="test"){return P
  assert(client.includes("response.handoff!==categoryHandoff()")&&client.includes("response.category!==current.id")&&client.includes("appendAssistantHandoff(card)"));
  const assistantSource=fs.readFileSync("src/app/api/assistant-work/route.ts","utf8");
  assert(assistantSource.includes("handoff: studioHandoff(category)")&&assistantSource.includes('spend: false, engine: "assistant_plan"'));
+ // Exercise the real browser persistence functions, not a reimplementation.
+ const raw=client.slice(client.indexOf("function localCategoryKey(){"),client.indexOf("async function sendMessage(defaults=[])"));
+ const storage=new Map(),remote=new Map(),events=[];
+ const sandbox={session:{userId:owner},current:{id:"video",label:"Video"},status:{realEnabled:false},mode:"real",epoch:1,busy:false,uiError:"",language:"en",project:null,serverPlanning:null,walletCache:null,crypto:require("node:crypto").webcrypto,TextEncoder,sessionStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},draw(){},async request(path,body){events.push(body.action);if(body.action==="list")return{threads:[...remote.values()]};if(body.action==="load")return{thread:remote.get(body.id)};if(body.action==="save"){const prev=remote.get(body.id);if((prev?.version||0)!==body.version)throw Error("conflict");const entry={id:body.id,title:body.title,version:body.version+1,messages:body.messages};remote.set(body.id,entry);return{version:entry.version}}}};
+ vm.createContext(sandbox);vm.runInContext(raw,sandbox);
+ sandbox.restoreLocalCategoryChat();sandbox.project.messages=[{role:"user",content:"draft 1"}];sandbox.project.cloudDirty=true;await sandbox.saveCloudCategoryChat();
+ const savedId=sandbox.project.id;assert.equal(sandbox.project.cloudVersion,1);assert.equal(sandbox.project.cloudDirty,false);
+ sandbox.project.messages.push({role:"assistant",content:"unsaved answer"});sandbox.project.cloudDirty=true;sandbox.saveLocalCategoryChat();
+ remote.get(savedId).version=2;await sandbox.restoreCloudCategoryChat();assert.equal(sandbox.project.id,savedId);assert.equal(sandbox.project.messages.at(-1).content,"unsaved answer");assert.equal(sandbox.project.cloudDirty,true);
+ await sandbox.recoverCloudDraft(false);assert.equal(sandbox.project.cloudDirty,true);assert.equal(remote.get(savedId).version,2);
+ await sandbox.recoverCloudDraft(true);assert.notEqual(sandbox.project.id,savedId);assert.equal(sandbox.project.cloudDirty,false);assert.equal(remote.size,2);
+ const selected=sandbox.project.id;await sandbox.restoreCloudCategoryChat();assert.equal(sandbox.project.id,selected);assert.equal(sandbox.project.messages.at(-1).content,"unsaved answer");
+ sandbox.session={userId:other};sandbox.restoreLocalCategoryChat();assert.equal(sandbox.project.messages.length,0);
  console.log("PASS category memory owner/category/version guards, browser syntax and distinct lip-sync sources; no real provider calls.");
 })().catch(e=>{console.error(e);process.exitCode=1});
