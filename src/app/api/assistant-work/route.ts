@@ -1,6 +1,6 @@
 import { resolveReplyLanguage } from "@/lib/assistant-work/chat-language";
 import { translateWorkspaceText } from "@/lib/assistant-work/workspace-i18n";
-import { resolveWorkspaceCategory } from "@/lib/assistant-work/workspace-chat";
+import { resolveWorkspaceCategory, studioHandoff } from "@/lib/assistant-work/workspace-chat";
 import { converseWorkspacePlan } from "@/lib/assistant-work/conversation";
 import { handleWebsiteAssistant } from "@/lib/assistant-work/website";
 import { executePaidWebsiteProduction } from "@/lib/assistant-work/website-paid-production";
@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
       if (!safe.ok) return NextResponse.json({ ok: false, error: safe.message }, { status: 400 });
       try {
         const reply = await converseWorkspacePlan(prompt, category, body.messages);
-        return NextResponse.json({ ok: true, spend: false, engine: "assistant_plan", category, type, status: "draft", title: "Production brief", reply, body: reply, plan: { stage: "draft", scene, direction: prompt, nextAction: "Review the plan and credit estimate before final production." }, media: null, files: [] });
+        return NextResponse.json({ ok: true, spend: false, engine: "assistant_plan", category, type, handoff: studioHandoff(category), status: "draft", title: "Production brief", reply, body: reply, plan: { stage: "draft", scene, direction: prompt, nextAction: "Review the plan and credit estimate before final production." }, media: null, files: [] });
       } catch {
         const language = resolveReplyLanguage(prompt, body.messages);
         const message = translateWorkspaceText("The assistant reply service is unavailable. Please try again.", language) + " " + translateWorkspaceText("No production has started and no credits have been spent.", language);
