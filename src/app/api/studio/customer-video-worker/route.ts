@@ -28,6 +28,25 @@ export async function GET(request:Request){
  if(cron&&cron.length>=24&&actual==="Bearer "+cron&&process.env.GA4_SERVICE_ACCOUNT_JSON){try{after(async()=>{try{await recordNativeGscSnapshot();}catch{console.warn("native_gsc_snapshot_unconfirmed");}});}catch{console.warn("native_gsc_schedule_unavailable");}}
  try{await recordMagi2Readiness();}catch{console.warn("magi2_readiness_write_unconfirmed");}
  try{await recordWhopHistoricalEvidence();}catch{console.warn("whop_historical_audit_unconfirmed");}
- if(!customerVideoWorkerEnabled()){console.info("magi2_customer_worker_disabled");return reply({ok:true,state:"disabled",processed:0});}
- try{const result=await videoLiveTick({customer:true});console.info("magi2_customer_worker_tick",result.state,result.processed);if(result.processed===0){try{const state=await runwayOnceAcceptance();if(state!=="disabled"&&state!=="inactive")console.info("runway_once_acceptance",state);}catch{console.warn("runway_once_unconfirmed");}try{const state=await wanCustomerTick();if(state!=="idle"&&state!=="disabled")console.info("wan_customer_tick",state);else{const runway=await runwayCustomerTick();if(runway!=="idle"&&runway!=="disabled")console.info("runway_customer_tick",runway);else{const pilot=await runwayTaggedAcceptance();if(pilot!=="inactive"&&pilot!=="disabled")console.info("runway_tagged_acceptance",pilot);}}}catch{console.warn("secondary_video_worker_unconfirmed");}}return reply({ok:true,...result});}catch{console.warn("magi2_customer_worker_unconfirmed");return reply({ok:false,state:"customer_worker_unconfirmed"},503)}
+ // The shared scheduler switch is independent of any one provider's credentials.
+ if(process.env.CRELAVO_VIDEO_CUSTOMER_WORKER_ENABLED!=="1"||process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")!=="https://yahegfagwxvixjnybkaw.supabase.co"||process.env.STUDIO_AGENT_ISOLATED_PREVIEW==="true")return reply({ok:true,state:"disabled",processed:0});
+ const magiEnabled=customerVideoWorkerEnabled();
+ let result:{state:string;processed:number}={state:"disabled",processed:0};
+ if(magiEnabled){
+  try{result=await videoLiveTick({customer:true});console.info("magi2_customer_worker_tick",result.state,result.processed);}
+  catch{console.warn("magi2_customer_worker_unconfirmed");return reply({ok:false,state:"customer_worker_unconfirmed"},503);}
+ }else console.info("magi2_customer_worker_disabled");
+ if(result.processed===0){
+  if(magiEnabled){try{const state=await runwayOnceAcceptance();if(state!=="disabled"&&state!=="inactive")console.info("runway_once_acceptance",state);}catch{console.warn("runway_once_unconfirmed");}}
+  let wan="disabled",runway="disabled";
+  try{wan=await wanCustomerTick();if(wan!=="idle"&&wan!=="disabled")console.info("wan_customer_tick",wan);}
+  catch{console.warn("wan_customer_unconfirmed");return reply({ok:false,state:"wan_customer_unconfirmed"},503);}
+  if(wan==="idle"||wan==="disabled"){
+   try{runway=await runwayCustomerTick();if(runway!=="idle"&&runway!=="disabled")console.info("runway_customer_tick",runway);}
+   catch{console.warn("runway_customer_unconfirmed");return reply({ok:false,state:"runway_customer_unconfirmed"},503);}
+   if(magiEnabled&&(runway==="idle"||runway==="disabled")){try{const pilot=await runwayTaggedAcceptance();if(pilot!=="inactive"&&pilot!=="disabled")console.info("runway_tagged_acceptance",pilot);}catch{console.warn("runway_tagged_acceptance_unconfirmed");}}
+  }
+  return reply({ok:true,...result,secondary:{wan,runway}});
+ }
+ return reply({ok:true,...result});
 }
