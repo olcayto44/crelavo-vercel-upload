@@ -79,7 +79,7 @@ function remember(data){project=data.project;serverPlanning=data.planning&&proje
 function categoryHandoff(){
  switch(current.id){
  case 'website':return 'website_builder';
- case 'video':return 'video_quote';
+ case 'video':case 'documentary':case 'animation':case 'music_video':case 'drama':case 'cinematic_video':case 'anime_short_film':case 'drone_video':case 'stickman_animation':case 'studio':return 'video_quote';
  case 'video_tools':case 'video_clipping':return 'video_editor';
  case 'image':case 'visual_clone':case 'brand_kit':case 'virtual_model_studio':return 'image_editor';
  default:return 'planning_only';
@@ -89,7 +89,7 @@ function appendAssistantHandoff(card){
  if(!session||mode!=='real'||status?.isolatedPreview)return;
  const action=categoryHandoff(),tr=language==='tr';
  const options={
-  video_quote:[tr?'Video model ve kredi teklifine geç':'Open video model and credit quote',tr?'Metinden videoya. Sunucu teklifi ve ayrıca açık onay gerekir.':'Text to video only; server quote and explicit approval required.'],
+  video_quote:[tr?'Video model ve kredi teklifine geç':'Open video model and credit quote',tr?'Ortak kısa sahne üretimi. Tam film, şarkı veya belgesel değildir. Sunucu teklifi ve ayrıca açık onay gerekir.':'Shared short-scene generation, not a full film, song or documentary; server quote and explicit approval required.'],
   video_editor:[tr?'Video düzenleyiciyi aç':'Open video editor',tr?'Kaynağı içe aktarın; düzenleme ve teslimat seçenekleri editörde doğrulanır.':'Import a source; editing and delivery options are verified in the editor.'],
   image_editor:[tr?'Yerel görsel düzenleyiciyi aç':'Open local image editor',tr?'Yerel kırpma, döndürme ve PNG dışa aktarma. AI görsel üretimi değildir.':'Local crop, rotation and PNG export. Not AI generation.']
  };
@@ -154,7 +154,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
   appendAssistantHandoff(card);
   messages.appendChild(card);
  }
- if(['video','clips','video_edit','series','avatar','localization'].includes(current.kind)&&mode==='real'){
+ if((categoryHandoff()==='video_quote'||['video','clips','video_edit','series','avatar','localization'].includes(current.kind))&&mode==='real'){
   const panel=node('section',undefined,'studio-video-plan');
   panel.setAttribute('aria-label','Video production plan');
   panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #594071;border-radius:12px;background:#1b1327;display:grid;gap:8px';
@@ -187,8 +187,9 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
    const timeline=node('button',language==='tr'?'Sahneleri aç':'Open scenes');timeline.onclick=()=>showAux('timeline');controls.append(timeline);
   }
   panel.append(controls);
-  if(current.id==='video'){
+  if(categoryHandoff()==='video_quote'&&!status?.isolatedPreview){
    const tr=language==='tr',quoteOwner=session?.userId,quoteCategory=current.id;
+   panel.append(node('small',tr?'Ortak kısa sahne üretimi ve video geçmişi. Bu işlem tam film, belgesel, müzik veya gerçek konum görüntüsü üretmez. Referans dosyası bu teklife aktarılmaz.':'Shared short-scene generation and video history. This is not a full film, documentary, music or actual location footage. Reference files are not attached to this quote.'));
    const quoteBox=node('div');quoteBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #50346a;border-radius:10px';
    quoteBox.append(node('strong',tr?'MAGI-2 · Sunucu kredi teklifi':'MAGI-2 · Server credit quote'));
    quoteBox.append(node('small',tr?'4 saniye · 1080p · Metinden videoya. Diğer süreler ve modeller için müşteri tarifesi doğrulanana kadar teklif kapalı.':'4 seconds · 1080p · Text to video. Other durations and models require verified customer tariffs.'));
@@ -236,7 +237,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
    const wanBox=node('div');wanBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #50346a;border-radius:10px';
    wanBox.append(node('strong','Wan 2.2 Turbo · 480p · 5s · 16:9'));
    const wp=node('textarea');wp.rows=3;wp.maxLength=1000;wp.value=promptText.slice(0,1000);wp.placeholder=tr?'Video açıklamanız':'Video description';wp.setAttribute('aria-label',wp.placeholder);
-   const wq=node('button',tr?'Wan kredi teklifini kontrol et':'Check Wan credit quote'),wr=node('button',tr?'Onayla ve üret':'Confirm and generate'),wh=node('button',tr?'Wan üretim geçmişi':'Wan production history'),ws=node('p',''),wl=node('div');let offer=null,wanBusy=false;const wCurrent=()=>wanBox.isConnected&&session?.userId===quoteOwner&&current.id==='video';ws.setAttribute('role','status');wr.disabled=true;wq.disabled=!session;wh.disabled=!session;
+   const wq=node('button',tr?'Wan kredi teklifini kontrol et':'Check Wan credit quote'),wr=node('button',tr?'Onayla ve üret':'Confirm and generate'),wh=node('button',tr?'Wan üretim geçmişi':'Wan production history'),ws=node('p',''),wl=node('div');let offer=null,wanBusy=false;const wCurrent=()=>wanBox.isConnected&&session?.userId===quoteOwner&&current.id===quoteCategory;ws.setAttribute('role','status');wr.disabled=true;wq.disabled=!session;wh.disabled=!session;
    wp.oninput=()=>{offer=null;wr.disabled=true;ws.textContent='';};
    const whistory=async()=>{if(!wCurrent())return;try{const res=await request('/api/studio/wan-customer');if(!wCurrent())return;wl.replaceChildren();for(const x of res.entries||[]){if(!/^[a-f0-9-]{36}$/i.test(x.id))continue;const c=node('div');c.style.cssText='display:grid;gap:5px;margin-top:8px';c.append(node('strong',String(x.state)+' · '+x.credits+' '+(tr?'kredi':'credits')));if(x.cancelEnabled){const btn=node('button',tr?'İptal et':'Cancel');btn.onclick=async()=>{if(!wCurrent()||!confirm(tr?'Rezervasyonu iptal et?':'Cancel reservation?'))return;try{await request('/api/studio/wan-customer',{action:'cancel',id:x.id,confirmCancel:true});await whistory()}catch{if(wCurrent())ws.textContent=tr?'İptal doğrulanamadı.':'Cancellation unconfirmed.'}};c.append(btn)}if(x.downloadEnabled){const btn=node('button',tr?'Editörde aç':'Open in editor');btn.onclick=()=>{if(wCurrent())openStudioVideoEditor({privateReservationId:x.id})};const dl=node('button','MP4');dl.onclick=async()=>{try{const res=await request('/api/studio/video-live-download?id='+encodeURIComponent(x.id)+'&mode=download',{});if(!wCurrent())return;const u=new URL(res.url);if(res.id!==x.id||u.origin!=='https://yahegfagwxvixjnybkaw.supabase.co'||!u.pathname.startsWith('/storage/v1/object/sign/studio-video-live-private/'+quoteOwner+'/'+x.id+'/'))throw Error('delivery');const link=node('a');link.href=u.href;link.rel='noreferrer';link.download='crelavo-wan.mp4';document.body.append(link);link.click();link.remove()}catch{if(wCurrent())ws.textContent=tr?'Teslimat doğrulanamadı.':'Delivery unconfirmed.'}};c.append(btn,dl)}wl.append(c)}}catch{if(wCurrent())ws.textContent=tr?'Geçmiş alınamadı.':'History unavailable.'}};
    wh.onclick=whistory;wq.onclick=async()=>{const text=wp.value.trim();if(!text||!wCurrent())return;offer=null;wr.disabled=true;wq.disabled=true;try{const q=await request('/api/studio/wan-customer',{action:'quote',prompt:text});if(!wCurrent()||wp.value.trim()!==text)return;if(q.spend!==false||q.productionStarted!==false||!Number.isSafeInteger(q.credits))throw Error('quote');ws.textContent=q.tariffActive===true?String(q.credits)+(tr?' kredi · Eksik: ':' credits · Shortfall: ')+q.shortfall:(tr?'Wan müşteri üretimi henüz açık değil.':'Wan customer generation is not enabled.');if(q.canRequestProduction===true&&/^[a-f0-9]{64}$/.test(q.planHash)){offer={id:crypto.randomUUID(),prompt:text,planHash:q.planHash,credits:q.credits};wr.disabled=false}}catch{if(wCurrent())ws.textContent=tr?'Teklif doğrulanamadı.':'Quote unconfirmed.'}finally{if(wCurrent())wq.disabled=false}};
@@ -246,7 +247,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
    const runwayBox=node('div');runwayBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #50346a;border-radius:10px';
    runwayBox.append(node('strong','Runway Gen-4.5 · 720p · 5s · 16:9'));
    const wp=node('textarea');wp.rows=3;wp.maxLength=1000;wp.value=promptText.slice(0,1000);wp.placeholder=tr?'Video açıklamanız':'Video description';wp.setAttribute('aria-label',wp.placeholder);
-   const wq=node('button',tr?'Runway kredi teklifini kontrol et':'Check Runway credit quote'),wr=node('button',tr?'Onayla ve üret':'Confirm and generate'),wh=node('button',tr?'Runway üretim geçmişi':'Runway production history'),ws=node('p',''),wl=node('div');let offer=null,runwayBusy=false;const wCurrent=()=>runwayBox.isConnected&&session?.userId===quoteOwner&&current.id==='video';ws.setAttribute('role','status');wr.disabled=true;wq.disabled=!session;wh.disabled=!session;
+   const wq=node('button',tr?'Runway kredi teklifini kontrol et':'Check Runway credit quote'),wr=node('button',tr?'Onayla ve üret':'Confirm and generate'),wh=node('button',tr?'Runway üretim geçmişi':'Runway production history'),ws=node('p',''),wl=node('div');let offer=null,runwayBusy=false;const wCurrent=()=>runwayBox.isConnected&&session?.userId===quoteOwner&&current.id===quoteCategory;ws.setAttribute('role','status');wr.disabled=true;wq.disabled=!session;wh.disabled=!session;
    wp.oninput=()=>{offer=null;wr.disabled=true;ws.textContent='';};
    const whistory=async()=>{if(!wCurrent())return;try{const res=await request('/api/studio/runway-customer');if(!wCurrent())return;wl.replaceChildren();for(const x of res.entries||[]){if(!/^[a-f0-9-]{36}$/i.test(x.id))continue;const c=node('div');c.style.cssText='display:grid;gap:5px;margin-top:8px';c.append(node('strong',String(x.state)+' · '+x.credits+' '+(tr?'kredi':'credits')));if(x.cancelEnabled){const btn=node('button',tr?'İptal et':'Cancel');btn.onclick=async()=>{if(!wCurrent()||!confirm(tr?'Rezervasyonu iptal et?':'Cancel reservation?'))return;try{await request('/api/studio/runway-customer',{action:'cancel',id:x.id,confirmCancel:true});await whistory()}catch{if(wCurrent())ws.textContent=tr?'İptal doğrulanamadı.':'Cancellation unconfirmed.'}};c.append(btn)}if(x.downloadEnabled){const btn=node('button',tr?'Editörde aç':'Open in editor');btn.onclick=()=>{if(wCurrent())openStudioVideoEditor({privateReservationId:x.id})};const dl=node('button','MP4');dl.onclick=async()=>{try{const res=await request('/api/studio/video-live-download?id='+encodeURIComponent(x.id)+'&mode=download',{});if(!wCurrent())return;const u=new URL(res.url);if(res.id!==x.id||u.origin!=='https://yahegfagwxvixjnybkaw.supabase.co'||!u.pathname.startsWith('/storage/v1/object/sign/studio-video-live-private/'+quoteOwner+'/'+x.id+'/'))throw Error('delivery');const link=node('a');link.href=u.href;link.rel='noreferrer';link.download='crelavo-runway.mp4';document.body.append(link);link.click();link.remove()}catch{if(wCurrent())ws.textContent=tr?'Teslimat doğrulanamadı.':'Delivery unconfirmed.'}};c.append(btn,dl)}wl.append(c)}}catch{if(wCurrent())ws.textContent=tr?'Geçmiş alınamadı.':'History unavailable.'}};
    wh.onclick=whistory;wq.onclick=async()=>{const text=wp.value.trim();if(!text||!wCurrent())return;offer=null;wr.disabled=true;wq.disabled=true;try{const q=await request('/api/studio/runway-customer',{action:'quote',prompt:text});if(!wCurrent()||wp.value.trim()!==text)return;if(q.spend!==false||q.productionStarted!==false||!Number.isSafeInteger(q.credits))throw Error('quote');ws.textContent=q.tariffActive===true?String(q.credits)+(tr?' kredi · Eksik: ':' credits · Shortfall: ')+q.shortfall:(tr?'Runway müşteri üretimi henüz açık değil.':'Runway customer generation is not enabled.');if(q.canRequestProduction===true&&/^[a-f0-9]{64}$/.test(q.planHash)){offer={id:crypto.randomUUID(),prompt:text,planHash:q.planHash,credits:q.credits};wr.disabled=false}}catch{if(wCurrent())ws.textContent=tr?'Teklif doğrulanamadı.':'Quote unconfirmed.'}finally{if(wCurrent())wq.disabled=false}};
@@ -804,7 +805,7 @@ function openStudioImageEditor(){
 }
 addEventListener('crelavo-studio-open-image-editor',openStudioImageEditor);
 function openStudioVideoEditor(options){
- if(!session||!['video','clips','video_edit','series','avatar','localization'].includes(current.kind))return;
+ if(!session||(categoryHandoff()!=='video_quote'&&!['video','clips','video_edit','series','avatar','localization'].includes(current.kind)))return;
  activeView='video-editor';
  const root=$('#aux-panel');
  root.replaceChildren();
