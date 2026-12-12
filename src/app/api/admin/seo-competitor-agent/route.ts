@@ -30,7 +30,7 @@ function parseKeywordVolumes(result: unknown) {
   return map;
 }
 
-export const runtime="nodejs",dynamic="force-dynamic",maxDuration=120;
+export const runtime="nodejs",dynamic="force-dynamic",maxDuration=300;
 export async function POST(request: Request) {
   if(process.env.VERCEL_ENV!=="production"||new URL(request.url).origin!=="https://www.crelavo.com"||request.headers.get("origin")!=="https://www.crelavo.com")return Response.json({error:"Production owner session required."},{status:403});
   const access=await requireAdminPermission(request,"owner");if(!access.ok)return access.response;if(access.context.source!=="env-session")return Response.json({error:"Owner browser session required."},{status:403});
@@ -58,12 +58,12 @@ export async function POST(request: Request) {
 
   try {
     const devices:("desktop"|"mobile")[]=device==="both"?["desktop","mobile"]:[device];
-    const measured=await Promise.all(devices.map(async selected=>{const serpResults=[];
-    for (const keyword of keywords) {
+    const measured=await Promise.all(devices.map(async selected=>{const serpResults=await Promise.all(keywords.map(async keyword=>{
       const result = await getSerpLive({ keyword, locationName, languageCode, device:selected });
       const envelope=result as {status_code?:number;tasks?:Array<{status_code?:number;data?:{device?:string;keyword?:string;location_name?:string;language_code?:string};result?:Array<{items?:unknown[]}>}>};if(envelope.status_code!==20000||envelope.tasks?.[0]?.status_code!==20000||envelope.tasks[0].data?.device!==selected||envelope.tasks[0].data?.keyword!==keyword||envelope.tasks[0].data?.location_name!==locationName||envelope.tasks[0].data?.language_code!==languageCode||!Array.isArray(envelope.tasks[0].result?.[0]?.items))throw Error("SERP data unavailable");
-      serpResults.push({ keyword, result });
-    }return {device:selected,serpResults};}));
+      if((envelope.tasks[0].result?.[0]?.items??[]).some(item=>{const r=item as {type?:string;url?:string};return r?.type==="organic"&&typeof r.url==="string"&&/^https:\/\/(?:www\.)?google\.com\/goto\?/.test(r.url);}))throw Error("SERP destination unresolved");
+      return { keyword, result };
+    }));return {device:selected,serpResults};}));
 
     let volumeResults: Record<string, number | null> = {};
     try {
