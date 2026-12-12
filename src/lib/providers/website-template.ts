@@ -117,7 +117,7 @@ function adminFiles(title: string): WebsiteGeneratedFile[] {
 
 export async function generateDeterministicWebsiteSource(input: WebsiteGenerationInput): Promise<WebsiteGenerationResult> {
   const fallback = briefCopy(input);
-  const copy = await aiCopy(input, fallback);
+  const copy = input.copyMode === "local" ? fallback : await aiCopy(input, fallback);
   const files: WebsiteGeneratedFile[] = [
     { path: "index.html", content: html(copy), contentType: "text/html" },
     { path: "styles.css", content: styles, contentType: "text/css" },
