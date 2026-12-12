@@ -1,3 +1,4 @@
+import {supabaseAdmin} from "@/lib/supabase";
 import { requireAdminPermission } from "@/lib/admin-guard";
 import { cloudflareWafFinalChecks, providerLiveVerificationChecks } from "@/lib/edge-provider-final-checks";
 import { getApifyRun } from "@/lib/providers/apify";
@@ -154,6 +155,11 @@ export async function GET(request: Request) {
   const provider = (url.searchParams.get("provider") || "readiness").toLowerCase();
 
   try {
+    if (provider === "runtime-readiness") {
+      const {data,error}=await supabaseAdmin().from("platform_configs").select("value").eq("key","studio_runtime_provider_readiness_v1").maybeSingle();
+      if(error)return notReady(provider,{error:"readiness_unavailable"},503);
+      return Response.json({provider,ok:!!data?.value,detail:data?.value??null,verification:"read_only_no_generation"},{headers:{"Cache-Control":"private, no-store"}});
+    }
     if (provider === "readiness") return ok(provider, buildProviderPlan().summary);
     if (provider === "openai") return ok(provider, await testOpenAi());
     if (provider === "google-maps" || provider === "maps") return ok("google-maps", await geocodeAddress("New York, USA"));

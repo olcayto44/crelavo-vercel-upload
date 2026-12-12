@@ -1,3 +1,4 @@
+import { optionalProviderEnv } from "../providers/env";
 /** Crelavo media production. Server-side MiniMax + HeyGen only. Do not call this from the browser. Do not log API keys. */
 export type EngineKind = "minimax" | "heygen" | "runway" | "fal";
 export type EngineMedia = { kind: "video" | "image" | "audio"; url: string };
@@ -11,10 +12,10 @@ const MINIMAX_IMAGE_CATEGORIES = new Set(["image","brand_kit","visual_clone"]);
 const MINIMAX_T2A_CATEGORIES = new Set(["documentary","nature_video","planet_space_video","drone_video"]);
 const TITLE: Record<string,string> = { talking_video:"Talking video",avatar:"Avatar video",lip_sync:"Lip sync video",voice_clone:"Voice clone",live_sales_agent:"Live sales agent",ai_agent:"AI agent video",localization:"Localization",video:"AI video",documentary:"Documentary",animation:"Animation",music_video:"Music video",drama:"Drama",cinematic_video:"Cinematic video",video_tools:"Video tools",campaign:"Campaign video",cultural_localization:"Cultural localization",visual_clone:"Visual clone",image:"Image",brand_kit:"Brand kit visual",anime_short_film:"Anime short",animal_video:"Animal video",nature_video:"Nature video",planet_space_video:"Space video",drone_video:"Drone video",stickman_animation:"Stickman animation",studio:"Studio / series" };
 function minimaxBase(){return(process.env.MINIMAX_API_BASE||"https://api.minimax.io/v1").replace(/\/$/,"");}
-function minimaxKey(){return String(process.env.MINIMAX_API_KEY||"").trim();}
-function heygenKey(){return String(process.env.HEYGEN_API_KEY||"").trim();}
-function runwayKey(){return String(process.env.RUNWAY_API_KEY||"").trim();}
-function falKey(){return String(process.env.FAL_KEY||process.env.FAL_API_KEY||"").trim();}
+function minimaxKey(){return optionalProviderEnv("minimax");}
+function heygenKey(){return optionalProviderEnv("heygen");}
+function runwayKey(){return optionalProviderEnv("runway");}
+function falKey(){return optionalProviderEnv("fal");}
 function falModel(){return String(process.env.FAL_VIDEO_MODEL||"fal-ai/wan/v2.2-a14b/text-to-video/turbo").trim();}
 export function falConfigured(){return Boolean(falKey());}
 function runwayVersion(){return String(process.env.RUNWAY_API_VERSION||"2024-11-06").trim();}

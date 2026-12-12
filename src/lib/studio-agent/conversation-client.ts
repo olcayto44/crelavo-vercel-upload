@@ -124,7 +124,10 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
   panel.setAttribute('aria-label','Video production plan');
   panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #594071;border-radius:12px;background:#1b1327;display:grid;gap:8px';
   panel.appendChild(node('strong',language==='tr'?'Video üretim planı':'Video production plan'));
-  const promptText=[...(project?.messages||[])].reverse().find(item=>item.role==='user')?.content||'';
+  // Preserve the customer's recent brief instead of treating the last "yes"
+  // as a full generation prompt. The paid fields remain editable and require a quote.
+  const userTurns=(project?.messages||[]).filter(item=>item.role==='user'&&typeof item.content==='string').slice(-12);
+  const promptText=userTurns.map(item=>item.content.trim()).filter(Boolean).join('\n').slice(-1500);
   const model=promptText.match(/\b(magi-2|runway|kling|veo|pika|minimax|fal[.]ai)\b/i);
   const duration=promptText.match(/\b(\d{1,3})\s*(?:saniye|seconds?|secs?|sn)\b/i);
   const ratio=promptText.match(/\b(16:9|9:16|1:1|4:5)\b/);
@@ -286,6 +289,10 @@ async function showStudioElements(){
  const help=node('p',language==='tr'?'Karakter, ürün, mekân ve ses referanslarını bu tarayıcıda kaydedin. AI üretimine dosya gönderilmez.':'Save character, product, location and voice references in this browser. Media is not sent to AI production.');
  root.append(heading,help);
  if(!session?.userId){root.append(node('p','Sign in to access your library.'));return;}
+ const cloudButton=node('button',language==='tr'?'Özel bulut referans kütüphanesi':'Private cloud reference library');
+ cloudButton.type='button';cloudButton.disabled=!!status?.isolatedPreview;
+ cloudButton.onclick=()=>parent.postMessage({type:'crelavo-studio-open-cloud-elements',category:current.id},parent.location.origin);
+ root.append(cloudButton);
  const kinds=['character','product','location','wardrobe','voice','style','reference'];
  const controls=node('div');controls.className='studio-elements-controls';
  controls.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:18px 0;align-items:end;padding:16px;border-radius:13px;background:#21172f;border:1px solid #49345a;max-width:100%;box-sizing:border-box';
@@ -557,6 +564,28 @@ function applyWebsiteChat(result){
 }
 function websiteAssistantRequest(payload){
  return request('/api/assistant-work',{category:'website',type:'Website',prompt:'',...payload});
+}
+async function restoreCloudReferenceSelection(){
+ if(!session||mode!=='real'||status?.isolatedPreview)return;
+ const seq=epoch,owner=session.userId,category=current.id;
+ const storageKey='crelavo-studio-cloud-reference-v1';
+ let picked;try{picked=JSON.parse(sessionStorage.getItem(storageKey)||'null')}catch{return}
+ if(!picked)return;
+ if(picked.owner!==owner){try{sessionStorage.removeItem(storageKey)}catch{}return;}
+ if(picked.category!==category||typeof picked.id!=='string'||! /^[a-f0-9-]{36}$/i.test(picked.id))return;
+ try{
+  const result=await request('/api/studio/reference-context?id='+encodeURIComponent(picked.id));
+  if(seq!==epoch||session?.userId!==owner||current.id!==category)return;
+  const ref=result.reference;
+  if(ref?.id!==picked.id||ref.storageConfirmed!==true||result.providerAttached!==false||result.spend!==false)throw Error('reference_unconfirmed');
+  const note=language==='tr'?'Özel referans (yalnızca brief notu): ':'Private reference (brief notes only): ';
+  const details=note+ref.label+' — '+ref.kind+(ref.description?' — '+ref.description:'');
+  const prompt=$('#prompt');
+  if(!prompt.value.includes(details))prompt.value=(prompt.value?prompt.value+'\n':'')+details;
+  $('#b2-attachment').textContent=language==='tr'?'Referans özel depoda doğrulandı; dosya henüz modele aktarılmadı.':'Private reference storage confirmed; media is not attached to a model.';
+  sessionStorage.removeItem(storageKey);
+  prompt.focus();
+ }catch(error){if(seq===epoch){uiError=language==='tr'?'Özel referans doğrulanamadı. Referans kütüphanesini kontrol edin.':'Private reference could not be verified. Check the library.';draw();}}
 }
 function localCategoryKey(){return 'crelavo-studio-category-chat:'+session?.userId+':'+current.id;}
 function restoreLocalCategoryChat(){
@@ -832,7 +861,7 @@ addEventListener('message',async event=>{if(event.source!==parent||event.origin!
   if(current.id!=='website')await restoreCloudCategoryChat();
   else draw();
   void loadReadyVideoCanvas();
- }}catch(error){showError(error)}});
+ }await restoreCloudReferenceSelection();}catch(error){showError(error)}});
 let localeRefreshPending=false,localeRefreshActive=false;
 const localizeObserver=new MutationObserver(()=>{
  if(localeRefreshActive||localeRefreshPending)return;

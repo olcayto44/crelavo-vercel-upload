@@ -1,0 +1,53 @@
+import {supabaseAdmin} from "@/lib/supabase";
+import {providerEnvAliases} from "@/lib/providers/aliases";
+type State="missing_configuration"|"verified_read"|"catalog_read"|"auth_or_permission"|"insufficient"|"rate_limited"|"unconfirmed"|"configuration_only";
+type Probe={id:string;state:State;httpStatus?:number};
+type Env=Record<string,string|undefined>;
+const key="studio_runtime_provider_readiness_v1";
+const credential=(env:Env,names:readonly string[])=>names.map(n=>env[n]?.trim().replace(/^['"]|['"]$/g,"")).find(v=>v&&!/TODO|your_|change_me/i.test(v))||"";
+const bearer=(k:string)=>({Authorization:"Bearer "+k});
+type Spec={id:string;secret:readonly string[];url?:string;headers?:(k:string)=>Record<string,string>;inspect?:(v:any)=>State;catalog?:boolean};
+const specs:Spec[]=[
+ {id:"openai",secret:providerEnvAliases.openai,url:"https://api.openai.com/v1/models",headers:bearer,inspect:v=>Array.isArray(v.data)?"verified_read":"unconfirmed"},
+ {id:"gemini",secret:["GOOGLE_GENERATIVE_AI_API_KEY","GEMINI_API_KEY"],url:"https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",headers:k=>({"x-goog-api-key":k}),inspect:v=>Array.isArray(v.models)?"verified_read":"unconfirmed"},
+ {id:"minimax",secret:providerEnvAliases.minimax,url:"https://api.minimax.io/v2/query/video_generation?page_num=1&page_size=1&filter.model=MiniMax-H3",headers:bearer,inspect:v=>Number(v.base_resp?.status_code)===1008?"insufficient":Number(v.base_resp?.status_code)===0||Array.isArray(v.items)?"verified_read":"unconfirmed"},
+ {id:"heygen",secret:providerEnvAliases.heygen,url:"https://api.heygen.com/v2/avatars",headers:k=>({"X-Api-Key":k}),inspect:v=>Array.isArray(v.data?.avatars)?"verified_read":"unconfirmed"},
+ {id:"runway",secret:providerEnvAliases.runway,url:"https://api.dev.runwayml.com/v1/organization",headers:k=>({...bearer(k),"X-Runway-Version":"2024-11-06"}),inspect:v=>Number.isFinite(v.creditBalance)?v.creditBalance<60?"insufficient":"verified_read":"unconfirmed"},
+ {id:"fal",secret:providerEnvAliases.fal,url:"https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai%2Fwan%2Fv2.2-a14b%2Ftext-to-video%2Fturbo",headers:k=>({Authorization:"Key "+k}),catalog:true,inspect:v=>Array.isArray(v.prices)&&v.prices.length>0?"catalog_read":"unconfirmed"},
+ {id:"elevenlabs",secret:providerEnvAliases.elevenlabs,url:"https://api.elevenlabs.io/v1/user/subscription",headers:k=>({"xi-api-key":k}),inspect:v=>typeof v.tier==="string"?"verified_read":"unconfirmed"},
+ {id:"replicate",secret:providerEnvAliases.replicate,url:"https://api.replicate.com/v1/account",headers:bearer,inspect:v=>typeof v.username==="string"?"verified_read":"unconfirmed"},
+ {id:"stability",secret:providerEnvAliases.stability,url:"https://api.stability.ai/v1/user/balance",headers:bearer,inspect:v=>typeof v.credits==="number"?v.credits<=0?"insufficient":"verified_read":"unconfirmed"},
+ {id:"poyo",secret:["POYO_API_KEY"],url:"https://api.poyo.ai/api/user/balance",headers:bearer,inspect:v=>v.code===200&&typeof v.data?.credits_amount==="number"?v.data.credits_amount<64?"insufficient":"verified_read":"unconfirmed"},
+ {id:"shotstack",secret:providerEnvAliases.shotstack},
+ {id:"resend",secret:providerEnvAliases.resend},
+ {id:"music",secret:[...providerEnvAliases.stableAudio,...providerEnvAliases.mubert,...providerEnvAliases.stability]}
+];
+async function boundedJson(response:Response){
+ const reader=response.body?.getReader();if(!reader)throw Error("missing_body");
+ const parts:Uint8Array[]=[];let size=0;
+ try{for(;;){const p=await reader.read();if(p.done)break;size+=p.value.length;if(size>2_000_000)throw Error("body_limit");parts.push(p.value)}return JSON.parse(Buffer.concat(parts).toString("utf8"))}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+}
+export async function probeStudioProviders(env:Env=process.env,transport:typeof fetch=fetch):Promise<Probe[]>{
+ // Fixed read-only endpoints. Never POST, submit generation, return raw responses,
+ // persist account identifiers, or expose credentials. Catalog reads are weaker evidence.
+ return Promise.all(specs.map(async(s):Promise<Probe>=>{
+  const secret=credential(env,s.secret);if(!secret)return {id:s.id,state:"missing_configuration"};
+  if(!s.url||!s.headers)return {id:s.id,state:"configuration_only"};
+  try{
+   const res=await transport(s.url,{method:"GET",headers:{Accept:"application/json",...s.headers(secret)},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});
+   if(!res.ok){await res.body?.cancel().catch(()=>{});return {id:s.id,state:res.status===401||res.status===403?"auth_or_permission":res.status===402?"insufficient":res.status===429?"rate_limited":"unconfirmed",httpStatus:res.status};}
+   const data=await boundedJson(res),state=s.inspect?.(data)??"unconfirmed";
+   return {id:s.id,state,httpStatus:res.status};
+  }catch{return {id:s.id,state:"unconfirmed"}}
+ }));
+}
+export async function recordStudioProviderReadiness(db:ReturnType<typeof supabaseAdmin>=supabaseAdmin()){
+ if(process.env.VERCEL_ENV!=="production"||process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")!=="https://yahegfagwxvixjnybkaw.supabase.co"||process.env.STUDIO_AGENT_ISOLATED_PREVIEW==="true"||!process.env.VERCEL_GIT_COMMIT_SHA)return;
+ const previous=await db.from("platform_configs").select("value").eq("key",key).maybeSingle();
+ if(previous.error)throw Error("provider_readiness_unavailable");
+ const old=previous.data?.value,age=Date.now()-Date.parse(old?.checkedAt??"");
+ if(old?.deployment===process.env.VERCEL_GIT_COMMIT_SHA&&Number.isFinite(age)&&age>=0&&age<30*60_000)return;
+ const checkedAt=new Date().toISOString(),providers=await probeStudioProviders();
+ const result=await db.from("platform_configs").upsert({key,value:{checkedAt,deployment:process.env.VERCEL_GIT_COMMIT_SHA,providers,verification:"read_only_no_generation"},description:"Studio provider runtime read-only evidence, not commercial production acceptance",updated_at:checkedAt},{onConflict:"key"});
+ if(result.error)throw Error("provider_readiness_write_unconfirmed");
+}
