@@ -33,6 +33,7 @@ export async function getSerpLive(input: { keyword: string; locationName?: strin
     keyword: input.keyword,
     device: input.device??"desktop",
     depth: 10,
+    resolve_goto_urls: true,
     location_name: input.locationName || optionalEnv("DATAFORSEO_LOCATION_NAME") || "United States",
     language_code: input.languageCode || optionalEnv("DATAFORSEO_LANGUAGE_CODE") || "en"
   };
