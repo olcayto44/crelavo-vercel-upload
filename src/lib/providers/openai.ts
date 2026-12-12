@@ -229,6 +229,7 @@ export type WebsiteGenerationInput = {
   features: string[];
   style: string;
   scope?: WebsiteScope;
+  copyMode?: "local" | "optional_ai";
 };
 
 const WEBSITE_SYSTEM_PROMPT = `You generate production-ready, renderable English website source files, not templates, wireframes, snippets, or design briefs. Return only valid JSON with siteTitle, framework set to static-html, and files containing index.html, styles.css, script.js, and README.md. index.html must reference styles.css and script.js.
