@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),{load}=require("./studio-agent-test-loader.cjs");
 const form=fs.readFileSync("src/components/WebsiteBuilderForm.tsx","utf8");
-assert(form.includes('mode.mode==="paid"')&&form.includes('quote.spend!==false')&&form.includes('website.review')||form.includes('website?.review?.ready'));
+assert(form.includes('mode.mode==="paid"')&&form.includes('quote.spend!==false')&&form.includes('website?.review?.ready'));
 assert(form.indexOf('action:"website_approve"')<form.indexOf('action:"render",render:true'));
 assert(form.includes('approved.website?.approvedHash!==quote.planHash')&&form.includes('paidQuote?.signature===paidSignature'));
 assert(form.includes('openProject(quote.productionId,true)')&&form.includes('data.paidDeliveryReady!==true')&&form.includes('if(await openProject(paidPendingId,true))'));
