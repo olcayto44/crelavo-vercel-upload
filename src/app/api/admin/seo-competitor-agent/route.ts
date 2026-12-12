@@ -44,6 +44,7 @@ export async function POST(request: Request) {
 
   if(!body||typeof body!=="object"||Array.isArray(body)||body.confirmProviderCost!==true)return Response.json({error:"Explicit provider cost confirmation required."},{status:400});
 
+  const device=body.device??"desktop";if(device!=="desktop"&&device!=="mobile")return Response.json({error:"Unsupported device."},{status:400});
   const ownDomain = clean(body.own_domain ?? body.ownDomain) || "crelavo.com";
   const competitors = normalizeDomains(listFrom(body.competitors)).slice(0, 7);
   const keywords = [...new Set(listFrom(body.keywords))];
@@ -58,8 +59,8 @@ export async function POST(request: Request) {
   try {
     const serpResults = [];
     for (const keyword of keywords) {
-      const result = await getSerpLive({ keyword, locationName, languageCode });
-      const envelope=result as {status_code?:number;tasks?:Array<{status_code?:number;result?:Array<{items?:unknown[]}>}>};if(envelope.status_code!==20000||envelope.tasks?.[0]?.status_code!==20000||!Array.isArray(envelope.tasks[0].result?.[0]?.items))throw Error("SERP data unavailable");
+      const result = await getSerpLive({ keyword, locationName, languageCode, device });
+      const envelope=result as {status_code?:number;tasks?:Array<{status_code?:number;data?:{device?:string;keyword?:string;location_name?:string;language_code?:string};result?:Array<{items?:unknown[]}>}>};if(envelope.status_code!==20000||envelope.tasks?.[0]?.status_code!==20000||envelope.tasks[0].data?.device!==device||envelope.tasks[0].data?.keyword!==keyword||envelope.tasks[0].data?.location_name!==locationName||envelope.tasks[0].data?.language_code!==languageCode||!Array.isArray(envelope.tasks[0].result?.[0]?.items))throw Error("SERP data unavailable");
       serpResults.push({ keyword, result });
     }
 
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
       volumeResults
     });
 
-    return Response.json({ report },{headers:{"Cache-Control":"private, no-store"}});
+    return Response.json({ report:{...report,device,depth:10} },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     return Response.json({error:"Provider data unavailable or incomplete. Check provider billing before retry."},{status:502});
   }
