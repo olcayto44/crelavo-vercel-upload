@@ -1,7 +1,7 @@
 import {supabaseAdmin} from "@/lib/supabase";
 import {providerEnvAliases} from "@/lib/providers/aliases";
 type State="missing_configuration"|"verified_read"|"catalog_read"|"auth_or_permission"|"insufficient"|"rate_limited"|"unconfirmed"|"configuration_only";
-type Probe={id:string;state:State;httpStatus?:number};
+type Probe={id:string;state:State;httpStatus?:number;permissionHint?:"sending_only_key"};
 type Env=Record<string,string|undefined>;
 const key="studio_runtime_provider_readiness_v1";
 const credential=(env:Env,names:readonly string[])=>names.map(n=>env[n]?.trim().replace(/^['"]|['"]$/g,"")).find(v=>v&&!/TODO|your_|change_me/i.test(v))||"";
@@ -14,6 +14,7 @@ const specs:Spec[]=[
  {id:"heygen",secret:providerEnvAliases.heygen,url:"https://api.heygen.com/v3/avatars/looks?ownership=public&limit=1",headers:k=>({"X-Api-Key":k}),inspect:v=>Array.isArray(v.data)?"verified_read":"unconfirmed"},
  {id:"runway",secret:providerEnvAliases.runway,url:"https://api.dev.runwayml.com/v1/organization",headers:k=>({...bearer(k),"X-Runway-Version":"2024-11-06"}),inspect:v=>Number.isFinite(v.creditBalance)?v.creditBalance<60?"insufficient":"verified_read":"unconfirmed"},
  {id:"fal",secret:providerEnvAliases.fal,url:"https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai%2Fwan%2Fv2.2-a14b%2Ftext-to-video%2Fturbo",headers:k=>({Authorization:"Key "+k}),catalog:true,inspect:v=>Array.isArray(v.prices)&&v.prices.length>0?"catalog_read":"unconfirmed"},
+ {id:"fal_billing",secret:["FAL_BILLING_KEY"],url:()=>{const u=new URL("https://api.fal.ai/v1/models/billing-events");const now=Date.now();u.searchParams.set("endpoint_id","fal-ai/wan/v2.2-a14b/text-to-video/turbo");u.searchParams.set("start",new Date(now-86400000).toISOString());u.searchParams.set("end",new Date(now).toISOString());u.searchParams.set("limit","1");return u.href},headers:k=>({Authorization:"Key "+k}),inspect:v=>Array.isArray(v.billing_events)&&typeof v.has_more==="boolean"?"verified_read":"unconfirmed"},
  {id:"elevenlabs",secret:providerEnvAliases.elevenlabs,url:"https://api.elevenlabs.io/v1/user/subscription",headers:k=>({"xi-api-key":k}),inspect:v=>typeof v.tier==="string"?"verified_read":"unconfirmed"},
  {id:"replicate",secret:providerEnvAliases.replicate,url:"https://api.replicate.com/v1/account",headers:bearer,inspect:v=>typeof v.username==="string"?"verified_read":"unconfirmed"},
  {id:"stability",secret:providerEnvAliases.stability,url:"https://api.stability.ai/v1/user/balance",headers:bearer,inspect:v=>typeof v.credits==="number"?v.credits<=0?"insufficient":"verified_read":"unconfirmed"},
@@ -35,7 +36,12 @@ export async function probeStudioProviders(env:Env=process.env,transport:typeof 
   if(!s.url||!s.headers)return {id:s.id,state:"configuration_only"};
   try{
    const res=await transport(typeof s.url==="function"?s.url(env):s.url,{method:"GET",headers:{Accept:"application/json",...s.headers(secret)},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});
-   if(!res.ok){await res.body?.cancel().catch(()=>{});return {id:s.id,state:res.status===401||res.status===403?"auth_or_permission":res.status===402?"insufficient":res.status===429?"rate_limited":"unconfirmed",httpStatus:res.status};}
+   if(!res.ok){
+    let permissionHint:Probe["permissionHint"];
+    if(s.id==="resend"&&res.status===401){try{const error=await boundedJson(res);if(error?.name==="restricted_api_key")permissionHint="sending_only_key";}catch{/* no evidence of scope */}}
+    else await res.body?.cancel().catch(()=>{});
+    return {id:s.id,state:res.status===401||res.status===403?"auth_or_permission":res.status===402?"insufficient":res.status===429?"rate_limited":"unconfirmed",httpStatus:res.status,...(permissionHint?{permissionHint}:{})};
+   }
    const data=await boundedJson(res),state=s.inspect?.(data)??"unconfirmed";
    return {id:s.id,state,httpStatus:res.status};
   }catch{return {id:s.id,state:"unconfirmed"}}
