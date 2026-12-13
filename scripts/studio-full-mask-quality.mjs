@@ -47,7 +47,7 @@ export async function inspectFullMaskQuality(source,mask,result,options={}){
   let audio=null;
   if(aa.length){const pcm=async file=>(await exec(ff,[...common,"-i",file,"-map","0:a:0","-vn","-ac",String(aa[0].channels),"-ar","8000","-t","5.1","-c:a","pcm_s16le","-f","s16le","pipe:1"],{encoding:"buffer",timeout:15000,maxBuffer:200000})).stdout;
    const [pa,pb]=await Promise.all([pcm(a),pcm(b)]);const channel=idx=>{const extract=raw=>{const n=Math.floor(raw.length/(2*aa[0].channels)),out=Buffer.alloc(n*2);for(let j=0;j<n;j++)raw.copy(out,j*2,(j*aa[0].channels+idx)*2,(j*aa[0].channels+idx)*2+2);return out;};return comparePcm(extract(pa),extract(pb));};
-   const channels=Array.from({length:aa[0].channels},(_,i)=>channel(i));audio={passed:channels.every(x=>x.passed===true),channels};
+   const channels=Array.from({length:aa[0].channels},(_,i)=>channel(i));audio={passed:channels.every(x=>x.pass===true),channels};
   }
   return evaluateMaskFrames(frames,true,audio,aa.length>0);
  }catch{return fail("full_mask_comparison_unavailable")}finally{await rm(dir,{recursive:true,force:true})}
