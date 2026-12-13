@@ -35,7 +35,7 @@ export function DashboardAccountControls({language,t}:{language:string;t:(value:
  const format=(n:number)=>n.toLocaleString(language);
  const withLocale=(path:string)=>path+"?uiLang="+encodeURIComponent(language);
  return <div className="crelavo-account-tools">
-  <Link className="crelavo-wallet" href={withLocale("/dashboard/credits")} aria-label={t("Credit balance")}>
+  <Link className="crelavo-wallet" href={withLocale(language==="tr"?"/tr/pricing":"/pricing")} aria-label={t("Credit balance")}>
    <span>{verified?format(verified.available)+" "+t("Credits"):t(failed?"Balance unavailable":"Loading balance…")}</span>
    {verified&&verified.reserved>0?<small>{format(verified.reserved)} {t("Reserved")}</small>:null}
   </Link>
