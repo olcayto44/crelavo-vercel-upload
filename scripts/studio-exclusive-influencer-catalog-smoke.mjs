@@ -83,3 +83,10 @@ assert.ok(library.includes('id="character-poses"')&&!library.includes("<details>
 assert.ok(gate.includes('"/dashboard/character-library"')&&frame.includes("crelavo-studio-open-character-library")&&ui.includes("crelavo-studio-open-character-library"));
 assert.ok(studioView.includes("flex-shrink:0;min-height:clamp")&&studioView.includes("color-scheme:dark")&&ui.includes("labeled(ev"));
 console.log("No global consent banner; explicit advertising opt-in; full-width pose gallery and free account navigation.");
+
+const exclusiveContract=readFileSync(new URL("../src/lib/studio-agent/exclusive-production-contract.ts",import.meta.url),"utf8");
+assert.ok(exclusiveContract.includes("ad_image_generation")&&exclusiveContract.includes("lip_sync")&&exclusiveContract.includes("live_avatar_binding"));
+assert.ok(exclusiveContract.includes("model.age<18")&&exclusiveContract.includes("model.identityVersion!==p.version")&&exclusiveContract.includes("productionEnabled:false,spend:false,providerAttached:false"));
+assert.ok(ref.includes('p.action==="prepare_exclusive"')&&ref.includes("archive.manifestSha256")&&ref.includes("pose.sha256")&&ref.includes('eq("user_id",owner)')&&ref.includes("tariffCredits:null")&&ref.includes("reservedCredits:0"));
+assert.ok(ui.includes("action:'prepare_exclusive'")&&ui.includes("proof.manifestVerified!==true")&&ui.includes("proof.reservedCredits!==0"));
+console.log("Exclusive preflight binds adult identity/version, verified private references and available wallet credits; provider dispatch and debits remain closed.");
