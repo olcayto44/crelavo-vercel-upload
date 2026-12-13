@@ -21,7 +21,7 @@ export default function DashboardPage() {
         <h1><DashboardText value={"Dashboard"}/></h1>
         <p className="lead"><DashboardText value={"Production, credits, billing and partners in one place. Checkout stays on Whop."}/></p>
         <div className="grid g4">
-          <article className="card"><h3><DashboardText value={"Assistant"}/></h3><p><DashboardText value={"Start a video, site, campaign or file production."}/></p><a className="cta" href="/dashboard/studio/video"><DashboardText value={"Open assistant"}/></a><a className="ghost" style={{marginTop:8}} href="/dashboard/assistant-workspace?legacy=1"><DashboardText value={"Open legacy drafts"}/></a></article>
+          <article className="card"><h3><DashboardText value={"Assistant"}/></h3><p><DashboardText value={"Start a video, site, campaign or file production."}/></p><a className="cta" href="/dashboard/studio/video"><DashboardText value={"Open assistant"}/></a></article>
           <article className="card"><h3><DashboardText value={"Credits"}/></h3><p><DashboardText value={"Credit plans and one-time packs."}/></p><a className="cta" href="/dashboard/credits"><DashboardText value={"View credits"}/></a></article>
           <article className="card"><h3><DashboardText value={"Billing"}/></h3><p><DashboardText value={"Preview, renewal and cancellation through the active customer portal."}/></p><a className="cta" href="/dashboard/billing"><DashboardText value={"Open billing"}/></a></article>
           <article className="card"><h3><DashboardText value={"Productions"}/></h3><p><DashboardText value={"Previews, files and delivery status."}/></p><a className="cta" href="/dashboard/productions"><DashboardText value={"Open productions"}/></a></article>
