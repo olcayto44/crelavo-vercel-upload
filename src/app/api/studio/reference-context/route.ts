@@ -1,3 +1,8 @@
+import {createHash} from "node:crypto";
+import {exclusiveDraftInput,exclusiveDraftModel,exclusiveDraftStages,type ExclusiveDraft} from "@/lib/studio-agent/exclusive-production-contract";
+import {exclusiveModelArchives} from "@/lib/studio-agent/exclusive-model-archives.server";
+import {exclusiveAcceptedPoses} from "@/lib/studio-agent/exclusive-poses.server";
+import {exclusivePortraits} from "@/lib/studio-agent/exclusive-portraits.server";
 import {z} from "zod";
 import {bearerTokenFromRequest,supabaseAdmin} from "@/lib/supabase";
 import {rateLimit,rateLimitResponse} from "@/lib/security";
@@ -32,6 +37,7 @@ async function readReference(db:DB,owner:string,id:string){
 }
 const pair=z.strictObject({name:z.string().trim().min(1).max(80),imageId:uuid,audioId:uuid});
 const mutation=z.discriminatedUnion("action",[
+ exclusiveDraftInput,
  pair.extend({action:z.literal("save_profile"),confirmPermission:z.literal(true)}),
  z.strictObject({action:z.literal("delete_profile")})
 ]);
@@ -45,9 +51,36 @@ async function verifyPair(db:DB,owner:string,p:z.infer<typeof pair>){
 async function limitedJson(req:Request){
  const reader=req.body?.getReader();if(!reader)throw Error("body");
  const chunks:Uint8Array[]=[];let size=0;
- try{for(;;){const x=await reader.read();if(x.done)break;size+=x.value.byteLength;if(size>2048){await reader.cancel();throw Error("size")}chunks.push(x.value)}}
+ try{for(;;){const x=await reader.read();if(x.done)break;size+=x.value.byteLength;if(size>8192){await reader.cancel();throw Error("size")}chunks.push(x.value)}}
  finally{reader.releaseLock()}
- return JSON.parse(Buffer.concat(chunks,size).toString("utf8"));
+ const parsed=JSON.parse(Buffer.concat(chunks,size).toString("utf8"));
+ if(size>2048&&parsed?.action!=="prepare_exclusive")throw Error("size");
+ return parsed;
+}
+async function prepareExclusive(db:DB,owner:string,p:ExclusiveDraft){
+ try{
+  const model=exclusiveDraftModel(p),archive=exclusiveModelArchives[p.model],portrait=exclusivePortraits[p.model];
+  const pose=p.pose?exclusiveAcceptedPoses[p.model+"/"+p.pose]:portrait;
+  if(!Object.hasOwn(exclusiveModelArchives,p.model)||!Object.hasOwn(exclusivePortraits,p.model)||!archive||archive.version!==model.identityVersion||!pose)throw Error("archive_scope");
+  if(p.pose&&!Object.hasOwn(exclusiveAcceptedPoses,p.model+"/"+p.pose))throw Error("pose_scope");
+  const bucket=await db.storage.getBucket("studio-private");if(bucket.error||bucket.data?.public!==false)throw Error("private_storage_required");
+  const store=db.storage.from("studio-private");
+  const [manifest,reference]=await Promise.all([store.download(archive.manifestPath),store.download(pose.path)]);
+  if(manifest.error||!manifest.data||manifest.data.size<32||manifest.data.size>1000000||reference.error||!reference.data||reference.data.size!==pose.bytes)throw Error("archive_unavailable");
+  const hash=(b:Buffer|string)=>createHash("sha256").update(b).digest("hex");
+  if(hash(Buffer.from(await manifest.data.arrayBuffer()))!==archive.manifestSha256||hash(Buffer.from(await reference.data.arrayBuffer()))!==pose.sha256)throw Error("archive_integrity");
+  const refs:{kind:string;id:string;bytes:number;mime:string}[]=[];
+  for(const [id,kind] of [[p.format!=="image"&&["own_recording","own_voice_clone"].includes(p.voiceMode)?p.voiceId:"","voice"],[p.location==="custom_reference"?p.locationDetail:"","location"]] as const){
+   if(!id)continue;
+   const r=await readReference(db,owner,id);if(!r.ok)throw Error("reference_unconfirmed");const v=(await r.json()).reference;
+   if(v?.id!==id||v.kind!==kind||v.storageConfirmed!==true||!v.mime.startsWith(kind==="voice"?"audio/":"image/"))throw Error("reference_scope");
+   refs.push({kind,id,bytes:v.bytes,mime:v.mime});
+  }
+  const wallet=await db.from("credit_balances").select("balance,reserved").eq("user_id",owner).maybeSingle();
+  if(wallet.error||!wallet.data||!Number.isSafeInteger(wallet.data.balance)||!Number.isSafeInteger(wallet.data.reserved)||wallet.data.reserved<0||wallet.data.balance<wallet.data.reserved)throw Error("wallet_unconfirmed");
+  const planHash=hash(JSON.stringify({version:1,owner,draft:p,manifest:archive.manifestSha256,reference:pose.sha256,refs}));
+  return reply({ok:true,model:model.slug,identityVersion:model.identityVersion,format:p.format,pose:p.pose||"anchor",planHash,referenceVerified:true,manifestVerified:true,availableCredits:wallet.data.balance-wallet.data.reserved,tariffCredits:null,...exclusiveDraftStages(p),productionStarted:false,reservedCredits:0});
+ }catch{return reply({ok:false,code:"exclusive_preflight_unconfirmed",spend:false,productionEnabled:false},409)}
 }
 export async function GET(req:Request){
  try{
@@ -76,6 +109,7 @@ export async function POST(req:Request){
   if(req.headers.get("origin")!==new URL(req.url).origin)return reply({ok:false,code:"invalid_origin"},403);
   const c=await context(req);if("error" in c)return c.error;
   let p;try{p=mutation.parse(await limitedJson(req))}catch{return reply({ok:false,code:"invalid_profile"},400)}
+  if(p.action==="prepare_exclusive")return await prepareExclusive(c.db,c.owner,p);
   if(p.action==="delete_profile"){
    const r=await c.db.from("studio_character_profiles").delete().eq("user_id",c.owner);
    if(r.error)return reply({ok:false,code:"profile_unavailable"},503);

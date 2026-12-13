@@ -10,7 +10,7 @@ const owner="11111111-1111-4111-8111-111111111111",other="22222222-2222-4222-822
 let actor=owner,permission=true,publicBucket=false,objectSize=1024,recordSize=1024,blob=null;
 const row=()=>({id,project_id:project,user_id:owner,kind:"reference",bucket_id:"studio-private",label:"Fixture",object_path:owner+"/"+project+"/"+filename,content_type:"image/png",byte_size:recordSize,metadata:{referenceKind:"character",description:"Fixture reference",permission}});
 const db={auth:{getUser:async()=>({data:{user:{id:actor,email_confirmed_at:"2026-01-01"}}})},from(name){const filters=[];const q={select(){return q},eq(k,v){filters.push([k,v]);return q},async maybeSingle(){const value=name==="studio_assets"?row():{id:project,user_id:owner,category:"elements"};return{data:filters.every(([k,v])=>value[k]===v)?value:null,error:null}}};return q;},storage:{getBucket:async()=>({data:{public:publicBucket}}),from:()=>({list:async()=>({data:[{name:filename,metadata:{size:objectSize,mimetype:"image/png"}}]}),download:async()=>({data:blob})})}};
-const {GET}=load("src/app/api/studio/reference-context/route.ts",{"@/lib/supabase":{supabaseAdmin:()=>db,bearerTokenFromRequest:r=>r.headers.get("authorization")},"@/lib/security":{rateLimit:()=>({allowed:true}),rateLimitResponse:()=>new Response("",{status:429})}});
+const {GET,POST}=load("src/app/api/studio/reference-context/route.ts",{"server-only":{},"@/lib/supabase":{supabaseAdmin:()=>db,bearerTokenFromRequest:r=>r.headers.get("authorization")},"@/lib/security":{rateLimit:()=>({allowed:true}),rateLimitResponse:()=>new Response("",{status:429})}});
 (async()=>{
  const env={HEYGEN_API_KEY:"fixture-heygen",OPENAI_API_KEY:"fixture-openai",MINIMAX_KEY:"fixture-minimax",FAL_API_KEY:"fixture-fal",FAL_BILLING_KEY:"fixture-fal-billing",RUNWAY_API_KEY:"fixture-runway",ELEVENLABS_KEY:"fixture-eleven",SHOTSTACK_KEY:"fixture-shotstack",RESEND_API_KEY:"fixture-resend",SHOTSTACK_STAGE:"sandbox"};
  const calls=[];
@@ -22,6 +22,13 @@ const {GET}=load("src/app/api/studio/reference-context/route.ts",{"@/lib/supabas
  process.env.VERCEL_ENV="production";process.env.NEXT_PUBLIC_SUPABASE_URL="https://yahegfagwxvixjnybkaw.supabase.co";delete process.env.STUDIO_AGENT_ISOLATED_PREVIEW;
  const req=(token="fixture")=>new Request("https://www.crelavo.com/api/studio/reference-context?id="+id,{headers:token?{authorization:token}:{}});
  assert.equal((await GET(req(""))).status,401);
+ const post=(body,origin="https://www.crelavo.com",token="fixture")=>new Request("https://www.crelavo.com/api/studio/reference-context",{method:"POST",headers:{origin,authorization:token,"content-type":"application/json"},body:JSON.stringify(body)});
+ const exclusive={action:"prepare_exclusive",model:"amara",version:1,pose:"",voiceMode:"character_default",voiceId:"",libraryVoice:"Rachel",location:"studio",locationDetail:"",format:"image",brief:"Fixture ad concept"};
+ assert.equal((await POST(post(exclusive,"https://example.invalid"))).status,403);
+ assert.equal((await POST(post(exclusive,"https://www.crelavo.com",""))).status,401);
+ assert.equal((await POST(post({...exclusive,model:"leo"}))).status,409);
+ assert.equal((await POST(post({...exclusive,version:999}))).status,409);
+ assert.equal((await POST(post({...exclusive,brief:"x".repeat(1001)}))).status,400);
  actor=other;assert.equal((await GET(req())).status,404);actor=owner;
  permission=false;assert.equal((await GET(req())).status,409);permission=true;
  publicBucket=true;assert.equal((await GET(req())).status,409);publicBucket=false;
