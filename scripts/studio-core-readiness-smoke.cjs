@@ -56,3 +56,20 @@ async function request(p,origin="https://www.crelavo.com",token="test"){return P
  sandbox.session={userId:other};sandbox.restoreLocalCategoryChat();assert.equal(sandbox.project.messages.length,0);
  console.log("PASS category memory owner/category/version guards, browser syntax and distinct lip-sync sources; no real provider calls.");
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+(async()=>{
+ const {fluxHash,verifyFluxMedia,fluxAdmission}=load("src/lib/studio-agent/flux-customer.ts",{"server-only":{},"@/lib/supabase":{supabaseAdmin:()=>{throw Error("no real db")}}});
+ const owner="11111111-1111-4111-8111-111111111111",sharp=require("sharp");
+ assert.match(fluxHash(owner,"fixture"),/^[a-f0-9]{64}$/);assert.notEqual(fluxHash(owner,"fixture"),fluxHash(owner,"different"));
+ assert.equal(fluxAdmission({VERCEL_ENV:"preview",CRELAVO_FLUX_CUSTOMER_ENABLED:"1"}),false);
+ const png=await sharp({create:{width:1024,height:1024,channels:3,background:"#836b42"}}).png().toBuffer();
+ const artifact=await verifyFluxMedia(png);assert.match(artifact.sha,/^[a-f0-9]{64}$/);assert.equal((await sharp(artifact.bytes).metadata()).width,1024);
+ await assert.rejects(()=>verifyFluxMedia(Buffer.from("invalid image bytes")));
+ const tiny=await sharp({create:{width:32,height:32,channels:3,background:"#aaa"}}).png().toBuffer();await assert.rejects(()=>verifyFluxMedia(tiny));
+ const lib=fs.readFileSync("src/lib/studio-agent/flux-customer.ts","utf8"),route=fs.readFileSync("src/app/api/studio/flux-customer/route.ts","utf8"),sql=fs.readFileSync("docs/sql/flux-customer-wallet.sql","utf8");
+ assert(lib.indexOf('await call("claim")')<lib.indexOf('method:"POST"'));
+ assert(lib.indexOf("await receipt(task,j.claimed_at,billing)")<lib.indexOf('await call("settle"'));
+ assert(lib.indexOf("await verifyFluxMedia(await read")<lib.indexOf('await call("settle"'));
+ assert(route.includes("confirmHold:z.literal(true)")&&route.includes(".eq(\"user_id\",c.owner)")&&sql.includes("values(true,false,100,10000,20000)")&&sql.includes("flux_private_artifact_missing"));
+ console.log("PASS FLUX verified PNG dimensions, fixed quote, claim-before-submit, independent receipt and private delivery contract; no provider call");
+})().catch(e=>{console.error(e);process.exitCode=1});
