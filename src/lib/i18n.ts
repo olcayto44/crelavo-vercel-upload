@@ -4,7 +4,8 @@ export const supportedLanguages = [
   { code: "de", label: "Deutsch", shortLabel: "DE" },
   { code: "es", label: "Español", shortLabel: "ES" },
   { code: "fr", label: "Français", shortLabel: "FR" },
-  { code: "ar", label: "العربية", shortLabel: "AR" }
+  { code: "ar", label: "العربية", shortLabel: "AR" },
+  { code: "zh", label: "简体中文", shortLabel: "ZH" }
 ] as const;
 
 export const defaultLanguage = "en";
