@@ -15,6 +15,24 @@ export const sources=[
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function str(v:unknown,fallback=""){return typeof v==="string"?v.slice(0,240):fallback;}
 function count(v:unknown){return typeof v==="number"&&Number.isSafeInteger(v)&&v>=0?v:null;}
+// Explicit final artifacts only. Never promote a preview or generic delivery link to a final file.
+export function legacyFinalDelivery(x:Record<string,unknown>):string|null{
+ const type=str(x.production_type);
+ if(x.status!=="ready"&&x.state!=="ready")return null;
+ const output=x.output_json&&typeof x.output_json==="object"?x.output_json as Record<string,unknown>:{};
+ const safe=(value:unknown)=>{if(typeof value!=="string")return false;try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!!u.hostname;}catch{return false;}};
+ if(type==="website")return Array.isArray(output.websiteFiles)&&output.websiteFiles.some(f=>f&&f.path==="index.html"&&typeof f.content==="string"&&f.content.trim())?"zip":null;
+ if(type==="music_video"&&safe(output.finalVideoUrl??output.providerFinalUrl))return "mp4";
+ if(["music_video","voice_clone","voiceover","speech","music","audio"].includes(type)){
+  const clone=output.voiceClone&&typeof output.voiceClone==="object"?output.voiceClone as Record<string,unknown>:{};
+  // The older delivery endpoint prefers testAudioUrl, so don't offer it as final audio.
+  return !output.testAudioUrl&&!clone.testAudioUrl&&safe(output.voiceAudioUrl??output.audioUrl)?"audio":null;
+ }
+ if(["image","visual_clone","image_generation","product_photo"].includes(type))return safe(output.finalImageUrl??output.imageUrl)?"image":null;
+ if(["video","talking_video","documentary","animation","drama","studio","cinematic_video","video_tools","video_clipping","drone_video","avatar","lip_sync","ai_video","anime_short_film","stickman_animation","music_video","upscale","enhance","background_removal","object_removal","smart_crop"].includes(type))return safe(output.finalVideoUrl??output.providerFinalUrl)?"mp4":null;
+ if(["ai_subtitles","subtitles","video_subtitles"].includes(type))return safe(output.subtitleUrl)?"subtitles":null;
+ return null;
+}
 export function parseRows(value:unknown,source:string,category:string):Row[]{
  if(!Array.isArray(value))throw Error("Invalid history");
  return value.flatMap((item:unknown)=>{
@@ -25,13 +43,9 @@ export function parseRows(value:unknown,source:string,category:string):Row[]{
   if(!created||!Number.isFinite(Date.parse(created)))throw Error("Invalid history date");
   const type=str(x.production_type,category);
   const state=str(x.state??x.status,"unknown");
-  const output=x.output_json&&typeof x.output_json==="object"?x.output_json as Record<string,unknown>:{};
   let delivery:string|null=null;
   if(source==="Production requests"&&state==="ready"){
-   if(type==="website"&&Array.isArray(output.websiteFiles)&&output.websiteFiles.some(f=>f&&f.path==="index.html"&&typeof f.content==="string"&&f.content.trim()))delivery="zip";
-   else if(["music_video","voice_clone"].includes(type)&&!output.testAudioUrl&&[output.audioUrl,output.voiceAudioUrl].some(u=>typeof u==="string"&&u.startsWith("https://")))delivery="audio";
-   else if(["video","talking_video","documentary","animation","drama","studio","cinematic_video","video_tools","video_clipping","drone_video"].includes(type)&&typeof output.finalVideoUrl==="string"&&output.finalVideoUrl.startsWith("https://"))delivery="mp4";
-   else if(["image","visual_clone"].includes(type)&&typeof output.finalImageUrl==="string"&&output.finalImageUrl.startsWith("https://"))delivery="image";
+   delivery=legacyFinalDelivery(x);
   }else if(state==="settled"&&(x.downloadEnabled===true||source==="Brand Kit"||source==="Campaign"))delivery=source==="FLUX"?"png":source==="Music"||source==="Voice"?"mp3":source==="Voice clone"?"wav":source==="Brand Kit"||source==="Campaign"?"zip":"mp4";
   return [{id,source,delivery,title:source==="Production requests"?str(x.title,type):source,state,created,credits:count(x.credits??x.estimated_credits),category:category||(/website/i.test(type)?"website":"")}];
  });
