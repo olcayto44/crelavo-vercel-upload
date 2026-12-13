@@ -91,7 +91,7 @@ export function useDashboardLanguage(){
  const pathname=usePathname();
  const [language,setLanguage]=useState<Locale>("en");
  useEffect(()=>{const sync=()=>setLanguage(preferred());sync();window.addEventListener("clipora-language-change",sync);window.addEventListener("storage",sync);window.addEventListener("popstate",sync);return()=>{window.removeEventListener("clipora-language-change",sync);window.removeEventListener("storage",sync);window.removeEventListener("popstate",sync)}},[pathname]);
- function choose(next:Locale){try{const url=new URL(window.location.href);url.searchParams.set("uiLang",next);window.history.replaceState(window.history.state,"",url);localStorage.setItem(key,next);window.dispatchEvent(new CustomEvent("clipora-language-change",{detail:next}));}catch{}setLanguage(next);}
+ function choose(next:Locale){try{const url=new URL(window.location.href);url.searchParams.set("uiLang",next);window.history.replaceState(window.history.state,"",url);localStorage.setItem(key,next);document.documentElement.lang=next;window.dispatchEvent(new CustomEvent("clipora-language-change",{detail:next}));}catch{}setLanguage(next);}
  return {language,choose,t:(value:string)=>dashboardText(value,language)};
 }
 export function DashboardText({value}:{value:string}){const {t}=useDashboardLanguage();return <>{t(value)}</>}
