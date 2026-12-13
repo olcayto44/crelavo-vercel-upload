@@ -90,3 +90,10 @@ assert.ok(exclusiveContract.includes("model.age<18")&&exclusiveContract.includes
 assert.ok(ref.includes('p.action==="prepare_exclusive"')&&ref.includes("archive.manifestSha256")&&ref.includes("pose.sha256")&&ref.includes('eq("user_id",owner)')&&ref.includes("tariffCredits:null")&&ref.includes("reservedCredits:0"));
 assert.ok(ui.includes("action:'prepare_exclusive'")&&ui.includes("proof.manifestVerified!==true")&&ui.includes("proof.reservedCredits!==0"));
 console.log("Exclusive preflight binds adult identity/version, verified private references and available wallet credits; provider dispatch and debits remain closed.");
+
+const siteCss=readFileSync(new URL("../src/app/globals.css",import.meta.url),"utf8"),libraryCss=readFileSync(new URL("../src/app/dashboard/character-library/character-library.css",import.meta.url),"utf8");
+for(const color of ["#070b18","#f8fbff","#aeb8cc","#7c5cff","#22d3ee"])assert.ok(siteCss.includes(color)&&studioView.includes(color),color);
+assert.ok(!studioView.includes("#0b0a14")&&libraryCss.includes("var(--cyan)")&&libraryCss.includes("var(--purple)"));
+assert.ok(library.includes("character-pose-preview")&&library.includes("preview?.[0]===id")&&!library.includes('target="_blank"'));
+assert.ok(ui.includes("studioCategoryLabel(current)")&&ui.includes("studioCountryLabel(m.country)")&&ui.includes("m.niches.map(studioSectorLabel)")&&ui.includes("Asistan kredisi: "));
+console.log("Shared brand palette, Turkish navigation and credits, same-page pose preview.");
