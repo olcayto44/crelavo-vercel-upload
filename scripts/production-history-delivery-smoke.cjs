@@ -15,3 +15,13 @@ assert.equal(verifiedHistoryDeliveryUrl(payload,owner,row,"preview"),url);
 for(const bad of [{...payload,url:url.replace(owner,id)},{...payload,url:url.replace("yahegfagwxvixjnybkaw.supabase.co","example.com")},{...payload,url:url.split("?")[0]},{...payload,mode:"download"},{...payload,id:owner},{...payload,sha256:"b".repeat(64)}])assert.throws(()=>verifiedHistoryDeliveryUrl(bad,owner,row,"preview"));
 assert.throws(()=>verifiedHistoryDeliveryUrl(payload,owner,{...row,state:"reserved"},"preview"));
 console.log("PASS production history delivery scope, settled state and no placeholder website download");
+
+const legacy=(type,output,status="ready")=>parseRows([{...data,state:undefined,status,production_type:type,output_json:output}],"Production requests","")[0].delivery;
+assert.equal(legacy("video",{providerFinalUrl:"https://example.com/final.mp4"}),"mp4");
+assert.equal(legacy("video",{previewUrl:"https://example.com/preview.mp4"}),null);
+assert.equal(legacy("image",{imageUrl:"https://example.com/result.png"}),"image");
+assert.equal(legacy("video",{finalVideoUrl:"https://example.com/result.mp4"},"queued"),null);
+assert.equal(legacy("voice_clone",{voiceAudioUrl:"https://example.com/real.wav",voiceClone:{testAudioUrl:"https://example.com/test.wav"}}),null);
+assert.equal(legacy("ai_subtitles",{subtitleUrl:"https://example.com/final.srt"}),"subtitles");
+assert.equal(legacy("video",{providerFinalUrl:"http://example.com/final.mp4"}),null);
+console.log("PASS legacy final artifact fields, preview exclusion and subtitle selection");
