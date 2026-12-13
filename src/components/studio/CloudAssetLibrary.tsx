@@ -137,7 +137,7 @@ export default function CloudAssetLibrary() {
  return <section style={{marginTop:20,border:"1px solid #34445d",borderRadius:12,padding:14,background:"#101a35"}}>
   <h2 style={{fontSize:15,margin:"0 0 5px"}}>{t("Cloud Reference Library")}</h2>
   <p style={{fontSize:11,color:"#aeb8cc",marginTop:0}}>{t("Private Supabase storage for signed-in users. Separate from local device references.")}</p>
-  <p role="status" aria-live="polite" style={{fontSize:12,color:"#aeb8cc"}}>{t(status)}</p>
+  <p role="status" aria-live="polite" style={{fontSize:12,color:"#aeb8cc"}}>{(()=>{const prefix=['Cloud upload failed:','Preview failed:','Delete failed:'].find(p=>status.startsWith(p));return prefix?t(prefix)+status.slice(prefix.length):t(status)})()}</p>
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:9}}>
    <label style={{fontSize:11}}>{t("Reference name")}<input value={label} onChange={e=>setLabel(e.target.value)} maxLength={100} style={{display:"block",width:"100%"}} /></label>
    <label style={{fontSize:11}}>{t("Reference kind")}<select value={kind} onChange={e=>setKind(e.target.value)} style={{display:"block",width:"100%"}}>{allowedTypes.map(k=><option value={k} key={k}>{t(k)}</option>)}</select></label>

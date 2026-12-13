@@ -1,9 +1,11 @@
 "use client";
+import {useDashboardLanguage} from "@/components/DashboardLanguage";
 
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase";
 
 export function BrandKitPanel() {
+  const {t}=useDashboardLanguage();
   const [message, setMessage] = useState("");
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
@@ -31,27 +33,27 @@ export function BrandKitPanel() {
 
   return (
     <form className="card brand-kit-card" onSubmit={save}>
-      <span className="badge">🎨 Brand Kit</span>
-      <h3>Connect your logo, colors and fonts to the render system</h3>
-      <p className="workspace-action-note">This area keeps brand assets in one place. Until render providers are connected, these values are used in production briefs and manual delivery notes.</p>
+      <span className="badge">{t("🎨 Brand Kit")}</span>
+      <h3>{t("Connect your logo, colors and fonts to the render system")}</h3>
+      <p className="workspace-action-note">{t("This area keeps brand assets in one place. Until render providers are connected, these values are used in production briefs and manual delivery notes.")}</p>
       <div className="brand-kit-flow-grid">
-        <span><small>1</small><strong>Logo</strong><em>PNG or publicly accessible file URL</em></span>
-        <span><small>2</small><strong>Colors</strong><em>Primary, secondary and subtitle colors</em></span>
-        <span><small>3</small><strong>Typography</strong><em>Font name or font file URL</em></span>
-        <span><small>4</small><strong>Reuse</strong><em>Reused across video, website, ad and social export flows</em></span>
+        <span><small>1</small><strong>{t("Logo")}</strong><em>{t("PNG or publicly accessible file URL")}</em></span>
+        <span><small>2</small><strong>{t("Colors")}</strong><em>{t("Primary, secondary and subtitle colors")}</em></span>
+        <span><small>3</small><strong>{t("Typography")}</strong><em>{t("Font name or font file URL")}</em></span>
+        <span><small>4</small><strong>{t("Reuse")}</strong><em>{t("Reused across video, website, ad and social export flows")}</em></span>
       </div>
-      <div className="field"><label>Logo URL (.png)</label><input name="logo_url" placeholder="https://.../logo.png" /></div>
+      <div className="field"><label>{t("Logo URL (.png)")}</label><input name="logo_url" placeholder="https://.../logo.png" /></div>
       <div className="brief-two-col">
-        <div className="field"><label>Primary color</label><input name="primary_color" defaultValue="#22d3ee" /></div>
-        <div className="field"><label>Secondary color</label><input name="secondary_color" defaultValue="#7c5cff" /></div>
+        <div className="field"><label>{t("Primary color")}</label><input name="primary_color" defaultValue="#22d3ee" /></div>
+        <div className="field"><label>{t("Secondary color")}</label><input name="secondary_color" defaultValue="#7c5cff" /></div>
       </div>
       <div className="brief-two-col">
-        <div className="field"><label>Subtitle color</label><input name="subtitle_color" defaultValue="#ffffff" /></div>
-        <div className="field"><label>Font name</label><input name="font_name" placeholder="Inter / Brand Font" /></div>
+        <div className="field"><label>{t("Subtitle color")}</label><input name="subtitle_color" defaultValue="#ffffff" /></div>
+        <div className="field"><label>{t("Font name")}</label><input name="font_name" placeholder="Inter / Brand Font" /></div>
       </div>
-      <div className="field"><label>Font URL (.ttf/.otf)</label><input name="font_url" placeholder="https://.../font.ttf" /></div>
-      <button className="btn" type="submit">Save brand kit</button>
-      {message ? <p className="form-message">{message}</p> : null}
+      <div className="field"><label>{t("Font URL (.ttf/.otf)")}</label><input name="font_url" placeholder="https://.../font.ttf" /></div>
+      <button className="btn" type="submit">{t("Save brand kit")}</button>
+      {message ? <p className="form-message">{t(message)}</p> : null}
     </form>
   );
 }
