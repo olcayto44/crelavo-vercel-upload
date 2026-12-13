@@ -51,17 +51,17 @@ function normalizeNavLabel(label: string) {
 const createGroups = [
   { title: "Build", links: [{ label: "Website Builder", href: "/ai-website-builder" }, { label: "SaaS & App Builder", href: "/ai-app-builder" }, { label: "E-commerce Builder", href: "/ai-ecommerce-builder" }] },
   { title: "Create Media", links: [{ label: "AI Video", href: "/ai-video-generator" }, { label: "Product Ad Video", href: "/ai-product-video-generator" }, { label: "Social Media Content", href: "/join" }] },
-  { title: "Grow", links: [{ label: "Brand & Social", href: "/ai-social-media-ai" }, { label: "Ad Performance", href: "/join" }, { label: "Growth Intelligence", href: "/growth-intelligence" }, { label: "Live Sales", href: "/live-sales-credits" }, { label: "Drone", href: "/drone-credits" }] }
+  { title: "Grow", links: [{ label: "Brand & Social", href: "/ai-social-media-ai" }, { label: "Etsy Sellers", href: "/etsy-sellers" }, { label: "Ad Performance", href: "/join" }, { label: "Growth Intelligence", href: "/growth-intelligence" }, { label: "Live Sales", href: "/live-sales-credits" }, { label: "Drone", href: "/drone-credits" }] }
 ];
 
 const trLabels: Record<string,string> = {
   "Create":"Oluştur","Tools":"Araçlar","Pricing":"Fiyatlar","Assistant":"Asistan","Dashboard":"Panel",
   "Build":"Web ve uygulama","Create Media":"Medya üretimi","Grow":"Pazarlama ve büyüme","Website Builder":"Web sitesi oluşturucu","SaaS & App Builder":"SaaS ve uygulama oluşturucu","E-commerce Builder":"E-ticaret sitesi",
-  "AI Video":"Yapay zekâ video","Product Ad Video":"Ürün reklam videosu","Social Media Content":"Sosyal medya içeriği","Brand & Social":"Marka ve sosyal medya","Ad Performance":"Reklam performansı","Growth Intelligence":"Büyüme analizi","Live Sales":"Canlı satış","Drone":"Drone",
+  "AI Video":"Yapay zekâ video","Product Ad Video":"Ürün reklam videosu","Social Media Content":"Sosyal medya içeriği","Brand & Social":"Marka ve sosyal medya","Ad Performance":"Reklam performansı","Growth Intelligence":"Büyüme analizi","Live Sales":"Canlı satış","Drone":"Drone","Etsy Sellers":"Etsy satıcıları",
   "Studio & editors":"Stüdyo ve editörler","Studio tools":"Stüdyo araçları","Video Editor":"Video editörü","Image Editor":"Görsel editörü","Media Library":"Medya kütüphanesi","All production categories":"Tüm üretim kategorileri","New Production":"Yeni üretim","My Productions":"Üretimlerim"
 };
 const trRoutes: Record<string,string> = {
-  "/pricing":"/tr/pricing","/ai-video-generator":"/tr/yapay-zeka-video-uretici"
+  "/etsy-sellers":"/tr/etsy-saticilari","/pricing":"/tr/pricing","/ai-video-generator":"/tr/yapay-zeka-video-uretici"
 };
 
 export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hideLanguageLinks = false }: HeaderProps) {

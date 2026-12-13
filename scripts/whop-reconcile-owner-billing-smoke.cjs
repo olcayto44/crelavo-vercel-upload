@@ -110,3 +110,12 @@ assert(webhook.includes("const verifiedPayment=verifiedWhopPurchase(payment,paym
 console.log("PASS shared Whop verified payment terms, structured USD, preview separation and underpayment rejection");
 
 const {matchesFulfilledPartnerPayment}=load("src/lib/partner-paid-attribution.ts");const fulfilledRow={whop_payment_id:"pay_test123",user_id:"fixture-owner",plan_id:"plan_fixture",amount_usd:"59.00",credits:12000,kind:"credits",status:"fulfilled"};const fulfillScope={reference:"pay_test123",owner:"fixture-owner",plan:"plan_fixture",credits:12000,amount:59};assert(matchesFulfilledPartnerPayment(fulfilledRow,fulfillScope));for(const patch of [{status:"pending_user"},{status:"reversed"},{credits:0},{credits:800},{user_id:"wrong-owner"},{amount_usd:"10.00"},{plan_id:"plan_other"},{kind:"skipped_preview"}])assert(!matchesFulfilledPartnerPayment({...fulfilledRow,...patch},fulfillScope));assert(webhook.indexOf("const partnerCommissionResult = fulfillmentComplete")>webhook.indexOf('status: fulfillmentComplete ? "fulfilled" : "pending_user"'));assert(approvalRoute.includes("matchesFulfilledPartnerPayment(fulfillment.data"));console.log("PASS affiliate commission requires actual matching fulfillment before accrual and approval");
+
+// A webhook can fulfil the order before the buyer returns to Crelavo. Preserve
+// the verified purchase evidence on that path without granting credits twice.
+const prior=c.slice(c.indexOf("const priorFulfillment=await readPaymentFulfillment(resolvedPaymentId)"),c.indexOf("const activation = await addCredits",c.indexOf("const priorFulfillment=await readPaymentFulfillment(resolvedPaymentId)")));
+assert(prior.includes('purchaseConversion:priorFulfillment.user_id===owner.id?verifiedWhopPurchase(payment,resolvedPaymentId):null'));
+assert(prior.includes('priorFulfillment.status==="reversed"')&&prior.includes('priorFulfillment.status==="skipped"'));
+assert(ui.includes('sendPurchaseConversion(payload.purchaseConversion)'));
+assert(ui.includes('const sentKey = "crelavo_ads_sent_v1:"')&&ui.includes('sessionStorage.getItem(sentKey)')&&ui.includes('transaction_id: paymentId'));
+console.log("PASS verified already-fulfilled purchase evidence, owner scope and browser duplicate guard");
