@@ -721,5 +721,325 @@ export const exclusiveAcceptedPoses:Readonly<Record<string,{slug:string;pose:Exc
     "sha256": "e679b610517e76f9f09da66c894d38814d353b76a8c9317f9a01b4fb808342fa",
     "bytes": 94407,
     "mime": "image/jpeg"
+  },
+  "camila/front_close": {
+    "slug": "camila",
+    "pose": "front_close",
+    "path": "crelavo-exclusive/camila/v1/poses/accepted/front_close-1edcf6436906d8387825697d536928e5337fd0bb5174e7da7f88c3e0864c27f4.jpg",
+    "sha256": "1edcf6436906d8387825697d536928e5337fd0bb5174e7da7f88c3e0864c27f4",
+    "bytes": 624322,
+    "mime": "image/jpeg"
+  },
+  "camila/left_profile": {
+    "slug": "camila",
+    "pose": "left_profile",
+    "path": "crelavo-exclusive/camila/v1/poses/accepted/left_profile-84fa92f762dc6c62f17ee7d19511178ecee79cd01baeb16587a87d20321b4058.jpg",
+    "sha256": "84fa92f762dc6c62f17ee7d19511178ecee79cd01baeb16587a87d20321b4058",
+    "bytes": 150753,
+    "mime": "image/jpeg"
+  },
+  "camila/right_profile": {
+    "slug": "camila",
+    "pose": "right_profile",
+    "path": "crelavo-exclusive/camila/v1/poses/accepted/right_profile-7be36b4976ffab7e6ade930f7ea8cac6fee418d140587696c3b2de7274a9a4a0.jpg",
+    "sha256": "7be36b4976ffab7e6ade930f7ea8cac6fee418d140587696c3b2de7274a9a4a0",
+    "bytes": 143490,
+    "mime": "image/jpeg"
+  },
+  "camila/fullbody_front": {
+    "slug": "camila",
+    "pose": "fullbody_front",
+    "path": "crelavo-exclusive/camila/v1/poses/accepted/fullbody_front-f41167094603677ff130e8c03eb5e5fdc1b61e49d28bb5386be8173e27d13112.jpg",
+    "sha256": "f41167094603677ff130e8c03eb5e5fdc1b61e49d28bb5386be8173e27d13112",
+    "bytes": 62490,
+    "mime": "image/jpeg"
+  },
+  "camila/fullbody_side": {
+    "slug": "camila",
+    "pose": "fullbody_side",
+    "path": "crelavo-exclusive/camila/v1/poses/accepted/fullbody_side-baf1de80632fca82b57891b11f11e5eb11fa4464ab3fb79f09f6c302a64faf71.jpg",
+    "sha256": "baf1de80632fca82b57891b11f11e5eb11fa4464ab3fb79f09f6c302a64faf71",
+    "bytes": 57249,
+    "mime": "image/jpeg"
+  },
+  "camila/fullbody_back": {
+    "slug": "camila",
+    "pose": "fullbody_back",
+    "path": "crelavo-exclusive/camila/v1/poses/accepted/fullbody_back-52fb71f145efc20746c083318aa56ab58cf4246ed4471c535975656ed24aa6ce.jpg",
+    "sha256": "52fb71f145efc20746c083318aa56ab58cf4246ed4471c535975656ed24aa6ce",
+    "bytes": 63012,
+    "mime": "image/jpeg"
+  },
+  "camila/fullbody_angle": {
+    "slug": "camila",
+    "pose": "fullbody_angle",
+    "path": "crelavo-exclusive/camila/v1/poses/accepted/fullbody_angle-71599911de7da5bb1ac7de45af0309879147065dd36f3767e64233bacaee2ce2.jpg",
+    "sha256": "71599911de7da5bb1ac7de45af0309879147065dd36f3767e64233bacaee2ce2",
+    "bytes": 61651,
+    "mime": "image/jpeg"
+  },
+  "camila/sitting_front": {
+    "slug": "camila",
+    "pose": "sitting_front",
+    "path": "crelavo-exclusive/camila/v1/poses/accepted/sitting_front-ad885a2804fb8385b6720529f5088eceb6974cb2324cfa3a94d7c514d3479d1f.jpg",
+    "sha256": "ad885a2804fb8385b6720529f5088eceb6974cb2324cfa3a94d7c514d3479d1f",
+    "bytes": 73584,
+    "mime": "image/jpeg"
+  },
+  "camila/sitting_angle": {
+    "slug": "camila",
+    "pose": "sitting_angle",
+    "path": "crelavo-exclusive/camila/v1/poses/accepted/sitting_angle-5e8836c331f816f04dbe3020cb4e087e4cf3aa216b5c6e51b206872bd0072827.jpg",
+    "sha256": "5e8836c331f816f04dbe3020cb4e087e4cf3aa216b5c6e51b206872bd0072827",
+    "bytes": 77639,
+    "mime": "image/jpeg"
+  },
+  "camila/halfbody_front": {
+    "slug": "camila",
+    "pose": "halfbody_front",
+    "path": "crelavo-exclusive/camila/v1/poses/accepted/halfbody_front-53e0e2bf491b1fbff7f9690cb780db7001867bdedf59b013262193da4bf18487.jpg",
+    "sha256": "53e0e2bf491b1fbff7f9690cb780db7001867bdedf59b013262193da4bf18487",
+    "bytes": 84056,
+    "mime": "image/jpeg"
+  },
+  "matteo/front_close": {
+    "slug": "matteo",
+    "pose": "front_close",
+    "path": "crelavo-exclusive/matteo/v1/poses/accepted/front_close-46fc6a6848d8e957a553f80a4127d13d3a115c63f530be53abc439a62adc40fd.jpg",
+    "sha256": "46fc6a6848d8e957a553f80a4127d13d3a115c63f530be53abc439a62adc40fd",
+    "bytes": 630439,
+    "mime": "image/jpeg"
+  },
+  "matteo/left_profile": {
+    "slug": "matteo",
+    "pose": "left_profile",
+    "path": "crelavo-exclusive/matteo/v1/poses/accepted/left_profile-5525b11bad924dd3b277d529966bc9b31b9b14851de66111705a846c8f0d325e.jpg",
+    "sha256": "5525b11bad924dd3b277d529966bc9b31b9b14851de66111705a846c8f0d325e",
+    "bytes": 149677,
+    "mime": "image/jpeg"
+  },
+  "matteo/right_profile": {
+    "slug": "matteo",
+    "pose": "right_profile",
+    "path": "crelavo-exclusive/matteo/v1/poses/accepted/right_profile-6358046d46fc6c5b9473a2c11cb471d3d8473bdb0c62bcedb28ded498337eceb.jpg",
+    "sha256": "6358046d46fc6c5b9473a2c11cb471d3d8473bdb0c62bcedb28ded498337eceb",
+    "bytes": 160699,
+    "mime": "image/jpeg"
+  },
+  "matteo/fullbody_front": {
+    "slug": "matteo",
+    "pose": "fullbody_front",
+    "path": "crelavo-exclusive/matteo/v1/poses/accepted/fullbody_front-7cabf0d10d0945605e6a23122a196f04f397cd684960365984ff45bd095508c8.jpg",
+    "sha256": "7cabf0d10d0945605e6a23122a196f04f397cd684960365984ff45bd095508c8",
+    "bytes": 602048,
+    "mime": "image/jpeg"
+  },
+  "matteo/fullbody_side": {
+    "slug": "matteo",
+    "pose": "fullbody_side",
+    "path": "crelavo-exclusive/matteo/v1/poses/accepted/fullbody_side-12805a4623b2eeb6882e922e3533adc54b65c48d43fb4e4daaebe56ec376273c.jpg",
+    "sha256": "12805a4623b2eeb6882e922e3533adc54b65c48d43fb4e4daaebe56ec376273c",
+    "bytes": 73939,
+    "mime": "image/jpeg"
+  },
+  "matteo/fullbody_back": {
+    "slug": "matteo",
+    "pose": "fullbody_back",
+    "path": "crelavo-exclusive/matteo/v1/poses/accepted/fullbody_back-9f7de7764ca1010a8863572916caa52534602c6b30c3c65a39032b7e9c6b6c3f.jpg",
+    "sha256": "9f7de7764ca1010a8863572916caa52534602c6b30c3c65a39032b7e9c6b6c3f",
+    "bytes": 67184,
+    "mime": "image/jpeg"
+  },
+  "matteo/fullbody_angle": {
+    "slug": "matteo",
+    "pose": "fullbody_angle",
+    "path": "crelavo-exclusive/matteo/v1/poses/accepted/fullbody_angle-2cbcbc02fce347e1c302f3dffeaa29a4100f6671f82addc3a576cd6832dc824a.jpg",
+    "sha256": "2cbcbc02fce347e1c302f3dffeaa29a4100f6671f82addc3a576cd6832dc824a",
+    "bytes": 90320,
+    "mime": "image/jpeg"
+  },
+  "matteo/sitting_front": {
+    "slug": "matteo",
+    "pose": "sitting_front",
+    "path": "crelavo-exclusive/matteo/v1/poses/accepted/sitting_front-727279a3be4e75eef6374fe55bf7a7e003104472ba9c25fca6a164891d0b5200.jpg",
+    "sha256": "727279a3be4e75eef6374fe55bf7a7e003104472ba9c25fca6a164891d0b5200",
+    "bytes": 85049,
+    "mime": "image/jpeg"
+  },
+  "matteo/sitting_angle": {
+    "slug": "matteo",
+    "pose": "sitting_angle",
+    "path": "crelavo-exclusive/matteo/v1/poses/accepted/sitting_angle-669154bde4c1105ee01e267b2701b93f81705dfa87110b4e0e013f23fbedb708.jpg",
+    "sha256": "669154bde4c1105ee01e267b2701b93f81705dfa87110b4e0e013f23fbedb708",
+    "bytes": 104825,
+    "mime": "image/jpeg"
+  },
+  "matteo/halfbody_front": {
+    "slug": "matteo",
+    "pose": "halfbody_front",
+    "path": "crelavo-exclusive/matteo/v1/poses/accepted/halfbody_front-637501e9aeb527ca5ea9c6380b3a0cb9cb719d20ee2f4031810708843b4163a3.jpg",
+    "sha256": "637501e9aeb527ca5ea9c6380b3a0cb9cb719d20ee2f4031810708843b4163a3",
+    "bytes": 87441,
+    "mime": "image/jpeg"
+  },
+  "camille/front_close": {
+    "slug": "camille",
+    "pose": "front_close",
+    "path": "crelavo-exclusive/camille/v1/poses/accepted/front_close-9ee9e9689160b881d23ecaaa9e9fedc9cf04a0d03d64c99640653700d3ecd0e8.jpg",
+    "sha256": "9ee9e9689160b881d23ecaaa9e9fedc9cf04a0d03d64c99640653700d3ecd0e8",
+    "bytes": 566239,
+    "mime": "image/jpeg"
+  },
+  "camille/left_profile": {
+    "slug": "camille",
+    "pose": "left_profile",
+    "path": "crelavo-exclusive/camille/v1/poses/accepted/left_profile-9562069dddc29566b24947b16d31175e1f7b7fe0be6d96c1fe70e2c4d248908a.jpg",
+    "sha256": "9562069dddc29566b24947b16d31175e1f7b7fe0be6d96c1fe70e2c4d248908a",
+    "bytes": 178975,
+    "mime": "image/jpeg"
+  },
+  "camille/right_profile": {
+    "slug": "camille",
+    "pose": "right_profile",
+    "path": "crelavo-exclusive/camille/v1/poses/accepted/right_profile-ae8e3361d263a47d01611162f571ae09429d6058c0974979574e0c6ad731fc1a.jpg",
+    "sha256": "ae8e3361d263a47d01611162f571ae09429d6058c0974979574e0c6ad731fc1a",
+    "bytes": 191809,
+    "mime": "image/jpeg"
+  },
+  "camille/fullbody_front": {
+    "slug": "camille",
+    "pose": "fullbody_front",
+    "path": "crelavo-exclusive/camille/v1/poses/accepted/fullbody_front-1ce3c9bc51421ece0a4b382fd63f216b4ff5ae9881ae708418d83ab297bfa77c.jpg",
+    "sha256": "1ce3c9bc51421ece0a4b382fd63f216b4ff5ae9881ae708418d83ab297bfa77c",
+    "bytes": 481557,
+    "mime": "image/jpeg"
+  },
+  "camille/fullbody_side": {
+    "slug": "camille",
+    "pose": "fullbody_side",
+    "path": "crelavo-exclusive/camille/v1/poses/accepted/fullbody_side-169b964980ba7625ba02416788a28b9245d34f36e0c3a5b7d1ce10d75db6a0a0.jpg",
+    "sha256": "169b964980ba7625ba02416788a28b9245d34f36e0c3a5b7d1ce10d75db6a0a0",
+    "bytes": 69601,
+    "mime": "image/jpeg"
+  },
+  "camille/fullbody_back": {
+    "slug": "camille",
+    "pose": "fullbody_back",
+    "path": "crelavo-exclusive/camille/v1/poses/accepted/fullbody_back-41ac0a971a55b1444a686a74b8bcac3e80d9d3b8ae30f8d07b19518baafc92ac.jpg",
+    "sha256": "41ac0a971a55b1444a686a74b8bcac3e80d9d3b8ae30f8d07b19518baafc92ac",
+    "bytes": 72379,
+    "mime": "image/jpeg"
+  },
+  "camille/fullbody_angle": {
+    "slug": "camille",
+    "pose": "fullbody_angle",
+    "path": "crelavo-exclusive/camille/v1/poses/accepted/fullbody_angle-96ea210df05759bc2de0b1b75b10f313458a6e79016bdfa79832a34203f89f22.jpg",
+    "sha256": "96ea210df05759bc2de0b1b75b10f313458a6e79016bdfa79832a34203f89f22",
+    "bytes": 71627,
+    "mime": "image/jpeg"
+  },
+  "camille/sitting_front": {
+    "slug": "camille",
+    "pose": "sitting_front",
+    "path": "crelavo-exclusive/camille/v1/poses/accepted/sitting_front-79e255b736c9bf4dd525d4d62dd7f94f57067651c7f849422d96614fbef5b94c.jpg",
+    "sha256": "79e255b736c9bf4dd525d4d62dd7f94f57067651c7f849422d96614fbef5b94c",
+    "bytes": 81475,
+    "mime": "image/jpeg"
+  },
+  "camille/sitting_angle": {
+    "slug": "camille",
+    "pose": "sitting_angle",
+    "path": "crelavo-exclusive/camille/v1/poses/accepted/sitting_angle-11540beab376665fc2cc8955c6606ae7484239cb877e7d68843dde7e30dab7b5.jpg",
+    "sha256": "11540beab376665fc2cc8955c6606ae7484239cb877e7d68843dde7e30dab7b5",
+    "bytes": 85103,
+    "mime": "image/jpeg"
+  },
+  "camille/halfbody_front": {
+    "slug": "camille",
+    "pose": "halfbody_front",
+    "path": "crelavo-exclusive/camille/v1/poses/accepted/halfbody_front-f2a6e24affdbeee987b2acc38cca99507d48cec235ee1b7ea8922012205cbae3.jpg",
+    "sha256": "f2a6e24affdbeee987b2acc38cca99507d48cec235ee1b7ea8922012205cbae3",
+    "bytes": 93568,
+    "mime": "image/jpeg"
+  },
+  "marcus/front_close": {
+    "slug": "marcus",
+    "pose": "front_close",
+    "path": "crelavo-exclusive/marcus/v1/poses/accepted/front_close-d50085b4ae424f9f2f598949a9203de0ca3446faf97612fa7863f0bda7b87fac.jpg",
+    "sha256": "d50085b4ae424f9f2f598949a9203de0ca3446faf97612fa7863f0bda7b87fac",
+    "bytes": 612674,
+    "mime": "image/jpeg"
+  },
+  "marcus/left_profile": {
+    "slug": "marcus",
+    "pose": "left_profile",
+    "path": "crelavo-exclusive/marcus/v1/poses/accepted/left_profile-c96b1b853b6a1357bc410a851b2b8947433f4ddb5485f11f808b3e73ec2c57c3.jpg",
+    "sha256": "c96b1b853b6a1357bc410a851b2b8947433f4ddb5485f11f808b3e73ec2c57c3",
+    "bytes": 222360,
+    "mime": "image/jpeg"
+  },
+  "marcus/right_profile": {
+    "slug": "marcus",
+    "pose": "right_profile",
+    "path": "crelavo-exclusive/marcus/v1/poses/accepted/right_profile-bec5ef1d9b05846316935b2c2068d5be62ab8e8f55d141d9e8842ce199a4369a.jpg",
+    "sha256": "bec5ef1d9b05846316935b2c2068d5be62ab8e8f55d141d9e8842ce199a4369a",
+    "bytes": 178703,
+    "mime": "image/jpeg"
+  },
+  "marcus/fullbody_front": {
+    "slug": "marcus",
+    "pose": "fullbody_front",
+    "path": "crelavo-exclusive/marcus/v1/poses/accepted/fullbody_front-91d3c401161291e8c775ef50e3455d12a9e7f8d533df4f80f1e81cba26233d78.jpg",
+    "sha256": "91d3c401161291e8c775ef50e3455d12a9e7f8d533df4f80f1e81cba26233d78",
+    "bytes": 62644,
+    "mime": "image/jpeg"
+  },
+  "marcus/fullbody_side": {
+    "slug": "marcus",
+    "pose": "fullbody_side",
+    "path": "crelavo-exclusive/marcus/v1/poses/accepted/fullbody_side-5957eca76cfaa478d6f8465106e1562b3c156b40c7fa42bd6410790715d0bec4.jpg",
+    "sha256": "5957eca76cfaa478d6f8465106e1562b3c156b40c7fa42bd6410790715d0bec4",
+    "bytes": 57758,
+    "mime": "image/jpeg"
+  },
+  "marcus/fullbody_back": {
+    "slug": "marcus",
+    "pose": "fullbody_back",
+    "path": "crelavo-exclusive/marcus/v1/poses/accepted/fullbody_back-d26ee2409e5c743f45ca268bfe8dc718c8fad473dc8b1f04c06aed90353b79bc.jpg",
+    "sha256": "d26ee2409e5c743f45ca268bfe8dc718c8fad473dc8b1f04c06aed90353b79bc",
+    "bytes": 63156,
+    "mime": "image/jpeg"
+  },
+  "marcus/fullbody_angle": {
+    "slug": "marcus",
+    "pose": "fullbody_angle",
+    "path": "crelavo-exclusive/marcus/v1/poses/accepted/fullbody_angle-fca6e255c8c53472ce650746df8aece0d61a20c59f69482e56e2f08e49dab7c6.jpg",
+    "sha256": "fca6e255c8c53472ce650746df8aece0d61a20c59f69482e56e2f08e49dab7c6",
+    "bytes": 61589,
+    "mime": "image/jpeg"
+  },
+  "marcus/sitting_front": {
+    "slug": "marcus",
+    "pose": "sitting_front",
+    "path": "crelavo-exclusive/marcus/v1/poses/accepted/sitting_front-3f235030278a062d0a3c5ebf9ac7d0ef73785dc79523c3804e9d56be20752bb3.jpg",
+    "sha256": "3f235030278a062d0a3c5ebf9ac7d0ef73785dc79523c3804e9d56be20752bb3",
+    "bytes": 73979,
+    "mime": "image/jpeg"
+  },
+  "marcus/sitting_angle": {
+    "slug": "marcus",
+    "pose": "sitting_angle",
+    "path": "crelavo-exclusive/marcus/v1/poses/accepted/sitting_angle-5d01ad05fe995dfb1571ff3d15c2fe38295b85717f9cecd4f4d0921fddd14bf3.jpg",
+    "sha256": "5d01ad05fe995dfb1571ff3d15c2fe38295b85717f9cecd4f4d0921fddd14bf3",
+    "bytes": 81713,
+    "mime": "image/jpeg"
+  },
+  "marcus/halfbody_front": {
+    "slug": "marcus",
+    "pose": "halfbody_front",
+    "path": "crelavo-exclusive/marcus/v1/poses/accepted/halfbody_front-9749d05bd7c896c6d9355c830ab6a7d6ece47d2e42e626d22a1d2019737b43db.jpg",
+    "sha256": "9749d05bd7c896c6d9355c830ab6a7d6ece47d2e42e626d22a1d2019737b43db",
+    "bytes": 76619,
+    "mime": "image/jpeg"
   }
 };
