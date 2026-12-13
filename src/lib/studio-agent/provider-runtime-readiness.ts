@@ -1,12 +1,19 @@
 import {supabaseAdmin} from "@/lib/supabase";
 import {providerEnvAliases} from "@/lib/providers/aliases";
 type State="missing_configuration"|"verified_read"|"catalog_read"|"auth_or_permission"|"insufficient"|"rate_limited"|"unconfirmed"|"configuration_only";
-type Probe={id:string;state:State;httpStatus?:number;permissionHint?:"sending_only_key";modelVerified?:boolean};
+type Probe={id:string;state:State;httpStatus?:number;permissionHint?:"sending_only_key";modelVerified?:boolean;actualMicroUsd?:number};
 type Env=Record<string,string|undefined>;
 const key="studio_runtime_provider_readiness_v1";
 const credential=(env:Env,names:readonly string[])=>names.map(n=>env[n]?.trim().replace(/^['"]|['"]$/g,"")).find(v=>v&&!/TODO|your_|change_me/i.test(v))||"";
 const bearer=(k:string)=>({Authorization:"Bearer "+k});
-type Spec={id:string;secret:readonly string[];url?:string|((env:Env)=>string);headers?:(k:string)=>Record<string,string>;inspect?:(v:any)=>State;modelCheck?:(v:any,env:Env)=>boolean;catalog?:boolean};
+type Spec={id:string;secret:readonly string[];url?:string|((env:Env)=>string);headers?:(k:string)=>Record<string,string>;inspect?:(v:any)=>State;modelCheck?:(v:any,env:Env)=>boolean;verifiedCost?:(v:any,env:Env)=>number|undefined;catalog?:boolean};
+function musicTestReceipt(v:any,env:Env){
+ const id=env.CRELAVO_MUSIC_ACCEPTANCE_REQUEST_ID?.trim();
+ if(!id||!/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||v.has_more!==false||v.next_cursor!==null||!Array.isArray(v.billing_events)||v.billing_events.length!==1)return undefined;
+ const e=v.billing_events[0],start=parseInt(id.replace(/-/g,"").slice(0,12),16),when=Date.parse(e.timestamp);
+ if(e.request_id!==id||e.endpoint_id!=="fal-ai/minimax-music/v2"||!Number.isFinite(when)||when<start-300000||when>Date.now()+60000||!Number.isSafeInteger(e.cost_estimate_nano_usd)||e.cost_estimate_nano_usd<=0||e.cost_estimate_nano_usd>50000000||typeof e.cost_total!=="number"||Math.abs(e.cost_total*1e9-e.cost_estimate_nano_usd)>1)return undefined;
+ return Math.ceil(e.cost_estimate_nano_usd/1000);
+}
 const specs:Spec[]=[
  {id:"openai",secret:providerEnvAliases.openai,url:"https://api.openai.com/v1/models",headers:bearer,inspect:v=>Array.isArray(v.data)?"verified_read":"unconfirmed",modelCheck:(v,env)=>Array.isArray(v.data)&&v.data.some((m:any)=>m?.id===(env.OPENAI_ASSISTANT_MODEL||"gpt-4o-mini"))},
  {id:"gemini",secret:["GOOGLE_GENERATIVE_AI_API_KEY","GEMINI_API_KEY"],url:"https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",headers:k=>({"x-goog-api-key":k}),inspect:v=>Array.isArray(v.models)?"verified_read":"unconfirmed"},
@@ -16,6 +23,7 @@ const specs:Spec[]=[
  {id:"fal",secret:providerEnvAliases.fal,url:"https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai%2Fwan%2Fv2.2-a14b%2Ftext-to-video%2Fturbo",headers:k=>({Authorization:"Key "+k}),catalog:true,inspect:v=>Array.isArray(v.prices)&&v.prices.length>0?"catalog_read":"unconfirmed"},
  {id:"fal_billing",secret:["FAL_BILLING_KEY"],url:()=>{const u=new URL("https://api.fal.ai/v1/models/billing-events");const now=Date.now();u.searchParams.set("endpoint_id","fal-ai/wan/v2.2-a14b/text-to-video/turbo");u.searchParams.set("start",new Date(now-86400000).toISOString());u.searchParams.set("end",new Date(now).toISOString());u.searchParams.set("limit","1");return u.href},headers:k=>({Authorization:"Key "+k}),inspect:v=>Array.isArray(v.billing_events)&&typeof v.has_more==="boolean"?"verified_read":"unconfirmed"},
  {id:"fal_music",secret:providerEnvAliases.fal,url:"https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai%2Fminimax-music%2Fv2",headers:k=>({Authorization:"Key "+k}),catalog:true,inspect:v=>v.prices?.length===1&&v.prices[0].endpoint_id==="fal-ai/minimax-music/v2"&&v.prices[0].currency==="USD"&&v.prices[0].unit==="generations"&&Number.isFinite(v.prices[0].unit_price)&&v.prices[0].unit_price>0?"catalog_read":"unconfirmed"},
+ {id:"fal_music_receipt",secret:["FAL_BILLING_KEY"],url:env=>{const id=env.CRELAVO_MUSIC_ACCEPTANCE_REQUEST_ID?.trim();if(!id||!/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))throw Error("missing_music_test");const start=parseInt(id.replace(/-/g,"").slice(0,12),16),now=Date.now();if(start>now||now-start>604800000)throw Error("music_test_window");const u=new URL("https://api.fal.ai/v1/models/billing-events");u.searchParams.set("request_id",id);u.searchParams.set("endpoint_id","fal-ai/minimax-music/v2");u.searchParams.set("start",new Date(start-300000).toISOString());u.searchParams.set("end",new Date(now).toISOString());u.searchParams.set("limit","1");return u.href},headers:k=>({Authorization:"Key "+k}),verifiedCost:musicTestReceipt},
  {id:"elevenlabs_model",secret:providerEnvAliases.elevenlabs,url:"https://api.elevenlabs.io/v1/models",headers:k=>({"xi-api-key":k}),inspect:v=>Array.isArray(v)&&v.some(m=>m.model_id==="eleven_multilingual_v2"&&m.can_do_text_to_speech===true)?"verified_read":"unconfirmed"},
  {id:"heygen_voice",secret:providerEnvAliases.heygen,url:"https://api.heygen.com/v3/voices?limit=1",headers:k=>({"X-Api-Key":k}),inspect:v=>Array.isArray(v.data)&&v.data.length>0?"verified_read":"unconfirmed"},
  {id:"elevenlabs",secret:providerEnvAliases.elevenlabs,url:"https://api.elevenlabs.io/v1/user/subscription",headers:k=>({"xi-api-key":k}),inspect:v=>typeof v.tier==="string"?"verified_read":"unconfirmed"},
@@ -45,8 +53,8 @@ export async function probeStudioProviders(env:Env=process.env,transport:typeof 
     else await res.body?.cancel().catch(()=>{});
     return {id:s.id,state:res.status===401||res.status===403?"auth_or_permission":res.status===402?"insufficient":res.status===429?"rate_limited":"unconfirmed",httpStatus:res.status,...(permissionHint?{permissionHint}:{})};
    }
-   const data=await boundedJson(res),state=s.inspect?.(data)??"unconfirmed";
-   return {id:s.id,state,httpStatus:res.status,...(s.modelCheck?{modelVerified:s.modelCheck(data,env)}:{})};
+   const data=await boundedJson(res),cost=s.verifiedCost?.(data,env),state=cost!==undefined?"verified_read":s.inspect?.(data)??"unconfirmed";
+   return {id:s.id,state,httpStatus:res.status,...(s.modelCheck?{modelVerified:s.modelCheck(data,env)}:{}),...(cost!==undefined?{actualMicroUsd:cost}:{})};
   }catch{return {id:s.id,state:"unconfirmed"}}
  }));
 }
