@@ -9,7 +9,7 @@ export function StudioDiscovery({ privateWorkspace = false }: { privateWorkspace
   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(220px,100%),1fr))", gap: 14, marginTop: 16 }}>
    {privateWorkspace && <article className="card" style={{display:"flex",flexDirection:"column",gap:12}}><h3><DashboardText value={"Crelavo Exclusive"}/></h3><p><DashboardText value={"Browse trained fictional characters, reference poses and their actual readiness."}/></p><Link className="btn" style={{marginTop:"auto"}} href="/dashboard/character-library"><DashboardText value={"Character Library"}/></Link></article>}
    {studioSurfaces.map(surface => <article className="card" key={surface.path} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-    <h3><DashboardText value={surface.title}/></h3><p><DashboardText value={surface.description}/></p>
+    <h3>{privateWorkspace?<DashboardText value={surface.title}/>:surface.title}</h3><p>{privateWorkspace?<DashboardText value={surface.description}/>:surface.description}</p>
     <Link className="btn" style={{marginTop:"auto"}} href={privateWorkspace ? surface.workspace : surface.path}>{privateWorkspace ? <DashboardText value="Open workspace"/> : "Explore " + surface.title}</Link>
    </article>)}
   </div>
