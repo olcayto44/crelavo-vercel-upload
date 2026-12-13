@@ -73,7 +73,7 @@ ${studioWorkspaceStyles}
 .studio-spoken-quote [data-exclusive-settings] select,.studio-spoken-quote [data-exclusive-settings] input{width:100%;min-height:37px;padding:8px 10px;background:#21192d;color:var(--text);border:1px solid #594071;border-radius:8px;color-scheme:dark}
 .studio-spoken-quote [data-exclusive-settings] button{width:100%;min-height:36px}
 .studio-spoken-quote [data-exclusive-settings] small{line-height:1.6;display:block}
-.studio-spoken-quote [data-exclusive-settings] [hidden]{display:none!important}
+.studio-spoken-quote [data-exclusive-settings] [hidden],.studio-spoken-quote [data-exclusive-settings] label:has(>[hidden]){display:none!important}
 #exclusive-character-canvas .exclusive-preview-frame{flex-shrink:0;min-height:clamp(220px,38dvh,460px);height:clamp(220px,38dvh,460px)}
 #exclusive-character-canvas .exclusive-preview-frame img{max-height:100%;max-width:100%;display:block;object-fit:contain}
 #exclusive-character-canvas .exclusive-pose-grid{grid-template-columns:repeat(auto-fill,minmax(min(125px,100%),1fr))}
