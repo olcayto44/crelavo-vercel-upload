@@ -541,7 +541,7 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled:mp4
   }
   async function submitMp4(){
     if(!mp4Enabled||!cloudSyncEnabled)return;
-    if(mp4Busy||projectSaving||busy||!signedIn||!clips.length)return;
+    if(mp4Busy||projectSaving||busy||!signedIn||!timelineTechnicalReady)return;
 
     if(trackedMp4Pilot&&(ratio!=="9:16"||clips.length>3||clips.some(c=>!c.subjectTrack||c.file.type!=="video/mp4"||c.end-c.start>30)||clips.reduce((n,c)=>n+c.file.size,0)>50000000||clips.reduce((n,c)=>n+(c.end-c.start)/(c.speed??1),0)>30||backgroundMusic||voiceover||imageLayers.length||titleOverlay.trim()||captionCues.length||aiDenoise||noiseReduction||fadeBetweenClips||![480,720].includes(resolution)||webmFps>30)){setMp4Message(t("Pilot: 9:16, 480/720p, up to 30 fps, 1–3 tracked MP4 clips, 30 seconds, 50 MB; no overlays, music or voice. Use WebM otherwise.","Pilot: 9:16, 480/720p, en fazla 30 fps, 1–3 takipli MP4 klip, 30 saniye, 50 MB; yazı, müzik veya seslendirme katmanı yok. Diğer projeler için WebM kullanın."));return;}
     if(fadeBetweenClips&&!["black","crossfade"].includes(transitionStyle)){setMp4Message("This transition currently supports WebM only.");return;}
@@ -641,6 +641,8 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled:mp4
   const outputWidth=ratio==="1:1"?shortEdge:ratio==="9:16"?shortEdge:longEdge;
   const outputHeight=ratio==="9:16"?longEdge:shortEdge;
   const duration = clips.reduce((sum, clip) => sum + Math.max(0, clip.end - clip.start)/(clip.speed||1), 0);
+  const timelineTechnicalIssues=clips.flatMap((clip,index)=>!Number.isFinite(clip.duration)||clip.duration<=0||!Number.isFinite(clip.start)||!Number.isFinite(clip.end)||clip.start<0||clip.end<=clip.start||clip.end>clip.duration+0.05||!Number.isFinite(clip.speed??1)||(clip.speed??1)<=0||!clip.file||clip.file.size<=0?[index+1]:[]);
+  const timelineTechnicalReady=clips.length>0&&clips.length<=30&&timelineTechnicalIssues.length===0&&Number.isFinite(duration)&&duration>0;
   useEffect(()=>{if(preview.current&&chosen){preview.current.playbackRate=chosen.speed||1;preview.current.volume=Math.min(1,Math.max(0,chosen.gain??1));preview.current.muted=!includeAudio;}},[chosen,includeAudio]);
   const segments=clips.map((clip,index)=>({clip,index,start:clips.slice(0,index).reduce((n,c)=>n+(c.end-c.start)/(c.speed||1),0),length:(clip.end-clip.start)/(clip.speed||1)}));
   const layerDrag=useRef<{pointer:number;x:number;width:number;start:number;length:number;move:(start:number)=>void;changed:boolean}|null>(null);
@@ -859,7 +861,7 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled:mp4
     setState("Clip split at " + sec(at) + ". Both parts reference your original local file.");
   }
   async function exportVideo() {
-    if (busy || !clips.length || !duration) return;
+    if (busy || !timelineTechnicalReady) return;
     if((fadeBetweenClips&&transitionStyle==="crossfade")||aiDenoise||noiseReduction){setState("Selected effects require the separate MP4 worker. Save your cloud timeline; disable MP4-only effects for browser WebM export.");return;}
     const mime = supportedMime();
     if (!mime || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
@@ -1360,12 +1362,13 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled:mp4
         </label>
 </div>
       <div className="studio-export-actions">
+        <div role="status" style={{display:"grid",gap:4,marginBottom:8}}><strong>{t("Technical timeline check","Teknik zaman çizelgesi kontrolü")}</strong><small>{timelineTechnicalReady?t("Metadata, trim ranges and duration passed. Review actual scenes, audio and final render yourself.","Klip bilgileri, kesim aralıkları ve süre kontrolü başarılı. Görüntü, ses ve son çıktıyı ayrıca inceleyin."):clips.length?t("Check invalid clip ranges or files: ","Geçersiz klip aralıklarını veya dosyaları kontrol edin: ")+timelineTechnicalIssues.join(", "):t("Add a clip first.","Önce klip ekleyin.")}</small><small>{clips.length} / 30 · {timecode(duration)} · {ratio} · {resolution}p</small></div>
         {exportFormat==="mp4"&&!signedIn&&<div><small role="status">{t("Sign in for private MP4 rendering. Your current project will be preserved in this browser.","Özel MP4 üretimi için giriş yapın. Mevcut projeniz bu tarayıcıda korunur.")}</small><button type="button" disabled={projectSaving||busy} onClick={()=>void signInForMp4()}>{t("Sign in & continue","Giriş yap ve devam et")}</button></div>}
 
         {exportFormat==="mp4"&&fadeBetweenClips&&!["black","crossfade"].includes(transitionStyle)&&<small role="status">{t("Choose fade through black or true crossfade for MP4, or use WebM.","MP4 için siyaha geçiş veya çapraz geçiş seçin ya da WebM kullanın.")}</small>}
         {exportFormat==="webm"&&((fadeBetweenClips&&transitionStyle==="crossfade")||aiDenoise||noiseReduction)&&<small role="status">{t("Selected effects require MP4. Choose MP4 or turn off these effects.","Seçili efektler MP4 gerektirir. MP4 seçin veya bu efektleri kapatın.")}</small>}
         <button type="button" className="studio-export-primary"
-          disabled={!clips.length||busy||projectSaving||mp4Busy||(exportFormat==="mp4"?(!mp4Enabled||!signedIn||(fadeBetweenClips&&!["black","crossfade"].includes(transitionStyle))):(!supportedMime()||(fadeBetweenClips&&transitionStyle==="crossfade")||aiDenoise||noiseReduction))}
+          disabled={!timelineTechnicalReady||busy||projectSaving||mp4Busy||(exportFormat==="mp4"?(!mp4Enabled||!signedIn||(fadeBetweenClips&&!["black","crossfade"].includes(transitionStyle))):(!supportedMime()||(fadeBetweenClips&&transitionStyle==="crossfade")||aiDenoise||noiseReduction))}
           onClick={()=>{if(exportFormat==="mp4")void submitMp4();else void exportVideo();}}>
           {mp4Busy?t("Preparing MP4…","MP4 hazırlanıyor…"):busy?t("Rendering WebM…","WebM üretiliyor…"):exportFormat==="mp4"?t("Export MP4","MP4 dışa aktar"):t("Export WebM","WebM dışa aktar")}
         </button>
