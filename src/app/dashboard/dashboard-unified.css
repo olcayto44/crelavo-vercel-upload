@@ -30,3 +30,14 @@ main.studio-tool-page.crelavo-media-library .studio-compact-elements :focus-visi
 body:has(.crelavo-dashboard-nav) :is(.cdx-nav,.cdx-pills){display:none!important}
 .cdx-set-form :is(input,select){color-scheme:dark}
 .cdx-set-form select option{background:#142038;color:#f8fbff}
+
+body:has(.crelavo-dashboard-nav) .cdx .pills{display:none!important}
+#brand-kit .brand-kit-card{width:100%;max-width:100%;min-width:0;display:grid;gap:12px;background:#101a35;border-color:#34445d;white-space:normal;word-break:normal;overflow-wrap:anywhere}
+#brand-kit .brand-kit-flow-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px;width:100%}
+#brand-kit .brand-kit-flow-grid>span{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;min-width:0;padding:14px;background:#18243d;border:1px solid #34445d;border-radius:10px;white-space:normal}
+#brand-kit .brand-kit-flow-grid :is(strong,em,small){position:static!important;display:block!important;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+#brand-kit .brand-kit-flow-grid em{font-style:normal;color:#aeb8cc}
+#brand-kit .brief-two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#brand-kit .field{min-width:0;width:100%;display:block}
+#brand-kit .field input{max-width:100%;background:#142038;color:#f8fbff;border-color:#34445d;color-scheme:dark}
+@media(max-width:650px){#brand-kit .brief-two-col{grid-template-columns:1fr}}
