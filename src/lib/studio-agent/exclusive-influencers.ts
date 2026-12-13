@@ -79,7 +79,7 @@ export const exclusiveInfluencers = [
       "lifestyle",
       "fashion"
     ],
-    "appearance": "curly dark hair, medium brown skin, curvy build",
+    "appearance": "shoulder-length dark tight curls ending at top of shoulders, fixed side part and curl volume, medium brown skin, curvy build",
     "voiceStyle": "energetic warm",
     "ageGroup": "adult",
     "status": "provider_tested",
@@ -424,7 +424,7 @@ export const exclusiveInfluencers = [
       "corporate",
       "business"
     ],
-    "appearance": "deep brown skin, gray beard, broad build",
+    "appearance": "deep brown skin matching neutral anchor complexion, no red cast or lightening, short salt-and-pepper hair, gray beard, broad build",
     "voiceStyle": "deep assured",
     "ageGroup": "mature",
     "status": "provider_tested",
@@ -550,3 +550,7 @@ export const exclusiveVoiceModes = ["character_default","library_voice","own_rec
 export const exclusiveFormats = ["image","video","live"] as const;
 export const exclusiveChildUses = ["family","education","toys"] as const;
 // Child concepts are planning-only. No child model training, voice clone, open-ended prompts, or public production is enabled.
+
+// Provider inference success is not semantic or commercial identity acceptance.
+export const exclusiveIdentityReview: Readonly<Record<string, "correction_required" | "review_required">> = {camila:"correction_required",marcus:"correction_required"};
+export function exclusiveCommercialIdentityStatus(slug:string): "correction_required" | "review_required" {return exclusiveIdentityReview[slug] ?? "review_required";}
