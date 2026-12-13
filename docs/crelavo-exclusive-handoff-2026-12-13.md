@@ -1,0 +1,7 @@
+# Crelavo Exclusive — 13 December 2026 handoff
+## Current scope: integrate the existing nine trained models, not new paid model training.
+- Trained / archived: Sofia, Amara, Kwame, Yuna, Min-jun, Camila, Matteo, Camille, Marcus. All nine weights and manifests are private. 130 screened pose references; first five have 18/18, next four 10/18.
+- Camila and Marcus: original commercial samples have identity drift (hair length and skin color). Reference-conditioned replacements generated and visually reviewed; not equivalent to LoRA-only validation. Keep commercial identity correction_required until independently confirmed; no paid dispatch.
+- Remaining adult work postponed: 11 untrained adults, 230 of 360 total pose slots (32 for the four partially complete models, 198 for the other 11), 20 permanent voices, video/live provider identity linkage, customer credit/reservation/refund/delivery acceptance. Four child concepts stay disabled. Long-term target 120 fictional characters.
+- Fal account returned balance_exhausted for all 16 attempted Camila/Marcus pose requests. No accepted jobs in that batch; do not auto-retry or submit new paid work before confirmed credit replenishment.
+- Library publishes only reviewed portraits/poses through checksum-verified endpoints; no raw weights or customer files. Studio selection is a draft only; no provider attachment, debit or paid production. Nine trained does not mean nine commercially approved.

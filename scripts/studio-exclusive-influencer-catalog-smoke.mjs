@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {exclusiveInfluencers,exclusiveVoiceModes,exclusiveLocations} from "../src/lib/studio-agent/exclusive-influencers.ts";
+import {exclusiveInfluencers,exclusiveVoiceModes,exclusiveLocations,exclusiveCommercialIdentityStatus} from "../src/lib/studio-agent/exclusive-influencers.ts";
 assert.equal(exclusiveInfluencers.length,24);
 assert.equal(new Set(exclusiveInfluencers.map(m=>m.slug)).size,24);
 assert.equal(exclusiveInfluencers.filter(m=>m.gender==="female").length,12);
 assert.equal(exclusiveInfluencers.filter(m=>m.ageGroup==="child").length,4);
-assert.equal(exclusiveInfluencers.filter(m=>m.status==="provider_tested").length,5);
+assert.equal(exclusiveInfluencers.filter(m=>m.status==="provider_tested").length,9);
 assert.ok(exclusiveInfluencers.every(m=>m.productionEnabled===false&&m.voiceStatus==="unassigned"));
 assert.ok(exclusiveInfluencers.filter(m=>m.ageGroup==="child").every(m=>m.allowedFormats.length===1&&m.allowedFormats[0]==="reviewed_family_image"&&m.status==="planned"));
 assert.ok(exclusiveVoiceModes.includes("own_recording")&&exclusiveVoiceModes.includes("own_voice_clone"));
@@ -29,8 +29,8 @@ console.log("Twenty allowlisted adult portraits; checksum verification; no custo
 const poseRegistry=readFileSync(new URL("../src/lib/studio-agent/exclusive-poses.server.ts",import.meta.url),"utf8");
 const poseRoute=readFileSync(new URL("../src/app/api/studio/exclusive-influencers/pose/[slug]/[pose]/route.ts",import.meta.url),"utf8");
 const poseEntries=[...poseRegistry.matchAll(/"path": "crelavo-exclusive\/([a-z-]+)\/v1\/poses\/accepted\/([a-z0-9_]+)-([a-f0-9]{64})\.jpg"/g)];
-assert.equal(poseEntries.length,90);
-assert.equal(new Set(poseEntries.map(m=>m[1]+"/"+m[2])).size,90);
+assert.equal(poseEntries.length,130);
+assert.equal(new Set(poseEntries.map(m=>m[1]+"/"+m[2])).size,130);
 assert.ok(poseEntries.every(m=>exclusiveInfluencers.some(x=>x.slug===m[1]&&x.age>=18)));
 const slotsSource=readFileSync(new URL("../src/lib/studio-agent/exclusive-pose-contract.ts",import.meta.url),"utf8");
 const poseIds=new Set([...slotsSource.matchAll(/\["([a-z0-9_]+)",/g)].map(m=>m[1]));
@@ -41,4 +41,28 @@ assert.ok(ui.includes("/^[a-z0-9_]+$/"));
 assert.ok(!poseRegistry.includes("/poses/review/"));
 assert.ok(poseRoute.includes("Object.hasOwn(exclusiveAcceptedPoses,id)")&&poseRoute.includes("!==p.sha256"));
 assert.ok(route.includes("exclusivePoseSlots")&&route.includes("poseTargets:")&&ui.includes("poseGallery.children.length"));
-console.log("Ninety screened adult pose assets; private review exclusions; checksum delivery and gallery count.");
+for(const slug of ['camila','matteo','camille','marcus']) assert.equal(new Set(poseEntries.filter(m=>m[1]===slug).map(m=>m[2])).size,10);
+console.log("130 screened adult pose assets; private review exclusions; checksum delivery and gallery count.");
+
+assert.equal(exclusiveCommercialIdentityStatus("camila"),"correction_required");
+assert.equal(exclusiveCommercialIdentityStatus("marcus"),"correction_required");
+assert.equal(exclusiveCommercialIdentityStatus("unknown"),"review_required");
+assert.ok(exclusiveInfluencers.every(m=>m.productionEnabled===false));
+assert.ok(route.includes("commercialIdentityStatus:exclusiveCommercialIdentityStatus(slug)")&&ui.includes("m.commercialIdentityStatus==='correction_required'"));
+console.log("Training success is separate from commercial identity acceptance; corrections fail closed.");
+
+const library=readFileSync(new URL("../src/app/dashboard/character-library/page.tsx",import.meta.url),"utf8");
+const media=readFileSync(new URL("../src/app/dashboard/studio-elements/page.tsx",import.meta.url),"utf8");
+const discovery=readFileSync(new URL("../src/components/StudioDiscovery.tsx",import.meta.url),"utf8");
+assert.ok(library.includes('m.age>=18&&m.status==="provider_tested"')&&library.includes("exclusiveAcceptedPoses")&&library.includes("exclusiveCommercialIdentityStatus"));
+assert.ok(library.includes("exclusiveModel=")&&library.includes("index:false,follow:false")&&!library.includes("safetensors"));
+assert.ok(media.includes('/dashboard/character-library')&&discovery.includes('/dashboard/character-library'));
+assert.ok(ui.includes("requestedExclusiveModel")&&ui.includes("m.slug===requestedExclusiveModel&&m.ageGroup!=='child'&&m.status==='provider_tested'"));
+console.log("Trained adult character library, private media navigation and read-only draft preselection.");
+
+const archives=readFileSync(new URL("../src/lib/studio-agent/exclusive-model-archives.server.ts",import.meta.url),"utf8");
+const archiveSlugs=[...archives.matchAll(/"manifestPath": "crelavo-exclusive\/([a-z-]+)\/v1\/manifest-([a-f0-9]{64})\.json"/g)].map(m=>m[1]);
+assert.deepEqual(archiveSlugs.sort(),exclusiveInfluencers.filter(m=>m.status==="provider_tested").map(m=>m.slug).sort());
+assert.ok(archives.includes('import "server-only"')&&library.includes("exclusiveModelArchives[m.slug].version===m.identityVersion"));
+assert.ok(route.includes("archiveRegistered:")&&!route.includes("manifestPath"));
+console.log("Nine exact versioned archive registrations; paths and model data remain server-only.");
