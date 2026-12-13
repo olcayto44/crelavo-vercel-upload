@@ -10,6 +10,13 @@ import {verifyVideoEditSource} from "./studio-video-edit-source-proof.mjs";
 import {runUpscaleSourceQueue} from "./studio-upscale-source-queue.mjs";
 import {checkSpecialCustomerAccountRate} from "../src/lib/studio-special-customer-transport.ts";
 const exec=promisify(execFile),e=process.env,origin="https://yahegfagwxvixjnybkaw.supabase.co";
+async function runSceneAssembly(){
+ if(e.CRELAVO_SERVER_SCENE_ASSEMBLY_ENABLED!=="1")return;
+ if(!upscaleProductionWorkerScope(e)||!e.SUPABASE_SERVICE_ROLE_KEY)throw Error("ASSEMBLY_SCOPE_REQUIRED");
+ const db=createClient(origin,e.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {runServerSceneAssembly}=await import("./studio-server-scene-assembly.mjs");
+ console.log("STUDIO_SCENE_ASSEMBLY_"+(await runServerSceneAssembly(db)).toUpperCase());
+}
 async function main(){
  const paidFlags=["CRELAVO_UPSCALE_WORKER_RELEASE","CRELAVO_UPSCALE_PROVIDER_ENABLED","CRELAVO_UPSCALE_MEDIA_ENABLED","CRELAVO_UPSCALE_BILLING_ENABLED"];
  // Keep the cron's current entrypoint. Partial activation fails closed. The
@@ -55,8 +62,10 @@ async function main(){
   }
   if(special&&e.CRELAVO_INDEPENDENT_REVIEW_PILOT==="1"){try{const {stdout,stderr}=await exec(process.execPath,["scripts/studio-independent-review-pilot.mjs"],{timeout:180000,maxBuffer:100000});if(stdout)process.stdout.write(stdout);if(stderr)process.stderr.write(stderr);}catch(err){const line=String(err?.stderr??"").split("\n").map(s=>s.trim()).find(s=>/^(?:INDEPENDENT_REVIEW|PILOT)_[A-Z_]+$/.test(s));console.error(line??"INDEPENDENT_REVIEW_PILOT_FAILED");}}
   if(special){const {stdout,stderr}=await exec(process.execPath,["scripts/studio-special-customer-worker.mjs"],{timeout:240000,maxBuffer:100000});if(stdout)process.stdout.write(stdout);if(stderr)process.stderr.write(stderr);}
+  try{await runSceneAssembly()}catch{console.error("STUDIO_SCENE_ASSEMBLY_UNCONFIRMED")}
   return;
  }
+ try{await runSceneAssembly()}catch{console.error("STUDIO_SCENE_ASSEMBLY_UNCONFIRMED")}
  if(e.CRELAVO_UPSCALE_READINESS!=="1"){console.log("UPSCALE_READINESS_DISABLED");return;}
  if(e.RAILWAY_ENVIRONMENT_ID!=="7cca3e9d-4f1a-43e2-a005-0d09c5dfed30"||e.RAILWAY_SERVICE_NAME!=="upscale-worker"||e.SUPABASE_URL?.trim().replace(/\/$/,"")!==origin||!e.SUPABASE_SERVICE_ROLE_KEY)throw Error("READINESS_SCOPE_REQUIRED");
  const db=createClient(origin,e.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
