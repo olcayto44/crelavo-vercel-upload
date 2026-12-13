@@ -14,6 +14,7 @@ import {verifyVideoEditSource} from "./studio-video-edit-source-proof.mjs";
 import {inspectTransparentWebm,extractCaptionAudioChunks} from "./studio-video-edit-special-media.mjs";
 import {inspectEnhancementFidelity} from "./studio-special-quality-local.mjs";
 import {inspectFullFrameEnhancement} from "./studio-special-quality-full-frame.mjs";
+import {inspectFullMaskQuality} from "./studio-full-mask-quality.mjs";
 import {verifyObjectMask} from "./studio-object-mask-proof.mjs";
 const e=process.env,origin="https://yahegfagwxvixjnybkaw.supabase.co",operations=["enhance","background","object","subtitles"],sha=b=>createHash("sha256").update(b).digest("hex");
 const mediaOptions={ffmpeg:e.FFMPEG_PATH,ffprobe:e.FFPROBE_PATH};
@@ -151,6 +152,23 @@ async function main(){
      }
     }
    }catch{console.log("SPECIAL_LOCAL_QUALITY manual_review");}
+  }
+  if(r.operation==="object"&&e.CRELAVO_OBJECT_FULL_FRAME_EVIDENCE==="1"){
+   try{
+    const x=checked(await db.from("studio_video_edit_artifacts").select("sha256,task_id,bytes,object_path").eq("reservation_id",id).single(),"MASK_QUALITY_ARTIFACT"),parts=String(o.object_prompt).split(":"),maskSha=parts[2];
+    if(parts.length!==3||!/^[a-f0-9]{64}$/.test(maskSha??"")||a.state!=="completed_review"||receipt.data.outcome!=="delivered"||receipt.data.task_id!==a.provider_task_id||x.task_id!==a.provider_task_id||x.object_path!==owner+"/"+r.project_id+"/"+id+".mp4")throw Error("MASK_QUALITY_SCOPE");
+    const key="special_object_full_frame_v1:"+id,prior=await db.from("platform_configs").select("value").eq("key",key).maybeSingle();
+    if(prior.error)throw Error("MASK_QUALITY_READ");
+    if(prior.data){
+     const v=prior.data.value;if(v.sourceSha!==r.source_sha256||v.maskSha!==maskSha||v.resultSha!==x.sha256||v.taskId!==x.task_id||v.decision!=="candidate") {console.log("SPECIAL_OBJECT_FULL_FRAME manual_review");return;}
+    }else{
+     const original=await readPrivate(db,"studio-video-edit-transfer",sourcePath(r)),mask=await readPrivate(db,"studio-video-edit-transfer",owner+"/"+r.project_id+"/"+id+"/mask-"+maskSha+".mp4"),output=await readPrivate(db,"studio-video-edit-special-results",x.object_path);
+     if(sha(original)!==r.source_sha256||sha(mask)!==maskSha||sha(output)!==x.sha256||output.length!==Number(x.bytes))throw Error("MASK_QUALITY_HASH");
+     const result=await inspectFullMaskQuality(original,mask,output,mediaOptions),proof={...result,reservationId:id,taskId:x.task_id,sourceSha:r.source_sha256,maskSha,resultSha:x.sha256};
+     checked(await db.from("platform_configs").insert({key,value:proof,description:"Full-frame object-removal technical evidence; not semantic approval"}).select("key").single(),"MASK_QUALITY_WRITE");
+     console.log("SPECIAL_OBJECT_FULL_FRAME "+result.decision);if(result.decision!=="candidate")return;
+    }
+   }catch{console.log("SPECIAL_OBJECT_FULL_FRAME manual_review");return;}
   }
   // Only identical independently reviewed content can reuse a semantic decision.
   // Distinct content and any unavailable evidence remain in the review queue.

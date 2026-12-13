@@ -52,3 +52,5 @@ try{
 }finally{await browser?.close();await rm(dir,{recursive:true,force:true});}
 
 await import("./studio-server-scene-assembly-smoke.mjs");
+
+await import("./studio-full-mask-quality-smoke.mjs");
