@@ -74,3 +74,12 @@ assert.ok(ui.includes("m.archiveRegistered===true")&&ui.includes("These tools ar
 assert.ok(studioView.includes("#exclusive-character-canvas .exclusive-preview-frame")&&studioView.includes("object-fit:contain"));
 assert.ok(library.includes('name="country"')&&library.includes('name="gender"')&&library.includes('name="age"')&&library.includes('name="sector"')&&library.includes('uiLang'));
 console.log("Exclusive Canvas shows selectable real pose references, independent draft controls, and localized server-side library filters.");
+
+const consent=readFileSync(new URL("../src/components/GoogleAdsConversion.tsx",import.meta.url),"utf8"),gate=readFileSync(new URL("../src/components/auth/RequireFreeAccount.tsx",import.meta.url),"utf8"),frame=readFileSync(new URL("../src/components/StudioConversationFrame.tsx",import.meta.url),"utf8");
+const tag=consent.slice(consent.indexOf("export function GoogleAdsTag"),consent.indexOf("export function AdvertisingPreferences"));
+assert.ok(tag.includes("return null;")&&!tag.includes("<aside")&&tag.includes('next === "granted"')&&tag.includes("if (!permitted) return;"));
+assert.ok(consent.includes('id="advertising-preferences"')&&consent.includes('setAdsChoice(next)'));
+assert.ok(library.includes('id="character-poses"')&&!library.includes("<details>")&&library.includes("libraryUrl(m.slug)"));
+assert.ok(gate.includes('"/dashboard/character-library"')&&frame.includes("crelavo-studio-open-character-library")&&ui.includes("crelavo-studio-open-character-library"));
+assert.ok(studioView.includes("flex-shrink:0;min-height:clamp")&&studioView.includes("color-scheme:dark")&&ui.includes("labeled(ev"));
+console.log("No global consent banner; explicit advertising opt-in; full-width pose gallery and free account navigation.");
