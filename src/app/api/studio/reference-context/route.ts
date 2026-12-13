@@ -53,7 +53,9 @@ async function limitedJson(req:Request){
  const chunks:Uint8Array[]=[];let size=0;
  try{for(;;){const x=await reader.read();if(x.done)break;size+=x.value.byteLength;if(size>8192){await reader.cancel();throw Error("size")}chunks.push(x.value)}}
  finally{reader.releaseLock()}
- return JSON.parse(Buffer.concat(chunks,size).toString("utf8"));
+ const parsed=JSON.parse(Buffer.concat(chunks,size).toString("utf8"));
+ if(size>2048&&parsed?.action!=="prepare_exclusive")throw Error("size");
+ return parsed;
 }
 async function prepareExclusive(db:DB,owner:string,p:ExclusiveDraft){
  try{
