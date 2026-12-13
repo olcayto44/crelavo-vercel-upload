@@ -22,7 +22,7 @@ export function StudioConversationFrame({document}:{document:string}) {
   useEffect(()=>{
     const openCloud=(event:MessageEvent)=>{
       if(event.origin!==window.location.origin||event.source!==frame.current?.contentWindow||!session)return;
-      if(event.data?.type==="crelavo-studio-open-character-library"){window.location.assign("/dashboard/character-library?uiLang="+(event.data.language==="tr"?"tr":"en"));return;}
+      if(event.data?.type==="crelavo-studio-open-character-library"){window.location.assign("/dashboard/character-library?uiLang="+(["en","tr","de","fr","zh"].includes(event.data.language)?event.data.language:"en"));return;}
       if(event.data?.type!=="crelavo-studio-open-cloud-elements")return;
       const category=event.data.category;
       if(typeof category!=="string"||!/^[a-z][a-z0-9_]{0,63}$/.test(category))return;
