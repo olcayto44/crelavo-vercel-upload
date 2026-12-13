@@ -15,7 +15,7 @@ export async function POST(req:Request){try{
  const reader=req.body?.getReader();if(!reader)return reply({ok:false,code:"invalid_input"},400);let size=0;const chunks:Uint8Array[]=[];try{for(;;){const x=await reader.read();if(x.done)break;size+=x.value.length;if(size>8192){await reader.cancel();return reply({ok:false,code:"invalid_input"},413)}chunks.push(x.value)}}finally{reader.releaseLock()}
  const parsed=input.safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));if(!parsed.success)return reply({ok:false,code:"invalid_input"},400);const p=parsed.data;
  if(p.action==="cancel"){const j=await c.db.from("studio_music_customer_jobs").select("plan_hash").eq("id",p.id).eq("user_id",c.owner).maybeSingle();if(j.error||!j.data)return reply({ok:false,code:"job_not_found"},404);return reply({ok:true,...await musicTransition(c.db,c.owner,p.id,j.data.plan_hash,"cancel")})}
- const brief=JSON.stringify(p.brief);const hash=musicHash(c.owner,brief);
+ const brief=JSON.stringify(p.brief);if(brief.length>1800)return reply({ok:false,code:"brief_too_long"},400);const hash=musicHash(c.owner,brief);
  if(p.action==="reserve"){if(p.planHash!==hash)return reply({ok:false,code:"quote_mismatch"},409);
   const prior=await c.db.from("studio_music_customer_jobs").select("id,plan_hash,prompt,state,credits").eq("id",p.id).eq("user_id",c.owner).maybeSingle();if(prior.error)throw Error("prior");if(prior.data){if(prior.data.plan_hash!==hash||prior.data.prompt!==brief)return reply({ok:false,code:"request_conflict"},409);return reply({ok:true,state:prior.data.state,credits:prior.data.credits,idempotent:true})}
  }
