@@ -16,6 +16,7 @@ import LocalSceneCuts from "@/components/studio/LocalSceneCuts";
 import LocalSubjectTrack from "@/components/studio/LocalSubjectTrack";
 import {trackedCrop,type SubjectTrack} from "@/lib/studio-local-subject-track";
 import { addMediaRecorderWebmDuration } from "@/lib/studio-webm-duration";
+import { verifyWebmMetadata } from "@/lib/studio-webm-quality";
 
 type Clip = { id: string; file: File; name: string; url: string; duration: number; start: number; end: number; rotation?: number; flipX?: boolean; flipY?: boolean; zoom?: number; gain?: number; speed?: number; cropLeft?:number; cropRight?:number; cropTop?:number; cropBottom?:number; panX?:number; panY?:number; subjectTrack?:SubjectTrack };
 const accept = "video/mp4,video/webm,video/quicktime,video/x-m4v";
@@ -1027,7 +1028,12 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled:mp4
       const recordedMs=Math.max(1,performance.now()-recordingStartedAt);
       const fixed=await addMediaRecorderWebmDuration(rawBlob,recordedMs);
       const blob=fixed.blob;
-      const url = URL.createObjectURL(blob); output.current = url; setDownloadUrl(url);setExportResult("Video ready · "+(blob.size/1048576).toFixed(1)+" MB");setExportPhase("Complete");
+      setExportPhase(t("Verifying output…","Çıktı doğrulanıyor…"));
+      const url = URL.createObjectURL(blob);
+      let verified;
+      try{verified=await verifyWebmMetadata(url,{width,height,expectedSeconds:duration,recordedSeconds:recordedMs/1000},()=>cancel.current);}catch(error){URL.revokeObjectURL(url);throw error;}
+      if(cancel.current){URL.revokeObjectURL(url);throw Error("Export cancelled.");}
+      output.current = url; setDownloadUrl(url);setExportResult(t("Technically checked video · ","Teknik olarak kontrol edilen video · ")+(blob.size/1048576).toFixed(1)+" MB · "+verified.width+"×"+verified.height+" · "+verified.seconds.toFixed(1)+"s");setExportPhase("Complete");
       setProgress(100);
       setState(fixed.fixed
         ?"Merged video ready ("+(blob.size/1048576).toFixed(1)+" MB) · duration metadata added. Download the WebM file."
