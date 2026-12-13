@@ -89,5 +89,77 @@ export const exclusiveAcceptedPoses:Readonly<Record<string,{slug:string;pose:Exc
     "sha256": "706ca2f1562de453eaed94b0670e698aea7b129481d77860fc37a24ac1ed035d",
     "bytes": 667824,
     "mime": "image/jpeg"
+  },
+  "sofia/fullbody_front": {
+    "slug": "sofia",
+    "pose": "fullbody_front",
+    "path": "crelavo-exclusive/sofia/v1/poses/accepted/fullbody_front-81ec0de537c4c433a9cba379eb215133cfc4c5b085781f86cbe5ee567d043393.jpg",
+    "sha256": "81ec0de537c4c433a9cba379eb215133cfc4c5b085781f86cbe5ee567d043393",
+    "bytes": 56668,
+    "mime": "image/jpeg"
+  },
+  "sofia/fullbody_side": {
+    "slug": "sofia",
+    "pose": "fullbody_side",
+    "path": "crelavo-exclusive/sofia/v1/poses/accepted/fullbody_side-39f56b440d52d5186259becf69b24ba0288d71c9c894dc2984a6df7d1d487756.jpg",
+    "sha256": "39f56b440d52d5186259becf69b24ba0288d71c9c894dc2984a6df7d1d487756",
+    "bytes": 52529,
+    "mime": "image/jpeg"
+  },
+  "sofia/fullbody_back": {
+    "slug": "sofia",
+    "pose": "fullbody_back",
+    "path": "crelavo-exclusive/sofia/v1/poses/accepted/fullbody_back-3d5f9f91d7dd8acd60784b08721e00f193d59a531536d7335e48a12f54daa01e.jpg",
+    "sha256": "3d5f9f91d7dd8acd60784b08721e00f193d59a531536d7335e48a12f54daa01e",
+    "bytes": 54821,
+    "mime": "image/jpeg"
+  },
+  "sofia/sitting_front": {
+    "slug": "sofia",
+    "pose": "sitting_front",
+    "path": "crelavo-exclusive/sofia/v1/poses/accepted/sitting_front-f4feea0519f0f37b3bd7b63e7ec902bbf039bd4bf0c123c478809cf287c43259.jpg",
+    "sha256": "f4feea0519f0f37b3bd7b63e7ec902bbf039bd4bf0c123c478809cf287c43259",
+    "bytes": 66991,
+    "mime": "image/jpeg"
+  },
+  "sofia/sitting_angle": {
+    "slug": "sofia",
+    "pose": "sitting_angle",
+    "path": "crelavo-exclusive/sofia/v1/poses/accepted/sitting_angle-f28ca4f1b69551c860b1fc7d744457a35f306aac6dd34c79b43f01fa39c6ed21.jpg",
+    "sha256": "f28ca4f1b69551c860b1fc7d744457a35f306aac6dd34c79b43f01fa39c6ed21",
+    "bytes": 69090,
+    "mime": "image/jpeg"
+  },
+  "sofia/fullbody_angle": {
+    "slug": "sofia",
+    "pose": "fullbody_angle",
+    "path": "crelavo-exclusive/sofia/v1/poses/accepted/fullbody_angle-fc3228767fdd6053378f07f3a089d04840e5141d589e18043ce83396a6a09ab1.jpg",
+    "sha256": "fc3228767fdd6053378f07f3a089d04840e5141d589e18043ce83396a6a09ab1",
+    "bytes": 54396,
+    "mime": "image/jpeg"
+  },
+  "amara/fullbody_side": {
+    "slug": "amara",
+    "pose": "fullbody_side",
+    "path": "crelavo-exclusive/amara/v1/poses/accepted/fullbody_side-c527591e623882443a700defca4354c47aee38f388426636f18c3dbca0231231.jpg",
+    "sha256": "c527591e623882443a700defca4354c47aee38f388426636f18c3dbca0231231",
+    "bytes": 76295,
+    "mime": "image/jpeg"
+  },
+  "amara/sitting_angle": {
+    "slug": "amara",
+    "pose": "sitting_angle",
+    "path": "crelavo-exclusive/amara/v1/poses/accepted/sitting_angle-935bf2c85075f5ce06611e03919b388b4edc65c2a6e2884ed5ab66d0f49fcafa.jpg",
+    "sha256": "935bf2c85075f5ce06611e03919b388b4edc65c2a6e2884ed5ab66d0f49fcafa",
+    "bytes": 92822,
+    "mime": "image/jpeg"
+  },
+  "kwame/fullbody_side": {
+    "slug": "kwame",
+    "pose": "fullbody_side",
+    "path": "crelavo-exclusive/kwame/v1/poses/accepted/fullbody_side-3fa3137bb42495dae5f6e33c5fbbde80ab8866c7486120c4a3589d9bede446d5.jpg",
+    "sha256": "3fa3137bb42495dae5f6e33c5fbbde80ab8866c7486120c4a3589d9bede446d5",
+    "bytes": 65235,
+    "mime": "image/jpeg"
   }
 };
