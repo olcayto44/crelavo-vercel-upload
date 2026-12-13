@@ -17,3 +17,5 @@ const worker=fs.readFileSync("src/lib/studio-agent/server-scene-worker.ts","utf8
 for(const k of ["eq(\"state\",b.state)","eq(\"updated_at\",b.updated_at)","state:\"dispatching\"","wanTransition","runwayTransition","studio_video_live_enqueue","customerVideoUserAllowed","magi2RuntimeReady","CRELAVO_SERVER_SCENE_BATCH_ENABLED","check_production_history"])assert(worker.includes(k),k);
 for(const k of ["eq(\"user_id\",c.owner)","capFor(p.scenes)!==p.capCredits","creditsReserved:false","confirm","serverSceneEnabled()"])assert((api+fs.readFileSync("src/lib/studio-agent/server-scene-contract.ts","utf8")).includes(k),k);
 assert(cron.includes("await serverSceneTick()"));assert(s.includes("/api/studio/server-scene-batch"));console.log("PASS durable scene cap, ownership, state observation and no ambiguous redispatch contracts");
+
+require("node:child_process").execFileSync(process.execPath,["scripts/studio-server-scene-worker-smoke.cjs"],{stdio:"inherit"});
