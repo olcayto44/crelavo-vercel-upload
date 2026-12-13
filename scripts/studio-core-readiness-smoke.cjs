@@ -58,8 +58,14 @@ async function request(p,origin="https://www.crelavo.com",token="test"){return P
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 (async()=>{
- const {fluxHash,verifyFluxMedia,fluxAdmission}=load("src/lib/studio-agent/flux-customer.ts",{"server-only":{},"@/lib/supabase":{supabaseAdmin:()=>{throw Error("no real db")}}});
+ const {fluxHash,verifyFluxMedia,fluxAdmission,fluxRequestBase,fluxPolicy}=load("src/lib/studio-agent/flux-customer.ts",{"server-only":{},"@/lib/supabase":{supabaseAdmin:()=>{throw Error("no real db")}}});
  const owner="11111111-1111-4111-8111-111111111111",sharp=require("sharp");
+ assert.equal(fluxRequestBase(owner),"https://queue.fal.run/fal-ai/flux/requests/"+owner);assert.throws(()=>fluxRequestBase("https://evil.test"));
+ const original=process.env.CRELAVO_FLUX_ACCEPTANCE_REQUEST_ID;process.env.CRELAVO_FLUX_ACCEPTANCE_REQUEST_ID=owner;
+ const proof={state:"verified",model:"fal-ai/flux/schnell",requestId:owner,actualMicroUsd:3146,receiptHash:"a".repeat(64),artifactSha256:"b".repeat(64)};
+ const dbFor=value=>({from(name){const q={select(){return q},eq(){return q},async maybeSingle(){return {data:name==="platform_configs"?{value}:{enabled:true,credits:100,cap_micro_usd:10000,daily_micro_usd:20000}}}};return q;}});
+ assert.equal(await fluxPolicy(dbFor(null)),false);assert.equal(await fluxPolicy(dbFor({...proof,actualMicroUsd:10001})),false);assert.equal(await fluxPolicy(dbFor(proof)),true);
+ if(original===undefined)delete process.env.CRELAVO_FLUX_ACCEPTANCE_REQUEST_ID;else process.env.CRELAVO_FLUX_ACCEPTANCE_REQUEST_ID=original;
  assert.match(fluxHash(owner,"fixture"),/^[a-f0-9]{64}$/);assert.notEqual(fluxHash(owner,"fixture"),fluxHash(owner,"different"));
  assert.equal(fluxAdmission({VERCEL_ENV:"preview",CRELAVO_FLUX_CUSTOMER_ENABLED:"1"}),false);
  const png=await sharp({create:{width:1024,height:1024,channels:3,background:"#836b42"}}).png().toBuffer();

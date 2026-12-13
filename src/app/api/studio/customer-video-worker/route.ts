@@ -9,7 +9,7 @@ import {runwayOnceAcceptance} from "@/lib/studio-agent/runway-once-acceptance";
 import {recordStudioProviderReadiness} from "@/lib/studio-agent/provider-runtime-readiness";
 import {recordMagi2Readiness} from "@/lib/studio-agent/magi2-runtime-readiness";
 import {videoLiveTick} from "@/lib/studio-agent/video-live-worker";
-import {fluxCustomerTick} from "@/lib/studio-agent/flux-customer";
+import {fluxCustomerTick,recordFluxAcceptanceEvidence} from "@/lib/studio-agent/flux-customer";
 import {tickVideoLanes} from "@/lib/studio-agent/video-lane-scheduler";
 import {customerVideoWorkerEnabled} from "@/lib/studio-agent/customer-video-config";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=120;
@@ -30,6 +30,7 @@ export async function GET(request:Request){
  const cron=process.env.CRON_SECRET?.trim();
  if(cron&&cron.length>=24&&actual==="Bearer "+cron&&process.env.GA4_SERVICE_ACCOUNT_JSON){try{after(async()=>{try{await recordNativeGscSnapshot();}catch{console.warn("native_gsc_snapshot_unconfirmed");}});}catch{console.warn("native_gsc_schedule_unavailable");}}
  if(cron&&cron.length>=24&&actual==="Bearer "+cron){try{after(async()=>{try{await recordStudioProviderReadiness()}catch{console.warn("studio_provider_readiness_unconfirmed")}})}catch{console.warn("studio_provider_readiness_schedule_unavailable")}}
+ if(cron&&cron.length>=24&&actual==="Bearer "+cron&&process.env.CRELAVO_FLUX_ACCEPTANCE_REQUEST_ID){try{after(async()=>{try{await recordFluxAcceptanceEvidence()}catch{console.warn("flux_provider_acceptance_unconfirmed")}})}catch{console.warn("flux_acceptance_schedule_unavailable")}}
  try{await recordMagi2Readiness();}catch{console.warn("magi2_readiness_write_unconfirmed");}
  try{await recordWhopHistoricalEvidence();}catch{console.warn("whop_historical_audit_unconfirmed");}
  // The shared scheduler switch is independent of any one provider's credentials.
