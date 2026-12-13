@@ -14,7 +14,7 @@ export function MobileSiteHeader() {
   const pathname = usePathname();
   const { user } = useAuth();
   const tr = pathname === "/tr" || pathname?.startsWith("/tr/");
-  const labels: Record<string,string> = {"Create":"Oluştur","Etsy Sellers":"Etsy satıcıları","Tools":"Araçlar","Pricing":"Fiyatlar","Assistant":"Asistan","Dashboard":"Panel","Studio":"Stüdyo","Video Editor":"Video editörü","Image Editor":"Görsel editörü","Media Library":"Medya kütüphanesi","Profile / Settings":"Profil / Ayarlar","Credits":"Krediler","My Productions":"Üretimlerim","Live Sales":"Canlı satış","Contact":"İletişim"};
+  const labels: Record<string,string> = {"Create":"Oluştur","Etsy Sellers":"Etsy satıcıları","Tools":"Araçlar","Pricing":"Fiyatlar","Assistant":"Asistan","Dashboard":"Panel","Studio":"Stüdyo","Video Editor":"Video editörü","Image Editor":"Görsel editörü","Media Library":"Medya kütüphanesi","Character Library":"Karakter kütüphanesi","Profile / Settings":"Profil / Ayarlar","Credits":"Krediler","My Productions":"Üretimlerim","Live Sales":"Canlı satış","Contact":"İletişim"};
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const visible = showMobileSiteHeader(pathname);
@@ -43,7 +43,7 @@ export function MobileSiteHeader() {
       <div className={styles.drawerContent}>
         <div className={styles.drawerHeading}><h2 id="crelavo-mobile-menu-title">{tr?"Menü":"Menu"}</h2><button className={styles.closeButton} type="button" aria-label={tr?"Menüyü kapat":"Close menu"} onClick={closeMenu}>{tr?"Kapat":"Close"}</button></div>
         <div className={styles.credits}><HeaderCreditPill /></div>
-        <nav className={styles.links} aria-label="Mobile menu">{mobileNavigationLinks.map(link => <Link key={link.href} href={tr&&link.href==="/pricing"?"/tr/pricing":tr&&link.href==="/etsy-sellers"?"/tr/etsy-saticilari":link.href} aria-current={pathname === link.href ? "page" : undefined} onClick={closeMenu}>{tr?labels[link.label]||link.label:link.label}</Link>)}</nav>
+        <nav className={styles.links} aria-label="Mobile menu">{mobileNavigationLinks.map(link => <Link key={link.href} href={tr&&link.href==="/dashboard/character-library"?"/dashboard/character-library?uiLang=tr":tr&&link.href==="/pricing"?"/tr/pricing":tr&&link.href==="/etsy-sellers"?"/tr/etsy-saticilari":link.href} aria-current={pathname === link.href ? "page" : undefined} onClick={closeMenu}>{tr?labels[link.label]||link.label:link.label}</Link>)}</nav>
         <nav className={styles.links}><Link href={tr?"/tr/models":"/models"} onClick={closeMenu}>{tr?"Yapay zekâ modelleri":"AI Models"}</Link></nav>
         <div className={styles.languages} aria-label="Language pages"><LanguagePageLinks /></div>
         <div className={styles.drawerAccount}><AuthHeaderControls /></div>
