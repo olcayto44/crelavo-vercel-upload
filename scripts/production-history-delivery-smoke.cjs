@@ -1,0 +1,17 @@
+const assert=require("node:assert/strict");
+const {load}=require("./studio-agent-test-loader.cjs");
+const {parseRows,verifiedHistoryDeliveryUrl}=load("src/lib/production-history.ts");
+const owner="11111111-1111-4111-8111-111111111111",id="22222222-2222-4222-8222-222222222222",sha="a".repeat(64);
+const data={id,state:"settled",credits:600,created_at:"2026-12-13T12:00:00Z",downloadEnabled:true};
+const row=parseRows([data],"MAGI-2","video")[0];
+assert.equal(row.delivery,"mp4");
+assert.equal(parseRows([{...data,state:"reserved"}],"MAGI-2","video")[0].delivery,null);
+assert.equal(parseRows([{...data,downloadEnabled:false}],"FLUX","image")[0].delivery,null);
+assert.equal(parseRows([{...data,downloadEnabled:undefined}],"Brand Kit","brand_kit")[0].delivery,"zip");
+assert.equal(parseRows([{...data,state:undefined,status:"ready",production_type:"website",output_json:{}}],"Production requests","")[0].delivery,null);
+const url="https://yahegfagwxvixjnybkaw.supabase.co/storage/v1/object/sign/studio-video-live-private/"+owner+"/"+id+"/"+sha+".mp4?token=fixture";
+const payload={ok:true,id,sha256:sha,url,mode:"preview"};
+assert.equal(verifiedHistoryDeliveryUrl(payload,owner,row,"preview"),url);
+for(const bad of [{...payload,url:url.replace(owner,id)},{...payload,url:url.replace("yahegfagwxvixjnybkaw.supabase.co","example.com")},{...payload,url:url.split("?")[0]},{...payload,mode:"download"},{...payload,id:owner},{...payload,sha256:"b".repeat(64)}])assert.throws(()=>verifiedHistoryDeliveryUrl(bad,owner,row,"preview"));
+assert.throws(()=>verifiedHistoryDeliveryUrl(payload,owner,{...row,state:"reserved"},"preview"));
+console.log("PASS production history delivery scope, settled state and no placeholder website download");
