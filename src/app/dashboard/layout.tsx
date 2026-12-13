@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DashboardNavigation } from "@/components/DashboardLanguage";
+import { DashboardNavigation, DashboardLanguageProvider } from "@/components/DashboardLanguage";
 import "./dashboard-unified.css";
 import { RequireFreeAccount } from "@/components/auth/RequireFreeAccount";
 
@@ -18,5 +18,5 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <RequireFreeAccount><DashboardNavigation/>{children}</RequireFreeAccount>;
+  return <RequireFreeAccount><DashboardLanguageProvider><DashboardNavigation/>{children}</DashboardLanguageProvider></RequireFreeAccount>;
 }
