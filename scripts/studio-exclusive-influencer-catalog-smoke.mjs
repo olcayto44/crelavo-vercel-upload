@@ -66,3 +66,11 @@ assert.deepEqual(archiveSlugs.sort(),exclusiveInfluencers.filter(m=>m.status==="
 assert.ok(archives.includes('import "server-only"')&&library.includes("exclusiveModelArchives[m.slug].version===m.identityVersion"));
 assert.ok(route.includes("archiveRegistered:")&&!route.includes("manifestPath"));
 console.log("Nine exact versioned archive registrations; paths and model data remain server-only.");
+
+const studioView=readFileSync(new URL("../src/lib/studio-agent/studio-view.ts",import.meta.url),"utf8");
+assert.ok(ui.includes("$('.preview-well').append(canvasRoot)")&&ui.includes("canvasRoot.append(canvasToolbar,canvasStatus,profile,previewTitle,previewFrame,canvasVoice,poseNote,poseGallery)"));
+assert.ok(ui.includes("tile.onclick=()=>")&&ui.includes("setPose(m,a)")&&ui.includes("exclusive-header-button")&&ui.includes("exclusiveCanvasSelection?.owner===owner"));
+assert.ok(ui.includes("m.archiveRegistered===true")&&ui.includes("These tools are independent of the selected Crelavo Exclusive character."));
+assert.ok(studioView.includes("#exclusive-character-canvas .exclusive-preview-frame")&&studioView.includes("object-fit:contain"));
+assert.ok(library.includes('name="country"')&&library.includes('name="gender"')&&library.includes('name="age"')&&library.includes('name="sector"')&&library.includes('uiLang'));
+console.log("Exclusive Canvas shows selectable real pose references, independent draft controls, and localized server-side library filters.");
