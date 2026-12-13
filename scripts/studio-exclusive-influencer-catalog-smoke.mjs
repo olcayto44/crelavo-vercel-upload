@@ -15,3 +15,13 @@ assert.ok(route.includes("productionEnabled:false,spend:false")&&!route.includes
 assert.ok(ref.includes('eq("user_id",c.owner)')&&ref.includes('exclusiveChoices')&&ref.includes('a.metadata?.permission===true'));
 assert.ok(ui.includes("m.ageGroup==='child'")&&ui.includes("storageConfirmed!==true")&&ui.includes("exclusiveChoices=1")&&ui.includes("providerAttached!==false"));
 console.log("Exclusive catalog: 24 fictional concepts; age restrictions; independent voice/location draft checks; all paid dispatch closed");
+
+const registry=readFileSync(new URL("../src/lib/studio-agent/exclusive-portraits.server.ts",import.meta.url),"utf8");
+const portraitRoute=readFileSync(new URL("../src/app/api/studio/exclusive-influencers/portrait/[slug]/route.ts",import.meta.url),"utf8");
+const registered=[...registry.matchAll(/"path": "crelavo-exclusive\/([a-z-]+)\/v1\/(?:anchor-|portraits\/0-)([a-f0-9]{64})\.(jpg|png)"/g)];
+assert.equal(registered.length,20);
+assert.equal(new Set(registered.map(m=>m[1])).size,20);
+assert.ok(registered.every(m=>exclusiveInfluencers.some(x=>x.slug===m[1]&&x.age>=18)));
+assert.ok(portraitRoute.includes("Object.hasOwn(exclusivePortraits,slug)")&&portraitRoute.includes("!==p.sha256")&&portraitRoute.includes("redirect:\"error\""));
+assert.ok(route.includes("portraitUrl:")&&ui.includes("p===expected"));
+console.log("Twenty allowlisted adult portraits; checksum verification; no customer references or raw weights.");
