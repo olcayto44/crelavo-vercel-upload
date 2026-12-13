@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import {trainingPlan,trainingTrigger,trainerInput,checkTrainingPrice,verifyTrainingWeights,trainer} from "../src/lib/studio-agent/influencer-training-contract.ts";
+import {influencerTick} from "./studio-influencer-worker.mjs";
+const id="12345678-1234-4123-8123-123456789012",ids=Array.from({length:10},(_,i)=>"12345678-1234-4123-8123-"+String(i+1).padStart(12,"0"));
+const plan={id,name:"Fictional adult test",imageIds:ids,subject:"original_fictional_adult",confirmTrainingPermission:true,confirmExternalProcessing:true};
+assert.equal(trainingPlan.safeParse(plan).success,true);
+assert.equal(trainingPlan.safeParse({...plan,imageIds:Array(10).fill(ids[0])}).success,false);
+assert.equal(trainingPlan.safeParse({...plan,confirmTrainingPermission:false}).success,false);
+assert.equal(trainingPlan.safeParse({...plan,subject:"minor"}).success,false);
+assert.equal(trainingTrigger(id),"crlv1234567812344123");
+const url="https://yahegfagwxvixjnybkaw.supabase.co/storage/v1/object/sign/studio-private/"+ids[0]+"/influencer-training/"+id+"/dataset.zip?token=fixture";
+const input=trainerInput(id,url);
+assert.equal(input.steps,1000);assert.equal(input.enable_safety_checker,true);
+assert.throws(()=>trainerInput(id,"https://example.com/dataset.zip"));
+assert.equal(checkTrainingPrice({endpoint_id:trainer,unit_price:.024,unit:"10 steps",currency:"USD"}),true);
+assert.equal(checkTrainingPrice({endpoint_id:trainer,unit_price:.025,unit:"10 steps",currency:"USD"}),false);
+assert.equal(checkTrainingPrice({endpoint_id:trainer,unit_price:.024,unit:"seconds",currency:"USD"}),false);
+const header=Buffer.from(JSON.stringify({"lora_A.weight":{dtype:"F32",shape:[128],data_offsets:[0,512]},"lora_B.weight":{dtype:"F32",shape:[128],data_offsets:[512,1024]}}));
+const length=Buffer.alloc(8);length.writeBigUInt64LE(BigInt(header.length));
+const weights=Buffer.concat([length,header,Buffer.alloc(1024)]);
+assert.equal(verifyTrainingWeights(weights).tensorCount,2);
+assert.throws(()=>verifyTrainingWeights(weights.subarray(0,weights.length-4)));
+assert.throws(()=>verifyTrainingWeights(Buffer.alloc(1500)));
+const prior=process.env.CRELAVO_INFLUENCER_PAID_ENABLED;delete process.env.CRELAVO_INFLUENCER_PAID_ENABLED;try{assert.equal(await influencerTick(),"disabled")}finally{if(prior!==undefined)process.env.CRELAVO_INFLUENCER_PAID_ENABLED=prior}
+console.log("PASS influencer permission, ten distinct refs, fixed bounded price, private URL, safe LoRA tensors and disabled worker; no provider calls");
