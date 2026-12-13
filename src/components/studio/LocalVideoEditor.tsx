@@ -1033,7 +1033,7 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled:mp4
       let verified;
       try{verified=await verifyWebmMetadata(url,{width,height,expectedSeconds:duration,recordedSeconds:recordedMs/1000},()=>cancel.current);}catch(error){URL.revokeObjectURL(url);throw error;}
       if(cancel.current){URL.revokeObjectURL(url);throw Error("Export cancelled.");}
-      output.current = url; setDownloadUrl(url);setExportResult(t("Technically checked video · ","Teknik olarak kontrol edilen video · ")+(blob.size/1048576).toFixed(1)+" MB · "+verified.width+"×"+verified.height+" · "+verified.seconds.toFixed(1)+"s");setExportPhase("Complete");
+      output.current = url; setDownloadUrl(url);setExportResult(t("Technically checked video · ","Teknik olarak kontrol edilen video · ")+(blob.size/1048576).toFixed(1)+" MB · "+verified.width+"×"+verified.height+" · "+verified.seconds.toFixed(1)+"s · "+(!verified.review?t("Frame sampling unavailable; review manually.","Kare örneklemesi alınamadı; elle inceleyin."):verified.review.nearBlackFrames||verified.review.mostlyStatic?t("Possible dark or static scenes; review before publishing.","Olası karanlık veya durağan sahneler; yayınlamadan önce inceleyin."):t("5 sampled frames; no dark/static warning. Review content and audio separately.","5 örnek kare; karanlık/durağanlık uyarısı yok. İçeriği ve sesi ayrıca inceleyin.")));setExportPhase("Complete");
       setProgress(100);
       setState(fixed.fixed
         ?"Merged video ready ("+(blob.size/1048576).toFixed(1)+" MB) · duration metadata added. Download the WebM file."
