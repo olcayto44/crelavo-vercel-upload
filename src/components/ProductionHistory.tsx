@@ -22,11 +22,11 @@ function count(v:unknown){return typeof v==="number"&&Number.isSafeInteger(v)&&v
 function parseRows(value:unknown,source:string,category:string):Row[]{
  if(!Array.isArray(value))throw Error("Invalid history");
  return value.flatMap((item:unknown)=>{
-  if(!item||typeof item!=="object")return [];
+  if(!item||typeof item!=="object")throw Error("Invalid history row");
   const x=item as Record<string,unknown>,id=str(x.id);
-  if(!uuid.test(id))return [];
+  if(!uuid.test(id))throw Error("Invalid history id");
   const created=str(x.created_at);
-  if(!created||!Number.isFinite(Date.parse(created)))return [];
+  if(!created||!Number.isFinite(Date.parse(created)))throw Error("Invalid history date");
   const type=str(x.production_type,category);
   return [{id,source,title:source==="Production requests"?str(x.title,type):source,state:str(x.state??x.status,"unknown"),created,credits:count(x.credits??x.estimated_credits),category:category||(/website/i.test(type)?"website":"")}];
  });
@@ -56,7 +56,8 @@ export function ProductionHistory(){
    }));
    if(!alive)return;
    const verified=await requireVerifiedBrowserUser();
-   if(!alive||!verified.ok||verified.user.id!==owner)return;
+   if(!alive)return;
+   if(!verified.ok||verified.user.id!==owner){setResult({owner,rows:[],unavailable:["Session"],loading:false});return;}
    const rows=responses.flatMap(x=>x.rows).sort((a,b)=>Date.parse(b.created)-Date.parse(a.created));
    setResult({owner,rows,unavailable:responses.filter(x=>!x.ok).map(x=>x.name),loading:false});
   }
