@@ -81,7 +81,8 @@ function categoryHandoff(){
  case 'website':return 'website_builder';
  case 'video':case 'documentary':case 'animation':case 'music_video':case 'drama':case 'cinematic_video':case 'anime_short_film':case 'drone_video':case 'stickman_animation':case 'studio':return 'video_quote';
  case 'video_tools':case 'video_clipping':return 'video_editor';
- case 'image':case 'visual_clone':case 'brand_kit':case 'virtual_model_studio':return 'image_editor';
+ case 'image':return 'image_quote';
+ case 'visual_clone':case 'brand_kit':case 'virtual_model_studio':return 'image_editor';
  default:return 'planning_only';
  }
 }
@@ -91,6 +92,7 @@ function appendAssistantHandoff(card){
  const options={
   video_quote:[tr?'Video model ve kredi teklifine geç':'Open video model and credit quote',tr?'Ortak kısa sahne üretimi. Tam film, şarkı veya belgesel değildir. Sunucu teklifi ve ayrıca açık onay gerekir.':'Shared short-scene generation, not a full film, song or documentary; server quote and explicit approval required.'],
   video_editor:[tr?'Video düzenleyiciyi aç':'Open video editor',tr?'Kaynağı içe aktarın; düzenleme ve teslimat seçenekleri editörde doğrulanır.':'Import a source; editing and delivery options are verified in the editor.'],
+  image_quote:[tr?'AI görsel ve kredi teklifine geç':'Open AI image quote',tr?'FLUX tek görsel, 1024×1024 PNG. Sunucu teklifi ve açık onay gerekir.':'One FLUX image, 1024×1024 PNG; server quote and explicit approval required.'],
   image_editor:[tr?'Yerel görsel düzenleyiciyi aç':'Open local image editor',tr?'Yerel kırpma, döndürme ve PNG dışa aktarma. AI görsel üretimi değildir.':'Local crop, rotation and PNG export. Not AI generation.']
  };
  if(action==='image_editor'&&!['image','character','brand'].includes(current.kind))return;
@@ -100,6 +102,7 @@ function appendAssistantHandoff(card){
   if(!session||mode!=='real'||categoryHandoff()!==action)return;
   if(action==='video_quote'){const panel=$('.studio-video-plan');if(panel){panel.scrollIntoView({block:'nearest'});panel.querySelector('textarea')?.focus();}}
   else if(action==='video_editor')openStudioVideoEditor();
+  else if(action==='image_quote'){const panel=$('.studio-image-quote');if(panel){panel.scrollIntoView({block:'nearest'});panel.querySelector('textarea')?.focus();}}
   else if(action==='image_editor')openStudioImageEditor();
  };
  card.append(node('small',detail),button);
@@ -153,6 +156,23 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
   button.onclick=()=>showAux('brief');card.appendChild(button);
   appendAssistantHandoff(card);
   messages.appendChild(card);
+ }
+ if(categoryHandoff()==='image_quote'&&mode==='real'&&!status?.isolatedPreview&&session){
+  const tr=language==='tr',owner=session.userId,scope=epoch;
+  const panel=node('section',undefined,'studio-image-quote');panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #594071;border-radius:12px;display:grid;gap:8px';
+  panel.append(node('strong','FLUX.1 Schnell'),node('small',tr?'Tek özgün görsel · 1024×1024 PNG · metinden görsele · referans aktarılmaz.':'One original 1024×1024 PNG · text to image · no reference transfer.'));
+  const prompt=node('textarea');prompt.rows=3;prompt.maxLength=1000;prompt.value=(project?.messages||[]).filter(m=>m.role==='user').slice(-8).map(m=>m.content).join('\n').slice(-1000);
+  const q=node('button',tr?'Kredi teklifini kontrol et':'Check credit quote'),reserve=node('button',tr?'100 krediyi ayır ve sıraya al':'Reserve 100 credits and queue'),refresh=node('button',tr?'Görsel geçmişi':'Image history'),edit=node('button',tr?'Yerel görsel düzenleyiciyi aç':'Open local image editor'),msg=node('small'),history=node('div');
+  for(const button of [q,reserve,refresh,edit])button.type='button';
+  reserve.disabled=true;let offer=null,working=false,revision=0;
+  const valid=()=>panel.isConnected&&session?.userId===owner&&epoch===scope&&current.id==='image';
+  const clear=()=>{revision++;offer=null;reserve.disabled=true;};
+  prompt.oninput=clear;edit.onclick=()=>{if(valid())openStudioImageEditor();};
+  const loadHistory=async()=>{if(!valid())return;refresh.disabled=true;try{const rows=await request('/api/studio/flux-customer');if(!valid())return;if(!Array.isArray(rows.entries))throw Error('history');history.replaceChildren();for(const j of rows.entries){if(!/^[a-f0-9-]{36}$/i.test(j.id))continue;const line=node('div');line.append(node('small',j.state+' · '+j.credits+' '+(tr?'kredi':'credits')));if(j.cancelEnabled===true){const cancel=node('button',tr?'İptal et':'Cancel');cancel.type='button';cancel.onclick=async()=>{if(!valid()||!confirm(tr?'Rezervasyonu iptal et?':'Cancel reservation?'))return;cancel.disabled=true;try{await request('/api/studio/flux-customer',{action:'cancel',id:j.id,confirmCancel:true});await loadHistory()}catch{if(valid())msg.textContent=tr?'İptal doğrulanamadı.':'Cancellation unconfirmed.'}};line.append(cancel)}if(j.downloadEnabled===true){const download=node('button',tr?'PNG indir':'Download PNG');download.type='button';download.onclick=async()=>{if(!valid())return;download.disabled=true;try{const out=await request('/api/studio/flux-customer?download='+encodeURIComponent(j.id));if(!valid())return;const u=new URL(out.url);if(out.id!==j.id||u.origin!=='https://yahegfagwxvixjnybkaw.supabase.co'||u.pathname!=='/storage/v1/object/sign/studio-final-private/flux/'+owner+'/'+j.id+'/'+out.sha256+'.png'||!u.searchParams.get('token'))throw Error('delivery');const a=node('a');a.href=u.href;a.download='crelavo-image.png';a.rel='noreferrer';document.body.append(a);a.click();a.remove()}catch{if(valid())msg.textContent=tr?'Teslimat doğrulanamadı.':'Delivery unconfirmed.'}finally{download.disabled=false}};line.append(download)}history.append(line)}}catch{if(valid())msg.textContent=tr?'Geçmiş alınamadı.':'History unavailable.'}finally{if(valid())refresh.disabled=false}};
+  refresh.onclick=loadHistory;
+  q.onclick=async()=>{if(!valid()||working||!prompt.value.trim())return;clear();const v=revision,text=prompt.value.trim();q.disabled=true;try{const a=await request('/api/studio/flux-customer',{action:'quote',prompt:text});if(!valid()||v!==revision||prompt.value.trim()!==text)return;if(a.credits!==100||a.spend!==false||a.productionStarted!==false)throw Error('quote');msg.textContent=a.tariffActive===true?('100 '+(tr?'kredi · Eksik: ':'credits · Shortfall: ')+a.shortfall):(tr?'Görsel üretim henüz açık değil.':'Image generation is not enabled.');if(a.canRequestProduction===true&&/^[a-f0-9]{64}$/.test(a.planHash)){offer={id:crypto.randomUUID(),prompt:text,planHash:a.planHash};reserve.disabled=false}}catch{if(valid())msg.textContent=tr?'Teklif doğrulanamadı.':'Quote unconfirmed.'}finally{if(valid())q.disabled=false}};
+  reserve.onclick=async()=>{if(!valid()||!offer||working||offer.prompt!==prompt.value.trim())return;if(!confirm(tr?'Bir FLUX görseli için 100 üretim kredisi ayır?':'Reserve 100 production credits for one FLUX image?'))return;const a=offer;clear();working=true;prompt.disabled=true;q.disabled=true;try{const result=await request('/api/studio/flux-customer',{action:'reserve',...a,confirmHold:true});if(valid()){msg.textContent=String(result.state);await loadHistory()}}catch{if(valid()){msg.textContent=tr?'İşlem doğrulanamadı; tekrar üretmeden önce geçmişi kontrol edin.':'Unconfirmed; check history before submitting again.';await loadHistory()}}finally{if(valid()){working=false;prompt.disabled=false;q.disabled=false}}};
+  panel.append(prompt,q,reserve,msg,refresh,history,edit);messages.append(panel);
  }
  if((categoryHandoff()==='video_quote'||['video','clips','video_edit','series','avatar','localization'].includes(current.kind))&&mode==='real'){
   const panel=node('section',undefined,'studio-video-plan');
