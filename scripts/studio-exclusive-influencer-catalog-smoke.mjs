@@ -127,3 +127,6 @@ console.log("Chinese Studio production control translations, reverse switching a
 for(const [en,tr,zh] of [["Website Preview","Web sitesi önizlemesi","网站预览"],["Edit pages","Sayfaları düzenle","编辑多个页面"],["Responsive preview","Duyarlı tasarım önizlemesi","响应式预览"]]){assert.equal(labels.translate(en,"tr"),tr);assert.equal(labels.translate(en,"zh"),zh);assert.equal(labels.translate(zh,"en"),en);}
 assert.ok(studioView.includes('src="/crelavo-minimal-logo.svg"'));
 console.log("Website controls and official Studio logo checked.");
+
+for(const [en,tr,zh] of [["Variations (0)","Varyasyonlar (0)","变体（0）"],["Character References & Consistency","Karakter referansları ve tutarlılık","角色参考与一致性"]]){assert.equal(labels.translate(en,"tr"),tr);assert.equal(labels.translate(en,"zh"),zh);}
+console.log("Character workspace labels checked.");
