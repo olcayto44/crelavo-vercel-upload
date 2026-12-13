@@ -22,7 +22,7 @@ try{
  await mk(mask,"color=c=black:s=320x180:r=25,drawbox=x=80:y=40:w=80:h=80:color=white:t=fill",false);
  await mk(out,base,true);
  await mk(bad,"color=c=blue:s=320x180:r=25",true);
- const [s,m,r,d]=await Promise.all([orig,mask,out,bad].map(readFile));
+ const [s,m,r,d]=await Promise.all([orig,mask,out,bad].map(path=>readFile(path)));
  const ok=await inspectFullMaskQuality(s,m,r);assert.equal(ok.decision,"candidate",JSON.stringify(ok));assert.equal(ok.frameCount,50);assert.equal(ok.audio.channels.length,2);
  assert.equal((await inspectFullMaskQuality(s,m,s)).decision,"manual_review");
  assert.equal((await inspectFullMaskQuality(s,m,d)).decision,"manual_review");
