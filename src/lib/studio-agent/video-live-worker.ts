@@ -35,7 +35,7 @@ async function videoTick(db:ReturnType<typeof supabaseAdmin>,key:string,host:str
  if(!customer){
   const account=await db.auth.admin.getUserById(pilotOwner);if(account.error||!account.data.user?.email_confirmed_at||!process.env.ADMIN_EMAIL?.trim()||account.data.user.email?.trim().toLowerCase()!==process.env.ADMIN_EMAIL.trim().toLowerCase())return {state:"owner_unverified",processed:0};
  }
- const query=db.from("studio_video_live_reservations").select("id,user_id,quote_hash,pack_id,credits,duration,aspect,prompt,estimated_micro_usd,state,tariff_version,audio_reference_id,audio_reference_sha256").eq("state","reserved");
+ const query=db.from("studio_video_live_reservations").select(isolated?"id,user_id,quote_hash,pack_id,credits,duration,aspect,prompt,estimated_micro_usd,state,tariff_version":"id,user_id,quote_hash,pack_id,credits,duration,aspect,prompt,estimated_micro_usd,state,tariff_version,audio_reference_id,audio_reference_sha256").eq("state","reserved");
  const lane=customer?query.eq("tariff_version",customerVideoTariff):query.eq("user_id",pilotOwner).eq("tariff_version",process.env.CRELAVO_VIDEO_LIVE_TARIFF_VERSION!);
  const rows=await (isolated?lane.in("id",isolated.map(s=>s.id)):lane).order("created_at").order("id").limit(1);
  if(rows.error)throw Error("queue");const r=rows.data?.[0];if(!r)return {state:"idle",processed:0};
@@ -69,6 +69,7 @@ async function videoTick(db:ReturnType<typeof supabaseAdmin>,key:string,host:str
   const claim=async(hash:string)=>hash===p.requestHash&&await rpc("studio_video_live_claim",{p_user:owner,p_id:r.id,p_quote:p.quoteHash,p_request:hash})===true;
   let signed:string|undefined;
   if(ref){if(!magiAudioReferenceEnabled())return {state:"audio_reference_disabled",processed:0};try{signed=await stageMagiAudio(db,owner,r.id,ref)}catch{await rpc("studio_video_live_cancel",{p_user:owner,p_id:r.id});await cleanup();return {state:"audio_reference_unavailable_refunded",processed:1}}}
+  if(ref&&!signed)throw Error("audio_reference_url_missing");
   const result=ref&&signed?await submitStudioAudioOnce(input,ref,signed,key,claim,fetch):await submitStudioVideoOnce(input,key,claim,fetch);
   await observe(result.observation,result.taskId,null);return {state:result.observation,processed:1};
  }
