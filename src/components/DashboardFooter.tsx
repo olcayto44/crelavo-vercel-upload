@@ -1,3 +1,4 @@
+import {DashboardText} from "@/components/DashboardLanguage";
 export function DashboardFooter() {
   return (
     <>
@@ -66,12 +67,12 @@ html body main.cdx-full-page {
 }
 `}</style>
       <footer className="cdx-foot" role="contentinfo">
-        <p className="cdx-foot-copy">© {new Date().getFullYear()} Crelavo. All rights reserved.</p>
+        <p className="cdx-foot-copy">© {new Date().getFullYear()} Crelavo. <DashboardText value="All rights reserved."/></p>
         <nav className="cdx-foot-links" aria-label="Legal">
-          <a href="/terms">Terms</a>
-          <a href="/privacy">Privacy</a>
-          <a href="/refund-policy">Refunds</a>
-          <a href="/dashboard/contact">Contact</a>
+          <a href="/terms"><DashboardText value="Terms"/></a>
+          <a href="/privacy"><DashboardText value="Privacy"/></a>
+          <a href="/refund-policy"><DashboardText value="Refunds"/></a>
+          <a href="/dashboard/contact"><DashboardText value="Contact"/></a>
         </nav>
       </footer>
     </>

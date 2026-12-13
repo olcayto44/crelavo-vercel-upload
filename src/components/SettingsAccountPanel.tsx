@@ -2,6 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase";
+import { useDashboardLanguage, dashboardLanguages } from "@/components/DashboardLanguage";
+import { AdvertisingPreferences } from "@/components/GoogleAdsConversion";
 
 type AccountUser = { email: string } | null;
 type NoticeState = { production: boolean; billing: boolean; product: boolean };
@@ -81,7 +83,10 @@ function readStored<T>(key: string, fallback: T): T {
   }
 }
 
+export function DashboardAdvertisingPreferences(){ const {language}=useDashboardLanguage(); return <AdvertisingPreferences tr={language==="tr"}/>; }
+
 export function SettingsAccountPanel() {
+  const {language:interfaceLanguage,choose,t}=useDashboardLanguage();
   const [user, setUser] = useState<AccountUser>(null);
   const [authLoaded, setAuthLoaded] = useState(false);
   const [language, setLanguage] = useState("en");
@@ -118,12 +123,13 @@ export function SettingsAccountPanel() {
 
   useEffect(() => {
     if (!authLoaded) return;
-    const shared=localStorage.getItem("clipora_language");
-    setLanguage(["en","tr","de","fr","es","ar","zh"].includes(shared||"")?shared!:readStored(storageKey("lang"), { lang: "en" }).lang);
+
     setNotices(readStored(storageKey("notify"), { production: true, billing: true, product: false }));
     setMembers(readStored<{ members: TeamMember[] }>(storageKey("team"), { members: [] }).members || []);
     setTwoFaOn(Boolean(readStored(storageKey("twofa"), { on: false }).on));
   }, [authLoaded, user?.email]);
+
+  useEffect(()=>{setLanguage(interfaceLanguage)},[interfaceLanguage]);
 
   async function api(path: string, body: Record<string, unknown>) {
     try {
@@ -196,11 +202,10 @@ export function SettingsAccountPanel() {
   function saveLanguage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!requireUser("lang")) return;
-    if(!["en","tr","de","fr","es","ar","zh"].includes(language))return;
-    localStorage.setItem(storageKey("lang"), JSON.stringify({ lang: language }));
-    localStorage.setItem("clipora_language",language);
-    window.dispatchEvent(new Event("clipora-language-change"));
-    document.documentElement.lang = language;
+    const selected=dashboardLanguages.find(code=>code===language);
+    if(!selected)return;
+    localStorage.setItem(storageKey("lang"), JSON.stringify({ lang: selected }));
+    choose(selected);
     setMessage("lang", "Language preference saved on this browser.");
   }
 
@@ -223,7 +228,7 @@ export function SettingsAccountPanel() {
     setMembers(next);
     localStorage.setItem(storageKey("team"), JSON.stringify({ members: next }));
     event.currentTarget.reset();
-    setMessage("team", "Member added. They sign in with Google or an email link.");
+    setMessage("team", "Member added to the local list. Account access is unchanged.");
   }
 
   function removeMember(email: string) {
@@ -235,23 +240,23 @@ export function SettingsAccountPanel() {
   }
 
   const teamRows: TeamMember[] = user ? [{ email: user.email, role: "owner" }, ...members.filter((member) => member.email !== user.email)] : members;
-  const message = (key: string) => <p className={`cdx-set-msg${messages[key]?.error ? " is-err" : ""}`} data-cdx-msg={key} hidden={!messages[key]?.text}>{messages[key]?.text}</p>;
+  const message = (key: string) => <p className={`cdx-set-msg${messages[key]?.error ? " is-err" : ""}`} data-cdx-msg={key} hidden={!messages[key]?.text}>{t(messages[key]?.text||"")}</p>;
 
   return (
     <section className={`cdx-settings${authLoaded && !user ? " is-guest" : ""}`} data-cdx="settings-account">
       <style id="cdx-settings-account-css">{SETTINGS_CSS}</style>
-      {authLoaded && !user ? <p className="cdx-set-auth" data-cdx-auth-guest>Not signed in? <a href="/join?mode=signin">Sign in</a> to change login, language, notifications or team.</p> : null}
+      {authLoaded && !user ? <p className="cdx-set-auth" data-cdx-auth-guest>{t("Not signed in?")}<a href="/join?mode=signin">{t("Sign in")}</a>{t("to change login, language, notifications or team.")}</p> : null}
 
       <div className="cdx-set-grid">
-        <article className="cdx-set-card"><h3>Email</h3><p>Dashboard sign-in email. Use the same email as Whop checkout so credits match. A change sends a confirmation link.</p><form id="cdx-set-email" className="cdx-set-form" noValidate onSubmit={submitEmail}><label htmlFor="cdx-set-email-current">Current email</label><input id="cdx-set-email-current" type="email" autoComplete="username" readOnly placeholder="Sign in to see your email" value={user?.email || ""} /><label htmlFor="cdx-set-email-new">New email</label><input id="cdx-set-email-new" name="email" type="email" autoComplete="email" placeholder="you@company.com" /><label htmlFor="cdx-set-email-confirm">Confirm new email</label><input id="cdx-set-email-confirm" name="emailConfirm" type="email" autoComplete="email" placeholder="Repeat new email" /><button className="cdx-btn" type="submit">Send confirmation</button>{message("email")}</form></article>
-        <article className="cdx-set-card"><h3>Password</h3><p>Optional backup. Sign-in already works with Google or an email link. Skip this if you do not want a password.</p><form id="cdx-set-password" className="cdx-set-form" noValidate onSubmit={submitPassword}><label htmlFor="cdx-set-pass-new">New password</label><input id="cdx-set-pass-new" name="password" type="password" autoComplete="new-password" minLength={8} placeholder="At least 8 characters" /><label htmlFor="cdx-set-pass-confirm">Confirm password</label><input id="cdx-set-pass-confirm" name="passwordConfirm" type="password" autoComplete="new-password" minLength={8} placeholder="Repeat password" /><button className="cdx-btn" type="submit">Save password</button>{message("password")}</form></article>
-        <article className="cdx-set-card"><h3>Two-factor authentication</h3><p>Authenticator app for this Crelavo login. Checkout stays on Whop.</p><div className="cdx-set-row"><span className={`cdx-set-pill${twoFaOn ? " is-on" : ""}`} id="cdx-set-2fa-state">{twoFaOn ? "On" : "Off"}</span></div><form id="cdx-set-2fa" className="cdx-set-form" noValidate onSubmit={submitTwoFa}>{twoFaSetup ? <div id="cdx-set-2fa-setup"><p className="cdx-set-help" id="cdx-set-2fa-secret">{twoFaSecret ? `Add this key in your authenticator app: ${twoFaSecret}` : "Add Crelavo in your authenticator app, then enter the 6-digit code."}</p><label htmlFor="cdx-set-2fa-code">Verification code</label><input id="cdx-set-2fa-code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="6-digit code" /></div> : null}<button className="cdx-btn" id="cdx-set-2fa-btn" type="submit">{twoFaOn ? "Disable 2FA" : twoFaSetup ? "Verify code" : "Enable 2FA"}</button>{message("2fa")}</form></article>
-        <article className="cdx-set-card"><h3>Language</h3><p>Choose the interface language on this browser. English is the default. Studio uses this preference; individual pages may support fewer languages.</p><form id="cdx-set-lang" className="cdx-set-form" onSubmit={saveLanguage}><label htmlFor="cdx-set-lang-select">Language</label><select id="cdx-set-lang-select" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="tr">Türkçe</option><option value="es">Español</option><option value="ar">العربية</option><option value="zh">简体中文</option></select><button className="cdx-btn" type="submit">Save language</button>{message("lang")}</form></article>
+        <article className="cdx-set-card"><h3>{t("Email")}</h3><p>{t("Dashboard sign-in email. Use the same email as Whop checkout so credits match. A change sends a confirmation link.")}</p><form id="cdx-set-email" className="cdx-set-form" noValidate onSubmit={submitEmail}><label htmlFor="cdx-set-email-current">{t("Current email")}</label><input id="cdx-set-email-current" type="email" autoComplete="username" readOnly placeholder={t("Sign in to see your email")} value={user?.email || ""} /><label htmlFor="cdx-set-email-new">{t("New email")}</label><input id="cdx-set-email-new" name="email" type="email" autoComplete="email" placeholder="you@company.com" /><label htmlFor="cdx-set-email-confirm">{t("Confirm new email")}</label><input id="cdx-set-email-confirm" name="emailConfirm" type="email" autoComplete="email" placeholder={t("Repeat new email")} /><button className="cdx-btn" type="submit">{t("Send confirmation")}</button>{message("email")}</form></article>
+        <article className="cdx-set-card"><h3>{t("Password")}</h3><p>{t("Optional backup. Sign-in already works with Google or an email link. Skip this if you do not want a password.")}</p><form id="cdx-set-password" className="cdx-set-form" noValidate onSubmit={submitPassword}><label htmlFor="cdx-set-pass-new">{t("New password")}</label><input id="cdx-set-pass-new" name="password" type="password" autoComplete="new-password" minLength={8} placeholder={t("At least 8 characters")} /><label htmlFor="cdx-set-pass-confirm">{t("Confirm password")}</label><input id="cdx-set-pass-confirm" name="passwordConfirm" type="password" autoComplete="new-password" minLength={8} placeholder={t("Repeat password")} /><button className="cdx-btn" type="submit">{t("Save password")}</button>{message("password")}</form></article>
+        <article className="cdx-set-card"><h3>{t("Two-factor authentication")}</h3><p>{t("Authenticator app for this Crelavo login. Checkout stays on Whop.")}</p><div className="cdx-set-row"><span className={`cdx-set-pill${twoFaOn ? " is-on" : ""}`} id="cdx-set-2fa-state">{t(twoFaOn ? "On" : "Off")}</span></div><form id="cdx-set-2fa" className="cdx-set-form" noValidate onSubmit={submitTwoFa}>{twoFaSetup ? <div id="cdx-set-2fa-setup"><p className="cdx-set-help" id="cdx-set-2fa-secret">{twoFaSecret ? t("Add this key in your authenticator app:")+" "+twoFaSecret : t("Add Crelavo in your authenticator app, then enter the 6-digit code.")}</p><label htmlFor="cdx-set-2fa-code">{t("Verification code")}</label><input id="cdx-set-2fa-code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder={t("6-digit code")} /></div> : null}<button className="cdx-btn" id="cdx-set-2fa-btn" type="submit">{t(twoFaOn ? "Disable 2FA" : twoFaSetup ? "Verify code" : "Enable 2FA")}</button>{message("2fa")}</form></article>
+        <article className="cdx-set-card"><h3>{t("Language")}</h3><p>{t("Choose the interface language on this browser. English is the default. Studio uses this preference; individual pages may support fewer languages.")}</p><form id="cdx-set-lang" className="cdx-set-form" onSubmit={saveLanguage}><label htmlFor="cdx-set-lang-select">{t("Language")}</label><select id="cdx-set-lang-select" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="tr">Türkçe</option><option value="es">Español</option><option value="ar">العربية</option><option value="zh">简体中文</option></select><button className="cdx-btn" type="submit">{t("Save language")}</button>{message("lang")}</form></article>
       </div>
 
-      <article className="cdx-set-card"><h3>Notifications</h3><p>Email notices for this dashboard. Production and billing stay on unless you turn them off.</p><form id="cdx-set-notify" className="cdx-set-form" onSubmit={saveNotices}><label className="cdx-set-check"><input id="cdx-set-n-prod" type="checkbox" checked={notices.production} onChange={(event) => setNotices({ ...notices, production: event.target.checked })} /><span>Production status</span></label><label className="cdx-set-check"><input id="cdx-set-n-bill" type="checkbox" checked={notices.billing} onChange={(event) => setNotices({ ...notices, billing: event.target.checked })} /><span>Billing and credits</span></label><label className="cdx-set-check"><input id="cdx-set-n-news" type="checkbox" checked={notices.product} onChange={(event) => setNotices({ ...notices, product: event.target.checked })} /><span>Product updates</span></label><button className="cdx-btn" type="submit">Save notifications</button>{message("notify")}</form></article>
+      <article className="cdx-set-card"><h3>{t("Notifications")}</h3><p>{t("Email notices for this dashboard. Production and billing stay on unless you turn them off.")}</p><form id="cdx-set-notify" className="cdx-set-form" onSubmit={saveNotices}><label className="cdx-set-check"><input id="cdx-set-n-prod" type="checkbox" checked={notices.production} onChange={(event) => setNotices({ ...notices, production: event.target.checked })} /><span>{t("Production status")}</span></label><label className="cdx-set-check"><input id="cdx-set-n-bill" type="checkbox" checked={notices.billing} onChange={(event) => setNotices({ ...notices, billing: event.target.checked })} /><span>{t("Billing and credits")}</span></label><label className="cdx-set-check"><input id="cdx-set-n-news" type="checkbox" checked={notices.product} onChange={(event) => setNotices({ ...notices, product: event.target.checked })} /><span>{t("Product updates")}</span></label><button className="cdx-btn" type="submit">{t("Save notifications")}</button>{message("notify")}</form></article>
 
-      <article className="cdx-set-card"><h3>Team members</h3><p>People who can open this workspace. Each person signs in with Google or an email link.</p><form id="cdx-set-team" className="cdx-set-form" noValidate onSubmit={addMember}><div className="cdx-set-team-add"><div><label htmlFor="cdx-set-team-email">Member email</label><input id="cdx-set-team-email" name="memberEmail" type="email" autoComplete="off" placeholder="name@company.com" /></div><div><label htmlFor="cdx-set-team-role">Role</label><select id="cdx-set-team-role" name="memberRole" defaultValue="member"><option value="member">Member</option><option value="admin">Admin</option></select></div><button className="cdx-btn" type="submit">Add member</button></div>{message("team")}</form><ul className="cdx-set-team-list" id="cdx-set-team-list">{teamRows.length ? teamRows.map((member) => <li key={`${member.role}:${member.email}`}><span>{member.email} · {member.role}</span>{member.role !== "owner" ? <button type="button" onClick={() => removeMember(member.email)}>Remove</button> : null}</li>) : <li>No members yet. You are the owner after you sign in.</li>}</ul></article>
+      <article className="cdx-set-card"><h3>{t("Team members")}</h3><p>{t("Local team list on this browser. Adding a member here does not grant account access.")}</p><form id="cdx-set-team" className="cdx-set-form" noValidate onSubmit={addMember}><div className="cdx-set-team-add"><div><label htmlFor="cdx-set-team-email">{t("Member email")}</label><input id="cdx-set-team-email" name="memberEmail" type="email" autoComplete="off" placeholder="name@company.com" /></div><div><label htmlFor="cdx-set-team-role">{t("Role")}</label><select id="cdx-set-team-role" name="memberRole" defaultValue="member"><option value="member">{t("Member")}</option><option value="admin">{t("Admin")}</option></select></div><button className="cdx-btn" type="submit">{t("Add member")}</button></div>{message("team")}</form><ul className="cdx-set-team-list" id="cdx-set-team-list">{teamRows.length ? teamRows.map((member) => <li key={`${member.role}:${member.email}`}><span>{member.email} · {t(member.role==="owner"?"Owner":member.role==="admin"?"Admin":"Member")}</span>{member.role !== "owner" ? <button type="button" onClick={() => removeMember(member.email)}>{t("Remove")}</button> : null}</li>) : <li>{t("No members yet. You are the owner after you sign in.")}</li>}</ul></article>
     </section>
   );
 }
