@@ -158,8 +158,8 @@ export default function LocalAssetLibrary({allowAnonymousLocalSave=false,cloudSy
        <strong style={{display:"block",fontSize:12}}>{item.name}</strong><small>{t(title(item.kind))} · {(item.size/1048576).toFixed(1)} MB</small>
       </button>):<p style={{fontSize:12,color:"#aeb8cc"}}>{t("No references saved for this category.")}</p>}
      </div>
-     {selection&&records.some(r=>{t("r.key===selection)&&")}<div style={{border:"1px solid #34445d",borderRadius:10,padding:12}}>
-      {preview?(selectedMime.startsWith("image/")?<img src={preview} alt={t("Saved reference preview")} style={{maxHeight:200,maxWidth:"100%",objectFit:"contain"}}/>{t(":selectedMime.startsWith(\"video/\")?")}<video src={preview} controls style={{maxHeight:200,maxWidth:"100%"}}/>{t(":selectedMime.startsWith(\"audio/\")?")}<audio src={preview} controls/>{t(":null):")}<p>{t("Loading reference…")}</p>}
+     {selection&&records.some(r=>r.key===selection)&&<div style={{border:"1px solid #34445d",borderRadius:10,padding:12}}>
+      {preview?(selectedMime.startsWith("image/")?<img src={preview} alt={t("Saved reference preview")} style={{maxHeight:200,maxWidth:"100%",objectFit:"contain"}}/>:selectedMime.startsWith("video/")?<video src={preview} controls style={{maxHeight:200,maxWidth:"100%"}}/>:selectedMime.startsWith("audio/")?<audio src={preview} controls/>:null):<p>{t("Loading reference…")}</p>}
       <p style={{fontSize:12,whiteSpace:"pre-wrap"}}>{records.find(r=>r.key===selection)?.description||t("No description")}</p>
       <div style={{display:"flex",gap:9,flexWrap:"wrap"}}>
         <button onClick={()=>useInStudio(selection)} disabled={busy} style={{background:"#7c5cff",color:"#fff",border:0,padding:"8px 13px",borderRadius:8}}>{t("Use notes in Studio brief")}</button>
