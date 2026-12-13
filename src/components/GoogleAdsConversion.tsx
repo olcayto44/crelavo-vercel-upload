@@ -9,15 +9,9 @@ const conversionLabel = "X2QhCJeArfAcELjIhdJE";
 
 export function GoogleAdsTag() {
   const pathname = usePathname();
-  const [choice,setChoice] = useState<"granted"|"denied"|null>(null);
-  const [ready,setReady] = useState(false);
-  const [editing,setEditing] = useState(false);
-  const tr = pathname === "/tr" || pathname?.startsWith("/tr/");
   useEffect(() => {
     function sync() {
       const next = readAdsChoice();
-      setChoice(next);
-      setReady(true);
       window.dataLayer = window.dataLayer || [];
       window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
       const permitted = next === "granted";
@@ -44,17 +38,30 @@ export function GoogleAdsTag() {
       window.removeEventListener("focus",sync);
     };
   },[pathname]);
-  if (!ready || pathname?.startsWith("/admin")) return null;
-  const choose = (next:"granted"|"denied") => { setAdsChoice(next);setEditing(false); };
-  return <aside aria-label={tr?"Reklam ölçüm tercihleri":"Advertising measurement preferences"} className="crelavo-ad-preferences" style={{position:"relative",width:"100%",boxSizing:"border-box",background:"#101827",color:"#e2e8f0",borderBottom:"1px solid #263348",padding:choice&&!editing?"4px 20px":"12px 20px",fontSize:13}}>
-    {choice && !editing ? <button className="crelavo-ad-choice" style={{background:"transparent",border:0,color:"#cbd5e1",fontSize:12,padding:"6px 0",cursor:"pointer"}} type="button" onClick={()=>setEditing(true)}>{tr?"Reklam tercihleri":"Ad preferences"}</button> : <>
-      <p style={{margin:"0 0 10px"}}>{tr?"Reklamların satışa etkisini ölçmek için reklam tıklama kimliğini 30 gün saklamamıza ve Google ile paylaşmamıza izin verebilirsiniz. İzin vermeden de satın alabilirsiniz.":"Allow us to store your ad click ID for 30 days and share it with Google to measure advertising sales. You can purchase without agreeing."}</p>
-      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-        <button style={{border:"1px solid #64748b",borderRadius:8,background:"transparent",color:"#f8fafc",padding:"9px 16px",minHeight:40,cursor:"pointer"}} type="button" onClick={()=>choose("denied")}>{tr?"Reddet":"Decline"}</button>
-        <button style={{border:"1px solid #64748b",borderRadius:8,background:"transparent",color:"#f8fafc",padding:"9px 16px",minHeight:40,cursor:"pointer"}} type="button" onClick={()=>choose("granted")}>{tr?"İzin ver":"Allow"}</button>
-      </div>
-    </>}
-  </aside>;
+  // No global banner or layout shift. Missing/expired consent remains denied.
+  return null;
+}
+
+export function AdvertisingPreferences({tr=false}:{tr?:boolean}={}) {
+  const [choice,setChoice] = useState<"granted"|"denied"|null>(null);
+  const [ready,setReady] = useState(false);
+  useEffect(()=>{
+    const sync=()=>{setChoice(readAdsChoice());setReady(true)};
+    sync();
+    window.addEventListener(ADS_CONSENT_EVENT,sync);
+    window.addEventListener("storage",sync);
+    return()=>{window.removeEventListener(ADS_CONSENT_EVENT,sync);window.removeEventListener("storage",sync)};
+  },[]);
+  const choose=(next:"granted"|"denied")=>setAdsChoice(next);
+  return <section id="advertising-preferences" aria-label={tr?"Reklam ölçüm tercihleri":"Advertising measurement preferences"} style={{border:"1px solid #334155",borderRadius:12,padding:16,margin:"16px 0",color:"inherit"}}>
+    <h2>{tr?"Reklam ölçüm tercihleri":"Advertising measurement preferences"}</h2>
+    <p>{tr?"Reklamların satışa etkisini ölçmek için reklam tıklama kimliğini 30 gün saklamamıza ve Google ile paylaşmamıza izin verebilirsiniz. İzin vermeden de satın alabilirsiniz.":"Allow us to store your ad click ID for 30 days and share it with Google to measure advertising sales. You can purchase without agreeing."}</p>
+    <p role="status">{!ready?(tr?"Tercih yükleniyor…":"Loading preference…"):choice==="granted"?(tr?"Ölçüme izin verildi.":"Measurement allowed."):choice==="denied"?(tr?"Ölçüm reddedildi.":"Measurement declined."):(tr?"İzin verilmedi; reklam ölçümü kapalı.":"No consent given; advertising measurement disabled.")}</p>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+      <button className="btn secondary" type="button" disabled={!ready} aria-pressed={choice==="denied"} onClick={()=>choose("denied")}>{tr?"Reddet":"Decline"}</button>
+      <button className="btn secondary" type="button" disabled={!ready} aria-pressed={choice==="granted"} onClick={()=>choose("granted")}>{tr?"İzin ver":"Allow"}</button>
+    </div>
+  </section>;
 }
 
 type TrialCtaLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {

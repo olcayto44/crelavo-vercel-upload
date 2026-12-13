@@ -1,6 +1,6 @@
 export const mobileNavigationLinks = [
   { label: "Create", href: "/categories" }, { label: "Etsy Sellers", href: "/etsy-sellers" }, { label: "Tools", href: "/tools" }, { label: "Pricing", href: "/pricing" },
-  { label: "Assistant", href: "/dashboard/studio" }, { label: "Dashboard", href: "/dashboard" }, { label: "Studio", href: "/studio" }, { label: "Video Editor", href: "/tools/video-editor" }, { label: "Image Editor", href: "/tools/image-editor" }, { label: "Media Library", href: "/tools/media-library" },
+  { label: "Assistant", href: "/dashboard/studio" }, { label: "Dashboard", href: "/dashboard" }, { label: "Studio", href: "/studio" }, { label: "Video Editor", href: "/tools/video-editor" }, { label: "Image Editor", href: "/tools/image-editor" }, { label: "Media Library", href: "/tools/media-library" }, { label: "Character Library", href: "/dashboard/character-library" },
   { label: "Profile / Settings", href: "/dashboard/settings" }, { label: "Credits", href: "/dashboard/credits" },
   { label: "My Productions", href: "/dashboard/productions" }, { label: "Live Sales", href: "/live-sales-credits" },
   { label: "Drone", href: "/drone-credits" }, { label: "Contact", href: "/contact" }, { label: "Blog", href: "/blog" }

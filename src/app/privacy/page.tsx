@@ -1,3 +1,4 @@
+import { AdvertisingPreferences } from "@/components/GoogleAdsConversion";
 import Link from "next/link";
 
 export const metadata = {
@@ -35,6 +36,7 @@ export default function PrivacyPage() {
         <h2>6. Cookies and analytics</h2>
         <p>Crelavo may use cookies or similar technologies for authentication, dashboard sessions, security, preferences and basic usage analytics. When enabled, Yandex Metrica may help us understand public marketing page behavior with analytics, click maps and session replay so we can improve navigation, pricing clarity and conversion paths. Admin, API, dashboard and auth areas are excluded from the Yandex Metrica script. You can control cookies through your browser settings, but some features may not work without required session cookies. For more detail, review our <Link href="/cookie-policy">Cookie Policy</Link>.</p>
 
+        <AdvertisingPreferences />
         <h2>7. Data retention</h2>
         <p>We keep account, billing, production and support records for as long as needed to provide the service, meet legal or tax obligations, resolve disputes, prevent abuse and maintain accurate delivery history.</p>
 
