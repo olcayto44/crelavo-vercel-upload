@@ -1,3 +1,4 @@
+import { AdvertisingPreferences } from "@/components/GoogleAdsConversion";
 import { DashboardAccountStyles } from "@/components/DashboardAccountStyles";
 import { DashboardFooter } from "@/components/DashboardFooter";
 import { SettingsAccountPanel } from "@/components/SettingsAccountPanel";
@@ -50,6 +51,7 @@ export default function SettingsPage() {
         </div>
 
         <SettingsAccountPanel />
+        <AdvertisingPreferences />
       </DashboardAccountStyles>
     </main>
   );
