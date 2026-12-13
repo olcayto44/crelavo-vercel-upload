@@ -27,3 +27,21 @@ let ticks=0,runwayTicks=0,auditTicks=0,wanTicks=0,runwayCustomerTicks=0;const {G
 require("node:child_process").execFileSync(process.execPath,["scripts/studio-core-readiness-smoke.cjs"],{stdio:"inherit"});
 
 require("node:child_process").execFileSync(process.execPath,["scripts/studio-reference-runtime-smoke.cjs"],{stdio:"inherit"});
+
+const {orderedVideoLanes,tickVideoLanes}=load("src/lib/studio-agent/video-lane-scheduler.ts");
+(async()=>{
+ assert.deepEqual(orderedVideoLanes(0),["magi","wan","runway"]);
+ assert.deepEqual(orderedVideoLanes(120000),["wan","runway","magi"]);
+ assert.deepEqual(orderedVideoLanes(240000),["runway","magi","wan"]);
+ const calls=[],busy={magi:async()=>{calls.push("magi");return {state:"processing",processed:1}},wan:async()=>{calls.push("wan");return {state:"billing_pending",processed:0}},runway:async()=>{calls.push("runway");return {state:"submitted",processed:1}}};
+ for(let slot=0;slot<6;slot++){const result=await tickVideoLanes(busy,slot*120000);assert.equal(result.active,orderedVideoLanes(slot*120000)[0]);}
+ assert.deepEqual(calls,["magi","wan","runway","magi","wan","runway"]);
+ calls.length=0;
+ const unknown=await tickVideoLanes({...busy,magi:async()=>{calls.push("magi");throw Error("ambiguous")}},0);
+ assert.equal(unknown.ok,false);assert.deepEqual(calls,["magi"]);
+ calls.length=0;
+ const other=await tickVideoLanes(busy,120000);assert.equal(other.active,"wan");assert.deepEqual(calls,["wan"]);
+ const allIdle=await tickVideoLanes({magi:async()=>({state:"disabled",processed:0}),wan:async()=>({state:"idle",processed:0}),runway:async()=>({state:"idle",processed:0})},0);
+ assert.equal(allIdle.active,null);assert.equal(allIdle.state,"disabled");
+ console.log("PASS rotating scheduler: all three provider lanes get priority even with a pending receipt; ambiguous attempts stop the current tick without fallback.");
+})().catch(e=>{console.error(e);process.exitCode=1});
