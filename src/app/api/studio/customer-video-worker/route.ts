@@ -9,6 +9,7 @@ import {runwayOnceAcceptance} from "@/lib/studio-agent/runway-once-acceptance";
 import {recordStudioProviderReadiness} from "@/lib/studio-agent/provider-runtime-readiness";
 import {recordMagi2Readiness} from "@/lib/studio-agent/magi2-runtime-readiness";
 import {videoLiveTick} from "@/lib/studio-agent/video-live-worker";
+import {fluxCustomerTick} from "@/lib/studio-agent/flux-customer";
 import {tickVideoLanes} from "@/lib/studio-agent/video-lane-scheduler";
 import {customerVideoWorkerEnabled} from "@/lib/studio-agent/customer-video-config";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=120;
@@ -37,6 +38,7 @@ export async function GET(request:Request){
  const tick=await tickVideoLanes({
   magi:async()=>magiEnabled?videoLiveTick({customer:true}):{state:"disabled",processed:0},
   wan:async()=>{const state=await wanCustomerTick();return {state,processed:["idle","disabled","review_required","admission_disabled","price_review","billing_pending","charged_failure_review","billing_review"].includes(state)?0:1}},
+  flux:async()=>{const state=await fluxCustomerTick();return {state,processed:["idle","disabled","review_required","admission_disabled","price_review","billing_pending","charged_failure_review","billing_review"].includes(state)?0:1}},
   runway:async()=>{const state=await runwayCustomerTick();return {state,processed:["idle","disabled","review_required","admission_disabled","billing_pending","terminal_cost_review","provider_capacity_review","reference_admission_disabled","pilot_approval_required"].includes(state)?0:1}}
  });
  console.info("central_video_worker_tick",tick.active??"idle",tick.state,tick.processed);
@@ -48,5 +50,5 @@ export async function GET(request:Request){
   try{const state=await runwayTaggedAcceptance();if(state!=="inactive"&&state!=="disabled")return reply({ok:true,state,processed:1,lane:"runway_tagged"});}
   catch{console.warn("runway_tagged_acceptance_unconfirmed");return reply({ok:false,state:"runway_tagged_unconfirmed"},503);}
  }
- return reply({ok:true,state:tick.state,processed:tick.processed,lane:tick.active,secondary:{wan:tick.lanes.wan?.state??"not_checked",runway:tick.lanes.runway?.state??"not_checked"}});
+ return reply({ok:true,state:tick.state,processed:tick.processed,lane:tick.active,secondary:{flux:tick.lanes.flux?.state??"not_checked",wan:tick.lanes.wan?.state??"not_checked",runway:tick.lanes.runway?.state??"not_checked"}});
 }
