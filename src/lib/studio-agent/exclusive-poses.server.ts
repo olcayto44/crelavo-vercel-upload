@@ -273,5 +273,133 @@ export const exclusiveAcceptedPoses:Readonly<Record<string,{slug:string;pose:Exc
     "sha256": "5f3b8cbd3bd2a047cd7612b48e97a571773367b8d9ea46cf2d47bbb239f6cdce",
     "bytes": 65442,
     "mime": "image/jpeg"
+  },
+  "sofia/back_shoulders": {
+    "slug": "sofia",
+    "pose": "back_shoulders",
+    "path": "crelavo-exclusive/sofia/v1/poses/accepted/back_shoulders-fba67f9550d3e078d770e9369d2a5563689934131c9d4cacfa16e4ee14e77b16.jpg",
+    "sha256": "fba67f9550d3e078d770e9369d2a5563689934131c9d4cacfa16e4ee14e77b16",
+    "bytes": 107107,
+    "mime": "image/jpeg"
+  },
+  "sofia/halfbody_angle": {
+    "slug": "sofia",
+    "pose": "halfbody_angle",
+    "path": "crelavo-exclusive/sofia/v1/poses/accepted/halfbody_angle-f6a7a6c4ef4657638665f412855b3040f795f676b5a6399e27d0f8140561c4c9.jpg",
+    "sha256": "f6a7a6c4ef4657638665f412855b3040f795f676b5a6399e27d0f8140561c4c9",
+    "bytes": 69568,
+    "mime": "image/jpeg"
+  },
+  "sofia/product_ready": {
+    "slug": "sofia",
+    "pose": "product_ready",
+    "path": "crelavo-exclusive/sofia/v1/poses/accepted/product_ready-1d38f9a4bb30beba9b19e1956a6edea20d8bff242154d93d8797f9a61223982d.jpg",
+    "sha256": "1d38f9a4bb30beba9b19e1956a6edea20d8bff242154d93d8797f9a61223982d",
+    "bytes": 87346,
+    "mime": "image/jpeg"
+  },
+  "amara/back_shoulders": {
+    "slug": "amara",
+    "pose": "back_shoulders",
+    "path": "crelavo-exclusive/amara/v1/poses/accepted/back_shoulders-2a1d05b25c9a814388868c7d1c3c4e360d0d66d030cfcfd4a36df212aea7efac.jpg",
+    "sha256": "2a1d05b25c9a814388868c7d1c3c4e360d0d66d030cfcfd4a36df212aea7efac",
+    "bytes": 145381,
+    "mime": "image/jpeg"
+  },
+  "amara/halfbody_angle": {
+    "slug": "amara",
+    "pose": "halfbody_angle",
+    "path": "crelavo-exclusive/amara/v1/poses/accepted/halfbody_angle-8ee75ac6b3832418d9269274ce3f45f119443802ffb3ef9ebaae41cbf81e8e30.jpg",
+    "sha256": "8ee75ac6b3832418d9269274ce3f45f119443802ffb3ef9ebaae41cbf81e8e30",
+    "bytes": 112242,
+    "mime": "image/jpeg"
+  },
+  "amara/product_ready": {
+    "slug": "amara",
+    "pose": "product_ready",
+    "path": "crelavo-exclusive/amara/v1/poses/accepted/product_ready-0ad2a492a451a046974a98572ffcd3788a0f6a96dd7322aa38d470e33ea91e15.jpg",
+    "sha256": "0ad2a492a451a046974a98572ffcd3788a0f6a96dd7322aa38d470e33ea91e15",
+    "bytes": 116136,
+    "mime": "image/jpeg"
+  },
+  "kwame/back_shoulders": {
+    "slug": "kwame",
+    "pose": "back_shoulders",
+    "path": "crelavo-exclusive/kwame/v1/poses/accepted/back_shoulders-04ddd7f12dffd723604f58d451dbc4ed994c0fdc32730456639d5acb7cf70d24.jpg",
+    "sha256": "04ddd7f12dffd723604f58d451dbc4ed994c0fdc32730456639d5acb7cf70d24",
+    "bytes": 135482,
+    "mime": "image/jpeg"
+  },
+  "kwame/halfbody_angle": {
+    "slug": "kwame",
+    "pose": "halfbody_angle",
+    "path": "crelavo-exclusive/kwame/v1/poses/accepted/halfbody_angle-8106262238ecbd349119558d918b72376a83b13505aee6004e46f1fc9cf509a8.jpg",
+    "sha256": "8106262238ecbd349119558d918b72376a83b13505aee6004e46f1fc9cf509a8",
+    "bytes": 103490,
+    "mime": "image/jpeg"
+  },
+  "kwame/product_ready": {
+    "slug": "kwame",
+    "pose": "product_ready",
+    "path": "crelavo-exclusive/kwame/v1/poses/accepted/product_ready-49cd169940564f33d6ac7e616d2cb58e8465c87e5ea2f9ecbf7aa8f5296559eb.jpg",
+    "sha256": "49cd169940564f33d6ac7e616d2cb58e8465c87e5ea2f9ecbf7aa8f5296559eb",
+    "bytes": 115738,
+    "mime": "image/jpeg"
+  },
+  "yuna/back_shoulders": {
+    "slug": "yuna",
+    "pose": "back_shoulders",
+    "path": "crelavo-exclusive/yuna/v1/poses/accepted/back_shoulders-0fdac7dc7b1243502a96a7b7615b92ed2b5950e17b527c99cc2634ecae06f620.jpg",
+    "sha256": "0fdac7dc7b1243502a96a7b7615b92ed2b5950e17b527c99cc2634ecae06f620",
+    "bytes": 110128,
+    "mime": "image/jpeg"
+  },
+  "yuna/halfbody_angle": {
+    "slug": "yuna",
+    "pose": "halfbody_angle",
+    "path": "crelavo-exclusive/yuna/v1/poses/accepted/halfbody_angle-ae1a9d5bc83cba62d913f7c772d63edaf71a77c7b334a788c23b237ce4e47975.jpg",
+    "sha256": "ae1a9d5bc83cba62d913f7c772d63edaf71a77c7b334a788c23b237ce4e47975",
+    "bytes": 79840,
+    "mime": "image/jpeg"
+  },
+  "yuna/product_ready": {
+    "slug": "yuna",
+    "pose": "product_ready",
+    "path": "crelavo-exclusive/yuna/v1/poses/accepted/product_ready-4ba06ed7ce662c7b1d48d301b7bb2a7f270b1c3abcef0cb9d0aab74a0976f91c.jpg",
+    "sha256": "4ba06ed7ce662c7b1d48d301b7bb2a7f270b1c3abcef0cb9d0aab74a0976f91c",
+    "bytes": 89107,
+    "mime": "image/jpeg"
+  },
+  "min-jun/back_shoulders": {
+    "slug": "min-jun",
+    "pose": "back_shoulders",
+    "path": "crelavo-exclusive/min-jun/v1/poses/accepted/back_shoulders-bf3f1e76c60e291097a9c2801f59d9afa0269a0ce81d529479ade31f9dfe66db.jpg",
+    "sha256": "bf3f1e76c60e291097a9c2801f59d9afa0269a0ce81d529479ade31f9dfe66db",
+    "bytes": 91968,
+    "mime": "image/jpeg"
+  },
+  "min-jun/halfbody_angle": {
+    "slug": "min-jun",
+    "pose": "halfbody_angle",
+    "path": "crelavo-exclusive/min-jun/v1/poses/accepted/halfbody_angle-359c3f43bb481568018f38fb78a89d2a67a38ac6edc6c389cf3b26c7939abba3.jpg",
+    "sha256": "359c3f43bb481568018f38fb78a89d2a67a38ac6edc6c389cf3b26c7939abba3",
+    "bytes": 71327,
+    "mime": "image/jpeg"
+  },
+  "min-jun/product_ready": {
+    "slug": "min-jun",
+    "pose": "product_ready",
+    "path": "crelavo-exclusive/min-jun/v1/poses/accepted/product_ready-4e55330c6aba08eee91d6fb3ebcd04614688c28a7dc27088ef1df71b1259c932.jpg",
+    "sha256": "4e55330c6aba08eee91d6fb3ebcd04614688c28a7dc27088ef1df71b1259c932",
+    "bytes": 77226,
+    "mime": "image/jpeg"
+  },
+  "yuna/halfbody_front": {
+    "slug": "yuna",
+    "pose": "halfbody_front",
+    "path": "crelavo-exclusive/yuna/v1/poses/accepted/halfbody_front-486f50470cff26736fe8712b82d32275598abac108ad8dae38fecde2fec8560c.jpg",
+    "sha256": "486f50470cff26736fe8712b82d32275598abac108ad8dae38fecde2fec8560c",
+    "bytes": 82134,
+    "mime": "image/jpeg"
   }
 };
