@@ -50,3 +50,12 @@ assert.equal(exclusiveCommercialIdentityStatus("unknown"),"review_required");
 assert.ok(exclusiveInfluencers.every(m=>m.productionEnabled===false));
 assert.ok(route.includes("commercialIdentityStatus:exclusiveCommercialIdentityStatus(slug)")&&ui.includes("m.commercialIdentityStatus==='correction_required'"));
 console.log("Training success is separate from commercial identity acceptance; corrections fail closed.");
+
+const library=readFileSync(new URL("../src/app/dashboard/character-library/page.tsx",import.meta.url),"utf8");
+const media=readFileSync(new URL("../src/app/dashboard/studio-elements/page.tsx",import.meta.url),"utf8");
+const discovery=readFileSync(new URL("../src/components/StudioDiscovery.tsx",import.meta.url),"utf8");
+assert.ok(library.includes('m.age>=18&&m.status==="provider_tested"')&&library.includes("exclusiveAcceptedPoses")&&library.includes("exclusiveCommercialIdentityStatus"));
+assert.ok(library.includes("exclusiveModel=")&&library.includes("index:false,follow:false")&&!library.includes("safetensors"));
+assert.ok(media.includes('/dashboard/character-library')&&discovery.includes('/dashboard/character-library'));
+assert.ok(ui.includes("requestedExclusiveModel")&&ui.includes("m.slug===requestedExclusiveModel&&m.ageGroup!=='child'&&m.status==='provider_tested'"));
+console.log("Trained adult character library, private media navigation and read-only draft preselection.");
