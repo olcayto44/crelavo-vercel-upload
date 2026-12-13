@@ -14,7 +14,7 @@ export function checkTrainingPrice(raw:unknown){
 export function verifyTrainingWeights(data:Buffer){
  // Safetensors is a non-executable tensor format. Never deserialize pickle.
  if(data.length<1024||data.length>250000000)throw Error("weights_size");
- const headerSize=data.readBigUInt64LE(0);if(headerSize<2n||headerSize>10000000n||headerSize>BigInt(data.length-8))throw Error("weights_header");
+ const headerSize=data.readBigUInt64LE(0);if(headerSize<BigInt(2)||headerSize>BigInt(10000000)||headerSize>BigInt(data.length-8))throw Error("weights_header");
  const header=JSON.parse(data.subarray(8,8+Number(headerSize)).toString("utf8"));
  if(!header||typeof header!=="object"||Array.isArray(header))throw Error("weights_header");
  const payload=data.length-8-Number(headerSize),tensors=Object.entries(header).filter(([k])=>k!=="__metadata__");
