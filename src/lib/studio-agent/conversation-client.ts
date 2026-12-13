@@ -2,7 +2,7 @@ export const studioConversationClientScript=String.raw`(()=>{
 const $=selector=>document.querySelector(selector);
 let session=null,project=null,mockState='',mode=window.__studioB2?.mockAllowed?'mock':'real',epoch=0,busy=false,pending=null,status=null,walletCache=null,uiError='';
 let liveProductionBalance=null;
-let activeVideoSelection=null,assistantImageReference=null,productionImageReference=null;
+let activeVideoSelection=null,assistantImageReference=null,productionImageReference=null,productionAudioReference=null;
 let serverPlanning=null;let canvasState='empty',selectedProduction=null,websiteData=null,device='desktop',activeView='canvas',referenceFile=null,previewEpoch=0;
 const availableStudioLanguages=['en','tr','de','es','fr','ar'];
 let storedStudioLanguage='en',siteLanguageExplicit=false;
@@ -189,13 +189,17 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
   panel.append(controls);
   if(categoryHandoff()==='video_quote'&&!status?.isolatedPreview){
    const tr=language==='tr',quoteOwner=session?.userId,quoteCategory=current.id;
-   panel.append(node('small',tr?'Ortak kısa sahne üretimi ve video geçmişi. Bu işlem tam film, belgesel, müzik veya gerçek konum görüntüsü üretmez. Runway ilk kare görseli seçilebilir; diğer tekliflere referans aktarılmaz.':'Shared short-scene generation and video history. This is not a full film, documentary, music or actual location footage. Runway can accept an explicitly selected first-frame image; other offers do not attach references.'));
+   panel.append(node('small',tr?'Ortak kısa sahne üretimi ve video geçmişi. Bu işlem tam film, belgesel, müzik veya gerçek konum görüntüsü üretmez. Runway ilk kare görseli veya MAGI-2 ses referansı seçilebilir. Wan referans almaz.':'Shared short-scene generation and video history. This is not a full film, documentary, music or actual location footage. Runway accepts an explicitly selected first-frame image and MAGI-2 accepts a consented audio reference. Wan does not attach references.'));
    const quoteBox=node('div');quoteBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #50346a;border-radius:10px';
    quoteBox.append(node('strong',tr?'MAGI-2 · Sunucu kredi teklifi':'MAGI-2 · Server credit quote'));
-   quoteBox.append(node('small',tr?'4 saniye · 1080p · Metinden videoya. Diğer süreler ve modeller için müşteri tarifesi doğrulanana kadar teklif kapalı.':'4 seconds · 1080p · Text to video. Other durations and models require verified customer tariffs.'));
+   quoteBox.append(node('small',tr?'4 saniye · 1080p · Metin veya onaylı tek MP3/WAV ses referansı. Ses dosyası 2–30 saniye, en çok 4 MiB.':'4 seconds · 1080p · Text or one approved MP3/WAV audio reference, 2–30 seconds, up to 4 MiB.'));
    const prompt=node('textarea');prompt.rows=3;prompt.maxLength=1500;prompt.value=promptText.slice(0,1500);prompt.placeholder=tr?'Video açıklamanız':'Video description';prompt.setAttribute('aria-label',prompt.placeholder);
    const aspect=node('select');aspect.setAttribute('aria-label',tr?'En-boy oranı':'Aspect ratio');for(const value of ['16:9','9:16','1:1']){const option=node('option',value);option.value=value;aspect.append(option);}
    if(['16:9','9:16','1:1'].includes(ratio?.[1]))aspect.value=ratio[1];
+   const audioRef=productionAudioReference?.epoch===epoch&&productionAudioReference.owner===quoteOwner&&productionAudioReference.category===quoteCategory?productionAudioReference:null;
+   const audioToggle=node('input');audioToggle.type='checkbox';audioToggle.disabled=!audioRef;
+   const audioLabel=node('label');audioLabel.append(audioToggle,node('span',audioRef?(tr?'Özel ses dosyasını PoYo MAGI-2 ile paylaş: ':'Share private audio with PoYo MAGI-2: ')+audioRef.label:(tr?'İsteğe bağlı: kütüphaneden MP3/WAV ses referansı seçin.':'Optional: choose an MP3/WAV voice reference from the library.')));
+   const audioParams=()=>audioToggle.checked&&audioRef&&productionAudioReference===audioRef&&audioRef.epoch===epoch?{audioReferenceId:audioRef.id,confirmAudioTransfer:true}:{};
    const quoteButton=node('button',tr?'Kredi teklifini kontrol et':'Check credit quote');quoteButton.type='button';quoteButton.disabled=!session;
    const quoteResult=node('p',tr?'Bu işlem yalnızca fiyat ve bakiyeyi kontrol eder. Kredi ayrılmaz.':'This only checks price and balance. No credits are reserved.');quoteResult.setAttribute('role','status');quoteResult.style.cssText='margin:0;overflow-wrap:anywhere';
    let quoteEpoch=0,approvedQuote=null,holdBusy=false;
@@ -218,22 +222,22 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
     finally{if(currentSession())refreshButton.disabled=false}
    };
    refreshButton.onclick=refreshHistory;
-   reserveButton.onclick=async()=>{if(!currentSession()||!approvedQuote||holdBusy)return;const a=approvedQuote;if(!confirm(tr?'600 üretim kredisi ayrılacak. Onaylıyor musunuz?':'Reserve 600 production credits?'))return;holdBusy=true;reserveButton.disabled=true;quoteButton.disabled=true;prompt.disabled=true;aspect.disabled=true;try{const r=await request('/api/studio/video-live-reservation',{action:'reserve',id:a.id,quote:a.input,planHash:a.planHash,confirmHold:true});if(!currentSession())return;approvedQuote=null;actionResult.textContent=r.state==='reserved'?(tr?'Üretim sıraya alındı.':'Generation queued.'):(tr?'İşlem sonucu: ':'Request result: ')+String(r.state||'review');await refreshHistory()}catch(_){if(currentSession()){approvedQuote=null;actionResult.textContent=tr?'İşlem doğrulanamadı. Yeniden üretim istemeden önce geçmişi kontrol edin.':'Request unconfirmed. Check history before submitting again.';await refreshHistory()}}finally{if(currentSession()){holdBusy=false;quoteButton.disabled=false;prompt.disabled=false;aspect.disabled=false;reserveButton.disabled=true}}};
+   reserveButton.onclick=async()=>{if(!currentSession()||!approvedQuote||holdBusy)return;const a=approvedQuote;if((a.input.audioReferenceId||null)!==(audioParams().audioReferenceId||null))return;if(!confirm((tr?'600 üretim kredisi ayrılacak. Onaylıyor musunuz?':'Reserve 600 production credits?')+(a.input.audioReferenceId?(tr?' Seçilen ses PoYo ile paylaşılacak.':' Selected audio will be shared with PoYo.'):'')))return;holdBusy=true;reserveButton.disabled=true;quoteButton.disabled=true;prompt.disabled=true;aspect.disabled=true;audioToggle.disabled=true;try{const r=await request('/api/studio/video-live-reservation',{action:'reserve',id:a.id,quote:a.input,planHash:a.planHash,confirmHold:true});if(!currentSession())return;approvedQuote=null;actionResult.textContent=r.state==='reserved'?(tr?'Üretim sıraya alındı.':'Generation queued.'):(tr?'İşlem sonucu: ':'Request result: ')+String(r.state||'review');await refreshHistory()}catch(_){if(currentSession()){approvedQuote=null;actionResult.textContent=tr?'İşlem doğrulanamadı. Yeniden üretim istemeden önce geçmişi kontrol edin.':'Request unconfirmed. Check history before submitting again.';await refreshHistory()}}finally{if(currentSession()){holdBusy=false;quoteButton.disabled=false;prompt.disabled=false;aspect.disabled=false;audioToggle.disabled=!audioRef;reserveButton.disabled=true}}};
    const invalidate=()=>{quoteEpoch++;approvedQuote=null;reserveButton.disabled=true;quoteButton.disabled=!session;quoteResult.textContent=tr?'Yeni ayarlar için tekrar teklif alın.':'Request a new quote for the updated settings.';};
-   prompt.addEventListener('input',invalidate);aspect.addEventListener('change',invalidate);
+   prompt.addEventListener('input',invalidate);aspect.addEventListener('change',invalidate);audioToggle.addEventListener('change',invalidate);
    quoteButton.onclick=async()=>{
     const text=prompt.value.trim();if(!text){quoteResult.textContent=tr?'Video açıklaması gerekli.':'Enter a video description.';return;}
     const token=++quoteEpoch;quoteButton.disabled=true;quoteResult.textContent=tr?'Sunucu tarifesi kontrol ediliyor…':'Checking server tariff…';
     const stillCurrent=()=>quoteBox.isConnected&&quoteEpoch===token&&session?.userId===quoteOwner&&current.id===quoteCategory;
-    try{const input={modelId:'magi-2',packId:'controlled_1080p_video_test',duration:4,aspect:aspect.value,prompt:text};approvedQuote=null;reserveButton.disabled=true;const q=await request('/api/studio/video-quote',input);
+    try{const selected=audioParams();if(audioToggle.checked&&!selected.audioReferenceId)throw Error('reference_changed');const input={modelId:'magi-2',packId:'controlled_1080p_video_test',duration:4,aspect:aspect.value,prompt:text,...selected};approvedQuote=null;reserveButton.disabled=true;const q=await request('/api/studio/video-quote',input);
       if(!stillCurrent())return;
-      if(q.modelId!=='magi-2'||q.packageCredits!==600||q.dispatchEnabled!==false||q.spend!==false||q.productionStarted!==false)throw Error('quote_unverified');
+      if(q.modelId!=='magi-2'||q.packageCredits!==600||q.dispatchEnabled!==false||q.spend!==false||q.productionStarted!==false||q.audioReferenceId!==(input.audioReferenceId||null))throw Error('quote_unverified');
       const balance=q.creditCheck?.ok===true?(tr?'Bakiye yeterli.':'Balance sufficient.'):(Number.isSafeInteger(q.creditCheck?.shortfall)?(tr?'Eksik kredi: ':'Credit shortfall: ')+q.creditCheck.shortfall:(tr?'Bakiye doğrulanamadı.':'Balance unconfirmed.'));
       quoteResult.textContent=(tr?'600 üretim kredisi · ':'600 production credits · ')+balance+' '+(tr?'Üretim başlatılmadı.':'No production started.');if(q.canRequestProduction===true&&q.creditCheck?.ok===true&&/^[a-f0-9]{64}$/.test(q.planHash)){approvedQuote={id:crypto.randomUUID(),input,planHash:q.planHash};reserveButton.disabled=false;}else if(q.canRequestProduction!==true){quoteResult.textContent+=' '+(tr?'Ücretli üretim erişimi henüz doğrulanmadı.':'Paid generation access not yet verified.');}
     }catch(_error){if(stillCurrent())quoteResult.textContent=tr?'Teklif doğrulanamadı. Kredi tahsil edilmedi.':'Quote unavailable. No credits charged.';}
     finally{if(stillCurrent())quoteButton.disabled=false;}
    };
-   quoteBox.append(prompt,aspect,quoteButton,quoteResult,reserveButton,actionResult,refreshButton,history);panel.append(quoteBox);
+   quoteBox.append(prompt,aspect,audioLabel,quoteButton,quoteResult,reserveButton,actionResult,refreshButton,history);panel.append(quoteBox);
    const wanBox=node('div');wanBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #50346a;border-radius:10px';
    wanBox.append(node('strong','Wan 2.2 Turbo · 480p · 5s · 16:9'));
    const wp=node('textarea');wp.rows=3;wp.maxLength=1000;wp.value=promptText.slice(0,1000);wp.placeholder=tr?'Video açıklamanız':'Video description';wp.setAttribute('aria-label',wp.placeholder);
@@ -625,8 +629,11 @@ async function restoreCloudReferenceSelection(){
   const eligible=current.id!=='website'&&!status?.realEnabled&&['image/png','image/jpeg','image/webp'].includes(ref.mime)&&Number.isSafeInteger(ref.bytes)&&ref.bytes>0&&ref.bytes<=4*1024*1024;
   assistantImageReference=eligible?{id:ref.id,epoch:seq,owner,category,label:ref.label}:null;
   productionImageReference=eligible&&categoryHandoff()==='video_quote'?{id:ref.id,epoch:seq,owner,category,label:ref.label}:null;
+  const audioEligible=categoryHandoff()==='video_quote'&&ref.kind==='voice'&&['audio/mpeg','audio/wav'].includes(ref.mime)&&Number.isSafeInteger(ref.bytes)&&ref.bytes>0&&ref.bytes<=4*1024*1024;
+  productionAudioReference=audioEligible?{id:ref.id,epoch:seq,owner,category,label:ref.label}:null;
   $('#b2-attachment').textContent=eligible?(language==='tr'?'Görsel seçildi. Gönderirken OpenAI ile paylaşım onayı alınacak.':'Image selected. Sending requires permission to share with OpenAI.'):(language==='tr'?'Referans özel depoda doğrulandı; dosya henüz modele aktarılmadı.':'Private reference storage confirmed; media is not attached to a model.');
-  if(eligible){const remove=node('button',language==='tr'?'Görseli ayır':'Detach image');remove.type='button';remove.onclick=()=>{assistantImageReference=null;productionImageReference=null;$('#b2-attachment').textContent='';draw();};$('#b2-attachment').append(' ',remove);}
+  if(audioEligible)$('#b2-attachment').textContent=language==='tr'?'Özel ses seçildi. MAGI-2 teklifinde aktarım onayı verin.':'Private audio selected. Confirm transfer in the MAGI-2 quote.';
+  if(eligible||audioEligible){const remove=node('button',language==='tr'?'Referansı ayır':'Detach reference');remove.type='button';remove.onclick=()=>{assistantImageReference=null;productionImageReference=null;productionAudioReference=null;$('#b2-attachment').textContent='';draw();};$('#b2-attachment').append(' ',remove);}
   sessionStorage.removeItem(storageKey);
   draw();prompt.focus();
  }catch(error){if(seq===epoch){uiError=language==='tr'?'Özel referans doğrulanamadı. Referans kütüphanesini kontrol edin.':'Private reference could not be verified. Check the library.';draw();}}
@@ -866,7 +873,7 @@ function setup(){
  $('#b2-defaults').onclick=()=>{const list=Object.keys(window.__studioB2?.defaults?.[current.id]||{});if(!list.length)return;$('#prompt').value=language==='tr'?'Önerilen varsayılanları kullan.':'Use the proposed defaults.';sendMessage(list)};
  $('#b2-projects').onfocus=()=>savedConversations().catch(showError);$('#b2-projects').onchange=async()=>{const value=$('#b2-projects').value;if(!value||busy)return;if(project?.cloudDirty&&!confirm(language==='tr'?'Kaydedilmemiş taslağı bırakıp kayıtlı sohbeti açmak istiyor musunuz?':'Discard the unsaved draft and open the saved conversation?'))return;epoch++;clearCanvas();const seq=epoch;try{if(cloudCategoryMode()){busy=true;draw();try{const data=await request('/api/studio/category-chat-memory',{action:'load',category:current.id,id:value});if(seq===epoch)applyCloudThread(data.thread);}finally{if(seq===epoch){busy=false;draw();}}return;}const data=await api({action:'load',projectId:value});if(seq!==epoch)return;remember(data);if(current.id==='website'&&project.productionId){selectedProduction=project.productionId;await previewWebsite(selectedProduction)}}catch(error){if(seq===epoch)showError(error)}};
  $('#send').onclick=()=>sendMessage();$('#prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendMessage()}};
- $('#file').accept=current.panel.accept||'image/*,audio/*,video/*,.pdf,.txt';$('#file').onchange=()=>{assistantImageReference=null;productionImageReference=null;referenceFile=$('#file').files?.[0]||null;$('#b2-attachment').textContent=referenceFile?referenceFile.name+' — '+t(9):'';window.studioWorkspace?.refresh(project,websiteData,referenceFile);if(activeView==='assets')showAux('assets')};$('#b2-file-button').onclick=()=>$('#file').click();$('#add-reference').onclick=()=>$('#file').click();
+ $('#file').accept=current.panel.accept||'image/*,audio/*,video/*,.pdf,.txt';$('#file').onchange=()=>{assistantImageReference=null;productionImageReference=null;productionAudioReference=null;referenceFile=$('#file').files?.[0]||null;$('#b2-attachment').textContent=referenceFile?referenceFile.name+' — '+t(9):'';window.studioWorkspace?.refresh(project,websiteData,referenceFile);if(activeView==='assets')showAux('assets')};$('#b2-file-button').onclick=()=>$('#file').click();$('#add-reference').onclick=()=>$('#file').click();
  $('#b2-saved-sites').onclick=()=>savedWebsites().catch(showError);$('#open-projects').onclick=()=>{if(innerWidth<=900)setPanel('categories');savedWebsites().catch(showError)};$('#start-conversation').onclick=()=>{if(innerWidth<=900)setPanel('assistant');$('#prompt').focus()};$('#studio-home').onclick=()=>setPanel('canvas');document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showAux(b.dataset.view));document.querySelectorAll('[data-device]').forEach(b=>b.onclick=()=>setDevice(b.dataset.device));$('#website-pages').onchange=()=>{if(selectedProduction)previewWebsite(selectedProduction,$('#website-pages').value)};$('#refresh-preview').onclick=()=>{if(selectedProduction)previewWebsite(selectedProduction,$('#website-pages').value||'index.html');else showCanvas('empty')};tools();showCanvas(canvasState);draw();
 }
 addEventListener('crelavo-studio-video-metadata',event=>{
@@ -890,7 +897,7 @@ addEventListener('crelavo-studio-video-selected',event=>{
  $('#project-title').textContent=detail.title;
  draw();
 });
-const originalSelect=selectCategory;selectCategory=function(...args){epoch++;assistantImageReference=null;productionImageReference=null;activeVideoSelection=null;project=null;mockState='';pending=null;busy=false;uiError='';referenceFile=null;$('#file').value='';$('#b2-attachment').textContent='';resetProjectNav();originalSelect(...args);clearCanvas();showAux('canvas');setup();if(session){
+const originalSelect=selectCategory;selectCategory=function(...args){epoch++;assistantImageReference=null;productionImageReference=null;productionAudioReference=null;activeVideoSelection=null;project=null;mockState='';pending=null;busy=false;uiError='';referenceFile=null;$('#file').value='';$('#b2-attachment').textContent='';resetProjectNav();originalSelect(...args);clearCanvas();showAux('canvas');setup();if(session){
  if(status?.realEnabled||mode==='mock'&&status?.mockAllowed)restore();
  else if(current.id!=='website')void restoreCloudCategoryChat();
  void loadReadyVideoCanvas();
@@ -910,7 +917,7 @@ addEventListener('message',event=>{
  void previewWebsite(id);
 });
 addEventListener('resize',resizePreview);new ResizeObserver(resizePreview).observe($('.canvas'));
-addEventListener('message',async event=>{if(event.source!==parent||event.origin!==parent.location.origin||event.data?.type!=='crelavo-studio-session')return;const incoming=event.data.accessToken&&event.data.userId?{accessToken:event.data.accessToken,userId:event.data.userId}:null;if(session&&incoming&&session.userId===incoming.userId){session=incoming;return;}epoch++;assistantImageReference=null;productionImageReference=null;session=incoming;status=null;walletCache=null;liveProductionBalance=null;$('#prompt').value='';$('#file').value='';$('#b2-attachment').textContent='';referenceFile=null;project=null;mockState='';busy=false;pending=null;uiError='';resetProjectNav();clearCanvas();setup();if(!session)return;try{status=await request('/api/studio/conversation');
+addEventListener('message',async event=>{if(event.source!==parent||event.origin!==parent.location.origin||event.data?.type!=='crelavo-studio-session')return;const incoming=event.data.accessToken&&event.data.userId?{accessToken:event.data.accessToken,userId:event.data.userId}:null;if(session&&incoming&&session.userId===incoming.userId){session=incoming;return;}epoch++;assistantImageReference=null;productionImageReference=null;productionAudioReference=null;session=incoming;status=null;walletCache=null;liveProductionBalance=null;$('#prompt').value='';$('#file').value='';$('#b2-attachment').textContent='';referenceFile=null;project=null;mockState='';busy=false;pending=null;uiError='';resetProjectNav();clearCanvas();setup();if(!session)return;try{status=await request('/api/studio/conversation');
  try{
   const credits=await request('/api/credits/balance?user_id='+encodeURIComponent(session.userId));
   liveProductionBalance=Number.isFinite(credits.available)?credits.available:null;
