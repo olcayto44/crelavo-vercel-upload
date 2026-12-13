@@ -13,6 +13,20 @@ type DB=ReturnType<typeof supabaseAdmin>;
 export function runwayScope(env=process.env){return env.VERCEL_ENV==="production"&&env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")===origin&&env.STUDIO_AGENT_ISOLATED_PREVIEW!=="true"}
 export function runwayAdmission(env=process.env){return runwayScope(env)&&env.CRELAVO_RUNWAY_CUSTOMER_ENABLED==="1"&&!!env.RUNWAY_API_KEY?.trim()&&!!ffmpeg&&(env.CRON_SECRET?.trim().length??0)>=24}
 export function runwayHash(owner:string,prompt:string){return createHash("sha256").update(JSON.stringify({version:"runway-gen45-720p-v1",owner,prompt,credits:runwayCredits,cap:runwayCap,model,seconds:5,ratio:"16:9",resolution:"720p"})).digest("hex")}
+export type RunwayReference={id:string;sha256:string};
+export function runwayReferenceEnabled(env=process.env){return runwayScope(env)&&env.CRELAVO_RUNWAY_REFERENCE_ENABLED==="1"}
+export function runwayReferenceHash(owner:string,prompt:string,ref:RunwayReference){return createHash("sha256").update(JSON.stringify({version:"runway-gen45-first-frame-v1",owner,prompt,credits:runwayCredits,cap:runwayCap,model,seconds:5,ratio:"16:9",resolution:"720p",referenceId:ref.id,referenceSha256:ref.sha256})).digest("hex")}
+export async function loadRunwayReference(db:DB,owner:string,id:string){
+ if(!runwayReferenceEnabled()||!uuid.test(id))throw Error("runway_reference_disabled");
+ const {loadOwnedAssistantImage}=await import("./assistant-image-reference");
+ const image=await loadOwnedAssistantImage(db,owner,id);
+ const sha256=createHash("sha256").update(image).digest("hex");
+ return {id,sha256,image};
+}
+export function runwaySubmission(prompt:string,image?:string){
+ if(image!==undefined&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))throw Error("runway_reference_invalid");
+ return {url:"https://api.dev.runwayml.com/v1/"+(image?"image_to_video":"text_to_video"),body:{model:"gen4.5",ratio:"1280:720",duration:5,promptText:prompt,...(image?{promptImage:image}:{})}};
+}
 export async function runwayPolicy(db:DB){const r=await db.from("studio_runway_customer_policy").select("enabled,credits,cap_micro_usd,daily_micro_usd").eq("singleton",true).maybeSingle();return !r.error&&r.data?.enabled===true&&r.data.credits===runwayCredits&&r.data.cap_micro_usd===runwayCap&&r.data.daily_micro_usd===1200000}
 export async function runwayTransition(db:DB,owner:string,id:string,hash:string,action:string,extra:Record<string,unknown>={}){const r=await db.rpc("studio_runway_customer_transition",{p_user:owner,p_id:id,p_action:action,p_hash:hash,...extra});if(r.error)throw Error(r.error.message);return r.data}
 async function read(url:string,options:RequestInit={},limit=250000){
@@ -94,7 +108,9 @@ export async function runwayCustomerTick(){
  const db=supabaseAdmin();await prepareRunwayPilot(db);const q=await db.from(table).select("*").in("state",["reserved","claimed","submitted","reconcile_required"]).order("created_at").limit(1);
  if(q.error)throw Error("runway_queue_unavailable");const j=q.data?.[0];if(!j)return "idle";
  const owner=j.user_id,id=j.id,hash=j.plan_hash;
- if(!uuid.test(owner)||!uuid.test(id)||j.credits!==runwayCredits||j.cap_micro_usd!==runwayCap||hash!==runwayHash(owner,j.prompt))throw Error("runway_job_scope");
+ const reference=j.reference_id==null&&j.reference_sha256==null?null:{id:j.reference_id,sha256:j.reference_sha256};
+ if(reference&&(!uuid.test(reference.id)||!/^\w{64}$/.test(reference.sha256)||!/^[a-f0-9]{64}$/.test(reference.sha256)))throw Error("runway_reference_invalid");
+ if(!uuid.test(owner)||!uuid.test(id)||j.credits!==runwayCredits||j.cap_micro_usd!==runwayCap||hash!==(reference?runwayReferenceHash(owner,j.prompt,reference):runwayHash(owner,j.prompt)))throw Error("runway_job_scope");
  const pilot=id===runwayPilotId;
  const call=(action:string,extra:Record<string,unknown>={})=>pilot&&action==="claim"?runwayPilotTransition(db,owner,"claim",hash):runwayTransition(db,owner,id,hash,action,extra);
  if(j.state==="claimed"||j.state==="reconcile_required")return "review_required";
@@ -106,8 +122,11 @@ export async function runwayCustomerTick(){
   if(pilot){const a=await db.from("platform_configs").select("value").eq("key",runwayPilotKey).maybeSingle();if(a.error||!validRunwayPilotApproval(a.data?.value,"prepared")||a.data?.value.owner!==owner||j.prompt!==runwayPilotPrompt)return "pilot_approval_required";}else if(!await runwayPolicy(db))return "admission_disabled";
   const org=await json("https://api.dev.runwayml.com/v1/organization",{headers});
   if(!Number.isSafeInteger(org.creditBalance)||org.creditBalance<60||!org.tier?.models?.["gen4.5"])return "provider_capacity_review";
+  let image:string|undefined;
+  if(reference){if(!runwayReferenceEnabled()||pilot)return "reference_admission_disabled";try{const loaded=await loadRunwayReference(db,owner,reference.id);if(loaded.sha256!==reference.sha256)throw Error("reference_changed");image=loaded.image;}catch{await call("cancel");return "reference_unavailable_refunded";}}
+  const submission=runwaySubmission(j.prompt,image);
   await privateBucket(db);const claim=await call("claim");if(claim.state!=="claimed")return "not_claimed";
-  const task=await json("https://api.dev.runwayml.com/v1/text_to_video",{method:"POST",headers:{...headers,"X-Runway-Tags":runwayUsageTag(id)},body:JSON.stringify({model:"gen4.5",ratio:"1280:720",duration:5,promptText:j.prompt})});
+  const task=await json(submission.url,{method:"POST",headers:{...headers,"X-Runway-Tags":runwayUsageTag(id)},body:JSON.stringify(submission.body)});
   if(typeof task.id!=="string"||!uuid.test(task.id))throw Error("runway_submit_unconfirmed");
   await call("submit",{p_task:task.id});return "submitted";
  }
