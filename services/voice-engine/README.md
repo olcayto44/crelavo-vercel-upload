@@ -1,0 +1,12 @@
+# Crelavo Voice Engine — isolated CPU pilot
+Status 2026-12-13: coded; no service provisioned, no inference result. Railway refused creation with "Free plan resource provision limit exceeded". Existing workers unchanged. Do not upgrade plans, delete workers, or retry resource provisioning automatically.
+
+## Pilot
+- Qwen3-TTS 1.7B VoiceDesign plus 0.6B Base, Apache-2.0 model revisions pinned in Dockerfile.voice-engine-pilot; PyPI qwen-tts 0.1.1, CPU PyTorch 2.8.0.
+- Sofia only; 1 original Spanish reference and 2 reuse samples (Spanish and English). No third-party voice cloning, no external speech API, no customer generation.
+- Separate staging service; resource cap 4 vCPU / 16 GB RAM if approved and available; restart policy NEVER; runtime maximum 900 s. The CPU speed and memory needs are unverified; benchmark before choosing long-running hardware.
+- Required variables: CRELAVO_VOICE_PILOT=sofia-v1-only, PILOT_SUPABASE_ORIGIN (must equal configured Crelavo Supabase HTTPS origin), PILOT_STORAGE_SERVICE_KEY (private environment secret, never commit or log). Use a separate scoped storage credential if available. Parent checks bucket private and does WAV hash readback. Inference subprocess receives no storage credential in environment. No HTTP port or domain.
+- Local development: run a Docker build from repo root with Dockerfile.voice-engine-pilot. For private audio archival, supply the above variables through a secure local environment file, never via shell history. CPU-only; no production credentials needed for offline inference tests, invoke /app/pilot.py design and reuse directly inside the container without credentials, mount /tmp/voice-pilot for reference output. No model download or TTS performed during this code review.
+- Acceptance: three valid WAVs, duration, RMS, clipping, sample rate, real-time factor and RSS; SHA-256 readback for stored outputs. Then human listening for voice consistency, pronunciation, synthetic quality. Do not mark voice active based on metadata alone.
+- Next: approved self-hosted hardware, run Sofia acceptance, generate and review other eight voices; bind versioned voice references to the existing nine model cards; add protected job routing, reservation/refund/delivery. Turkish is not in the standard Qwen3-TTS supported languages; a separately tested engine is required.
+- Never enable paid customer generation until a full end-to-end test and cost approval.
