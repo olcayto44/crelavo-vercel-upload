@@ -50,3 +50,5 @@ try{
   console.log("PASS actual local video scene split + undo "+JSON.stringify(viewport));await ctx.close();
  }
 }finally{await browser?.close();await rm(dir,{recursive:true,force:true});}
+
+await import("./studio-server-scene-assembly-smoke.mjs");
