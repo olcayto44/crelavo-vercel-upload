@@ -1,3 +1,4 @@
+import {loadOwnedMagiAudio,magiAudioQuoteHash,magiAudioReferenceEnabled} from "@/lib/studio-agent/magi-audio-reference";
 import {magi2RuntimeReady} from "@/lib/studio-agent/magi2-runtime-readiness";
 import {customerVideoTariff,customerVideoUserAllowed,customerVideoReadEnabled,isolatedVideoReadEnabled,isolatedVideoReadUser} from "@/lib/studio-agent/customer-video-config";
 import {z} from "zod";
@@ -7,7 +8,7 @@ import {prepareStudioVideoAttempt} from "@/lib/studio-agent/studio-video-attempt
 import {liveVideoEnabled} from "@/lib/studio-agent/video-live-config";
 import {noStoreJson,rateLimit,rateLimitResponse} from "@/lib/security";
 export const dynamic="force-dynamic";export const runtime="nodejs";
-const input=z.discriminatedUnion("action",[z.strictObject({action:z.literal("reserve"),id:z.string().uuid(),quote:z.strictObject({modelId:z.literal("magi-2"),packId:z.literal("controlled_1080p_video_test"),duration:z.literal(4),aspect:z.enum(["16:9","9:16","1:1"]),prompt:z.string().trim().min(1).max(1500)}),planHash:z.string().regex(/^[a-f0-9]{64}$/),confirmHold:z.literal(true)}),z.strictObject({action:z.literal("cancel"),id:z.string().uuid(),confirmCancel:z.literal(true)})]);
+const input=z.discriminatedUnion("action",[z.strictObject({action:z.literal("reserve"),id:z.string().uuid(),quote:z.strictObject({modelId:z.literal("magi-2"),packId:z.literal("controlled_1080p_video_test"),duration:z.literal(4),aspect:z.enum(["16:9","9:16","1:1"]),prompt:z.string().trim().min(1).max(1500),audioReferenceId:z.string().uuid().optional(),confirmAudioTransfer:z.literal(true).optional()}),planHash:z.string().regex(/^[a-f0-9]{64}$/),confirmHold:z.literal(true)}),z.strictObject({action:z.literal("cancel"),id:z.string().uuid(),confirmCancel:z.literal(true)})]);
 async function context(req:Request){
  const isolated=isolatedVideoReadEnabled();
  if(!liveVideoEnabled()&&!customerVideoReadEnabled()&&!isolated)return {error:noStoreJson({ok:false,code:"video_live_disabled"},{status:403})};
@@ -34,8 +35,13 @@ if(!c.pilot){
  const gate=await c.db.from("studio_video_customer_policy").select("enabled").eq("singleton",true).maybeSingle();
  if(gate.error||gate.data?.enabled!==true)return noStoreJson({ok:false,code:"customer_dispatch_disabled"},{status:403});
 }
-const q=centralVideoQuote(p.quote,c.owner,0);if(q.planHash!==p.planHash||q.packageCredits!==600||q.providerCostMicroUSD!==280000)throw Error("quote");
-const attempt=prepareStudioVideoAttempt({id:p.id,user_id:c.owner,quote_hash:q.planHash,pack_id:q.packId,credits:q.packageCredits,duration:p.quote.duration,aspect:p.quote.aspect,prompt:p.quote.prompt,estimated_micro_usd:320000,state:"reserved"});
-const r=await c.db.rpc("studio_video_live_enqueue",{p_user:c.owner,p_id:p.id,p_quote:q.planHash,p_tariff:c.tariff,p_pack:q.packId,p_duration:p.quote.duration,p_aspect:p.quote.aspect,p_prompt:p.quote.prompt,p_request:attempt.requestHash});if(r.error){const code=r.error.message;if(["video_customer_daily_limit","video_customer_disabled","video_tariff_unapproved","video_existing_hold","video_single_pilot_limit"].includes(code))return noStoreJson({ok:false,code,productionStarted:false},{status:409});throw Error("enqueue");}
+const {audioReferenceId,confirmAudioTransfer,...video}=p.quote;
+if(Boolean(audioReferenceId)!==Boolean(confirmAudioTransfer))return noStoreJson({ok:false,code:"audio_reference_confirmation_required"},{status:400});
+let ref:{id:string;sha256:string}|undefined;
+if(audioReferenceId){if(c.pilot||!magiAudioReferenceEnabled()||!customerVideoUserAllowed(c.owner))return noStoreJson({ok:false,code:"audio_reference_disabled"},{status:409});try{const a=await loadOwnedMagiAudio(c.db,c.owner,audioReferenceId);ref={id:a.id,sha256:a.sha256}}catch{return noStoreJson({ok:false,code:"audio_reference_unavailable"},{status:409})}}
+const q=centralVideoQuote(video,c.owner,0),quoteHash=ref?magiAudioQuoteHash(q.planHash,ref):q.planHash;if(quoteHash!==p.planHash||q.packageCredits!==600||q.providerCostMicroUSD!==280000)throw Error("quote");
+const attempt=prepareStudioVideoAttempt({id:p.id,user_id:c.owner,quote_hash:quoteHash,pack_id:q.packId,credits:q.packageCredits,duration:p.quote.duration,aspect:p.quote.aspect,prompt:p.quote.prompt,estimated_micro_usd:320000,state:"reserved"},ref);
+const common={p_user:c.owner,p_id:p.id,p_quote:quoteHash,p_pack:q.packId,p_aspect:p.quote.aspect,p_prompt:p.quote.prompt,p_request:attempt.requestHash};
+const r=ref?await c.db.rpc("studio_video_live_audio_enqueue",{...common,p_ref:ref.id,p_sha:ref.sha256}):await c.db.rpc("studio_video_live_enqueue",{...common,p_tariff:c.tariff,p_duration:p.quote.duration});if(r.error){const code=r.error.message;if(["video_customer_daily_limit","video_customer_disabled","video_tariff_unapproved","video_existing_hold","video_single_pilot_limit"].includes(code))return noStoreJson({ok:false,code,productionStarted:false},{status:409});throw Error("enqueue");}
 return noStoreJson({ok:true,...r.data,dispatchEnabled:false});
 }catch{return noStoreJson({ok:false,code:"video_request_unconfirmed_check_history"},{status:409})}}

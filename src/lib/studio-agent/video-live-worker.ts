@@ -6,7 +6,8 @@ import {isIP} from "node:net";
 import ffmpeg from "ffmpeg-static";
 import {supabaseAdmin} from "@/lib/supabase";
 import {prepareStudioVideoAttempt} from "./studio-video-attempt";
-import {submitStudioVideoOnce,pollOriginalVideoResult} from "../business-provider-transport";
+import {magiAudioReferenceSchema,magiAudioReferenceEnabled,stageMagiAudio,cleanupMagiAudio} from "./magi-audio-reference";
+import {submitStudioAudioOnce,submitStudioVideoOnce,pollOriginalVideoResult} from "../business-provider-transport";
 import {verifyBusinessVideoQuality,remuxStudioUnspecifiedSar} from "../business-video-quality";
 import {liveVideoEnabled,liveVideoBucket} from "./video-live-config";
 import {isolatedCustomerVideoEnvironment,readIsolatedCustomerSlots} from "./customer-video-isolated-acceptance";
@@ -41,7 +42,14 @@ async function videoTick(db:ReturnType<typeof supabaseAdmin>,key:string,host:str
  const owner=r.user_id;
  if(isolated&&!isolated.some(s=>s.id===r.id&&s.owner===owner))throw Error("isolated_scope");
  if(r.duration!==4||r.pack_id!=="controlled_1080p_video_test"||r.credits!==600||r.tariff_version!==(customer?customerVideoTariff:process.env.CRELAVO_VIDEO_LIVE_TARIFF_VERSION)||r.estimated_micro_usd!==320000||(!customer&&owner!==pilotOwner))throw Error("scope");
- const {tariff_version,...input}=r;const p=prepareStudioVideoAttempt(input);
+ const {tariff_version,...input}=r;
+ const binding=isolated?null:await db.from("studio_video_live_reservations").select("audio_reference_id,audio_reference_sha256").eq("id",r.id).eq("user_id",owner).maybeSingle();
+ if(binding&&(binding.error||!binding.data))throw Error("audio_reference_binding_unavailable");
+ const audio=binding?.data;
+ const ref=audio?.audio_reference_id==null&&audio?.audio_reference_sha256==null?undefined:magiAudioReferenceSchema.parse({id:audio?.audio_reference_id,sha256:audio?.audio_reference_sha256});
+ if(ref&&(!customer||isolated))throw Error("audio_reference_scope");
+ const p=prepareStudioVideoAttempt(input,ref);
+ const cleanup=async()=>{if(ref){try{await cleanupMagiAudio(db,owner,r.id,ref)}catch{console.warn("magi_audio_cleanup_review")}}};
  const attempts=await db.from("studio_video_live_attempts").select("state,task_id,request_hash,reported_credits").eq("reservation_id",r.id).eq("user_id",owner).maybeSingle();if(attempts.error)throw Error("attempt");
  const rpc=async(name:string,args:Record<string,unknown>)=>{const x=await db.rpc(name,args);if(x.error)throw Error("rpc_unconfirmed");return x.data};
  const observe=(state:string,task:string|null,credits:number|null)=>rpc("studio_video_live_observe",{p_user:owner,p_id:r.id,p_request:p.requestHash,p_state:state,p_task:task,p_credits:credits});
@@ -57,20 +65,25 @@ async function videoTick(db:ReturnType<typeof supabaseAdmin>,key:string,host:str
    const account=await db.auth.admin.getUserById(owner);
    if(account.error||!account.data.user?.email_confirmed_at||account.data.user.id!==owner||(isolated&&account.data.user.app_metadata?.crelavo_fixture!=="magi2-two-customer-v1"))return {state:"customer_unverified",processed:0};
   }
-  const l=await db.from("studio_video_live_releases").select("expires_at").eq("reservation_id",r.id).eq("user_id",owner).maybeSingle();if(l.error||!l.data)throw Error("release");if(Date.parse(l.data.expires_at)<=Date.now()){await rpc("studio_video_live_cancel",{p_user:owner,p_id:r.id});return {state:"expired",processed:1}}
+  const l=await db.from("studio_video_live_releases").select("expires_at").eq("reservation_id",r.id).eq("user_id",owner).maybeSingle();if(l.error||!l.data)throw Error("release");if(Date.parse(l.data.expires_at)<=Date.now()){await rpc("studio_video_live_cancel",{p_user:owner,p_id:r.id});await cleanup();return {state:"expired",processed:1}}
   if(!ffmpegBin||!existsSync(ffmpegBin))throw Error("ffmpeg_unavailable");
   const balance=await fetch("https://api.poyo.ai/api/user/balance",{headers:{Authorization:"Bearer "+key,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(8000)});if(!balance.ok)return {state:"provider_balance_unconfirmed",processed:0};const bdata=await balance.json();if(bdata.code!==200||typeof bdata.data?.credits_amount!=="number"||bdata.data.credits_amount<64)return {state:"provider_balance_insufficient",processed:0};
   const b=await db.storage.getBucket(liveVideoBucket);if(b.error||b.data?.public!==false||Number(b.data.file_size_limit)!==max||b.data.allowed_mime_types?.join(",")!=="video/mp4")throw Error("storage_unverified");
-  const result=await submitStudioVideoOnce(input,key,async hash=>hash===p.requestHash&&await rpc("studio_video_live_claim",{p_user:owner,p_id:r.id,p_quote:p.quoteHash,p_request:hash})===true,fetch);
+  const claim=async(hash:string)=>hash===p.requestHash&&await rpc("studio_video_live_claim",{p_user:owner,p_id:r.id,p_quote:p.quoteHash,p_request:hash})===true;
+  let signed:string|undefined;
+  if(ref){if(!magiAudioReferenceEnabled())return {state:"audio_reference_disabled",processed:0};try{signed=await stageMagiAudio(db,owner,r.id,ref)}catch{await rpc("studio_video_live_cancel",{p_user:owner,p_id:r.id});await cleanup();return {state:"audio_reference_unavailable_refunded",processed:1}}}
+  if(ref&&!signed)throw Error("audio_reference_url_missing");
+  const result=ref&&signed?await submitStudioAudioOnce(input,ref,signed,key,claim,fetch):await submitStudioVideoOnce(input,key,claim,fetch);
   await observe(result.observation,result.taskId,null);return {state:result.observation,processed:1};
  }
  if(a.request_hash!==p.requestHash||!a.task_id||!["accepted","finished_review","failed_review"].includes(a.state))return {state:"manual_review",processed:0};
- if(a.state==="failed_review"){if(a.reported_credits===0)await rpc("studio_video_live_release_failed",{p_user:owner,p_id:r.id,p_task:a.task_id});return {state:"failed_review",processed:1}}
+ if(a.state==="failed_review"){await cleanup();if(a.reported_credits===0)await rpc("studio_video_live_release_failed",{p_user:owner,p_id:r.id,p_task:a.task_id});return {state:"failed_review",processed:1}}
  const task=a.task_id;
  const result=await pollOriginalVideoResult(task,key,fetch),o=result.observation;
  if(o.observation!=="terminal_review")return {state:o.observation,processed:1};
- if(o.providerState==="failed"){await observe("failed_review",task,o.reportedCredits);if(o.reportedCredits===0)await rpc("studio_video_live_release_failed",{p_user:owner,p_id:r.id,p_task:task});return {state:"failed_review",processed:1}}
+ if(o.providerState==="failed"){await cleanup();await observe("failed_review",task,o.reportedCredits);if(o.reportedCredits===0)await rpc("studio_video_live_release_failed",{p_user:owner,p_id:r.id,p_task:task});return {state:"failed_review",processed:1}}
  if(o.providerState!=="finished"||!result.candidate||(o.reportedCredits!==56&&o.reportedCredits!==64)||!ffmpegBin||!existsSync(ffmpegBin))return {state:"cost_or_result_review",processed:1};
+ await cleanup();
  await observe("finished_review",task,o.reportedCredits);
  const receiptHash=createHash("sha256").update(JSON.stringify({provider:"poyo",model:"magi-2",taskId:task,status:"finished",credits_amount:o.reportedCredits})).digest("hex");
  await rpc("studio_video_live_record_usage",{p_user:owner,p_id:r.id,p_task:task,p_credits:o.reportedCredits,p_sha:receiptHash});

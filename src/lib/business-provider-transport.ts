@@ -1,5 +1,5 @@
 import {studioReferenceTransferPlan,buildStudioReferenceTransferPayload} from "./studio-agent/studio-video-reference-transfer";
-import {prepareStudioVideoAttempt} from "./studio-agent/studio-video-attempt";
+import {prepareStudioVideoAttempt,prepareStudioAudioSubmission} from "./studio-agent/studio-video-attempt";
 import {prepareBusinessVideoAttempt,observeBusinessVideoSubmission,observeBusinessVideoStatus} from "./business-video-attempt-contract";
 import {poyoStatusUrl,readPoyoVideoCandidate} from "./model-poyo-task-contract";
 import {generateSingleMinimaxImage} from "./studio-agent/image-provider";
@@ -77,3 +77,5 @@ export async function submitStudioReferenceOnce(raw:unknown,urls:string[],expect
  if(hash!==expectedHash)throw Error("reference_request_unverified");
  return sendPoyo(payload,hash,key,claim,transport);
 }
+
+export async function submitStudioAudioOnce(raw:unknown,ref:import("./studio-agent/magi-audio-reference").MagiAudioReference,url:string,key:string,claim:Claim,transport:Transport){const a=prepareStudioAudioSubmission(raw,ref,url);return sendPoyo(a.payload,a.requestHash,key,claim,transport)}
