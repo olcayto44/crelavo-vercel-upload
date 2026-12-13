@@ -12,7 +12,7 @@ const fields={display:"grid",gap:5,minWidth:0} as const;
 export default async function CharacterLibrary({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const q=await searchParams,tr=value(q.uiLang)==="tr",lang=tr?"tr":"en",countryNames=new Intl.DisplayNames([lang],{type:"region"}),country=value(q.country),gender=value(q.gender),age=value(q.age),sector=value(q.sector);
  const models=exclusiveInfluencers.filter(m=>m.age>=18&&m.status==="provider_tested"&&Object.hasOwn(exclusivePortraits,m.slug)&&Object.hasOwn(exclusiveModelArchives,m.slug)&&exclusiveModelArchives[m.slug].version===m.identityVersion);
- const countries=Array.from(new Set(models.map(m=>m.country))).sort(),niches=Array.from(new Set(models.flatMap(m=>Array.from(m.niches)))).sort();
+ const countries=Array.from(new Set(models.map(m=>m.country))).sort(),niches=Array.from(new Set(models.flatMap(m=>[...m.niches]))).sort();
  const visible=models.filter(m=>(!country||m.country===country)&&(!gender||m.gender===gender)&&(!age||age==="18-34"&&m.age<=34||age==="35-49"&&m.age>=35&&m.age<=49||age==="50+"&&m.age>=50)&&(!sector||m.niches.some(n=>n===sector)));
  const total=models.reduce((n,m)=>n+exclusivePoseSlots.filter(([id])=>Object.hasOwn(exclusiveAcceptedPoses,m.slug+"/"+id)).length,0);
  const label=(s:string)=>tr?sectors[s]||s:s;
