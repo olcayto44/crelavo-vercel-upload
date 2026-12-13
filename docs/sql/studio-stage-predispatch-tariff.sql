@@ -1,4 +1,6 @@
 begin;
+-- Service RPCs can check ownership without granting auth.users table access.
+-- The authenticated request / worker must verify email with the Auth Admin API.
 create or replace function public.studio_stage_approved_tariff(p_version text,p_operation text,p_input jsonb,p_credits integer)
 returns boolean language sql stable security invoker set search_path='' as $f$
  select exists(
@@ -19,7 +21,7 @@ AS $function$
 declare j studio_stage_jobs%rowtype; item jsonb; total integer:=0; i integer:=0;
 begin
  if p_user is null or p_job is null or p_category !~ '^[a-z_]{1,50}$' or p_hash !~ '^[a-f0-9]{64}$' or length(p_tariff)>64 or p_auto is null or jsonb_typeof(p_steps)<>'array' or jsonb_array_length(p_steps) not between 1 and 100 or octet_length(p_steps::text)>200000 then raise exception 'stage_plan_invalid';end if;
- if not exists(select 1 from auth.users where id=p_user and email_confirmed_at is not null) or p_category not in ('image','visual_clone','brand_kit','virtual_model_studio') then raise exception 'stage_owner_or_category_unverified';end if;
+ if not exists(select 1 from public.profiles where id=p_user) or p_category not in ('image','visual_clone','brand_kit','virtual_model_studio') then raise exception 'stage_owner_or_category_unverified';end if;
  -- Require an actual model-specific approved tariff before storing a paid plan.
  for item in select value from jsonb_array_elements(p_steps) loop
   if jsonb_typeof(item->'input')<>'object' or item->>'operation' !~ '^[a-z_]{1,60}$' or (item->>'credits')::int not between 1 and 100000 then raise exception 'stage_step_invalid';end if;
@@ -49,7 +51,7 @@ begin
  if j.state not in ('queued','paused_credits') then return jsonb_build_object('state',j.state,'claimed',false);end if;
  select * into s from studio_stage_steps where job_id=p_job and state='pending' order by ordinal limit 1 for update;
  if not found then raise exception 'stage_pending_step_missing';end if;
- if not exists(select 1 from auth.users where id=p_user and email_confirmed_at is not null) or j.category not in ('image','visual_clone','brand_kit','virtual_model_studio') or not public.studio_stage_approved_tariff(j.tariff_version,s.operation,s.input,s.credits) then return jsonb_build_object('state',j.state,'claimed',false,'code','stage_tariff_or_owner_unverified');end if;
+ if not exists(select 1 from public.profiles where id=p_user) or j.category not in ('image','visual_clone','brand_kit','virtual_model_studio') or not public.studio_stage_approved_tariff(j.tariff_version,s.operation,s.input,s.credits) then return jsonb_build_object('state',j.state,'claimed',false,'code','stage_tariff_or_owner_unverified');end if;
  select * into w from credit_balances where user_id=p_user for update;
  available:=case when found then greatest(0,w.balance-w.reserved) else 0 end;
  if available<s.credits then
