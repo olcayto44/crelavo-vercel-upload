@@ -9,6 +9,7 @@ import {runwayOnceAcceptance} from "@/lib/studio-agent/runway-once-acceptance";
 import {recordStudioProviderReadiness} from "@/lib/studio-agent/provider-runtime-readiness";
 import {recordMagi2Readiness} from "@/lib/studio-agent/magi2-runtime-readiness";
 import {videoLiveTick} from "@/lib/studio-agent/video-live-worker";
+import {tickVideoLanes} from "@/lib/studio-agent/video-lane-scheduler";
 import {customerVideoWorkerEnabled} from "@/lib/studio-agent/customer-video-config";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=120;
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
@@ -33,22 +34,19 @@ export async function GET(request:Request){
  // The shared scheduler switch is independent of any one provider's credentials.
  if(process.env.CRELAVO_VIDEO_CUSTOMER_WORKER_ENABLED!=="1"||process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")!=="https://yahegfagwxvixjnybkaw.supabase.co"||process.env.STUDIO_AGENT_ISOLATED_PREVIEW==="true")return reply({ok:true,state:"disabled",processed:0});
  const magiEnabled=customerVideoWorkerEnabled();
- let result:{state:string;processed:number}={state:"disabled",processed:0};
- if(magiEnabled){
-  try{result=await videoLiveTick({customer:true});console.info("magi2_customer_worker_tick",result.state,result.processed);}
-  catch{console.warn("magi2_customer_worker_unconfirmed");return reply({ok:false,state:"customer_worker_unconfirmed"},503);}
- }else console.info("magi2_customer_worker_disabled");
- if(result.processed===0){
-  if(magiEnabled){try{const state=await runwayOnceAcceptance();if(state!=="disabled"&&state!=="inactive")console.info("runway_once_acceptance",state);}catch{console.warn("runway_once_unconfirmed");}}
-  let wan="disabled",runway="disabled";
-  try{wan=await wanCustomerTick();if(wan!=="idle"&&wan!=="disabled")console.info("wan_customer_tick",wan);}
-  catch{console.warn("wan_customer_unconfirmed");return reply({ok:false,state:"wan_customer_unconfirmed"},503);}
-  if(wan==="idle"||wan==="disabled"){
-   try{runway=await runwayCustomerTick();if(runway!=="idle"&&runway!=="disabled")console.info("runway_customer_tick",runway);}
-   catch{console.warn("runway_customer_unconfirmed");return reply({ok:false,state:"runway_customer_unconfirmed"},503);}
-   if(magiEnabled&&(runway==="idle"||runway==="disabled")){try{const pilot=await runwayTaggedAcceptance();if(pilot!=="inactive"&&pilot!=="disabled")console.info("runway_tagged_acceptance",pilot);}catch{console.warn("runway_tagged_acceptance_unconfirmed");}}
-  }
-  return reply({ok:true,...result,secondary:{wan,runway}});
+ const tick=await tickVideoLanes({
+  magi:async()=>magiEnabled?videoLiveTick({customer:true}):{state:"disabled",processed:0},
+  wan:async()=>{const state=await wanCustomerTick();return {state,processed:["idle","disabled","review_required","admission_disabled","price_review","billing_pending","charged_failure_review","billing_review"].includes(state)?0:1}},
+  runway:async()=>{const state=await runwayCustomerTick();return {state,processed:["idle","disabled","review_required","admission_disabled","billing_pending","terminal_cost_review","provider_capacity_review","reference_admission_disabled","pilot_approval_required"].includes(state)?0:1}}
+ });
+ console.info("central_video_worker_tick",tick.active??"idle",tick.state,tick.processed);
+ if(!tick.ok)return reply({ok:false,state:tick.state,lane:tick.active},503);
+ // Legacy owner-only acceptance may run only when all customer lanes are idle.
+ if(!tick.active&&magiEnabled){
+  try{const state=await runwayOnceAcceptance();if(state!=="disabled"&&state!=="inactive")return reply({ok:true,state,processed:1,lane:"runway_once"});}
+  catch{console.warn("runway_once_unconfirmed");return reply({ok:false,state:"runway_once_unconfirmed"},503);}
+  try{const state=await runwayTaggedAcceptance();if(state!=="inactive"&&state!=="disabled")return reply({ok:true,state,processed:1,lane:"runway_tagged"});}
+  catch{console.warn("runway_tagged_acceptance_unconfirmed");return reply({ok:false,state:"runway_tagged_unconfirmed"},503);}
  }
- return reply({ok:true,...result});
+ return reply({ok:true,state:tick.state,processed:tick.processed,lane:tick.active,secondary:{wan:tick.lanes.wan?.state??"not_checked",runway:tick.lanes.runway?.state??"not_checked"}});
 }
