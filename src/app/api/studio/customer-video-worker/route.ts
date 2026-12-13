@@ -11,6 +11,7 @@ import {recordMagi2Readiness} from "@/lib/studio-agent/magi2-runtime-readiness";
 import {videoLiveTick} from "@/lib/studio-agent/video-live-worker";
 import {fluxCustomerTick,recordFluxAcceptanceEvidence} from "@/lib/studio-agent/flux-customer";
 import {musicCustomerTick,recordMusicAcceptanceEvidence} from "@/lib/studio-agent/music-customer";
+import {spokenCustomerTick,recordSpokenAcceptanceEvidence} from "@/lib/studio-agent/spoken-customer";
 import {tickVideoLanes} from "@/lib/studio-agent/video-lane-scheduler";
 import {customerVideoWorkerEnabled} from "@/lib/studio-agent/customer-video-config";
 export const runtime="nodejs";export const dynamic="force-dynamic";export const maxDuration=120;
@@ -33,6 +34,7 @@ export async function GET(request:Request){
  if(cron&&cron.length>=24&&actual==="Bearer "+cron){try{after(async()=>{try{await recordStudioProviderReadiness()}catch{console.warn("studio_provider_readiness_unconfirmed")}})}catch{console.warn("studio_provider_readiness_schedule_unavailable")}}
  if(cron&&cron.length>=24&&actual==="Bearer "+cron&&process.env.CRELAVO_FLUX_ACCEPTANCE_REQUEST_ID){try{after(async()=>{try{await recordFluxAcceptanceEvidence()}catch{console.warn("flux_provider_acceptance_unconfirmed")}})}catch{console.warn("flux_acceptance_schedule_unavailable")}}
  if(cron&&cron.length>=24&&actual==="Bearer "+cron&&process.env.CRELAVO_MUSIC_ACCEPTANCE_REQUEST_ID){try{after(async()=>{try{await recordMusicAcceptanceEvidence()}catch{console.warn("music_provider_acceptance_unconfirmed")}})}catch{console.warn("music_acceptance_schedule_unavailable")}}
+ if(cron&&cron.length>=24&&actual==="Bearer "+cron&&["SPEECH","VOICECLONE","AVATAR"].some(k=>process.env["CRELAVO_"+k+"_ACCEPTANCE_REQUEST_ID"])){try{after(async()=>{try{await recordSpokenAcceptanceEvidence()}catch{console.warn("spoken_acceptance_unconfirmed")}})}catch{console.warn("spoken_acceptance_schedule_unavailable")}}
  try{await recordMagi2Readiness();}catch{console.warn("magi2_readiness_write_unconfirmed");}
  try{await recordWhopHistoricalEvidence();}catch{console.warn("whop_historical_audit_unconfirmed");}
  // The shared scheduler switch is independent of any one provider's credentials.
@@ -42,6 +44,7 @@ export async function GET(request:Request){
   magi:async()=>magiEnabled?videoLiveTick({customer:true}):{state:"disabled",processed:0},
   wan:async()=>{const state=await wanCustomerTick();return {state,processed:["idle","disabled","review_required","admission_disabled","price_review","billing_pending","charged_failure_review","billing_review"].includes(state)?0:1}},
   music:async()=>{const state=await musicCustomerTick();return {state,processed:["idle","disabled","review_required","admission_disabled","price_review","billing_pending","charged_failure_review","billing_review"].includes(state)?0:1}},
+  spoken:async()=>{const state=await spokenCustomerTick();return {state,processed:["idle","disabled","review_required","admission_disabled","price_review","billing_pending","charged_failure_review","billing_review"].includes(state)?0:1}},
   flux:async()=>{const state=await fluxCustomerTick();return {state,processed:["idle","disabled","review_required","admission_disabled","price_review","billing_pending","charged_failure_review","billing_review"].includes(state)?0:1}},
   runway:async()=>{const state=await runwayCustomerTick();return {state,processed:["idle","disabled","review_required","admission_disabled","billing_pending","terminal_cost_review","provider_capacity_review","reference_admission_disabled","pilot_approval_required"].includes(state)?0:1}}
  });
