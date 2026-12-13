@@ -25,3 +25,14 @@ assert.ok(registered.every(m=>exclusiveInfluencers.some(x=>x.slug===m[1]&&x.age>
 assert.ok(portraitRoute.includes("Object.hasOwn(exclusivePortraits,slug)")&&portraitRoute.includes("!==p.sha256")&&portraitRoute.includes("redirect:\"error\""));
 assert.ok(route.includes("portraitUrl:")&&ui.includes("p===expected"));
 console.log("Twenty allowlisted adult portraits; checksum verification; no customer references or raw weights.");
+
+const poseRegistry=readFileSync(new URL("../src/lib/studio-agent/exclusive-poses.server.ts",import.meta.url),"utf8");
+const poseRoute=readFileSync(new URL("../src/app/api/studio/exclusive-influencers/pose/[slug]/[pose]/route.ts",import.meta.url),"utf8");
+const poseEntries=[...poseRegistry.matchAll(/"path": "crelavo-exclusive\/([a-z-]+)\/v1\/poses\/accepted\/([a-z_]+)-([a-f0-9]{64})\.jpg"/g)];
+assert.equal(poseEntries.length,11);
+assert.equal(new Set(poseEntries.map(m=>m[1]+"/"+m[2])).size,11);
+assert.ok(poseEntries.every(m=>exclusiveInfluencers.some(x=>x.slug===m[1]&&x.age>=18)));
+assert.ok(!poseRegistry.includes("/poses/review/"));
+assert.ok(poseRoute.includes("Object.hasOwn(exclusiveAcceptedPoses,id)")&&poseRoute.includes("!==p.sha256"));
+assert.ok(route.includes("exclusivePoseSlots")&&route.includes("poseTargets:")&&ui.includes("poseGallery.children.length"));
+console.log("Eleven screened adult pose assets; private review exclusions; checksum delivery and gallery count.");
