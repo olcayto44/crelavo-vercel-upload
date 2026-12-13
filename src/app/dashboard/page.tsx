@@ -19,7 +19,7 @@ export default function DashboardPage() {
         </nav>
         <span className="kicker"><DashboardText value={"Studio"}/></span>
         <h1><DashboardText value={"Dashboard"}/></h1>
-        <p className="lead"><DashboardText value={"Production, credits, billing and partners in one place. Sign in to load your balance. Checkout stays on Whop."}/></p>
+        <p className="lead"><DashboardText value={"Production, credits, billing and partners in one place. Checkout stays on Whop."}/></p>
         <div className="grid g4">
           <article className="card"><h3><DashboardText value={"Assistant"}/></h3><p><DashboardText value={"Start a video, site, campaign or file production."}/></p><a className="cta" href="/dashboard/studio/video"><DashboardText value={"Open assistant"}/></a></article>
           <article className="card"><h3><DashboardText value={"Credits"}/></h3><p><DashboardText value={"Credit plans and one-time packs."}/></p><a className="cta" href="/dashboard/credits"><DashboardText value={"View credits"}/></a></article>
