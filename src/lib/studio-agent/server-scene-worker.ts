@@ -47,8 +47,8 @@ async function reserve(db:DB,owner:string,s:Scene){
 }
 // One scene per tick. Existing reservation RPCs retain all wallet, provider and daily limits.
 // A claimed scene is never dispatched a second time: stale claims are observed only.
-export async function serverSceneTick(db:DB=supabaseAdmin()){
- if(!serverSceneEnabled())return "disabled";
+export async function serverSceneTick(provided?:DB){
+ if(!serverSceneEnabled())return "disabled";const db=provided??supabaseAdmin();
  const r=await db.from(batchTable).select("*").in("state",["queued","dispatching","waiting"]).order("updated_at",{ascending:true}).limit(1);
  if(r.error)throw Error("batch_queue_unavailable");const b=r.data?.[0] as Batch|undefined;if(!b)return "idle";
  const plan=storedPlan.safeParse(b.scenes);
