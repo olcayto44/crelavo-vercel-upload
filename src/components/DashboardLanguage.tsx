@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import {useEffect,useState} from "react";
+import {createContext,useContext,useEffect,useLayoutEffect,useState,type ReactNode} from "react";
+import {DashboardAccountControls} from "@/components/DashboardAccountControls";
 import {usePathname} from "next/navigation";
 import {SiteBrandLogo} from "@/components/SiteBrandLogo";
 import {isStudioConversationPath} from "@/lib/studio-public-path";
@@ -89,14 +90,48 @@ export function dashboardText(value:string,lang:Locale){
  if(lang==="en")return value;
  return rows[value]?.[index]||(lang==="tr"?tr[value]:undefined)||translateWorkspaceText(value,lang);
 }
-export function useDashboardLanguage(){
+type LanguageState={language:Locale;ready:boolean;choose:(next:Locale)=>void;t:(value:string)=>string};
+const LanguageContext=createContext<LanguageState|null>(null);
+function useLanguageState(active=true):LanguageState{
  const pathname=usePathname();
  const [language,setLanguage]=useState<Locale>("en");
- useEffect(()=>{const sync=()=>setLanguage(preferred());sync();window.addEventListener("clipora-language-change",sync);window.addEventListener("storage",sync);window.addEventListener("popstate",sync);return()=>{window.removeEventListener("clipora-language-change",sync);window.removeEventListener("storage",sync);window.removeEventListener("popstate",sync)}},[pathname]);
- function choose(next:Locale){try{const url=new URL(window.location.href);url.searchParams.set("uiLang",next);window.history.replaceState(window.history.state,"",url);localStorage.setItem(key,next);document.documentElement.lang=next;window.dispatchEvent(new CustomEvent("clipora-language-change",{detail:next}));}catch{}setLanguage(next);}
- return {language,choose,t:(value:string)=>dashboardText(value,language)};
+ const [ready,setReady]=useState(false);
+ useLayoutEffect(()=>{
+  if(!active)return;
+  function sync(){
+   const next=preferred();
+   setLanguage(next);
+   try{
+    const explicit=new URL(window.location.href).searchParams.get("uiLang");
+    if(valid(explicit)&&window.parent===window)localStorage.setItem(key,explicit);
+    if(window.parent===window)document.documentElement.lang=next;
+   }catch{}
+   setReady(true);
+  }
+  sync();
+  window.addEventListener("clipora-language-change",sync);window.addEventListener("storage",sync);window.addEventListener("popstate",sync);
+  return()=>{window.removeEventListener("clipora-language-change",sync);window.removeEventListener("storage",sync);window.removeEventListener("popstate",sync)};
+ },[pathname,active]);
+ function choose(next:Locale){try{const url=new URL(window.location.href);url.searchParams.set("uiLang",next);window.history.replaceState(window.history.state,"",url);localStorage.setItem(key,next);document.documentElement.lang=next;window.dispatchEvent(new CustomEvent("clipora-language-change",{detail:next}));}catch{}setLanguage(next);setReady(true);}
+ return {language,ready,choose,t:(value:string)=>dashboardText(value,language)};
 }
+export function DashboardLanguageProvider({children}:{children:ReactNode}){
+ const state=useLanguageState();
+ return <LanguageContext.Provider value={state}><div className="crelavo-locale-root" style={{display:"contents",visibility:state.ready?"visible":"hidden"}}>{children}</div></LanguageContext.Provider>;
+}
+export function useDashboardLanguage(){const context=useContext(LanguageContext);const fallback=useLanguageState(!context);return context||fallback;}
 export function DashboardText({value}:{value:string}){const {t}=useDashboardLanguage();return <>{t(value)}</>}
+export function dashboardHref(href:string,language:Locale){
+ if(!href.startsWith("/")||href.startsWith("//"))return href;
+ const url=new URL(href,"https://crelavo.invalid");
+ if(url.pathname==="/pricing"&&language==="tr")url.pathname="/tr/pricing";
+ if(url.pathname.startsWith("/dashboard")||url.pathname==="/pricing"||url.pathname==="/tr/pricing")url.searchParams.set("uiLang",language);
+ return url.pathname+url.search+url.hash;
+}
+export function DashboardLink({href,children,className}:{href:string;children:ReactNode;className?:string}){
+ const {language}=useDashboardLanguage();
+ return <Link className={className} href={dashboardHref(href,language)}>{children}</Link>;
+}
 export function DashboardNavigation(){
  const pathname=usePathname()||"";
  const {language,choose,t}=useDashboardLanguage();
@@ -104,5 +139,5 @@ export function DashboardNavigation(){
  useEffect(()=>setEmbedded(window.parent!==window),[]);
  if(embedded||isStudioConversationPath(pathname)||["/dashboard/character-library","/dashboard/studio-video-editor","/dashboard/studio-image-editor","/dashboard/assistant-workspace"].includes(pathname))return null;
  const links=[["Dashboard","/dashboard"],["Studio","/dashboard/studio"],["Media Library","/dashboard/studio-elements"],["Character Library","/dashboard/character-library"],["Credits","/dashboard/credits"],["Billing","/dashboard/billing"],["Productions","/dashboard/productions"],["Growth Intelligence","/dashboard/growth-intelligence"],["Partners","/dashboard/partners"],["Pricing","/pricing"],["Settings","/dashboard/settings"]];
- return <nav className="crelavo-dashboard-nav" aria-label={t("Dashboard")}><Link href="/" aria-label="Crelavo"><SiteBrandLogo compact/></Link><div className="crelavo-dashboard-nav-links">{links.map(([label,href])=><Link key={href} href={href==='/pricing'&&language==='tr'?'/tr/pricing':href} aria-current={pathname===href?"page":undefined}>{t(label)}</Link>)}</div><label>{t("Language")} <select aria-label={t("Language")} value={language} onChange={e=>choose(e.target.value as Locale)}>{dashboardLanguages.map(l=><option key={l} value={l}>{l.toUpperCase()} · {titles[l]}</option>)}</select></label></nav>
+ return <nav className="crelavo-dashboard-nav" aria-label={t("Dashboard")}><Link href="/" aria-label="Crelavo"><SiteBrandLogo compact/></Link><div className="crelavo-dashboard-nav-links">{links.map(([label,href])=><Link key={href} href={dashboardHref(href,language)} aria-current={pathname===href?"page":undefined}>{t(label)}</Link>)}</div><label>{t("Language")} <select aria-label={t("Language")} value={language} onChange={e=>choose(e.target.value as Locale)}>{dashboardLanguages.map(l=><option key={l} value={l}>{l.toUpperCase()} · {titles[l]}</option>)}</select></label><DashboardAccountControls language={language} t={t}/></nav>
 }
