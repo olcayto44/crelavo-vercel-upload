@@ -1,8 +1,9 @@
 "use client";
 import {useEffect} from "react";
 import {useRouter} from "next/navigation";
+import {dashboardHref,useDashboardLanguage} from "@/components/DashboardLanguage";
 export default function DashboardCreditsPage(){
- const router=useRouter();
- useEffect(()=>{let lang="en";try{lang=new URLSearchParams(window.location.search).get("uiLang")||localStorage.getItem("clipora_language")||"en"}catch{}router.replace(lang==="tr"?"/tr/pricing":"/pricing")},[router]);
+ const router=useRouter();const {language,ready}=useDashboardLanguage();
+ useEffect(()=>{if(ready)router.replace(dashboardHref("/pricing",language))},[router,language,ready]);
  return null;
 }
