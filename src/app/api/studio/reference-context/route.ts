@@ -53,6 +53,12 @@ export async function GET(req:Request){
  try{
   const c=await context(req);if("error" in c)return c.error;
   const params=new URL(req.url).searchParams;
+  if(params.get("exclusiveChoices")==="1"){
+   const r=await c.db.from("studio_assets").select("id,label,content_type,metadata").eq("user_id",c.owner).eq("kind","reference").eq("bucket_id","studio-private").in("metadata->>referenceKind",["voice","location"]).order("created_at",{ascending:false}).limit(100);
+   if(r.error)return reply({ok:false,code:"reference_unavailable"},503);
+   const entries=(r.data??[]).filter(a=>uuid.safeParse(a.id).success&&a.metadata?.permission===true&&(a.metadata?.referenceKind==="voice"?/^audio\/(mpeg|wav|mp4|ogg|webm)$/.test(a.content_type??""):a.metadata?.referenceKind==="location"&&/^image\/(png|jpeg|webp|gif)$/.test(a.content_type??""))).map(a=>({id:a.id,label:String(a.label??"Reference").slice(0,100),kind:a.metadata.referenceKind,mime:a.content_type}));
+   return reply({ok:true,entries,spend:false,providerAttached:false});
+  }
   if(params.get("profile")==="1"){
    const r=await c.db.from("studio_character_profiles").select("name,image_id,audio_id").eq("user_id",c.owner).maybeSingle();
    if(r.error)return reply({ok:false,code:"profile_unavailable"},503);

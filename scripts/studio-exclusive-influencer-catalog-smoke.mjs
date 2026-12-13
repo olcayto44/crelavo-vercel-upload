@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {exclusiveInfluencers,exclusiveVoiceModes,exclusiveLocations} from "../src/lib/studio-agent/exclusive-influencers.ts";
+assert.equal(exclusiveInfluencers.length,24);
+assert.equal(new Set(exclusiveInfluencers.map(m=>m.slug)).size,24);
+assert.equal(exclusiveInfluencers.filter(m=>m.gender==="female").length,12);
+assert.equal(exclusiveInfluencers.filter(m=>m.ageGroup==="child").length,4);
+assert.equal(exclusiveInfluencers.filter(m=>m.status==="provider_tested").length,1);
+assert.ok(exclusiveInfluencers.every(m=>m.productionEnabled===false&&m.voiceStatus==="unassigned"));
+assert.ok(exclusiveInfluencers.filter(m=>m.ageGroup==="child").every(m=>m.allowedFormats.length===1&&m.allowedFormats[0]==="reviewed_family_image"&&m.status==="planned"));
+assert.ok(exclusiveVoiceModes.includes("own_recording")&&exclusiveVoiceModes.includes("own_voice_clone"));
+assert.ok(exclusiveLocations.includes("custom_reference")&&exclusiveLocations.includes("custom_description"));
+const route=readFileSync(new URL("../src/app/api/studio/exclusive-influencers/route.ts",import.meta.url),"utf8"),ref=readFileSync(new URL("../src/app/api/studio/reference-context/route.ts",import.meta.url),"utf8"),ui=readFileSync(new URL("../src/lib/studio-agent/conversation-client.ts",import.meta.url),"utf8");
+assert.ok(route.includes("productionEnabled:false,spend:false")&&!route.includes("safetensors"));
+assert.ok(ref.includes('eq("user_id",c.owner)')&&ref.includes('exclusiveChoices')&&ref.includes('a.metadata?.permission===true'));
+assert.ok(ui.includes("m.ageGroup==='child'")&&ui.includes("storageConfirmed!==true")&&ui.includes("exclusiveChoices=1")&&ui.includes("providerAttached!==false"));
+console.log("Exclusive catalog: 24 fictional concepts; age restrictions; independent voice/location draft checks; all paid dispatch closed");
