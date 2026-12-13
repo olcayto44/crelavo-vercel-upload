@@ -10,3 +10,5 @@ Two Search campaign drafts. No campaign creation or spend authorized through the
 - Do not include product listing SEO, tag-generator, ready-to-sell digital product, automatic Etsy import, or dedicated mockup generator claims. Image concepts and editing are supported, exact product preservation is not guaranteed.
 
 See src/lib/etsy-seller-campaign.ts for campaign names, groups, keyword candidates, RSA copy and negatives. Metrics are not measured yet. Google Ads review and account configuration remain separate.
+
+The existing authenticated SEO cron supports a fixed one-time Etsy measurement for Turkey, US, UK and worldwide. DataForSEO live list price $0.09 per call, four requests expected $0.36 (review cap $0.40; stop on missing/invalid receipt, no retries). Requires explicit production config for this batch and expires; no ads launched. Worldwide results omit location per official API docs, not a sum of overlapping country volumes.
