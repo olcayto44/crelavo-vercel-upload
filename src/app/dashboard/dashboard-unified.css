@@ -41,3 +41,23 @@ body:has(.crelavo-dashboard-nav) .cdx .pills{display:none!important}
 #brand-kit .field{min-width:0;width:100%;display:block}
 #brand-kit .field input{max-width:100%;background:#142038;color:#f8fbff;border-color:#34445d;color-scheme:dark}
 @media(max-width:650px){#brand-kit .brief-two-col{grid-template-columns:1fr}}
+
+.crelavo-account-tools{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.crelavo-wallet{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border:1px solid #34445d;background:#101a35;border-radius:10px;color:#f8fbff;font-weight:650}
+.crelavo-wallet small{font-size:11px;color:#aeb8cc}
+.crelavo-member-menu{position:relative}
+.crelavo-member-menu summary{list-style:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#18243d;border:1px solid #34445d;cursor:pointer;color:#f8fbff;font-weight:700}
+.crelavo-member-menu summary::-webkit-details-marker{display:none}
+.crelavo-member-dropdown{position:absolute;inset-inline-end:0;top:calc(100% + 8px);z-index:100;min-width:220px;max-width:min(320px,90vw);padding:12px;display:grid;gap:8px;background:#101a35;border:1px solid #34445d;border-radius:12px;box-shadow:0 12px 32px #0008;overflow-wrap:anywhere}
+.crelavo-member-dropdown span{font-size:12px;color:#aeb8cc}
+.crelavo-member-dropdown :is(a,button){padding:8px;background:#18243d;border:0;border-radius:8px;color:#f8fbff;text-align:start;cursor:pointer}
+body:has(.crelavo-dashboard-nav) .cdx-top{display:none!important}
+.crelavo-production-history{margin-top:24px;min-width:0}
+.crelavo-history-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.crelavo-history-heading .cdx-btn-ghost{width:auto;min-width:90px;height:auto;cursor:pointer;background:#142038}
+.crelavo-history-scroll{overflow-x:auto}
+.crelavo-history-scroll table{width:100%;border-collapse:collapse;font-size:13px;text-align:start}
+.crelavo-history-scroll :is(th,td){padding:12px 8px;border-bottom:1px solid #34445d;text-align:start;overflow-wrap:anywhere}
+.crelavo-history-scroll th{color:#aeb8cc;font-weight:650}
+.crelavo-history-scroll a{color:#22d3ee}
+@media(max-width:700px){.crelavo-account-tools{margin-inline-start:auto}.crelavo-wallet{padding:6px 9px}.crelavo-member-dropdown{max-width:80vw}.crelavo-history-scroll table{min-width:650px}}
