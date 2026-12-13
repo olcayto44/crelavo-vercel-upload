@@ -282,6 +282,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
    const timeline=node('button',language==='tr'?'Sahneleri aç':'Open scenes');timeline.onclick=()=>showAux('timeline');controls.append(timeline);
   }
   panel.append(controls);
+  if(session&&!status?.isolatedPreview){const library=node('button',language==='tr'?'Ödenmiş sahneler, avatar, müzik ve sesi editörde birleştir':'Combine paid scenes, avatar, music and narration in editor');library.type='button';library.onclick=()=>openStudioVideoEditor();panel.append(library,node('small',language==='tr'?'Kısa sahneler ayrı üretilir. Editörde en fazla 30 klip, müzik ve ses katmanları ile montaj yapılabilir; otomatik uzun film üretimi ve sınırsız MP4 dışa aktarımı değildir.':'Short scenes are generated separately. Assemble up to 30 clips with music and voice layers in the editor; not autonomous long-film generation or unlimited MP4 export.'));}
   if(categoryHandoff()==='video_quote'&&!status?.isolatedPreview){
    const tr=language==='tr',quoteOwner=session?.userId,quoteCategory=current.id;
    panel.append(node('small',tr?'Ortak kısa sahne üretimi ve video geçmişi. Bu işlem tam film, belgesel, müzik veya gerçek konum görüntüsü üretmez. Runway ilk kare görseli veya MAGI-2 ses referansı seçilebilir. Wan referans almaz.':'Shared short-scene generation and video history. This is not a full film, documentary, music or actual location footage. Runway accepts an explicitly selected first-frame image and MAGI-2 accepts a consented audio reference. Wan does not attach references.'));
