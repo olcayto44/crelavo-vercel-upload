@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
-
-/** Legacy links now open the maintained assistant workspace. */
-export default function CreatePage() {
-  redirect("/dashboard/assistant-workspace");
+import {redirect} from "next/navigation";
+import {assistantStudioDestination,type Query} from "@/lib/studio-agent/assistant-route";
+export default async function CreatePage({searchParams}:{searchParams:Promise<Query>}){
+ redirect(assistantStudioDestination(await searchParams));
 }
