@@ -54,12 +54,17 @@ export async function renderSceneFilm(plan,load,deadline=Date.now()+210000){
    if(!Buffer.isBuffer(bytes)||bytes.length<1024||bytes.length>max||bytes.subarray(4,8).toString("ascii")!=="ftyp")throw Error("ASSEMBLY_INPUT_INVALID");
    await writeFile(input,bytes,{mode:0o600});const meta=await probe(input);
    if(Math.abs(meta.duration-n)>.75||meta.video.width<64||meta.video.height<64)throw Error("ASSEMBLY_DURATION_UNVERIFIED");
-   await exec(ff,[...base,"-f","mov","-i",input,...(!meta.audio?["-f","lavfi","-i","anullsrc=r=48000:cl=stereo"]:[]),"-map","0:v:0","-map",meta.audio?"0:a:0":"1:a:0","-sn","-dn","-vf","scale="+w+":"+h+":force_original_aspect_ratio=decrease:force_divisible_by=2,pad="+w+":"+h+":(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=25,format=yuv420p,tpad=stop_mode=clone:stop_duration=1","-af","aresample=48000,apad","-t",String(n),"-c:v","libx264","-preset","veryfast","-crf","23","-maxrate","1500k","-bufsize","3000k","-g","50","-keyint_min","50","-sc_threshold","0","-threads","1","-c:a","aac","-b:a","96k","-ar","48000","-ac","2","-movflags","+faststart","-y",out],{timeout:Math.min(45000,Math.max(1000,deadline-Date.now())),maxBuffer:100000});
+   // Encode video alone; AAC priming across separately encoded segments can
+   // produce overlapping DTS. Concatenate exact-length PCM then encode AAC once.
+   await exec(ff,[...base,"-f","mov","-i",input,"-map","0:v:0","-an","-sn","-dn","-vf","scale="+w+":"+h+":force_original_aspect_ratio=decrease:force_divisible_by=2,pad="+w+":"+h+":(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=25,format=yuv420p,tpad=stop_mode=clone:stop_duration=1","-frames:v",String(n*25),"-c:v","libx264","-preset","veryfast","-crf","23","-maxrate","1500k","-bufsize","3000k","-g","50","-keyint_min","50","-sc_threshold","0","-threads","1","-movflags","+faststart","-y",out],{timeout:Math.min(45000,Math.max(1000,deadline-Date.now())),maxBuffer:100000});
+   const expected=n*48000*2*2,pcm=meta.audio?(await exec(ff,[...base,"-f","mov","-i",input,"-map","0:a:0","-vn","-sn","-dn","-af","aresample=48000,apad","-t",String(n),"-ac","2","-ar","48000","-c:a","pcm_s16le","-f","s16le","pipe:1"],{encoding:"buffer",timeout:Math.min(15000,Math.max(1000,deadline-Date.now())),maxBuffer:expected+65536})).stdout:Buffer.alloc(expected);
+   if(pcm.length!==expected)throw Error("ASSEMBLY_AUDIO_LENGTH");
+   await writeFile(join(dir,"audio.pcm"),pcm,{flag:"a",mode:0o600});
    await rm(input,{force:true});names.push(name);
   }
   const list=join(dir,"concat.txt"),out=join(dir,"film.mp4");
   await writeFile(list,names.map(n=>"file '"+n+"'").join("\n")+"\n",{mode:0o600});
-  await exec(ff,["-hide_banner","-nostdin","-v","error","-xerror","-protocol_whitelist","file,pipe","-f","concat","-safe","1","-i",list,"-map","0:v:0","-map","0:a:0","-c","copy","-movflags","+faststart","-y",out],{timeout:Math.min(15000,Math.max(1000,deadline-Date.now())),maxBuffer:100000});
+  await exec(ff,["-hide_banner","-nostdin","-v","error","-xerror","-protocol_whitelist","file,pipe","-f","concat","-safe","1","-i",list,"-f","s16le","-ar","48000","-ac","2","-i",join(dir,"audio.pcm"),"-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-b:a","96k","-ar","48000","-ac","2","-movflags","+faststart","-y",out],{timeout:Math.min(15000,Math.max(1000,deadline-Date.now())),maxBuffer:100000});
   const meta=await probe(out),duration=rows.reduce((v,s)=>v+seconds(s),0);
   if(Math.abs(meta.duration-duration)>.85||meta.video.width!==w||meta.video.height!==h||meta.video.codec_name!=="h264"||meta.audio?.codec_name!=="aac"||meta.audio.channels!==2||meta.audio.sample_rate!=="48000")throw Error("ASSEMBLY_RESULT_INVALID");
   await exec(ff,[...base,"-f","mov","-i",out,"-map","0:v:0","-map","0:a:0","-f","null","-"],{timeout:Math.min(45000,Math.max(1000,deadline-Date.now())),maxBuffer:100000});
