@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict"),{load}=require("./studio-agent-test-loader.cjs"),sharp=require("sharp");
 const {centralVideoQuote}=load("src/lib/studio-agent/central-video-policy.ts");
 const {prepareStudioVideoAttempt}=load("src/lib/studio-agent/studio-video-attempt.ts");
-const {submitStudioVideoOnce,pollOriginalVideoResult}=load("src/lib/business-provider-transport.ts",{sharp:Object.assign(sharp,{default:sharp})});
+const {submitStudioAudioOnce,submitStudioVideoOnce,pollOriginalVideoResult}=load("src/lib/business-provider-transport.ts",{sharp:Object.assign(sharp,{default:sharp})});
 (async()=>{
  const owner="11111111-1111-4111-8111-111111111111",id="22222222-2222-4222-8222-222222222222";
  const input={modelId:"magi-2",packId:"controlled_1080p_video_test",prompt:"Synthetic advertisement fixture",duration:4,aspect:"16:9"};
@@ -17,5 +17,20 @@ const {submitStudioVideoOnce,pollOriginalVideoResult}=load("src/lib/business-pro
  await assert.rejects(()=>submitStudioVideoOnce(r,"fixture",claim,send),/not_claimed/);assert.equal(sent,1);
  const unknown=await submitStudioVideoOnce(r,"fixture",async()=>true,async()=>{throw Error("timeout")});assert.equal(unknown.observation,"submission_unknown");assert.equal(unknown.mayResubmit,false);
  const poll=await pollOriginalVideoResult(result.taskId,"fixture",async(url,o)=>{assert.equal(o.method,"GET");assert(url.endsWith("/fixture_studio_task"));return Response.json({code:200,data:{task_id:result.taskId,status:"finished",credits_amount:64,files:[{file_type:"video",file_url:"https://example.test/result.mp4"}]}})});assert.equal(poll.observation.observation,"terminal_review");assert.equal(poll.observation.settlementVerified,false);
+ const {magiAudioQuoteHash,normalizeMagiAudio,magiAudioTransferPath,magiAudioSignedURL}=load("src/lib/studio-agent/magi-audio-reference.ts");
+ const audioRef={id:"44444444-4444-4444-8444-444444444444",sha256:"a".repeat(64)};
+ const rr={...r,quote_hash:magiAudioQuoteHash(q.planHash,audioRef)};
+ const ra=prepareStudioVideoAttempt(rr,audioRef);
+ assert.notEqual(ra.requestHash,a.requestHash);
+ assert.throws(()=>prepareStudioVideoAttempt(rr,{...audioRef,sha256:"b".repeat(64)}));
+ const path=magiAudioTransferPath(owner,id,audioRef),url="https://yahegfagwxvixjnybkaw.supabase.co/storage/v1/object/sign/studio-private/"+path+"?token=fixture";
+ assert.equal(magiAudioSignedURL(url,owner,id,audioRef),url);assert.throws(()=>magiAudioSignedURL(url.replace("yahegfagwxvixjnybkaw","example"),owner,id,audioRef));
+ let audioCalls=0;const audioSend=async(u,o)=>{audioCalls++;assert.equal(u,"https://api.poyo.ai/api/generate/submit");const b=JSON.parse(o.body);assert.deepEqual(b.input.reference_audio_urls,[url]);assert.equal(b.input.generate_audio,true);assert.equal(b.input.duration,4);return Response.json({code:200,data:{task_id:"fixture_audio_task",status:"not_started",created_time:"2026-12-13T00:00:00Z"}})};
+ await assert.rejects(()=>submitStudioAudioOnce(rr,audioRef,url,"fixture",async()=>false,audioSend),/not_claimed/);assert.equal(audioCalls,0);
+ const audioResult=await submitStudioAudioOnce(rr,audioRef,url,"fixture",async h=>h===ra.requestHash,audioSend);assert.equal(audioResult.taskId,"fixture_audio_task");assert.equal(audioCalls,1);
+ const wav=Buffer.alloc(44+96000);wav.write("RIFF");wav.writeUInt32LE(wav.length-8,4);wav.write("WAVEfmt ",8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(16000,24);wav.writeUInt32LE(32000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write("data",36);wav.writeUInt32LE(wav.length-44,40);
+ for(let i=44;i<wav.length;i+=2)wav.writeInt16LE(Math.round(1000*Math.sin((i-44)/2*2*Math.PI*440/16000)),i);
+ const normalized=await normalizeMagiAudio(wav,"audio/wav");assert.equal(normalized.length,wav.length);await assert.rejects(()=>normalizeMagiAudio(Buffer.from("not audio"),"audio/wav"));
+ console.log("PASS private audio reference, actual WAV decoding, scoped signed URL, stable digest and no unclaimed submit.");
  console.log("PASS Studio MAGI-2 isolated wallet adapter: 4s, quote/payload identity, duplicate claim, ambiguous response and original task polling. No external call.");
 })().catch(e=>{console.error(e);process.exitCode=1});
