@@ -321,7 +321,7 @@ export async function POST(request: Request) {
     if(priorFulfillment){
       if(priorFulfillment.plan_id!==planId||(priorFulfillment.user_id&&priorFulfillment.user_id!==owner.id))return Response.json({ok:false,reason:"fulfillment_scope_conflict"},{status:409});
       if(priorFulfillment.status==="reversed"||priorFulfillment.status==="skipped")return Response.json({ok:true,activated:false,reason:"terminal_payment_record"});
-      if(priorFulfillment.status==="fulfilled")return Response.json({ok:true,activated:false,reason:"already_processed",credits:priorFulfillment.credits});
+      if(priorFulfillment.status==="fulfilled")return Response.json({ok:true,activated:false,reason:"already_processed",credits:priorFulfillment.credits,purchaseConversion:priorFulfillment.user_id===owner.id?verifiedWhopPurchase(payment,resolvedPaymentId):null},{headers:{"Cache-Control":"private, no-store"}});
     }
     const activation = await addCredits({
       email,

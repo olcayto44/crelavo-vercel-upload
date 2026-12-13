@@ -27,13 +27,17 @@ export function WhopPaymentReconcileStatus() {
   const conversionSentRef = useRef("");
 
   function sendConversion(label: string, amount?: { value: number; currency: "USD" }) {
-    if (readAdsChoice() !== "granted" || !paymentId || conversionSentRef.current === `${label}:${paymentId}` || typeof window.gtag !== "function") return;
+    if (readAdsChoice() !== "granted" || !/^pay_[A-Za-z0-9_-]{1,120}$/.test(paymentId) || conversionSentRef.current === `${label}:${paymentId}` || typeof window.gtag !== "function") return;
+    // Google deduplicates the transaction_id; also avoid re-enqueueing on a browser reload.
+    const sentKey = "crelavo_ads_sent_v1:" + label + ":" + paymentId;
+    try { if (sessionStorage.getItem(sentKey)) return; } catch { /* browser storage may be disabled */ }
     window.gtag("event", "conversion", {
       send_to: `${GOOGLE_ADS_CONVERSION_ID}/${label}`,
       transaction_id: paymentId,
       ...(amount ?? {})
     });
     conversionSentRef.current = `${label}:${paymentId}`;
+    try { sessionStorage.setItem(sentKey,"1"); } catch { /* transaction_id still deduplicates */ }
   }
 
   function sendPurchaseConversion(raw: unknown) {
