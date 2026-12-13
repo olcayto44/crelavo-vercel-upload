@@ -601,5 +601,125 @@ export const exclusiveAcceptedPoses:Readonly<Record<string,{slug:string;pose:Exc
     "sha256": "2dc0383147b0bf7ae88fb62d23213936e9073d1c44011b15af5bba7649ceb5f5",
     "bytes": 93574,
     "mime": "image/jpeg"
+  },
+  "sofia/left_3q": {
+    "slug": "sofia",
+    "pose": "left_3q",
+    "path": "crelavo-exclusive/sofia/v1/poses/accepted/left_3q-ddf3742b69b4d4aad94d04c888867369ce739414cf150dae4f1860c1c8d810ae.jpg",
+    "sha256": "ddf3742b69b4d4aad94d04c888867369ce739414cf150dae4f1860c1c8d810ae",
+    "bytes": 130151,
+    "mime": "image/jpeg"
+  },
+  "sofia/right_3q": {
+    "slug": "sofia",
+    "pose": "right_3q",
+    "path": "crelavo-exclusive/sofia/v1/poses/accepted/right_3q-49e25310fde2ed7c2360b3fa0b81156393449846966932e5d37459fa80ce0206.jpg",
+    "sha256": "49e25310fde2ed7c2360b3fa0b81156393449846966932e5d37459fa80ce0206",
+    "bytes": 124332,
+    "mime": "image/jpeg"
+  },
+  "sofia/left_profile": {
+    "slug": "sofia",
+    "pose": "left_profile",
+    "path": "crelavo-exclusive/sofia/v1/poses/accepted/left_profile-c87d6c143ec05cb4702f868677ed7f5b06b86a346548f5a4ca980aba9863729d.jpg",
+    "sha256": "c87d6c143ec05cb4702f868677ed7f5b06b86a346548f5a4ca980aba9863729d",
+    "bytes": 125876,
+    "mime": "image/jpeg"
+  },
+  "sofia/right_profile": {
+    "slug": "sofia",
+    "pose": "right_profile",
+    "path": "crelavo-exclusive/sofia/v1/poses/accepted/right_profile-301f0ac67f375e2b7c7c9e75137675b4e959eab1ebfd5f38eac3aff6a21bed4e.jpg",
+    "sha256": "301f0ac67f375e2b7c7c9e75137675b4e959eab1ebfd5f38eac3aff6a21bed4e",
+    "bytes": 139437,
+    "mime": "image/jpeg"
+  },
+  "amara/left_profile": {
+    "slug": "amara",
+    "pose": "left_profile",
+    "path": "crelavo-exclusive/amara/v1/poses/accepted/left_profile-1c641cdacf4372674060a62f9f213082ed507222cb6265cc5d4e4b712e177c48.jpg",
+    "sha256": "1c641cdacf4372674060a62f9f213082ed507222cb6265cc5d4e4b712e177c48",
+    "bytes": 128565,
+    "mime": "image/jpeg"
+  },
+  "amara/right_profile": {
+    "slug": "amara",
+    "pose": "right_profile",
+    "path": "crelavo-exclusive/amara/v1/poses/accepted/right_profile-405e61542d4baf76466ceabda423366323bd0ff3060b142ec1a7452bcaec2935.jpg",
+    "sha256": "405e61542d4baf76466ceabda423366323bd0ff3060b142ec1a7452bcaec2935",
+    "bytes": 122805,
+    "mime": "image/jpeg"
+  },
+  "kwame/right_3q": {
+    "slug": "kwame",
+    "pose": "right_3q",
+    "path": "crelavo-exclusive/kwame/v1/poses/accepted/right_3q-040d5f328cf3f379198565022baced7e41b41b12706a47b9d52503fd718caf48.jpg",
+    "sha256": "040d5f328cf3f379198565022baced7e41b41b12706a47b9d52503fd718caf48",
+    "bytes": 139768,
+    "mime": "image/jpeg"
+  },
+  "kwame/left_profile": {
+    "slug": "kwame",
+    "pose": "left_profile",
+    "path": "crelavo-exclusive/kwame/v1/poses/accepted/left_profile-91c9d7d5bc628117f99dc8be3e864e5ae65f2500d57a7e80f28ec27fc7fa138a.jpg",
+    "sha256": "91c9d7d5bc628117f99dc8be3e864e5ae65f2500d57a7e80f28ec27fc7fa138a",
+    "bytes": 114540,
+    "mime": "image/jpeg"
+  },
+  "kwame/right_profile": {
+    "slug": "kwame",
+    "pose": "right_profile",
+    "path": "crelavo-exclusive/kwame/v1/poses/accepted/right_profile-35a74f20ba1967f81420260f3d4d44b17c83204837895b7c977698cb38c4796e.jpg",
+    "sha256": "35a74f20ba1967f81420260f3d4d44b17c83204837895b7c977698cb38c4796e",
+    "bytes": 119407,
+    "mime": "image/jpeg"
+  },
+  "yuna/right_3q": {
+    "slug": "yuna",
+    "pose": "right_3q",
+    "path": "crelavo-exclusive/yuna/v1/poses/accepted/right_3q-3027f5a521c4e52f806f5489a0d7eb14e8f974065fa3544142d91936419ac101.jpg",
+    "sha256": "3027f5a521c4e52f806f5489a0d7eb14e8f974065fa3544142d91936419ac101",
+    "bytes": 91906,
+    "mime": "image/jpeg"
+  },
+  "yuna/left_profile": {
+    "slug": "yuna",
+    "pose": "left_profile",
+    "path": "crelavo-exclusive/yuna/v1/poses/accepted/left_profile-bc7db22b6e5cc70287e4a46a5fc2089c910d61e8d97ce2dabe471fd3c8bae170.jpg",
+    "sha256": "bc7db22b6e5cc70287e4a46a5fc2089c910d61e8d97ce2dabe471fd3c8bae170",
+    "bytes": 99518,
+    "mime": "image/jpeg"
+  },
+  "yuna/right_profile": {
+    "slug": "yuna",
+    "pose": "right_profile",
+    "path": "crelavo-exclusive/yuna/v1/poses/accepted/right_profile-7a89503ae5979dee955d51f59058ae648a505f861af9bda4b53f3ddc918fa831.jpg",
+    "sha256": "7a89503ae5979dee955d51f59058ae648a505f861af9bda4b53f3ddc918fa831",
+    "bytes": 97206,
+    "mime": "image/jpeg"
+  },
+  "min-jun/right_3q": {
+    "slug": "min-jun",
+    "pose": "right_3q",
+    "path": "crelavo-exclusive/min-jun/v1/poses/accepted/right_3q-02efd084a0c05f00b3e74b36966e670861a3a6036396d374fdb25e737d7c70ae.jpg",
+    "sha256": "02efd084a0c05f00b3e74b36966e670861a3a6036396d374fdb25e737d7c70ae",
+    "bytes": 92285,
+    "mime": "image/jpeg"
+  },
+  "min-jun/left_profile": {
+    "slug": "min-jun",
+    "pose": "left_profile",
+    "path": "crelavo-exclusive/min-jun/v1/poses/accepted/left_profile-981730f73c2179e6e09130e6986ec5613c3839b367c8bf8b539e26b5c3e3f93c.jpg",
+    "sha256": "981730f73c2179e6e09130e6986ec5613c3839b367c8bf8b539e26b5c3e3f93c",
+    "bytes": 105525,
+    "mime": "image/jpeg"
+  },
+  "min-jun/right_profile": {
+    "slug": "min-jun",
+    "pose": "right_profile",
+    "path": "crelavo-exclusive/min-jun/v1/poses/accepted/right_profile-e679b610517e76f9f09da66c894d38814d353b76a8c9317f9a01b4fb808342fa.jpg",
+    "sha256": "e679b610517e76f9f09da66c894d38814d353b76a8c9317f9a01b4fb808342fa",
+    "bytes": 94407,
+    "mime": "image/jpeg"
   }
 };
