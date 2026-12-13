@@ -9,8 +9,8 @@ COPY scripts/studio-special-customer-worker.mjs scripts/studio-video-edit-specia
 COPY src/lib/studio-special-customer-contract.ts src/lib/studio-special-customer-transport.ts src/lib/studio-video-edit-special-provider.ts src/lib/studio-video-edit-subtitle-assembly.ts src/lib/studio-video-result-library.ts ./src/lib/
 COPY scripts/studio-independent-review-pilot.mjs scripts/studio-independent-review-contract.mjs ./scripts/
 COPY scripts/studio-independent-media-evidence.mjs scripts/studio-independent-media-pilot.mjs ./scripts/
-COPY scripts/studio-server-scene-assembly.mjs scripts/studio-full-mask-quality.mjs ./scripts/
-COPY src/lib/studio-agent/server-scene-contract.ts ./src/lib/studio-agent/
-RUN node --check scripts/studio-server-scene-assembly.mjs && node --check scripts/studio-independent-review-pilot.mjs && node --check scripts/studio-independent-review-contract.mjs && node --check scripts/studio-independent-media-evidence.mjs && node --check scripts/studio-independent-media-pilot.mjs
+COPY scripts/studio-server-scene-assembly.mjs scripts/studio-full-mask-quality.mjs scripts/studio-influencer-worker.mjs ./scripts/
+COPY src/lib/studio-agent/server-scene-contract.ts src/lib/studio-agent/influencer-training-contract.ts ./src/lib/studio-agent/
+RUN node --check scripts/studio-influencer-worker.mjs && node --check scripts/studio-full-mask-quality.mjs && node --check scripts/studio-server-scene-assembly.mjs && node --check scripts/studio-independent-review-pilot.mjs && node --check scripts/studio-independent-review-contract.mjs && node --check scripts/studio-independent-media-evidence.mjs && node --check scripts/studio-independent-media-pilot.mjs
 USER node
 CMD ["node","scripts/studio-upscale-worker-readiness.mjs"]
