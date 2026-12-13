@@ -35,15 +35,18 @@ async function videoTick(db:ReturnType<typeof supabaseAdmin>,key:string,host:str
  if(!customer){
   const account=await db.auth.admin.getUserById(pilotOwner);if(account.error||!account.data.user?.email_confirmed_at||!process.env.ADMIN_EMAIL?.trim()||account.data.user.email?.trim().toLowerCase()!==process.env.ADMIN_EMAIL.trim().toLowerCase())return {state:"owner_unverified",processed:0};
  }
- const query=db.from("studio_video_live_reservations").select(isolated?"id,user_id,quote_hash,pack_id,credits,duration,aspect,prompt,estimated_micro_usd,state,tariff_version":"id,user_id,quote_hash,pack_id,credits,duration,aspect,prompt,estimated_micro_usd,state,tariff_version,audio_reference_id,audio_reference_sha256").eq("state","reserved");
+ const query=db.from("studio_video_live_reservations").select("id,user_id,quote_hash,pack_id,credits,duration,aspect,prompt,estimated_micro_usd,state,tariff_version").eq("state","reserved");
  const lane=customer?query.eq("tariff_version",customerVideoTariff):query.eq("user_id",pilotOwner).eq("tariff_version",process.env.CRELAVO_VIDEO_LIVE_TARIFF_VERSION!);
  const rows=await (isolated?lane.in("id",isolated.map(s=>s.id)):lane).order("created_at").order("id").limit(1);
  if(rows.error)throw Error("queue");const r=rows.data?.[0];if(!r)return {state:"idle",processed:0};
  const owner=r.user_id;
  if(isolated&&!isolated.some(s=>s.id===r.id&&s.owner===owner))throw Error("isolated_scope");
  if(r.duration!==4||r.pack_id!=="controlled_1080p_video_test"||r.credits!==600||r.tariff_version!==(customer?customerVideoTariff:process.env.CRELAVO_VIDEO_LIVE_TARIFF_VERSION)||r.estimated_micro_usd!==320000||(!customer&&owner!==pilotOwner))throw Error("scope");
- const {tariff_version,audio_reference_id,audio_reference_sha256,...input}=r;
- const ref=audio_reference_id==null&&audio_reference_sha256==null?undefined:magiAudioReferenceSchema.parse({id:audio_reference_id,sha256:audio_reference_sha256});
+ const {tariff_version,...input}=r;
+ const binding=isolated?null:await db.from("studio_video_live_reservations").select("audio_reference_id,audio_reference_sha256").eq("id",r.id).eq("user_id",owner).maybeSingle();
+ if(binding&&(binding.error||!binding.data))throw Error("audio_reference_binding_unavailable");
+ const audio=binding?.data;
+ const ref=audio?.audio_reference_id==null&&audio?.audio_reference_sha256==null?undefined:magiAudioReferenceSchema.parse({id:audio?.audio_reference_id,sha256:audio?.audio_reference_sha256});
  if(ref&&(!customer||isolated))throw Error("audio_reference_scope");
  const p=prepareStudioVideoAttempt(input,ref);
  const cleanup=async()=>{if(ref){try{await cleanupMagiAudio(db,owner,r.id,ref)}catch{console.warn("magi_audio_cleanup_review")}}};
