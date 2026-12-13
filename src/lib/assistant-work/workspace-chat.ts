@@ -22,8 +22,9 @@ export function studioHandoff(category:string):StudioHandoff {
     case "website":return "website_builder";
     case "video":case "documentary":case "animation":case "music_video":case "drama":case "cinematic_video":case "anime_short_film":case "drone_video":case "stickman_animation":case "studio":return "video_quote";
     case "video_tools":case "video_clipping":return "video_editor";
-    case "image":return "image_quote";
-    case "visual_clone":case "brand_kit":case "virtual_model_studio":return "image_editor";
+    case "image":case "brand_kit":return "image_quote";
+    case "campaign":return "video_quote";
+    case "visual_clone":case "virtual_model_studio":return "image_editor";
     default:return "planning_only";
   }
 }
@@ -32,9 +33,9 @@ export function studioHandoff(category:string):StudioHandoff {
 export function workspaceHandoffInstruction(category:string){
   switch(studioHandoff(category)){
     case "website_builder":return "Website Builder supports static website preview and source ZIP. Paid generation is subject to server release, package and approval checks; hosting, backend and checkout are not promised.";
-    case "video_quote":return "Use the shared short-scene Video production plan for editable text-to-video quotes: MAGI-2 4s 1080p, Wan 2.2 Turbo 5s 480p 16:9, Runway only the settings shown in its quote panel. Never invent availability, pricing, reference upload or a longer duration; server quote and explicit confirmation are required. In a specialized category, this generates a single short illustrative scene, not a complete documentary, film, song, geographically verified satellite footage, or persistent character. The video library is shared across these categories.";
+    case "video_quote":return (category==="campaign"?"Campaign workspace supports individual text-to-video scenes and standalone FLUX illustrations only, not scraping a product URL or a complete campaign. ":"")+"Use the shared short-scene Video production plan for editable text-to-video quotes: MAGI-2 4s 1080p, Wan 2.2 Turbo 5s 480p 16:9, Runway only the settings shown in its quote panel. Never invent availability, pricing, reference upload or a longer duration; server quote and explicit confirmation are required. In a specialized category, this generates a single short illustrative scene, not a complete documentary, film, song, geographically verified satellite footage, or persistent character. The video library is shared across these categories.";
     case "video_editor":return "Open the video editor to import the source and choose the supported edit or clip tool. Local export and each paid tool have separate conditions; do not claim audio analysis, a cut, a render, or paid availability before confirmation.";
-    case "image_quote":return "Use the FLUX image quote panel for one 1024x1024 text-to-image PNG, subject to server availability and explicit credit approval. No image-reference transfer, logo pack or character cloning is promised. Local image editing is separate.";
+    case "image_quote":return (category==="brand_kit"?"Brand Kit workspace supports a standalone concept illustration only, not a finished brand kit or logo package. ":"")+"Use the FLUX image quote panel for one 1024x1024 text-to-image PNG, subject to server availability and explicit credit approval. No image-reference transfer, logo pack or character cloning is promised. Local image editing is separate.";
     case "image_editor":return "The separate local image editor supports importing, cropping, rotation, color adjustments and PNG export. It is not a verified AI image-generation or identity-training connection. Do not substitute a local edit for the requested AI generation.";
     default:return "This category has planning assistance but no verified production handoff in this chat. Provide a useful plan and explain the limitation. Do not redirect the customer to another category or pretend to render.";
   }

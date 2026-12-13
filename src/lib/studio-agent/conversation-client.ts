@@ -81,8 +81,9 @@ function categoryHandoff(){
  case 'website':return 'website_builder';
  case 'video':case 'documentary':case 'animation':case 'music_video':case 'drama':case 'cinematic_video':case 'anime_short_film':case 'drone_video':case 'stickman_animation':case 'studio':return 'video_quote';
  case 'video_tools':case 'video_clipping':return 'video_editor';
- case 'image':return 'image_quote';
- case 'visual_clone':case 'brand_kit':case 'virtual_model_studio':return 'image_editor';
+ case 'image':case 'brand_kit':return 'image_quote';
+ case 'campaign':return 'video_quote';
+ case 'visual_clone':case 'virtual_model_studio':return 'image_editor';
  default:return 'planning_only';
  }
 }
@@ -157,15 +158,16 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
   appendAssistantHandoff(card);
   messages.appendChild(card);
  }
- if(categoryHandoff()==='image_quote'&&mode==='real'&&!status?.isolatedPreview&&session){
-  const tr=language==='tr',owner=session.userId,scope=epoch;
+ if((categoryHandoff()==='image_quote'||current.id==='campaign')&&mode==='real'&&!status?.isolatedPreview&&session){
+  const tr=language==='tr',owner=session.userId,scope=epoch,category=current.id;
   const panel=node('section',undefined,'studio-image-quote');panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #594071;border-radius:12px;display:grid;gap:8px';
+  if(category!=='image')panel.append(node('small',tr?'Tek görsel bileşeni; tam marka paketi veya reklam kampanyası değildir. Ortak görsel geçmişi kullanılır.':'Single image component, not a complete brand kit or campaign. Shared image history.'));
   panel.append(node('strong','FLUX.1 Schnell'),node('small',tr?'Tek özgün görsel · 1024×1024 PNG · metinden görsele · referans aktarılmaz.':'One original 1024×1024 PNG · text to image · no reference transfer.'));
   const prompt=node('textarea');prompt.rows=3;prompt.maxLength=1000;prompt.value=(project?.messages||[]).filter(m=>m.role==='user').slice(-8).map(m=>m.content).join('\n').slice(-1000);
   const q=node('button',tr?'Kredi teklifini kontrol et':'Check credit quote'),reserve=node('button',tr?'100 krediyi ayır ve sıraya al':'Reserve 100 credits and queue'),refresh=node('button',tr?'Görsel geçmişi':'Image history'),edit=node('button',tr?'Yerel görsel düzenleyiciyi aç':'Open local image editor'),msg=node('small'),history=node('div');
   for(const button of [q,reserve,refresh,edit])button.type='button';
   reserve.disabled=true;let offer=null,working=false,revision=0;
-  const valid=()=>panel.isConnected&&session?.userId===owner&&epoch===scope&&current.id==='image';
+  const valid=()=>panel.isConnected&&session?.userId===owner&&epoch===scope&&current.id===category;
   const clear=()=>{revision++;offer=null;reserve.disabled=true;};
   prompt.oninput=clear;edit.onclick=()=>{if(valid())openStudioImageEditor();};
   const loadHistory=async()=>{if(!valid())return;refresh.disabled=true;try{const rows=await request('/api/studio/flux-customer');if(!valid())return;if(!Array.isArray(rows.entries))throw Error('history');history.replaceChildren();for(const j of rows.entries){if(!/^[a-f0-9-]{36}$/i.test(j.id))continue;const line=node('div');line.append(node('small',j.state+' · '+j.credits+' '+(tr?'kredi':'credits')));if(j.cancelEnabled===true){const cancel=node('button',tr?'İptal et':'Cancel');cancel.type='button';cancel.onclick=async()=>{if(!valid()||!confirm(tr?'Rezervasyonu iptal et?':'Cancel reservation?'))return;cancel.disabled=true;try{await request('/api/studio/flux-customer',{action:'cancel',id:j.id,confirmCancel:true});await loadHistory()}catch{if(valid())msg.textContent=tr?'İptal doğrulanamadı.':'Cancellation unconfirmed.'}};line.append(cancel)}if(j.downloadEnabled===true){const download=node('button',tr?'PNG indir':'Download PNG');download.type='button';download.onclick=async()=>{if(!valid())return;download.disabled=true;try{const out=await request('/api/studio/flux-customer?download='+encodeURIComponent(j.id));if(!valid())return;const u=new URL(out.url);if(out.id!==j.id||u.origin!=='https://yahegfagwxvixjnybkaw.supabase.co'||u.pathname!=='/storage/v1/object/sign/studio-final-private/flux/'+owner+'/'+j.id+'/'+out.sha256+'.png'||!u.searchParams.get('token'))throw Error('delivery');const a=node('a');a.href=u.href;a.download='crelavo-image.png';a.rel='noreferrer';document.body.append(a);a.click();a.remove()}catch{if(valid())msg.textContent=tr?'Teslimat doğrulanamadı.':'Delivery unconfirmed.'}finally{download.disabled=false}};line.append(download)}history.append(line)}}catch{if(valid())msg.textContent=tr?'Geçmiş alınamadı.':'History unavailable.'}finally{if(valid())refresh.disabled=false}};
@@ -176,6 +178,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
  }
  if((categoryHandoff()==='video_quote'||['video','clips','video_edit','series','avatar','localization'].includes(current.kind))&&mode==='real'){
   const panel=node('section',undefined,'studio-video-plan');
+  if(current.id==='campaign')panel.append(node('small',language==='tr'?'Tek kısa reklam sahnesi; ürün URL’si okunmaz, tam kampanya teslimatı değildir.':'One short ad scene; no product URL ingestion or full campaign delivery.'));
   panel.setAttribute('aria-label','Video production plan');
   panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #594071;border-radius:12px;background:#1b1327;display:grid;gap:8px';
   panel.appendChild(node('strong',language==='tr'?'Video üretim planı':'Video production plan'));
