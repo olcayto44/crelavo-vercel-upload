@@ -8,7 +8,12 @@ type DB=ReturnType<typeof supabaseAdmin>;
 export function fluxScope(env=process.env){return env.VERCEL_ENV==="production"&&env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")===origin&&env.STUDIO_AGENT_ISOLATED_PREVIEW!=="true"}
 export function fluxAdmission(env=process.env){return fluxScope(env)&&env.CRELAVO_FLUX_CUSTOMER_ENABLED==="1"&&!!(env.FAL_API_KEY||env.FAL_KEY)?.trim()&&!!env.FAL_BILLING_KEY?.trim()&&(env.CRON_SECRET?.trim().length??0)>=24}
 export function fluxHash(owner:string,prompt:string){return createHash("sha256").update(JSON.stringify({version:"flux-schnell-1024-v1",owner,prompt,credits:fluxCredits,cap:fluxCap,model,width:1024,height:1024,count:1})).digest("hex")}
-export async function fluxPolicy(db:DB){const r=await db.from("studio_flux_customer_policy").select("enabled,credits,cap_micro_usd,daily_micro_usd").eq("singleton",true).maybeSingle();return !r.error&&r.data?.enabled===true&&r.data.credits===fluxCredits&&r.data.cap_micro_usd===fluxCap&&r.data.daily_micro_usd===20000}
+const acceptanceKey="studio_flux_provider_acceptance_v1";
+export async function fluxPolicy(db:DB){
+ const [r,a]=await Promise.all([db.from("studio_flux_customer_policy").select("enabled,credits,cap_micro_usd,daily_micro_usd").eq("singleton",true).maybeSingle(),db.from("platform_configs").select("value").eq("key",acceptanceKey).maybeSingle()]);
+ const proof=a.data?.value;
+ return !r.error&&r.data?.enabled===true&&r.data.credits===fluxCredits&&r.data.cap_micro_usd===fluxCap&&r.data.daily_micro_usd===20000&&!a.error&&proof?.state==="verified"&&proof?.model===model&&proof?.requestId===process.env.CRELAVO_FLUX_ACCEPTANCE_REQUEST_ID&&Number.isSafeInteger(proof?.actualMicroUsd)&&proof.actualMicroUsd>0&&proof.actualMicroUsd<=fluxCap&&/^[a-f0-9]{64}$/.test(proof?.receiptHash??"")&&/^[a-f0-9]{64}$/.test(proof?.artifactSha256??"");
+}
 export async function fluxTransition(db:DB,owner:string,id:string,hash:string,action:string,extra:Record<string,unknown>={}){const r=await db.rpc("studio_flux_customer_transition",{p_user:owner,p_id:id,p_action:action,p_hash:hash,...extra});if(r.error)throw Error(r.error.message);return r.data}
 async function read(url:string,options:RequestInit={},limit=250000){
  const r=await fetch(url,{...options,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error("flux_http_"+r.status);const reader=r.body?.getReader();if(!reader)throw Error("flux_body_missing");const parts:Buffer[]=[];let size=0;try{for(;;){const v=await reader.read();if(v.done)break;size+=v.value.length;if(size>limit)throw Error("flux_body_limit");parts.push(Buffer.from(v.value));}}finally{await reader.cancel().catch(()=>{})}return Buffer.concat(parts,size);
@@ -23,6 +28,7 @@ export async function verifyFluxMedia(raw:Buffer){
  if(bytes.length<16||bytes.length>max)throw Error("flux_artifact_invalid");
  return {bytes,sha:createHash("sha256").update(bytes).digest("hex")};
 }
+export function fluxRequestBase(task:string){if(!uuid.test(task))throw Error("flux_request_scope");return "https://queue.fal.run/fal-ai/flux/requests/"+task;}
 async function receipt(task:string,claimedAt:string,key:string){
  const start=Date.parse(claimedAt);if(!uuid.test(task)||!Number.isFinite(start)||start>Date.now()||Date.now()-start>604800000)throw Error("flux_billing_window");
  const u=new URL("https://api.fal.ai/v1/models/billing-events");u.searchParams.set("request_id",task);u.searchParams.set("endpoint_id",model);u.searchParams.set("start",new Date(start-300000).toISOString());u.searchParams.set("end",new Date().toISOString());u.searchParams.set("limit","100");
@@ -56,7 +62,7 @@ export async function fluxCustomerTick(){
   await call("submit",{p_task:task.request_id});return "submitted";
  }
  if(j.state!=="submitted"||!key||!billing||!uuid.test(j.request_id))return "review_required";
- const auth={Authorization:"Key "+key},task=j.request_id,base="https://queue.fal.run/"+model+"/requests/"+task;
+ const auth={Authorization:"Key "+key},task=j.request_id,base=fluxRequestBase(task);
  const state=await json(base+"/status",{headers:auth});if(["IN_QUEUE","IN_PROGRESS"].includes(state.status))return "processing";
  if(!["COMPLETED","FAILED"].includes(state.status))return "review_required";
  const bill=await receipt(task,j.claimed_at,billing);if(!bill)return "billing_pending";
@@ -80,4 +86,23 @@ export async function signFluxCustomerImage(db:DB,owner:string,id:string,mode:"d
  if(obj.error||!obj.data||obj.data.size!==j.artifact_bytes||obj.data.type.split(";")[0]!=="image/png"||createHash("sha256").update(Buffer.from(await obj.data.arrayBuffer())).digest("hex")!==j.artifact_sha)throw Error("flux_readback");
  const s=await store.createSignedUrl(j.artifact_path,60,{download:mode==="download"});if(s.error||!s.data?.signedUrl)throw Error("flux_sign");const u=new URL(s.data.signedUrl);if(u.origin!==origin||u.pathname!=="/storage/v1/object/sign/"+bucket+"/"+j.artifact_path||!u.searchParams.get("token"))throw Error("flux_sign_scope");
  return {id,url:u.href,expiresIn:60 as const,mode,sha256:j.artifact_sha,byteLength:j.artifact_bytes};
+}
+
+/** Read-only acceptance of the exact synthetic test request from the configured account.
+ * No new provider job, no customer reservation, no synthetic billing record. */
+export async function recordFluxAcceptanceEvidence(db:DB=supabaseAdmin()){
+ const id=process.env.CRELAVO_FLUX_ACCEPTANCE_REQUEST_ID?.trim(),key=(process.env.FAL_API_KEY||process.env.FAL_KEY)?.trim(),billing=process.env.FAL_BILLING_KEY?.trim();
+ if(!fluxScope()||!id||!uuid.test(id)||id[14]!=="7"||!key||!billing)return;
+ const prior=await db.from("platform_configs").select("value").eq("key",acceptanceKey).maybeSingle();
+ if(prior.error)throw Error("flux_acceptance_read");
+ if(prior.data?.value?.state==="verified"&&prior.data.value.requestId===id)return;
+ const start=new Date(parseInt(id.replace(/-/g,"").slice(0,12),16)).toISOString();
+ const bill=await receipt(id,start,billing);if(!bill||bill.cost<=0)return;
+ const result=await json(fluxRequestBase(id),{headers:{Authorization:"Key "+key}});
+ if(result.prompt!=="A simple blue ceramic vase on a white studio background, synthetic test image, no people, no text"||!Array.isArray(result.images)||result.images.length!==1||!Array.isArray(result.has_nsfw_concepts)||result.has_nsfw_concepts.length!==1||result.has_nsfw_concepts[0]!==false)throw Error("flux_acceptance_result");
+ const url=new URL(result.images[0]?.url??"");
+ if(url.protocol!=="https:"||url.username||url.password||url.port||!(url.hostname==="fal.media"||url.hostname.endsWith(".fal.media")))throw Error("flux_acceptance_host");
+ const artifact=await verifyFluxMedia(await read(url.href,{},max));
+ const saved=await db.from("platform_configs").upsert({key:acceptanceKey,value:{state:"verified",model,requestId:id,actualMicroUsd:bill.cost,receiptHash:bill.hash,artifactSha256:artifact.sha,byteLength:artifact.bytes.length,checkedAt:new Date().toISOString(),verification:"provider_only_no_customer_charge"},description:"Independent Fal billing and PNG evidence from exact synthetic test; not a customer settlement",updated_at:new Date().toISOString()},{onConflict:"key"});
+ if(saved.error)throw Error("flux_acceptance_write");
 }
