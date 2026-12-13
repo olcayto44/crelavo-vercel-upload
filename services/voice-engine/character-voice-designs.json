@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "status": "design_planned",
+  "provider": "self_hosted_qwen3_tts",
+  "productionEnabled": false,
+  "profiles": [
+    {
+      "slug": "sofia",
+      "language": "Spanish",
+      "locale": "es-ES",
+      "description": "Adult woman, around thirty, warm clear mid-register, bright and friendly lifestyle presenter, natural Castilian Spanish accent, natural pauses."
+    },
+    {
+      "slug": "amara",
+      "language": "English",
+      "locale": "en-NG",
+      "description": "Adult woman, late twenties, warm measured low-mid register, gentle Nigerian English pronunciation, polished beauty and fashion presenter."
+    },
+    {
+      "slug": "kwame",
+      "language": "English",
+      "locale": "en-GH",
+      "description": "Adult man, around thirty, warm confident baritone, natural Ghanaian English pronunciation, easygoing and clear commercial delivery."
+    },
+    {
+      "slug": "yuna",
+      "language": "Japanese",
+      "locale": "ja-JP",
+      "description": "Adult woman, late twenties, calm precise mid-high register, natural Japanese pronunciation, gentle composed skincare presenter."
+    },
+    {
+      "slug": "min-jun",
+      "language": "Korean",
+      "locale": "ko-KR",
+      "description": "Adult man, late twenties, clear upbeat mid-register, natural Korean pronunciation, balanced technology presenter."
+    },
+    {
+      "slug": "camila",
+      "language": "Portuguese",
+      "locale": "pt-BR",
+      "description": "Adult woman, early thirties, energetic warm mid-register, natural Brazilian Portuguese pronunciation, confident lifestyle delivery."
+    },
+    {
+      "slug": "matteo",
+      "language": "Italian",
+      "locale": "it-IT",
+      "description": "Adult man, late thirties, calm resonant mid-low register, natural Italian pronunciation, refined luxury presenter."
+    },
+    {
+      "slug": "camille",
+      "language": "French",
+      "locale": "fr-FR",
+      "description": "Mature adult woman, natural French pronunciation, rich mellow register, elegant composed and articulate presenter."
+    },
+    {
+      "slug": "marcus",
+      "language": "English",
+      "locale": "en-US",
+      "description": "Mature adult man, around sixty, deep assured baritone, natural American English pronunciation, warm and measured business presenter."
+    }
+  ]
+}
