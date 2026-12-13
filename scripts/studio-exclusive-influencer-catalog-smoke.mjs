@@ -59,3 +59,10 @@ assert.ok(library.includes("exclusiveModel=")&&library.includes("index:false,fol
 assert.ok(media.includes('/dashboard/character-library')&&discovery.includes('/dashboard/character-library'));
 assert.ok(ui.includes("requestedExclusiveModel")&&ui.includes("m.slug===requestedExclusiveModel&&m.ageGroup!=='child'&&m.status==='provider_tested'"));
 console.log("Trained adult character library, private media navigation and read-only draft preselection.");
+
+const archives=readFileSync(new URL("../src/lib/studio-agent/exclusive-model-archives.server.ts",import.meta.url),"utf8");
+const archiveSlugs=[...archives.matchAll(/"manifestPath": "crelavo-exclusive\/([a-z-]+)\/v1\/manifest-([a-f0-9]{64})\.json"/g)].map(m=>m[1]);
+assert.deepEqual(archiveSlugs.sort(),exclusiveInfluencers.filter(m=>m.status==="provider_tested").map(m=>m.slug).sort());
+assert.ok(archives.includes('import "server-only"')&&library.includes("exclusiveModelArchives[m.slug].version===m.identityVersion"));
+assert.ok(route.includes("archiveRegistered:")&&!route.includes("manifestPath"));
+console.log("Nine exact versioned archive registrations; paths and model data remain server-only.");
