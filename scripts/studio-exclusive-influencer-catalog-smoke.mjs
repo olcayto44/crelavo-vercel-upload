@@ -124,6 +124,6 @@ assert.equal(labels.sector("beauty","zh"),"美容");
 assert.equal(labels.sector("beauty","en"),"beauty");
 console.log("Chinese Studio production control translations, reverse switching and existing locale mappings.");
 
-for(const [en,tr,zh] of [["Website Preview","Web sitesi önizlemesi","网站预览"],["Edit pages","Sayfaları düzenle","编辑页面"],["Responsive preview","Duyarlı tasarım önizlemesi","响应式预览"]]){assert.equal(labels.translate(en,"tr"),tr);assert.equal(labels.translate(en,"zh"),zh);assert.equal(labels.translate(zh,"en"),en);}
+for(const [en,tr,zh] of [["Website Preview","Web sitesi önizlemesi","网站预览"],["Edit pages","Sayfaları düzenle","编辑多个页面"],["Responsive preview","Duyarlı tasarım önizlemesi","响应式预览"]]){assert.equal(labels.translate(en,"tr"),tr);assert.equal(labels.translate(en,"zh"),zh);assert.equal(labels.translate(zh,"en"),en);}
 assert.ok(studioView.includes('src="/crelavo-minimal-logo.svg"'));
 console.log("Website controls and official Studio logo checked.");
