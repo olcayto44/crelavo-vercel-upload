@@ -6,7 +6,7 @@ type Env=Record<string,string|undefined>;
 const key="studio_runtime_provider_readiness_v1";
 const credential=(env:Env,names:readonly string[])=>names.map(n=>env[n]?.trim().replace(/^['"]|['"]$/g,"")).find(v=>v&&!/TODO|your_|change_me/i.test(v))||"";
 const bearer=(k:string)=>({Authorization:"Bearer "+k});
-type Spec={id:string;secret:readonly string[];url?:string;headers?:(k:string)=>Record<string,string>;inspect?:(v:any)=>State;catalog?:boolean};
+type Spec={id:string;secret:readonly string[];url?:string|((env:Env)=>string);headers?:(k:string)=>Record<string,string>;inspect?:(v:any)=>State;catalog?:boolean};
 const specs:Spec[]=[
  {id:"openai",secret:providerEnvAliases.openai,url:"https://api.openai.com/v1/models",headers:bearer,inspect:v=>Array.isArray(v.data)?"verified_read":"unconfirmed"},
  {id:"gemini",secret:["GOOGLE_GENERATIVE_AI_API_KEY","GEMINI_API_KEY"],url:"https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",headers:k=>({"x-goog-api-key":k}),inspect:v=>Array.isArray(v.models)?"verified_read":"unconfirmed"},
@@ -18,8 +18,8 @@ const specs:Spec[]=[
  {id:"replicate",secret:providerEnvAliases.replicate,url:"https://api.replicate.com/v1/account",headers:bearer,inspect:v=>typeof v.username==="string"?"verified_read":"unconfirmed"},
  {id:"stability",secret:providerEnvAliases.stability,url:"https://api.stability.ai/v1/user/balance",headers:bearer,inspect:v=>typeof v.credits==="number"?v.credits<=0?"insufficient":"verified_read":"unconfirmed"},
  {id:"poyo",secret:["POYO_API_KEY"],url:"https://api.poyo.ai/api/user/balance",headers:bearer,inspect:v=>v.code===200&&typeof v.data?.credits_amount==="number"?v.data.credits_amount<64?"insufficient":"verified_read":"unconfirmed"},
- {id:"shotstack",secret:providerEnvAliases.shotstack},
- {id:"resend",secret:providerEnvAliases.resend},
+ {id:"shotstack",secret:providerEnvAliases.shotstack,url:env=>"https://api.shotstack.io/edit/"+(["stage","sandbox"].includes((env.SHOTSTACK_STAGE||"").toLowerCase())?"stage":"v1")+"/templates",headers:k=>({"x-api-key":k}),inspect:v=>v.success===true&&Array.isArray(v.response?.templates)?"verified_read":"unconfirmed"},
+ {id:"resend",secret:providerEnvAliases.resend,url:"https://api.resend.com/domains?limit=1",headers:bearer,inspect:v=>Array.isArray(v.data)?"verified_read":"unconfirmed"},
  {id:"music",secret:[...providerEnvAliases.stableAudio,...providerEnvAliases.mubert,...providerEnvAliases.stability]}
 ];
 async function boundedJson(response:Response){
@@ -34,7 +34,7 @@ export async function probeStudioProviders(env:Env=process.env,transport:typeof 
   const secret=credential(env,s.secret);if(!secret)return {id:s.id,state:"missing_configuration"};
   if(!s.url||!s.headers)return {id:s.id,state:"configuration_only"};
   try{
-   const res=await transport(s.url,{method:"GET",headers:{Accept:"application/json",...s.headers(secret)},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});
+   const res=await transport(typeof s.url==="function"?s.url(env):s.url,{method:"GET",headers:{Accept:"application/json",...s.headers(secret)},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});
    if(!res.ok){await res.body?.cancel().catch(()=>{});return {id:s.id,state:res.status===401||res.status===403?"auth_or_permission":res.status===402?"insufficient":res.status===429?"rate_limited":"unconfirmed",httpStatus:res.status};}
    const data=await boundedJson(res),state=s.inspect?.(data)??"unconfirmed";
    return {id:s.id,state,httpStatus:res.status};
