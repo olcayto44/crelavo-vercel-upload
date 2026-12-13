@@ -103,3 +103,23 @@ for(const locale of ["en","de","fr","tr","zh"])assert.ok(libraryI18n.includes('c
 assert.ok(libraryI18n.includes(':"en"')&&languageControl.includes('url.searchParams.set("uiLang",next)')&&languageControl.includes("clipora_language")&&languageControl.includes("aria-pressed={lang===l.code}"));
 assert.ok(library.includes("libraryTranslate(lang,t,e)")&&library.includes("libraryCounts(lang,models.length,total)")&&siteLanguageLinks.includes('rememberLanguage("en")'));
 console.log("Five matching public-site language controls, explicit English default, saved selection, localized library labels and retained filter/pose URL.");
+
+const {runInNewContext}=await import("node:vm");
+const localeStart=ui.indexOf("const studioUiTranslations=");
+const localeEnd=ui.indexOf("function updateStudioLanguage(){",localeStart);
+assert.ok(localeStart>=0&&localeEnd>localeStart);
+const labels=runInNewContext("let language='en';\n"+ui.slice(localeStart,localeEnd)+"\n({translate:(value,lang)=>{language=lang;return localizedUi(value)},sector:(value,lang)=>{language=lang;return studioSectorLabel(value)},count:Object.keys(studioZhLabels).length})");
+assert.ok(labels.count>=300);
+for(const [en,zh] of [["Open video editor","打开视频编辑器"],["Download MP4","下载 MP4"],["Check Wan credit quote","查询 Wan 点数报价"],["Train model · 1000 credits","训练模型 · 1000 点数"],["Save reference","保存参考素材"],["Confirm and generate","确认并生成"],["Production has not started. No credits spent.","尚未开始制作，未扣除点数。"]]){
+ assert.equal(labels.translate(en,"zh"),zh);
+ assert.equal(labels.translate(zh,"en"),en);
+ assert.equal(labels.translate(zh,"zh"),zh);
+}
+assert.equal(labels.translate("Create website","de"),"Website erstellen");
+assert.equal(labels.translate("创建网站","fr"),"Créer un site web");
+assert.equal(labels.translate("Download ZIP","es"),"Descargar ZIP");
+assert.equal(labels.translate("下载 ZIP","ar"),"تنزيل ZIP");
+assert.equal(labels.translate("下载 ZIP","tr"),"ZIP indir");
+assert.equal(labels.sector("beauty","zh"),"美容");
+assert.equal(labels.sector("beauty","en"),"beauty");
+console.log("Chinese Studio production control translations, reverse switching and existing locale mappings.");
