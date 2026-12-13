@@ -73,7 +73,7 @@ export function SiteFooter({locale = "en"}:{locale?:"en"|"tr"} = {}) {
             </nav></div>
       <div className={styles.bottom}>
         <span>© {new Date().getFullYear()} Crelavo. {tr?"Tüm hakları saklıdır.":"All rights reserved."}</span>
-        <nav className={styles.legalLinks} aria-label="Legal policies"><a href="/terms">{tr?"Hizmet koşulları":"Terms of Service"}</a><a href="/privacy">{tr?"Gizlilik politikası":"Privacy Policy"}</a><a href="/refund-policy">{tr?"İade politikası":"Refund Policy"}</a><a href="/cookie-policy">{tr?"Çerez politikası":"Cookie Policy"}</a></nav>
+        <nav className={styles.legalLinks} aria-label="Legal policies"><a href="/terms">{tr?"Hizmet koşulları":"Terms of Service"}</a><a href="/privacy">{tr?"Gizlilik politikası":"Privacy Policy"}</a><a href="/privacy#advertising-preferences">{tr?"Reklam tercihleri":"Ad preferences"}</a><a href="/refund-policy">{tr?"İade politikası":"Refund Policy"}</a><a href="/cookie-policy">{tr?"Çerez politikası":"Cookie Policy"}</a></nav>
       </div>
     </footer>
   );
