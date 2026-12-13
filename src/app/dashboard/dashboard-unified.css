@@ -15,3 +15,18 @@ body:has(.crelavo-dashboard-nav) #clw .path,body:has(.crelavo-dashboard-nav) #cl
 .studio-tool-page .studio-compact-elements details.cloud-details>summary{color:#aeb8cc!important}
 .studio-tool-page .studio-compact-elements button:focus-visible,.crelavo-dashboard-nav :focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
 @media(max-width:700px){.crelavo-dashboard-nav{gap:10px}.crelavo-dashboard-nav-links{order:3;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap;white-space:nowrap}.crelavo-dashboard-nav label{margin-left:auto}.crelavo-dashboard-nav a{font-size:12px}}
+
+/* Final media-only override: eliminate competing legacy purple rules without altering video/image canvases. */
+html:has(.crelavo-media-library),body:has(.crelavo-media-library){background:#070b18!important;background-image:none!important}
+main.studio-tool-page.crelavo-media-library,main.studio-tool-page.crelavo-media-library .studio-compact-elements{background:#070b18!important;background-image:none!important;color:#f8fbff!important}
+main.studio-tool-page.crelavo-media-library :is(.production-hero-card,.elements-grid>section:first-child,details.cloud-details,details.cloud-details>section){background:#101a35!important;background-image:none!important;border-color:#34445d!important;color:#f8fbff!important}
+main.studio-tool-page.crelavo-media-library .studio-compact-elements header{border-color:#34445d!important}
+main.studio-tool-page.crelavo-media-library .studio-compact-elements header p{color:#aeb8cc!important}
+main.studio-tool-page.crelavo-media-library .studio-compact-elements a[href*="/dashboard/studio-v2"]{background:#18243d!important;border-color:#34445d!important;color:#22d3ee!important}
+main.studio-tool-page.crelavo-media-library .studio-compact-elements :is(input,select,textarea){background:#142038!important;color:#f8fbff!important;border-color:#34445d!important;color-scheme:dark}
+main.studio-tool-page.crelavo-media-library .studio-compact-elements input[type=checkbox]{accent-color:#22d3ee}
+main.studio-tool-page.crelavo-media-library .studio-compact-elements input[type=file]::file-selector-button{background:#18243d;color:#f8fbff;border-color:#34445d}
+main.studio-tool-page.crelavo-media-library .studio-compact-elements :focus-visible{outline-color:#22d3ee!important}
+body:has(.crelavo-dashboard-nav) :is(.cdx-nav,.cdx-pills){display:none!important}
+.cdx-set-form :is(input,select){color-scheme:dark}
+.cdx-set-form select option{background:#142038;color:#f8fbff}
