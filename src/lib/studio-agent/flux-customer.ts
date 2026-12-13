@@ -1,6 +1,6 @@
 import "server-only";
 import {createHash} from "node:crypto";
-import sharp from "sharp";
+const sharp:typeof import("sharp").default=require("sharp");
 import {supabaseAdmin} from "@/lib/supabase";
 const origin="https://yahegfagwxvixjnybkaw.supabase.co",bucket="studio-final-private",table="studio_flux_customer_jobs",model="fal-ai/flux/schnell",max=12582912;
 export const fluxCredits=100,fluxCap=10000;
