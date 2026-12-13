@@ -1,0 +1,4 @@
+const fs=require("node:fs"),assert=require("node:assert/strict"),vm=require("node:vm");
+const s=fs.readFileSync("src/lib/studio-agent/conversation-client.ts","utf8"),start=s.indexOf("String.raw\x60")+11,end=s.lastIndexOf("\x60");new vm.Script(s.slice(start,end));
+for(const key of ["magi:{name:'MAGI-2',seconds:4,credits:600","wan:{name:'Wan 2.2 Turbo',seconds:5,credits:200","runway:{name:'Runway Gen-4.5',seconds:5,credits:1200","rows.length>30","target.field.dispatchEvent(new Event('input'","case 'ai_agent':case 'virtual_model_studio':return 'spoken_quote'"])assert(s.includes(key),key);
+const e=fs.readFileSync("src/components/studio/LocalVideoEditor.tsx","utf8");assert(e.includes("timelineTechnicalReady")&&e.includes("clip.end>clip.duration+0.05")&&e.includes("if (busy || !timelineTechnicalReady) return;"));console.log("PASS scene plan syntax, model handoff and technical timeline check");
