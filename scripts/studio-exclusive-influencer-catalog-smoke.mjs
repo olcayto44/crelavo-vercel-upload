@@ -97,3 +97,9 @@ assert.ok(!studioView.includes("#0b0a14")&&libraryCss.includes("var(--cyan)")&&l
 assert.ok(library.includes("character-pose-preview")&&library.includes("preview?.[0]===id")&&!library.includes('target="_blank"'));
 assert.ok(ui.includes("studioCategoryLabel(current)")&&ui.includes("studioCountryLabel(m.country)")&&ui.includes("m.niches.map(studioSectorLabel)")&&ui.includes("Asistan kredisi: "));
 console.log("Shared brand palette, Turkish navigation and credits, same-page pose preview.");
+
+const libraryI18n=readFileSync(new URL("../src/lib/studio-agent/character-library-i18n.ts",import.meta.url),"utf8"),languageControl=readFileSync(new URL("../src/components/CharacterLibraryLanguage.tsx",import.meta.url),"utf8"),siteLanguageLinks=readFileSync(new URL("../src/components/LanguagePageLinks.tsx",import.meta.url),"utf8");
+for(const locale of ["en","de","fr","tr","zh"])assert.ok(libraryI18n.includes('code:"'+locale+'"')&&studioView.includes('value="'+locale+'"'));
+assert.ok(libraryI18n.includes(':"en"')&&languageControl.includes('url.searchParams.set("uiLang",next)')&&languageControl.includes("clipora_language")&&languageControl.includes("aria-pressed={lang===l.code}"));
+assert.ok(library.includes("libraryTranslate(lang,t,e)")&&library.includes("libraryCounts(lang,models.length,total)")&&siteLanguageLinks.includes('rememberLanguage("en")'));
+console.log("Five matching public-site language controls, explicit English default, saved selection, localized library labels and retained filter/pose URL.");
