@@ -1,3 +1,4 @@
+import {serverSceneTick} from "@/lib/studio-agent/server-scene-worker";
 import {timingSafeEqual} from "node:crypto";
 import {after} from "next/server";
 import {recordNativeGscSnapshot} from "@/lib/native-gsc-report";
@@ -39,6 +40,7 @@ export async function GET(request:Request){
  try{await recordWhopHistoricalEvidence();}catch{console.warn("whop_historical_audit_unconfirmed");}
  // The shared scheduler switch is independent of any one provider's credentials.
  if(process.env.CRELAVO_VIDEO_CUSTOMER_WORKER_ENABLED!=="1"||process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/,"")!=="https://yahegfagwxvixjnybkaw.supabase.co"||process.env.STUDIO_AGENT_ISOLATED_PREVIEW==="true")return reply({ok:true,state:"disabled",processed:0});
+ try{const state=await serverSceneTick();if(state!=="disabled"&&state!=="idle")console.info("studio_server_scene_batch",state)}catch{console.warn("studio_server_scene_batch_unconfirmed")}
  const magiEnabled=customerVideoWorkerEnabled();
  const tick=await tickVideoLanes({
   magi:async()=>magiEnabled?videoLiveTick({customer:true}):{state:"disabled",processed:0},
