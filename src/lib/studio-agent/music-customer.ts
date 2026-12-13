@@ -28,7 +28,7 @@ async function read(url:string,options:RequestInit={},limit=250000){
 const json=async(url:string,options:RequestInit)=>JSON.parse((await read(url,options)).toString("utf8"));
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const musicBrief=z.strictObject({prompt:z.string().trim().min(10).max(300),lyrics_prompt:z.string().trim().min(10).max(1000)});
-export function parseMusicBrief(raw:string){const p=musicBrief.parse(JSON.parse(raw));if(JSON.stringify(p)!==raw)throw Error("music_brief_scope");return p;}
+export function parseMusicBrief(raw:string){const p=musicBrief.parse(JSON.parse(raw));if(JSON.stringify(p)!==raw||raw.length>1800)throw Error("music_brief_scope");return p;}
 export async function verifyMusicMedia(bytes:Buffer){
  if(!ffmpeg||bytes.length<1024||bytes.length>max)throw Error("music_artifact_invalid");
  const dir=await mkdtemp(join(tmpdir(),"crelavo-song-")),path=join(dir,"source.mp3");
@@ -68,8 +68,8 @@ export async function musicCustomerTick(){
   const auth={Authorization:"Key "+key};const prices=await json("https://api.fal.ai/v1/models/pricing?endpoint_id="+encodeURIComponent(model),{headers:auth}),price=prices.prices?.[0];
   if(prices.prices?.length!==1||prices.has_more||price.endpoint_id!==model||price.currency!=="USD"||price.unit!=="generations"||typeof price.unit_price!=="number"||price.unit_price<=0||price.unit_price>.05)return "price_review";
   const user=await db.auth.admin.getUserById(owner);if(user.error||!user.data.user?.email_confirmed_at){await call("cancel");return "owner_unverified_refunded";}
-  await privateBucket(db);const claim=await call("claim");if(claim.state!=="claimed")return "not_claimed";
-  const task=await json("https://queue.fal.run/"+model,{method:"POST",headers:{...auth,"Content-Type":"application/json"},body:JSON.stringify({...parseMusicBrief(j.prompt),audio_setting:{sample_rate:44100,bitrate:128000,format:"mp3"},enable_safety_checker:true})});
+  const brief=parseMusicBrief(j.prompt);await privateBucket(db);const claim=await call("claim");if(claim.state!=="claimed")return "not_claimed";
+  const task=await json("https://queue.fal.run/"+model,{method:"POST",headers:{...auth,"Content-Type":"application/json"},body:JSON.stringify({...brief,audio_setting:{sample_rate:44100,bitrate:128000,format:"mp3"},enable_safety_checker:true})});
   if(typeof task.request_id!=="string"||!uuid.test(task.request_id))throw Error("music_submit_unconfirmed");
   await call("submit",{p_task:task.request_id});return "submitted";
  }
