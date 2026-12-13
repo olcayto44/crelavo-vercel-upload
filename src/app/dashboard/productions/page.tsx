@@ -1,3 +1,4 @@
+import {DashboardText} from "@/components/DashboardLanguage";
 import CustomerReviewPanel from "@/components/CustomerReviewPanel";
 import { DashboardAccountStyles } from "@/components/DashboardAccountStyles";
 import { DashboardFooter } from "@/components/DashboardFooter";
@@ -120,49 +121,37 @@ export default function MyProductionsPage() {
     <main className="cdx-full-page">
       <style id="kit-5-productions-css">{PRODUCTIONS_CSS}</style>
       <DashboardAccountStyles footer={<DashboardFooter />}>
-        <nav className="cdx-nav" aria-label="Dashboard">
-          <a href="/dashboard">Overview</a>
-          <a href="/dashboard/credits">Credits</a>
-          <a href="/dashboard/billing">Billing</a>
-          <a href="/dashboard/productions" className="is-active" aria-current="page">Productions</a>
-          <a href="/dashboard/create?type=AI%20Video&category=video">Assistant</a>
-          <a href="/dashboard/growth-intelligence">Growth Intelligence</a>
-          <a href="/dashboard/partners">Partners</a>
-          <a href="/pricing">Pricing</a>
-        </nav>
+        
 
-        <div className="cdx-chip">My Productions</div>
+        <div className="cdx-chip"><DashboardText value={"My Productions"}/></div>
 
-        <h1>Production command center</h1>
-        <p>
-          Track active jobs, waiting decisions, preview-ready outputs
-          and final deliveries from one clean production hub.
-        </p>
+        <h1><DashboardText value={"Production command center"}/></h1>
+        <p><DashboardText value={"Track active jobs, waiting decisions, preview-ready outputs and final deliveries from one clean production hub."}/></p>
 
         <div className="cdx-grid">
           <CustomerReviewPanel />
           <article className="cdx-card">
-            <h2>Start production</h2>
-            <p>Open the filled AI Video assistant. Type and category stay selected.</p>
-            <a className="cdx-btn" href="/dashboard/create?type=AI%20Video&category=video">Start production</a>
+            <h2><DashboardText value={"Start production"}/></h2>
+            <p><DashboardText value={"Open the filled AI Video assistant. Type and category stay selected."}/></p>
+            <a className="cdx-btn" href="/dashboard/create?type=AI%20Video&category=video"><DashboardText value={"Start production"}/></a>
           </article>
 
           <article className="cdx-card">
-            <h2>Your jobs</h2>
-            <p>Sign in to view your productions.</p>
-            <a className="cdx-btn-ghost" href="/join?mode=signin">Sign in</a>
+            <h2><DashboardText value={"Your jobs"}/></h2>
+            <p><DashboardText value={"Open Studio to access your saved project conversations and available results."}/></p>
+            <a className="cdx-btn-ghost" href="/dashboard/studio"><DashboardText value={"Open Studio"}/></a>
           </article>
 
           <article className="cdx-card">
-            <h2>Studio</h2>
-            <p>Credits, billing and partners stay on the main dashboard.</p>
-            <a className="cdx-btn-ghost" href="/dashboard">Open dashboard</a>
+            <h2><DashboardText value={"Studio"}/></h2>
+            <p><DashboardText value={"Credits, billing and partners stay on the main dashboard."}/></p>
+            <a className="cdx-btn-ghost" href="/dashboard"><DashboardText value={"Open dashboard"}/></a>
           </article>
 
           <article className="cdx-card">
-            <h2>Credits</h2>
-            <p>Plans and one-time packs.</p>
-            <a className="cdx-btn-ghost" href="/dashboard/credits">View credits</a>
+            <h2><DashboardText value={"Credits"}/></h2>
+            <p><DashboardText value={"Plans and one-time packs."}/></p>
+            <a className="cdx-btn-ghost" href="/dashboard/credits"><DashboardText value={"View credits"}/></a>
           </article>
         </div>
       </DashboardAccountStyles>
