@@ -1,0 +1,11 @@
+FROM python:3.11-slim-bookworm
+ENV PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1 HF_HOME=/opt/hf OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
+RUN apt-get update && apt-get install -y --no-install-recommends libsndfile1 sox libsox-fmt-all ffmpeg ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchaudio==2.8.0 && pip install qwen-tts==0.1.1 transformers==4.57.3
+RUN python -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign',revision='5ecdb67327fd37bb2e042aab12ff7391903235d3',allow_patterns=['*.json','*.txt','*.safetensors','speech_tokenizer/*']); snapshot_download('Qwen/Qwen3-TTS-12Hz-0.6B-Base',revision='5d83992436eae1d760afd27aff78a71d676296fc',allow_patterns=['*.json','*.txt','*.safetensors','speech_tokenizer/*'])"
+WORKDIR /app
+COPY services/voice-engine/pilot.py services/voice-engine/run_pilot.py ./
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1
+RUN useradd -m -u 10001 voice && mkdir -p /tmp/voice-pilot && chown -R voice:voice /tmp/voice-pilot
+USER voice
+CMD ["timeout","--signal=TERM","--kill-after=10s","900s","python","run_pilot.py"]
