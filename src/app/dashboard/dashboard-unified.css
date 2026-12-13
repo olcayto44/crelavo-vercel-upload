@@ -1,0 +1,17 @@
+/* Shared account workspace chrome; isolated from public landing pages and editor canvases. */
+.crelavo-dashboard-nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px clamp(12px,3vw,40px);background:var(--bg,#070b18);border-bottom:1px solid var(--line,#ffffff1f);color:var(--text,#f8fbff)}
+.crelavo-dashboard-nav-links{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:1}
+.crelavo-dashboard-nav a{color:var(--text,#f8fbff);text-decoration:none;font-size:13px}
+.crelavo-dashboard-nav-links a{padding:8px 10px;border-radius:8px}
+.crelavo-dashboard-nav-links a:hover,.crelavo-dashboard-nav-links a[aria-current=page]{background:#18243d;color:var(--cyan,#22d3ee)}
+.crelavo-dashboard-nav label{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted,#aeb8cc)}
+.crelavo-dashboard-nav select,.studio-tool-page :is(select,textarea,input:not([type]),input[type=text],input[type=number]),.exclusive-library-nav select{color-scheme:dark;background:#142038!important;color:#f8fbff!important;border:1px solid #34445d!important;border-radius:8px}
+.crelavo-dashboard-nav select{padding:8px 10px}
+.crelavo-dashboard-nav select option,.studio-tool-page select option{background:#142038;color:#f8fbff}
+body:has(.crelavo-dashboard-nav) #clw .path,body:has(.crelavo-dashboard-nav) #cld8 .path:first-of-type{display:none}
+.studio-tool-page:has(.studio-compact-elements){background:#070b18!important;color:#f8fbff!important}
+.studio-tool-page .studio-compact-elements{background:#070b18!important;color:#f8fbff!important}
+.studio-tool-page .studio-compact-elements .elements-grid>section:first-child,.studio-tool-page .studio-compact-elements details.cloud-details,.studio-tool-page .studio-compact-elements details.cloud-details>section{background:#101a35!important;border-color:#34445d!important;color:#f8fbff!important}
+.studio-tool-page .studio-compact-elements details.cloud-details>summary{color:#aeb8cc!important}
+.studio-tool-page .studio-compact-elements button:focus-visible,.crelavo-dashboard-nav :focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+@media(max-width:700px){.crelavo-dashboard-nav{gap:10px}.crelavo-dashboard-nav-links{order:3;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap;white-space:nowrap}.crelavo-dashboard-nav label{margin-left:auto}.crelavo-dashboard-nav a{font-size:12px}}
