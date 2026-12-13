@@ -79,3 +79,14 @@ async function request(p,origin="https://www.crelavo.com",token="test"){return P
  assert(route.includes("confirmHold:z.literal(true)")&&route.includes(".eq(\"user_id\",c.owner)")&&sql.includes("values(true,false,100,10000,20000)")&&sql.includes("flux_private_artifact_missing"));
  console.log("PASS FLUX verified PNG dimensions, fixed quote, claim-before-submit, independent receipt and private delivery contract; no provider call");
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+(async()=>{
+ const {musicHash,musicBrief,parseMusicBrief,musicAdmission,musicRequestBase}=load("src/lib/studio-agent/music-customer.ts",{"server-only":{},"@/lib/supabase":{supabaseAdmin:()=>{throw Error("no live db")}},"ffmpeg-static":"/fixture/ffmpeg"});
+ const owner="11111111-1111-4111-8111-111111111111",brief=musicBrief.parse({prompt:"Original instrumental pop with a gentle vocal",lyrics_prompt:"A new day begins in the morning light"}),raw=JSON.stringify(brief);
+ assert.deepEqual(parseMusicBrief(raw),brief);assert.throws(()=>parseMusicBrief(JSON.stringify({...brief,extra:true})));assert.notEqual(musicHash(owner,raw),musicHash(owner,JSON.stringify({...brief,lyrics_prompt:"Different original lyrics"})));
+ assert.equal(musicAdmission({VERCEL_ENV:"preview",CRELAVO_MUSIC_CUSTOMER_ENABLED:"1"}),false);
+ assert.equal(musicRequestBase(owner),"https://queue.fal.run/fal-ai/minimax-music/requests/"+owner);
+ const lib=fs.readFileSync("src/lib/studio-agent/music-customer.ts","utf8"),route=fs.readFileSync("src/app/api/studio/music-customer/route.ts","utf8"),sql=fs.readFileSync("docs/sql/music-customer-wallet.sql","utf8");
+ assert(lib.indexOf('await call("claim")')<lib.indexOf('method:"POST"'));assert(lib.indexOf('await receipt(task,j.claimed_at,billing)')<lib.indexOf('await call("settle"'));assert(lib.indexOf("await verifyMusicMedia(await read")<lib.indexOf('await call("settle"'));assert(route.includes("confirmHold:z.literal(true)")&&sql.includes("values(true,false,350,50000,100000)")&&sql.includes("music_private_artifact_missing"));
+ console.log("PASS bounded original music quote, exact MP3 route, one claim and receipt gate; no paid call");
+})().catch(e=>{console.error(e);process.exitCode=1});

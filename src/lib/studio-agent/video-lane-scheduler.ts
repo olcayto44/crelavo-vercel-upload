@@ -1,7 +1,7 @@
 // The shared two-minute scheduler rotates the first eligible provider each slot.
 // A pending or ambiguous provider operation ends only the current tick.
 // Never retry or fall back to a different provider for the same request.
-export const videoLanes=["magi","wan","runway","flux"] as const;
+export const videoLanes=["magi","wan","runway","flux","music"] as const;
 export type VideoLane=typeof videoLanes[number];
 export type LaneResult={state:string;processed:number};
 export function orderedVideoLanes(now=Date.now()):VideoLane[]{
