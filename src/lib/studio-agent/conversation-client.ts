@@ -128,7 +128,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
  if(current.id==='website'&&mode==='real'&&session){
   const progress=node('section',null,'studio-website-progress');
   progress.setAttribute('aria-label','Website proje durumu');
-  progress.style.cssText='margin:8px 0;padding:11px;border:1px solid #342740;border-radius:10px;background:#1a1526;display:grid;gap:7px';
+  progress.style.cssText='margin:8px 0;padding:11px;border:1px solid #355475;border-radius:10px;background:#121e36;display:grid;gap:7px';
   const w=websiteData?.website;
   const fields=project?.snapshot?.fields||{};
   progress.appendChild(node('strong','Website üretim planı'));
@@ -155,7 +155,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
  }else if(current.id!=='website'&&mode==='real'&&project?.messages?.length){
   const card=node('section',undefined,'studio-category-plan');
   card.setAttribute('aria-label','Kategori planlama taslağı');
-  card.style.cssText='margin:10px 0;padding:12px;border:1px solid #594071;border-radius:10px;background:#24162f;display:grid;gap:7px';
+  card.style.cssText='margin:10px 0;padding:12px;border:1px solid #355475;border-radius:10px;background:#18243d;display:grid;gap:7px';
   card.appendChild(node('strong',current.label+' · plan taslağı'));
   card.appendChild(node('small','Sohbet taslağı · üretim henüz başlatılmadı · kredi tahsil edilmedi'));
   const button=node('button','Planı Canvas\'ta incele');button.type='button';button.disabled=busy;
@@ -165,7 +165,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
  }
  if((categoryHandoff()==='image_quote'||current.id==='campaign')&&mode==='real'&&!status?.isolatedPreview&&session){
   const tr=language==='tr',owner=session.userId,scope=epoch,category=current.id;
-  const panel=node('section',undefined,'studio-image-quote');panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #594071;border-radius:12px;display:grid;gap:8px';
+  const panel=node('section',undefined,'studio-image-quote');panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #355475;border-radius:12px;display:grid;gap:8px';
   if(category!=='image')panel.append(node('small',tr?'Tek görsel bileşeni; tam marka paketi veya reklam kampanyası değildir. Ortak görsel geçmişi kullanılır.':'Single image component, not a complete brand kit or campaign. Shared image history.'));
   panel.append(node('strong','FLUX.1 Schnell'),node('small',tr?'Tek özgün görsel · 1024×1024 PNG · metinden görsele · referans aktarılmaz.':'One original 1024×1024 PNG · text to image · no reference transfer.'));
   const prompt=node('textarea');prompt.rows=3;prompt.maxLength=1000;prompt.value=(project?.messages||[]).filter(m=>m.role==='user').slice(-8).map(m=>m.content).join('\n').slice(-1000);
@@ -183,12 +183,12 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
  }
  if(['brand_kit','campaign'].includes(current.id)&&mode==='real'&&!status?.isolatedPreview&&session){
   const tr=language==='tr',owner=session.userId,scope=epoch,category=current.id,brand=category==='brand_kit';
-  const panel=node('section',undefined,'studio-bundle-quote');panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #594071;border-radius:12px;display:grid;gap:8px';
+  const panel=node('section',undefined,'studio-bundle-quote');panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #355475;border-radius:12px;display:grid;gap:8px';
   const field=(placeholder,max)=>{const e=node('input');e.type='text';e.placeholder=placeholder;e.maxLength=max;return e};
   const select=(items)=>{const s=node('select');for(const [v,l] of items){const o=node('option',l);o.value=v;s.append(o)}return s};
   const name=field(tr?'Marka adı':'Brand name',42),tag=field(tr?'Slogan':'Tagline',85),product=field(tr?'Ürün / hizmet':'Product / service',100),audience=field(tr?'Hedef kitle':'Audience',120),headline=field(tr?'Reklam başlığı':'Ad headline',100),benefit=field(tr?'Ana fayda':'Main benefit',180),cta=field(tr?'Eylem çağrısı':'Call to action',32);
   const color=(v,label)=>{const e=node('input');e.type='color';e.value=v;e.setAttribute('aria-label',label);return e};
-  const primary=color('#7555cc',tr?'Ana renk':'Primary'),secondary=color('#17233b',tr?'İkincil renk':'Secondary'),accent=color('#e9b44c',tr?'Vurgu rengi':'Accent');
+  const primary=color('#7c5cff',tr?'Ana renk':'Primary'),secondary=color('#17233b',tr?'İkincil renk':'Secondary'),accent=color('#e9b44c',tr?'Vurgu rengi':'Accent');
   const font=select([['modern','Modern'],['classic','Classic'],['technical','Technical']]),mark=select([['circle',tr?'Daire':'Circle'],['diamond',tr?'Elmas':'Diamond'],['square',tr?'Kare':'Square']]);
   const image=select([['',tr?'Ödenmiş FLUX görseli seç':'Select paid FLUX image']]),video=select([['',tr?'Ödenmiş video seç':'Select paid video']]);
   const assets=node('button',tr?'Kendi medya dosyalarımı getir':'Load my media'),q=node('button',tr?'Paket kredi teklifini al':'Get package quote'),go=node('button',tr?'Onayla ve ZIP oluştur':'Approve and create ZIP'),historyButton=node('button',tr?'Paket geçmişi':'Package history'),msg=node('small'),history=node('div');
@@ -208,7 +208,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
  }
  if(categoryHandoff()==='spoken_quote'&&mode==='real'&&!status?.isolatedPreview&&session){
   const tr=language==='tr',owner=session.userId,scope=epoch,category=current.id,voiceMode=category==='voice_clone';
-  const panel=node('section',undefined,'studio-spoken-quote');panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #594071;border-radius:12px;display:grid;gap:8px';
+  const panel=node('section',undefined,'studio-spoken-quote');panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #355475;border-radius:12px;display:grid;gap:8px';
   const select=(items)=>{const s=node('select');for(const [value,label] of items){const o=node('option',label);o.value=value;s.append(o)}return s};
   const kind=select(voiceMode?[['speech','ElevenLabs TTS · MP3'],['voiceclone','HeyGen Voice · WAV']]:[['avatar','HeyGen Avatar 6 Turbo · 1080p MP4']]);
   const languageSelect=select([['tr','Türkçe'],['en','English'],['de','Deutsch'],['fr','Français'],['es','Español'],['ar','العربية']]);
@@ -299,7 +299,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
  }
  if(current.id==='music_video'&&mode==='real'&&!status?.isolatedPreview&&session){
   const tr=language==='tr',owner=session.userId,scope=epoch,category=current.id;
-  const panel=node('section',undefined,'studio-music-quote');panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #594071;border-radius:12px;display:grid;gap:8px';
+  const panel=node('section',undefined,'studio-music-quote');panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #355475;border-radius:12px;display:grid;gap:8px';
   panel.append(node('strong','MiniMax Music 2.0'),node('small',tr?'Tek özgün şarkı · MP3 · 44,1 kHz · söz ve müzik stili. Klip üretimi ayrı.':'One original song · MP3 · 44.1 kHz · lyrics and style. Video is separate.'));
   const prompt=node('textarea');prompt.rows=3;prompt.maxLength=300;prompt.value=(project?.messages||[]).filter(m=>m.role==='user').slice(-8).map(m=>m.content).join('\n').slice(-300);prompt.placeholder=tr?'Müzik stili ve atmosfer (10–300 karakter)':'Music style and mood (10–300 characters)';
   const lyrics=node('textarea');lyrics.rows=5;lyrics.maxLength=1000;lyrics.placeholder=tr?'Özgün şarkı sözleri (10–1000 karakter)':'Original lyrics (10–1000 characters)';
@@ -320,7 +320,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
   const panel=node('section',undefined,'studio-video-plan');
   if(current.id==='campaign')panel.append(node('small',language==='tr'?'Tek kısa reklam sahnesi; ürün URL’si okunmaz, tam kampanya teslimatı değildir.':'One short ad scene; no product URL ingestion or full campaign delivery.'));
   panel.setAttribute('aria-label','Video production plan');
-  panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #594071;border-radius:12px;background:#1b1327;display:grid;gap:8px';
+  panel.style.cssText='margin:10px 0;padding:13px;border:1px solid #355475;border-radius:12px;background:#121e36;display:grid;gap:8px';
   panel.appendChild(node('strong',language==='tr'?'Video üretim planı':'Video production plan'));
   // Preserve the customer's recent brief instead of treating the last "yes"
   // as a full generation prompt. The paid fields remain editable and require a quote.
@@ -330,8 +330,8 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
   const duration=promptText.match(/\b(\d{1,3})\s*(?:saniye|seconds?|secs?|sn)\b/i);
   const ratio=promptText.match(/\b(16:9|9:16|1:1|4:5)\b/);
   const quality=promptText.match(/\b(4k|1080p|720p)\b/i);
-  const row=(label,value)=>{const line=node('div');line.style.cssText='display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #382944;padding:5px 0;font-size:12px';
-   const head=node('span',label);head.style.color='#ad9dbf';line.append(head,node('strong',value));panel.append(line);};
+  const row=(label,value)=>{const line=node('div');line.style.cssText='display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #355475;padding:5px 0;font-size:12px';
+   const head=node('span',label);head.style.color='#aeb8cc';line.append(head,node('strong',value));panel.append(line);};
   const unset=language==='tr'?'Belirtilmedi':'Not specified';
   const specs=activeVideoSelection?.specs||{};
   const seconds=Number(specs.durationSeconds);
@@ -354,7 +354,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
   if(categoryHandoff()==='video_quote'&&!status?.isolatedPreview){
    const tr=language==='tr',quoteOwner=session?.userId,quoteCategory=current.id;
    panel.append(node('small',tr?'Ortak kısa sahne üretimi ve video geçmişi. Bu işlem tam film, belgesel, müzik veya gerçek konum görüntüsü üretmez. Runway ilk kare görseli veya MAGI-2 ses referansı seçilebilir. Wan referans almaz.':'Shared short-scene generation and video history. This is not a full film, documentary, music or actual location footage. Runway accepts an explicitly selected first-frame image and MAGI-2 accepts a consented audio reference. Wan does not attach references.'));
-   const quoteBox=node('div');quoteBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #50346a;border-radius:10px';
+   const quoteBox=node('div');quoteBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #355475;border-radius:10px';
    quoteBox.append(node('strong',tr?'MAGI-2 · Sunucu kredi teklifi':'MAGI-2 · Server credit quote'));
    quoteBox.append(node('small',tr?'4 saniye · 1080p · Metin veya onaylı tek MP3/WAV ses referansı. Ses dosyası 2–30 saniye, en çok 4 MiB.':'4 seconds · 1080p · Text or one approved MP3/WAV audio reference, 2–30 seconds, up to 4 MiB.'));
    const prompt=node('textarea');prompt.rows=3;prompt.maxLength=1500;prompt.value=promptText.slice(0,1500);prompt.placeholder=tr?'Video açıklamanız':'Video description';prompt.setAttribute('aria-label',prompt.placeholder);
@@ -375,7 +375,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
    const refreshHistory=async()=>{if(!currentSession()||!session)return;refreshButton.disabled=true;
     try{const list=await request('/api/studio/video-live-reservation');if(!currentSession())return;if(!Array.isArray(list.entries))throw Error('history_unconfirmed');
       history.replaceChildren();if(!list.entries.length)history.append(node('small',tr?'Henüz üretim yok.':'No production yet.'));
-      for(const row of list.entries){if(!/^[0-9a-f-]{36}$/i.test(row.id))continue;const card=node('div');card.style.cssText='display:grid;gap:6px;border-top:1px solid #382944;padding:10px 0';
+      for(const row of list.entries){if(!/^[0-9a-f-]{36}$/i.test(row.id))continue;const card=node('div');card.style.cssText='display:grid;gap:6px;border-top:1px solid #355475;padding:10px 0';
        const states={reserved:tr?'Sırada / inceleme':'Queued / review',settled:tr?'Tamamlandı':'Completed',cancelled:tr?'İptal edildi':'Cancelled',refunded:tr?'İade edildi':'Refunded'};
        card.append(node('strong',(states[row.state]||row.state)+' · '+row.duration+'s · '+row.aspect),node('small',String(row.credits)+' '+(tr?'kredi':'credits')+' · '+new Date(row.created_at).toLocaleString()));
        if(row.cancelEnabled===true){const cancel=node('button',tr?'Rezervasyonu iptal et':'Cancel reservation');cancel.type='button';cancel.onclick=async()=>{if(!currentSession()||!confirm(tr?'Bu rezervasyon iptal edilsin mi?':'Cancel this reservation?'))return;cancel.disabled=true;try{await request('/api/studio/video-live-reservation',{action:'cancel',id:row.id,confirmCancel:true});if(currentSession())await refreshHistory()}catch(_){if(currentSession())actionResult.textContent=tr?'İptal doğrulanamadı. Geçmişi kontrol edin.':'Cancellation unconfirmed. Check history.'}};card.append(cancel)}
@@ -402,7 +402,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
     finally{if(stillCurrent())quoteButton.disabled=false;}
    };
    quoteBox.append(prompt,aspect,audioLabel,quoteButton,quoteResult,reserveButton,actionResult,refreshButton,history);panel.append(quoteBox);
-   const wanBox=node('div');wanBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #50346a;border-radius:10px';
+   const wanBox=node('div');wanBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #355475;border-radius:10px';
    wanBox.append(node('strong','Wan 2.2 Turbo · 480p · 5s · 16:9'));
    const wp=node('textarea');wp.rows=3;wp.maxLength=1000;wp.value=promptText.slice(0,1000);wp.placeholder=tr?'Video açıklamanız':'Video description';wp.setAttribute('aria-label',wp.placeholder);
    const wq=node('button',tr?'Wan kredi teklifini kontrol et':'Check Wan credit quote'),wr=node('button',tr?'Onayla ve üret':'Confirm and generate'),wh=node('button',tr?'Wan üretim geçmişi':'Wan production history'),ws=node('p',''),wl=node('div');let offer=null,wanBusy=false;const wCurrent=()=>wanBox.isConnected&&session?.userId===quoteOwner&&current.id===quoteCategory;ws.setAttribute('role','status');wr.disabled=true;wq.disabled=!session;wh.disabled=!session;
@@ -412,7 +412,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
    wr.onclick=async()=>{if(!wCurrent()||!offer||wanBusy)return;const q=offer;if(!confirm(String(q.credits)+(tr?' kredi ayır ve üretimi sıraya al?':' credits: reserve and queue generation?')))return;wanBusy=true;wr.disabled=true;wq.disabled=true;wp.disabled=true;try{const res=await request('/api/studio/wan-customer',{action:'reserve',id:q.id,prompt:q.prompt,planHash:q.planHash,confirmHold:true});if(wCurrent()){offer=null;ws.textContent=String(res.state);await whistory()}}catch{if(wCurrent()){offer=null;ws.textContent=tr?'İşlem doğrulanamadı; tekrar üretmeden önce geçmişi kontrol edin.':'Request unconfirmed; check history before resubmitting.';await whistory()}}finally{if(wCurrent()){wanBusy=false;wp.disabled=false;wq.disabled=false;wr.disabled=true}}};
    wanBox.append(wp,wq,wr,ws,wh,wl);panel.append(wanBox);
    {
-   const runwayBox=node('div');runwayBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #50346a;border-radius:10px';
+   const runwayBox=node('div');runwayBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #355475;border-radius:10px';
    runwayBox.append(node('strong','Runway Gen-4.5 · 720p · 5s · 16:9'));
    const wp=node('textarea');wp.rows=3;wp.maxLength=1000;wp.value=promptText.slice(0,1000);wp.placeholder=tr?'Video açıklamanız':'Video description';wp.setAttribute('aria-label',wp.placeholder);
    const wq=node('button',tr?'Runway kredi teklifini kontrol et':'Check Runway credit quote'),wr=node('button',tr?'Onayla ve üret':'Confirm and generate'),wh=node('button',tr?'Runway üretim geçmişi':'Runway production history'),ws=node('p',''),wl=node('div');let offer=null,runwayBusy=false;const wCurrent=()=>runwayBox.isConnected&&session?.userId===quoteOwner&&current.id===quoteCategory;ws.setAttribute('role','status');wr.disabled=true;wq.disabled=!session;wh.disabled=!session;
@@ -426,7 +426,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
    wr.onclick=async()=>{if(!wCurrent()||!offer||runwayBusy)return;const q=offer;if((q.referenceId||null)!==(refParams().referenceId||null))return;if(!confirm(String(q.credits)+(tr?' kredi ayır ve üretimi sıraya al?':' credits: reserve and queue generation?')+(q.referenceId?(tr?' Seçilen görsel Runway ile paylaşılacak.':' Selected image will be shared with Runway.') :'')))return;runwayBusy=true;wr.disabled=true;wq.disabled=true;wp.disabled=true;refToggle.disabled=true;try{const res=await request('/api/studio/runway-customer',{action:'reserve',id:q.id,prompt:q.prompt,planHash:q.planHash,confirmHold:true,...(q.referenceId?{referenceId:q.referenceId,confirmReferenceTransfer:true}:{})});if(wCurrent()){offer=null;ws.textContent=String(res.state);await whistory()}}catch{if(wCurrent()){offer=null;ws.textContent=tr?'İşlem doğrulanamadı; tekrar üretmeden önce geçmişi kontrol edin.':'Request unconfirmed; check history before resubmitting.';await whistory()}}finally{if(wCurrent()){runwayBusy=false;wp.disabled=false;refToggle.disabled=!ref;wq.disabled=false;wr.disabled=true}}};
    runwayBox.append(wp,refLabel,wq,wr,ws,wh,wl);panel.append(runwayBox);
     if(['video','documentary','animation','music_video','drama','cinematic_video','anime_short_film','studio','stickman_animation'].includes(quoteCategory)){
-      const plan=node('details');plan.style.cssText='border:1px solid #594071;border-radius:10px;padding:10px';
+      const plan=node('details');plan.style.cssText='border:1px solid #355475;border-radius:10px;padding:10px';
       plan.append(node('summary',tr?'Çok sahneli montaj planı ve revizyon':'Multi-scene assembly plan and revision'),node('small',tr?'Her satır ayrı sahne (1–30). Her sahneyi ayrı teklif ve onayla üretin. Otomatik film üretimi veya karakter tutarlılığı garantisi değildir.':'One scene per line (1–30). Each scene requires its own quote and approval. Not automatic film generation or guaranteed character consistency.'));
       const list=node('textarea');list.rows=5;list.maxLength=30030;list.placeholder=tr?'Her satırda bir sahne: mekân, karakter, hareket, kamera…':'One scene per line: location, character, motion, camera…';list.setAttribute('aria-label',list.placeholder);
       const common=node('textarea');common.rows=2;common.maxLength=300;common.placeholder=tr?'Ortak süreklilik notları':'Shared continuity notes';common.setAttribute('aria-label',common.placeholder);
@@ -510,7 +510,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
    }
   }
   const status=node('small',language==='tr'?'Ücretli üretim için sunucu erişimi, doğrulanmış fiyat ve açık onay gerekir.':'Paid generation requires server access, a verified price and explicit approval.');
-  status.style.color='#a99bb4';panel.append(status);
+  status.style.color='#aeb8cc';panel.append(status);
   messages.append(panel);
  }
 
@@ -585,23 +585,23 @@ async function showStudioElements(){
  root.append(cloudButton);
  const kinds=['character','product','location','wardrobe','voice','style','reference'];
  const controls=node('div');controls.className='studio-elements-controls';
- controls.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:18px 0;align-items:end;padding:16px;border-radius:13px;background:#21172f;border:1px solid #49345a;max-width:100%;box-sizing:border-box';
+ controls.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:18px 0;align-items:end;padding:16px;border-radius:13px;background:#18243d;border:1px solid #355475;max-width:100%;box-sizing:border-box';
  const category=node('select');kinds.forEach(k=>{const option=node('option',k);option.value=k;category.append(option)});
  const name=node('input');name.placeholder=language==='tr'?'Referans adı':'Reference name';name.maxLength=100;
  const description=node('input');description.placeholder=language==='tr'?'Görünüm ve tutarlılık notları':'Appearance and consistency notes';description.maxLength=500;
  const file=node('input');file.type='file';file.accept='image/*,audio/*,video/*';
  const consentWrap=node('label');const consent=node('input');consent.type='checkbox';consentWrap.append(consent,node('span',language==='tr'?'Yüz veya ses için kullanım iznim var':'I have permission to use this face or voice'));
  const save=node('button',language==='tr'?'Referansı kaydet':'Save reference');save.type='button';
- const note=node('p','');note.style.color='#bca7d2';
+ const note=node('p','');note.style.color='#dbeafe';
  const field=(title,input)=>{
-  const label=node('label');label.style.cssText='display:flex;flex-direction:column;gap:7px;font-size:12px;color:#d5c9e6;min-width:0';
+  const label=node('label');label.style.cssText='display:flex;flex-direction:column;gap:7px;font-size:12px;color:#dbeafe;min-width:0';
   label.append(node('span',title),input);
-  input.style.cssText='display:block;min-width:0;max-width:100%;width:100%;box-sizing:border-box;background:#130e21;color:#f4edff;border:1px solid #614675;border-radius:8px;padding:10px;min-height:38px;font:inherit';
+  input.style.cssText='display:block;min-width:0;max-width:100%;width:100%;box-sizing:border-box;background:#101a35;color:#f8fbff;border:1px solid #355475;border-radius:8px;padding:10px;min-height:38px;font:inherit';
   return label;
  };
  file.style.height='auto';file.style.padding='8px';
- consentWrap.style.cssText='display:flex;gap:9px;align-items:center;min-height:38px;font-size:12px;color:#cbb9dc';
- save.style.cssText='background:#7433bd;border:1px solid #9555d5;color:white;padding:11px 14px;border-radius:9px;font-weight:700;min-height:40px;cursor:pointer';
+ consentWrap.style.cssText='display:flex;gap:9px;align-items:center;min-height:38px;font-size:12px;color:#dbeafe';
+ save.style.cssText='background:#2563eb;border:1px solid #7c5cff;color:white;padding:11px 14px;border-radius:9px;font-weight:700;min-height:40px;cursor:pointer';
  controls.append(field(language==='tr'?'Tür':'Reference type',category),
  field(language==='tr'?'Referans adı':'Reference name',name),
  field(language==='tr'?'Açıklama ve tutarlılık notları':'Description / consistency notes',description),
@@ -617,11 +617,11 @@ async function showStudioElements(){
    const items=Array.isArray(records)?records.filter(item=>item&&item.owner===session.userId).slice(-80).reverse():[];
    if(!items.length){listing.append(node('p',language==='tr'?'Henüz kayıtlı referans yok':'No references saved yet'));return;}
    for(const item of items){
-    const card=node('div');card.style.cssText='padding:11px;border:1px solid #503363;border-radius:10px;background:#1b1528;min-width:0';
+    const card=node('div');card.style.cssText='padding:11px;border:1px solid #355475;border-radius:10px;background:#121e36;min-width:0';
     const label=node('strong',String(item.name||'Reference').slice(0,100));label.style.cssText='display:block;overflow-wrap:anywhere;margin:8px 0 3px';
     if(typeof item.mime==='string'&&item.mime.startsWith('image/')&&item.blob instanceof Blob){
       const image=node('img');image.alt=String(item.name||'Reference').slice(0,80);
-      image.style.cssText='display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#100c18;border-radius:8px';
+      image.style.cssText='display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#0b1228;border-radius:8px';
       const localUrl=URL.createObjectURL(item.blob);image.src=localUrl;
       image.addEventListener('load',()=>URL.revokeObjectURL(localUrl),{once:true});
       image.addEventListener('error',()=>URL.revokeObjectURL(localUrl),{once:true});
@@ -642,7 +642,7 @@ async function showStudioElements(){
      try{await studioElementsOperation('delete',null,item.key);await render()}catch(_error){feedback('Could not remove this reference.')}
     };
     const controls=node('div');controls.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:10px';
-    for(const button of [use,remove])button.style.cssText='font-size:11px;padding:8px;border:1px solid #67477d;border-radius:7px;background:#30233e;color:#fff;cursor:pointer';
+    for(const button of [use,remove])button.style.cssText='font-size:11px;padding:8px;border:1px solid #355475;border-radius:7px;background:#233650;color:#fff;cursor:pointer';
     controls.append(use,remove);card.append(controls);listing.append(card);
    }
   }catch(_error){feedback(language==='tr'?'Yerel kütüphane kullanılamıyor. Tarayıcı depolamasını kontrol edin.':'Local storage unavailable. Check your browser storage settings.')}
@@ -1024,7 +1024,7 @@ function openFunctionalWebsiteBuilder(panel='builder'){
  frame.title='Crelavo Website Builder: gerçek üretim, önizleme, revizyon ve ZIP';
  frame.src='/dashboard/website-builder';
  frame.setAttribute('loading','eager');
- frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#0c0914';
+ frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#070b18';
  frame.addEventListener('load',()=>{
   if(!frame.isConnected||!frame.contentWindow)return;
   frame.contentWindow.postMessage({type:'crelavo-studio-website-brief',brief:studioWebsiteBrief()},parent.location.origin);
@@ -1058,7 +1058,7 @@ function openStudioImageEditor(){
  const frame=node('iframe');frame.id='studio-image-editor-frame';
  frame.title='Crelavo local image editor';frame.src='/dashboard/studio-image-editor';
  frame.setAttribute('loading','eager');
- frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#120e1b';
+ frame.style.cssText='display:block;width:100%;height:100%;border:0;background:#0f1b3d';
  root.append(frame);
 }
 addEventListener('crelavo-studio-open-image-editor',openStudioImageEditor);
@@ -1075,7 +1075,7 @@ function openStudioVideoEditor(options){
  frame.title='Crelavo local video timeline editor';
  const privateId=options?.privateReservationId;frame.src='/dashboard/studio-video-editor?uiLang='+encodeURIComponent(language)+'&studioCategory='+encodeURIComponent(current.id)+(/^[0-9a-f-]{36}$/i.test(privateId||'')?'&privateReservationId='+encodeURIComponent(privateId):'');
  frame.setAttribute('loading','eager');
- frame.style.cssText='display:block;border:0;width:100%;height:100%;background:#110e1b';
+ frame.style.cssText='display:block;border:0;width:100%;height:100%;background:#0b1228';
  root.append(frame);
 }
 addEventListener('crelavo-studio-open-video-editor',openStudioVideoEditor);
