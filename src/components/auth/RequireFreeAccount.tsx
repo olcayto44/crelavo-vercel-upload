@@ -21,6 +21,7 @@ export function RequireFreeAccount({ children, allowStudioPreview = false }: { c
     router.replace(`/join?returnTo=${encodeURIComponent(returnTo)}`);
   }, [loading, user, pathname, router, openAuth, signInOnly, previewStudioShell]);
   if (previewStudioShell) return <>{children}</>;
-  if (loading || !user) return <div className="crelavo-auth-gate">{signInOnly ? <>Sign in to continue to {isDashboardOverview ? "your dashboard" : isStudioEditor ? "Crelavo Studio or its editors" : isPartnerDashboard ? "your partner dashboard" : "the assistant"}. Signing in does not start a paid production or checkout. {!loading ? <button type="button" onClick={() => openAuth("login", { next: `${pathname}${window.location.search}` })}>Sign in</button> : null}</> : <>Create a free Crelavo account to continue. No card required.</>}</div>;
+  if (loading) return <div className="crelavo-auth-gate" aria-busy="true" />;
+  if (!user) return <div className="crelavo-auth-gate">{signInOnly ? <>Sign in to continue to {isDashboardOverview ? "your dashboard" : isStudioEditor ? "Crelavo Studio or its editors" : isPartnerDashboard ? "your partner dashboard" : "the assistant"}. Signing in does not start a paid production or checkout. {!loading ? <button type="button" onClick={() => openAuth("login", { next: `${pathname}${window.location.search}` })}>Sign in</button> : null}</> : <>Create a free Crelavo account to continue. No card required.</>}</div>;
   return <>{children}</>;
 }

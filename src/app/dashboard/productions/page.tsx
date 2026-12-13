@@ -1,3 +1,4 @@
+import {ProductionHistory} from "@/components/ProductionHistory";
 import {DashboardText} from "@/components/DashboardLanguage";
 import CustomerReviewPanel from "@/components/CustomerReviewPanel";
 import { DashboardAccountStyles } from "@/components/DashboardAccountStyles";
@@ -128,6 +129,7 @@ export default function MyProductionsPage() {
         <h1><DashboardText value={"Production command center"}/></h1>
         <p><DashboardText value={"Track active jobs, waiting decisions, preview-ready outputs and final deliveries from one clean production hub."}/></p>
 
+        <ProductionHistory/>
         <div className="cdx-grid">
           <CustomerReviewPanel />
           <article className="cdx-card">
