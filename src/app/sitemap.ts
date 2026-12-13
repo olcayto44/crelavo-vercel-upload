@@ -1,3 +1,4 @@
+import {etsySellerAlternates,etsySellerPaths} from "@/lib/etsy-seller-campaign";
 import {marketCategoryProfiles} from "@/lib/market-category-profiles";
 import {localizedServiceProfiles,localizedServiceAlternates} from "@/lib/localized-service-profiles";
 import {modelLocales,publicModels,modelPath,modelAlternates} from "@/lib/public-model-routes";
@@ -29,6 +30,7 @@ function canonicalSiteUrl() {
 }
 
 const publicRoutes = [
+  ...Object.values(etsySellerPaths).map(path=>({path,priority:.8,changeFrequency:"monthly" as const})),
   ...studioSurfaces.map(surface => ({ path: surface.path, priority: 0.85, changeFrequency: "monthly" as const })),
   { path: "", priority: 1, changeFrequency: "weekly" as const },
   { path: "/categories", priority: 0.9, changeFrequency: "weekly" as const },
@@ -143,6 +145,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const eligible = routes.filter((route, index, all) => !nonCanonicalPaths.has(route.path) && !retiredPaths.has(route.path) && !excludedServicePaths.has(route.path) && !privateRoutePrefixes.some((prefix) => route.path.startsWith(prefix)) && all.findIndex(item => item.path === route.path) === index);
   const eligiblePaths = new Set(eligible.map(route => route.path));
   const languageAlternates = new Map<string, Record<string, string>>();
+  if(Object.values(etsySellerPaths).every(path=>eligiblePaths.has(path))){const languages=Object.fromEntries(Object.entries(etsySellerAlternates).map(([tag,path])=>[tag,baseUrl+path]));for(const path of Object.values(etsySellerPaths))languageAlternates.set(path,languages);}
   // Publish only existing first-party artwork on eligible canonical category pages.
   const categoryImages = new Map<string,string[]>();
   const imageLocales = {"en-US":"en","tr-TR":"tr","de-DE":"de","fr-FR":"fr","zh-Hans":"zh"} as const;
