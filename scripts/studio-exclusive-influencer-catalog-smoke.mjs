@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {exclusiveInfluencers,exclusiveVoiceModes,exclusiveLocations} from "../src/lib/studio-agent/exclusive-influencers.ts";
+import {exclusiveInfluencers,exclusiveVoiceModes,exclusiveLocations,exclusiveCommercialIdentityStatus} from "../src/lib/studio-agent/exclusive-influencers.ts";
 assert.equal(exclusiveInfluencers.length,24);
 assert.equal(new Set(exclusiveInfluencers.map(m=>m.slug)).size,24);
 assert.equal(exclusiveInfluencers.filter(m=>m.gender==="female").length,12);
@@ -43,3 +43,10 @@ assert.ok(poseRoute.includes("Object.hasOwn(exclusiveAcceptedPoses,id)")&&poseRo
 assert.ok(route.includes("exclusivePoseSlots")&&route.includes("poseTargets:")&&ui.includes("poseGallery.children.length"));
 for(const slug of ['camila','matteo','camille','marcus']) assert.equal(new Set(poseEntries.filter(m=>m[1]===slug).map(m=>m[2])).size,10);
 console.log("130 screened adult pose assets; private review exclusions; checksum delivery and gallery count.");
+
+assert.equal(exclusiveCommercialIdentityStatus("camila"),"correction_required");
+assert.equal(exclusiveCommercialIdentityStatus("marcus"),"correction_required");
+assert.equal(exclusiveCommercialIdentityStatus("unknown"),"review_required");
+assert.ok(exclusiveInfluencers.every(m=>m.productionEnabled===false));
+assert.ok(route.includes("commercialIdentityStatus:exclusiveCommercialIdentityStatus(slug)")&&ui.includes("m.commercialIdentityStatus==='correction_required'"));
+console.log("Training success is separate from commercial identity acceptance; corrections fail closed.");
