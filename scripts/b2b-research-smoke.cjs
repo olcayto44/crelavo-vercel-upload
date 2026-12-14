@@ -8,7 +8,7 @@ assert.equal(r.rows.length,1);assert.equal(r.rows[0].website,"https://example.te
 assert.throws(()=>parseBusinessResearch(envelope,"US",sector,25));assert.throws(()=>parseBusinessResearch(envelope,"TR",sector,250));assert.throws(()=>parseBusinessResearch({...envelope,status_code:40000},"TR",sector,25));
 const route=fs.readFileSync("src/app/api/admin/b2b-research/route.ts","utf8"),sql=fs.readFileSync("docs/sql/b2b-research-foundation.sql","utf8");
 assert(route.includes('source!=="env-session"')&&route.includes('confirmProviderCost!==true')&&route.includes('VERCEL_ENV!=="production"'));
-assert(route.indexOf('.insert({research_day:today')<route.indexOf('await getBusinessListings('));assert(!route.includes("api.resend.com"));assert(sql.includes("research_day date primary key")&&sql.includes("enable row level security")&&sql.includes("revoke all"));
+const worker=fs.readFileSync("src/lib/b2b-scheduled-research.ts","utf8");assert(worker.indexOf('.insert({research_day:input.day')<worker.indexOf('await getBusinessListings('));assert(route.includes("runBusinessResearch"));assert(!route.includes("api.resend.com"));assert(sql.includes("research_day date primary key")&&sql.includes("enable row level security")&&sql.includes("revoke all"));
 console.log("PASS B2B research scope, duplicate place IDs, provider response validation, owner/cost fences, no marketing dispatch");
 
 const {qualifyBusinessResearch}=load("src/lib/b2b-research.ts");
@@ -31,3 +31,11 @@ console.log("PASS primary category fence, country scoped domain grouping, social
 
 assert(ui.includes("PAGE_SIZE=20")&&ui.includes('target="_blank" rel="noopener noreferrer"')&&ui.includes('["http:","https:"].includes(url.protocol)')&&ui.includes("visibleCompanies.map"));
 console.log("PASS compact pagination and safe external-link UI wiring");
+
+const scheduler=load("src/lib/b2b-scheduled-research.ts",{"@/lib/supabase":{supabaseAdmin:()=>{throw Error("No live DB")}},"@/lib/providers/dataforseo":{getBusinessListings:()=>{throw Error("No paid request")}},"@/lib/b2b-research":load("src/lib/b2b-research.ts")});
+assert.equal(scheduler.researchDay(new Date("2026-12-14T21:00:00Z")),"2026-12-15");
+const selection=new Set();for(let i=0;i<48;i++){const date=new Date(Date.UTC(2026,11,15+i)).toISOString().slice(0,10);const a=scheduler.dailySelection(date);assert.equal(a.limit,250);selection.add(a.market.id+":"+a.sector.id)}assert.equal(selection.size,48);
+const cron=fs.readFileSync("src/app/api/internal/b2b-daily-research/route.ts","utf8"),config=JSON.parse(fs.readFileSync("vercel.json","utf8"));
+assert(cron.includes("timingSafeEqual")&&cron.includes('skipped:"disabled"')&&cron.includes("runBusinessResearch")&&cron.includes("already_reserved"));
+assert(config.crons.some(x=>x.path==="/api/internal/b2b-daily-research"&&x.schedule==="0 6 * * *"));
+console.log("PASS B2B daily rotation, Istanbul day boundary, auth, disabled-by-default and shared daily reservation");
