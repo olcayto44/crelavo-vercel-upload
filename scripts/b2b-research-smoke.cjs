@@ -28,3 +28,6 @@ assert.equal(quality.rawCount,9);assert.equal(quality.companies.length,3);assert
 assert.equal(quality.companies.find(x=>x.domain==="example.test").branches,2);assert.deepEqual(quality.companies.find(x=>x.domain==="example.test").locations,["Istanbul","Fatih"]);assert(quality.companies.every(x=>x.permission==="not_established"));
 const ui=fs.readFileSync("src/components/B2bResearchPanel.tsx","utf8");assert(ui.includes("usedToday||!ready")&&ui.includes("historical.has(r.key)")&&ui.includes("qualifyBusinessResearch"));
 console.log("PASS primary category fence, country scoped domain grouping, social-only review, history display and daily UI guard");
+
+assert(ui.includes("PAGE_SIZE=20")&&ui.includes('target="_blank" rel="noopener noreferrer"')&&ui.includes('["http:","https:"].includes(url.protocol)')&&ui.includes("visibleCompanies.map"));
+console.log("PASS compact pagination and safe external-link UI wiring");
