@@ -49,3 +49,11 @@ const salesRoute=fs.readFileSync("src/app/api/admin/b2b-sales/route.ts","utf8"),
 const salesImport=fs.readFileSync("src/lib/b2b-sales-import.ts","utf8");assert(salesImport.includes("ignoreDuplicates:true")&&salesImport.includes('eq("status","completed")')&&cron.includes("importBusinessResearchReport(day)"));
 assert(salesRoute.includes("importBusinessResearchReport")&&salesRoute.includes('source==="env-session"')&&salesRoute.includes('stage==="do_not_contact"')&&!salesRoute.includes("api.resend.com"));assert(salesSql.includes("enable row level security")&&salesSql.includes("revoke all")&&salesSql.includes("company_key text primary key"));
 console.log("PASS B2B CRM duplicate prevention, owner-only mutation, no dispatch, sale reference required and do-not-contact lock");
+
+const inbox=load("src/lib/b2b-inbox.ts");
+const exampleEmail={id:"dc02a54e-9af3-4e5d-984f-c1108b1be427",direction:"inbound",from:"Customer <buyer@example.test>",reply_to:[],text:"<script>untrusted</script>",html:"<img src=external>",attachments:[{}]};
+assert.equal(inbox.replyRecipient(exampleEmail),"buyer@example.test");assert.equal(inbox.replyRecipient({...exampleEmail,reply_to:["different@example.test"]}),null);assert.equal(inbox.replyRecipient({...exampleEmail,direction:"outbound"}),null);assert.equal(inbox.replyRecipient({...exampleEmail,from:"noreply@example.test"}),null);
+assert.equal(inbox.normalizeMessage(exampleEmail).text,"<script>untrusted</script>");assert.equal(inbox.normalizeMessage(exampleEmail).html,undefined);assert.equal(inbox.normalizeMessage(exampleEmail).attachmentCount,1);
+assert(!inbox.validInboxId("../other"));
+const inboxRoute=fs.readFileSync("src/app/api/admin/b2b-inbox/route.ts","utf8");assert(inboxRoute.includes('confirmSend!==true')&&inboxRoute.includes("replyRecipient(original)!==b.recipient")&&inboxRoute.includes("reply_all:false")&&inboxRoute.includes("Idempotency-Key")&&inboxRoute.includes('source==="env-session"'));
+console.log("PASS owner-approved inbox reply, fixed inbox, recipient binding, plain text and idempotency");
