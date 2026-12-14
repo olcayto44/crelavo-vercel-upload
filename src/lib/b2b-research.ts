@@ -1,0 +1,34 @@
+export const b2bMarkets = [
+ {id:"TR",label:"İstanbul, Türkiye",coordinate:"41.0082,28.9784,40"},
+ {id:"US",label:"New York, ABD",coordinate:"40.7128,-74.0060,40"},
+ {id:"GB",label:"Londra, İngiltere",coordinate:"51.5074,-0.1278,40"},
+ {id:"DE",label:"Berlin, Almanya",coordinate:"52.5200,13.4050,40"},
+ {id:"AE",label:"Dubai, BAE",coordinate:"25.2048,55.2708,40"},
+ {id:"QA",label:"Doha, Katar",coordinate:"25.2854,51.5310,25"},
+ {id:"SG",label:"Singapur",coordinate:"1.3521,103.8198,25"},
+ {id:"CA",label:"Toronto, Kanada",coordinate:"43.6532,-79.3832,40"}
+] as const;
+export const b2bSectors = [
+ {id:"cosmetics_store",label:"Kozmetik",service:"Ürün görseli ve reklam videosu"},
+ {id:"clothing_store",label:"Moda",service:"Ürün kataloğu ve reklam görseli"},
+ {id:"furniture_store",label:"Mobilya",service:"Ürün görselleştirme"},
+ {id:"advertising_agency",label:"Ajans",service:"Kreatif üretim desteği"},
+ {id:"real_estate_agency",label:"Emlak",service:"Tanıtım videosu"},
+ {id:"hotel",label:"Turizm",service:"Marka ve tanıtım içeriği"}
+] as const;
+export type BusinessResearchRow={placeId:string;name:string;category:string;country:string;city:string;website:string|null;service:string;permission:"not_established"};
+const rec=(x:unknown):Record<string,unknown>=>x&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:{};
+const str=(x:unknown,n=300)=>typeof x==="string"?x.trim().slice(0,n):"";
+function website(x:unknown){try{const u=new URL(str(x,2048));if(!["https:","http:"].includes(u.protocol)||u.username||u.password)return null;return u.origin;}catch{return null;}}
+export function parseBusinessResearch(raw:unknown,market:string,sector:string,limit:number){
+ const top=rec(raw),task=Array.isArray(top.tasks)&&top.tasks.length===1?rec(top.tasks[0]):{};
+ const config=b2bMarkets.find(m=>m.id===market),category=b2bSectors.find(s=>s.id===sector);
+ const data=rec(task.data);
+ if(!config||!category||top.status_code!==20000||task.status_code!==20000||data.location_coordinate!==config.coordinate||!Array.isArray(data.categories)||data.categories.length!==1||data.categories[0]!==sector||data.limit!==limit||!Array.isArray(task.result)||task.result.length!==1)throw Error("unverified_provider_response");
+ const result=rec(task.result[0]);if(!Array.isArray(result.items)||result.items.length>limit)throw Error("unverified_provider_items");
+ const rows=new Map<string,BusinessResearchRow>();
+ for(const item of result.items){const r=rec(item),a=rec(r.address_info),id=str(r.place_id),name=str(r.title);if(r.type!=="business_listing"||!id||!name||a.country_code!==market||!Array.isArray(r.category_ids)||!r.category_ids.includes(sector))continue;
+ rows.set(id,{placeId:id,name,category:str(r.category),country:market,city:str(a.city),website:website(r.url),service:category.service,permission:"not_established"});}
+ const cost=typeof task.cost==="number"&&Number.isFinite(task.cost)&&task.cost>=0?task.cost:null;
+ return {rows:[...rows.values()],providerCostUsd:cost,providerTaskId:str(task.id),requested:limit,received:result.items.length,source:"DataForSEO Business Listings"};
+}
