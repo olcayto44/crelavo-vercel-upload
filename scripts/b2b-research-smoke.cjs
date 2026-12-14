@@ -10,3 +10,21 @@ const route=fs.readFileSync("src/app/api/admin/b2b-research/route.ts","utf8"),sq
 assert(route.includes('source!=="env-session"')&&route.includes('confirmProviderCost!==true')&&route.includes('VERCEL_ENV!=="production"'));
 assert(route.indexOf('.insert({research_day:today')<route.indexOf('await getBusinessListings('));assert(!route.includes("api.resend.com"));assert(sql.includes("research_day date primary key")&&sql.includes("enable row level security")&&sql.includes("revoke all"));
 console.log("PASS B2B research scope, duplicate place IDs, provider response validation, owner/cost fences, no marketing dispatch");
+
+const {qualifyBusinessResearch}=load("src/lib/b2b-research.ts");
+const base={...r.rows[0],category:"Cosmetics store",country:"TR",city:"Istanbul",name:"Fixture beauty",website:"https://www.example.test"};
+const quality=qualifyBusinessResearch([
+ {...base,placeId:"a"},
+ {...base,placeId:"b",city:"Fatih",website:"http://example.test",name:"Fixture beauty Fatih"},
+ {...base,placeId:"b"},
+ {...base,placeId:"c",website:null},
+ {...base,placeId:"d",website:"https://instagram.com"},
+ {...base,placeId:"e",website:"https://other.test",category:"Perfume store"},
+ {...base,placeId:"f",category:"Electronics store"},
+ {...base,placeId:"g",website:"https://sub.instagram.com"},
+ {...base,placeId:"h",website:"https://other.test",country:"US"}
+],"cosmetics_store");
+assert.equal(quality.rawCount,9);assert.equal(quality.companies.length,3);assert.equal(quality.duplicateBranches,1);assert.equal(quality.duplicatePlaces,1);assert.equal(quality.review.length,3);assert.equal(quality.excluded.length,1);
+assert.equal(quality.companies.find(x=>x.domain==="example.test").branches,2);assert.deepEqual(quality.companies.find(x=>x.domain==="example.test").locations,["Istanbul","Fatih"]);assert(quality.companies.every(x=>x.permission==="not_established"));
+const ui=fs.readFileSync("src/components/B2bResearchPanel.tsx","utf8");assert(ui.includes("usedToday||!ready")&&ui.includes("historical.has(r.key)")&&ui.includes("qualifyBusinessResearch"));
+console.log("PASS primary category fence, country scoped domain grouping, social-only review, history display and daily UI guard");
