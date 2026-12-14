@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),{load}=require("./studio-agent-test-loader.cjs");
+const {b2bMarkets,parseBusinessResearch}=load("src/lib/b2b-research.ts");
+const market=b2bMarkets[0],sector="cosmetics_store";
+const item={type:"business_listing",title:"Fixture company",place_id:"fixture-id",category:"Cosmetics",category_ids:[sector],address_info:{country_code:"TR",city:"Istanbul"},url:"https://example.test/path?x=1",phone:"123",description:"email@example.test"};
+const envelope={status_code:20000,tasks:[{status_code:20000,id:"fixture-task",cost:.03,data:{location_coordinate:market.coordinate,categories:[sector],limit:25},result:[{items:[item,item,{...item,place_id:"foreign",address_info:{country_code:"US"}},{...item,place_id:"other",category_ids:["hotel"]}]}]}]};
+const r=parseBusinessResearch(envelope,"TR",sector,25);
+assert.equal(r.rows.length,1);assert.equal(r.rows[0].website,"https://example.test");assert.equal(r.rows[0].permission,"not_established");assert.equal(r.providerCostUsd,.03);assert(!JSON.stringify(r).includes("email@example.test"));assert(!("phone" in r.rows[0]));
+assert.throws(()=>parseBusinessResearch(envelope,"US",sector,25));assert.throws(()=>parseBusinessResearch(envelope,"TR",sector,250));assert.throws(()=>parseBusinessResearch({...envelope,status_code:40000},"TR",sector,25));
+const route=fs.readFileSync("src/app/api/admin/b2b-research/route.ts","utf8"),sql=fs.readFileSync("docs/sql/b2b-research-foundation.sql","utf8");
+assert(route.includes('source!=="env-session"')&&route.includes('confirmProviderCost!==true')&&route.includes('VERCEL_ENV!=="production"'));
+assert(route.indexOf('.insert({research_day:today')<route.indexOf('await getBusinessListings('));assert(!route.includes("api.resend.com"));assert(sql.includes("research_day date primary key")&&sql.includes("enable row level security")&&sql.includes("revoke all"));
+console.log("PASS B2B research scope, duplicate place IDs, provider response validation, owner/cost fences, no marketing dispatch");
