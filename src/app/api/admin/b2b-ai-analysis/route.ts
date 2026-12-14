@@ -33,7 +33,7 @@ export async function POST(req:Request){
  try{
  const response=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({model:analysisModel,messages:analysisPrompt(c.data),response_format:{type:"json_object"},max_tokens:900,temperature:0.2}),signal:AbortSignal.timeout(30000)});
  if(!response.ok)throw Error("Provider unavailable");const j=await response.json();if(typeof j.choices?.[0]?.message?.content!=="string")throw Error("Missing result");
- const result=parseB2bAnalysis(JSON.parse(j.choices[0].message.content)),tokens=(x:unknown)=>Number.isInteger(x)&&Number(x)>=0?Number(x):null;
+ const result=parseB2bAnalysis(JSON.parse(j.choices[0].message.content)),tokens=(x:unknown)=>typeof x==="number"&&Number.isInteger(x)&&x>=0?x:null;
  const entry={status:"completed",result,provider_model:analysisModel,input_tokens:tokens(j.usage?.prompt_tokens),output_tokens:tokens(j.usage?.completion_tokens),updated_at:new Date().toISOString()};
  const saved=await db.from("b2b_ai_analysis").update(entry).eq("company_key",b.company).eq("status","reserved").select("company_key").single();
  if(saved.error||!saved.data)return reply({error:"Provider completed; storage not confirmed. No retry."},503);
