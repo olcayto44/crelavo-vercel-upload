@@ -1,4 +1,5 @@
 export const adminMenu = [
+  { label: "B2B Marketing & Growth", href: "/admin/b2b-growth", group: "Growth" },
   { label: "Video düzenleme kalite kontrolü", href: "/admin/video-edit-quality", group: "Production" },
   { label: "Müşteri değerlendirmeleri", href: "/admin/customer-reviews", group: "Content" },
   {
