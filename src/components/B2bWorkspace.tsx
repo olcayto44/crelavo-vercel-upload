@@ -1,0 +1,22 @@
+"use client";
+import {useEffect,useState} from "react";
+import {B2bInboxPanel} from "./B2bInboxPanel";
+import {B2bSalesPanel} from "./B2bSalesPanel";
+import {B2bAutomationPanel} from "./B2bAutomationPanel";
+import {B2bResearchPanel} from "./B2bResearchPanel";
+import styles from "./B2bResearchPanel.module.css";
+const tabs=[["overview","Genel Bakış"],["inbox","E-postalar"],["companies","Firmalar"],["offers","Teklifler"],["settings","Ayarlar"]] as const;
+type Tab=typeof tabs[number][0];
+type Summary={companies:number|null;unread:number|null;research:number|null;sales:number|null;enabled:boolean|null};
+export function B2bWorkspace(){
+ const [tab,setTab]=useState<Tab>("overview"),[summary,setSummary]=useState<Summary>({companies:null,unread:null,research:null,sales:null,enabled:null});
+ useEffect(()=>{let active=true;async function read(path:string){try{const r=await fetch(path,{cache:"no-store"});return r.ok?await r.json():null;}catch{return null;}}
+ if(tab==="overview")void Promise.all([read("/api/admin/b2b-sales"),read("/api/admin/b2b-inbox?folder=inbox"),read("/api/admin/b2b-research"),read("/api/admin/b2b-automation")]).then(([s,i,r,a])=>{if(active)setSummary({companies:s?.total??null,unread:Array.isArray(i?.rows)?i.rows.filter((x:{read:boolean})=>!x.read).length:null,research:r?.runs?.[0]?.requested??null,sales:Array.isArray(s?.rows)?s.rows.filter((x:{stage:string})=>x.stage==="won_reported").length:null,enabled:typeof a?.enabled==="boolean"?a.enabled:null});});return()=>{active=false;};},[tab]);
+ return <div className={styles.workspace}><nav aria-label="B2B çalışma alanları" className={styles.workspaceNav}>{tabs.map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} className={styles.workspaceTab+" "+(tab===id?styles.activeTab:"")} onClick={()=>setTab(id)}>{label}</button>)}</nav>
+ {tab==="overview"&&<section className={"card "+styles.panel}><div className={styles.header}><div><h2>İşletme özeti</h2><p>Günlük araştırma, müşteri görüşmeleri ve satış takibi.</p></div></div><div className={styles.overviewMetrics}>{[["CRM firmaları",summary.companies,"companies"],["Okunmamış (ilk sayfa)",summary.unread,"inbox"],["Son araştırma hedefi",summary.research,"companies"],["Bildirilen satış (yüklenen)",summary.sales,"offers"]].map(([label,value,target])=><button key={String(label)} className={styles.overviewMetric} onClick={()=>setTab(target as Tab)}><small>{label}</small><strong>{value??"—"}</strong></button>)}</div><div className={styles.messageCard}><strong>Günlük araştırma · 09.00</strong><p>{summary.enabled===null?"Durum okunamadı":summary.enabled?"Aktif · en fazla 250 ham kayıt":"Kapalı"}</p></div><div className={styles.actions}><button className="btn" onClick={()=>setTab("inbox")}>E-postaları aç</button><button className="btn secondary" onClick={()=>setTab("companies")}>Firmaları incele</button></div></section>}
+ {tab==="inbox"&&<B2bInboxPanel/>}
+ {tab==="companies"&&<><B2bSalesPanel mode="companies"/><details className={"card "+styles.panel}><summary>Araştırma raporları ve firma aktarımı</summary><B2bResearchPanel/></details></>}
+ {tab==="offers"&&<B2bSalesPanel mode="offers"/>}
+ {tab==="settings"&&<><B2bAutomationPanel/><section className={"card "+styles.panel}><h2>Bağlantılar ve izinli pazarlama</h2><p>Mevcut e-posta bağlantısı ve doğrulanmış talep otomasyonu. Pazarlama yalnızca izinli alıcılara yapılır.</p><div className={styles.actions}><a className="btn secondary" href="https://resend.com/inboxes/59b9a205-6a62-4201-9d91-544e12876240" target="_blank" rel="noopener noreferrer">Resend gelen kutusu</a><a className="btn secondary" href="https://resend.com/automations/01a27206-2e53-7569-988d-ab082eb97052/editor" target="_blank" rel="noopener noreferrer">Talep otomasyonu</a></div></section></>}
+ </div>;
+}
