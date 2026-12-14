@@ -39,3 +39,12 @@ const cron=fs.readFileSync("src/app/api/internal/b2b-daily-research/route.ts","u
 assert(cron.includes("timingSafeEqual")&&cron.includes('skipped:"disabled"')&&cron.includes("runBusinessResearch")&&cron.includes("already_reserved"));
 assert(config.crons.some(x=>x.path==="/api/internal/b2b-daily-research"&&x.schedule==="0 6 * * *"));
 console.log("PASS B2B daily rotation, Istanbul day boundary, auth, disabled-by-default and shared daily reservation");
+
+const sales=load("src/lib/b2b-sales.ts");
+assert(sales.offerDraft({name:"Fixture",service:"Video",country:"TR"}).includes("iç çalışma taslağıdır"));
+assert(sales.offerDraft({name:"Fixture",service:"Video",country:"US"}).includes("not consent"));
+const update={key:"TR:example.test",stage:"quote",notes:"request verified by owner",offerDraft:"draft",saleReference:""};
+assert(sales.validSalesUpdate(update));assert.equal(sales.validSalesUpdate({...update,stage:"won_reported"}),null);assert(sales.validSalesUpdate({...update,stage:"won_reported",saleReference:"verified externally"}));assert.equal(sales.validSalesUpdate({...update,stage:"sent"}),null);
+const salesRoute=fs.readFileSync("src/app/api/admin/b2b-sales/route.ts","utf8"),salesSql=fs.readFileSync("docs/sql/b2b-sales-workspace.sql","utf8");
+assert(salesRoute.includes("ignoreDuplicates:true")&&salesRoute.includes('source==="env-session"')&&salesRoute.includes('stage==="do_not_contact"')&&!salesRoute.includes("api.resend.com"));assert(salesSql.includes("enable row level security")&&salesSql.includes("revoke all")&&salesSql.includes("company_key text primary key"));
+console.log("PASS B2B CRM duplicate prevention, owner-only mutation, no dispatch, sale reference required and do-not-contact lock");
