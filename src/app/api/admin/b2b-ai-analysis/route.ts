@@ -10,7 +10,7 @@ function validKey(v:unknown):v is string{return typeof v==="string"&&v.length>0&
 export async function GET(req:Request){
  if(!await auth(req))return reply({error:"Yönetici girişi gerekli."},403);
  const key=new URL(req.url).searchParams.get("company");if(!validKey(key))return reply({error:"Geçersiz firma."},400);
- try{const db=supabaseAdmin(),[r,n]=await Promise.all([db.from("b2b_ai_analysis").select("status,result,provider_model,input_tokens,output_tokens").eq("company_key",key).maybeSingle(),db.from("b2b_ai_analysis").select("slot",{count:"exact",head:true}).eq("research_day",researchDay())]);if(r.error||n.error||n.count===null)return reply({error:"Analiz bilgisi alınamadı."},503);return reply({analysis:r.data,dailyRemaining:Math.max(0,dailyAnalysisLimit-n.count)});}catch{return reply({error:"Analiz bilgisi alınamadı."},503);}
+ try{const db=supabaseAdmin(),[r,n,h,c]=await Promise.all([db.from("b2b_ai_analysis").select("status,result,provider_model,input_tokens,output_tokens").eq("company_key",key).maybeSingle(),db.from("b2b_ai_analysis").select("slot",{count:"exact",head:true}).eq("research_day",researchDay()),db.from("b2b_ai_retry_history").select("slot",{count:"exact",head:true}).eq("research_day",researchDay()),db.from("b2b_ai_retry_history").select("slot",{count:"exact",head:true}).eq("company_key",key)]);if(r.error||n.error||h.error||c.error||n.count===null||h.count===null||c.count===null)return reply({error:"Analiz bilgisi alınamadı."},503);return reply({analysis:r.data,retryAllowed:r.data?.status==="failed"&&c.count===0,dailyRemaining:Math.max(0,dailyAnalysisLimit-n.count-h.count)});}catch{return reply({error:"Analiz bilgisi alınamadı."},503);}
 }
 export async function POST(req:Request){
  if(!await auth(req)||process.env.VERCEL_ENV!=="production"||new URL(req.url).origin!=="https://www.crelavo.com"||req.headers.get("origin")!=="https://www.crelavo.com")return reply({error:"Yönetici yetkisi gerekli."},403);
@@ -21,15 +21,9 @@ export async function POST(req:Request){
  const db=supabaseAdmin(),c=await db.from("b2b_sales_companies").select("name,domain,country,sector,suggested_service,stage").eq("company_key",b.company).maybeSingle();
  if(c.error||!c.data)return reply({error:"Firma bulunamadı."},404);
  if(c.data.stage==="do_not_contact")return reply({error:"Firma iletişime kapalı."},409);
- const day=researchDay();let reserved=false;
- for(let slot=1;slot<=dailyAnalysisLimit;slot++){
- const r=await db.from("b2b_ai_analysis").insert({company_key:b.company,research_day:day,slot,status:"reserved"});
- if(!r.error){reserved=true;break;}if(r.error.code!=="23505")return reply({error:"Analiz kayıt sistemi kullanılamıyor."},503);
- const existing=await db.from("b2b_ai_analysis").select("status").eq("company_key",b.company).maybeSingle();
- if(existing.error)return reply({error:"Analiz kayıt sistemi kullanılamıyor."},503);
- if(existing.data)return reply({error:"Bu firma için analiz kaydı mevcut. Durumu yenileyin."},409);
- }
- if(!reserved)return reply({error:"Günlük analiz sınırına ulaşıldı."},429);
+ const reservation=await db.rpc("reserve_b2b_analysis",{p_company:b.company,p_day:researchDay(),p_retry:b.retry===true});
+ if(reservation.error)return reply({error:"Analiz kayıt sistemi kullanılamıyor."},503);
+ if(reservation.data!=="reserved")return reply({error:reservation.data==="daily_limit"?"Günlük analiz sınırına ulaşıldı.":reservation.data==="retry_limit"?"Bu firma için tekrar deneme hakkı kullanıldı.":"Firma analizi mevcut veya firma iletişime kapalı."},reservation.data==="daily_limit"?429:409);
  try{
  const response=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({model:analysisModel,messages:analysisPrompt(c.data),response_format:{type:"json_object"},max_tokens:900,temperature:0.2}),signal:AbortSignal.timeout(30000)});
  if(!response.ok){console.warn("b2b_ai_provider_status",response.status);throw Error("Provider unavailable");}const j=await response.json();if(typeof j.choices?.[0]?.message?.content!=="string")throw Error("Missing result");
