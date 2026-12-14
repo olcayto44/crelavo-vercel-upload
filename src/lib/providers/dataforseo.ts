@@ -48,3 +48,7 @@ export async function getKeywordVolume(input: { keywords: string[]; locationName
   };
   return dataForSeoJson("/keywords_data/google_ads/search_volume/live", [task]);
 }
+
+export async function getBusinessListings(input:{coordinate:string;category:string;limit:25|250}) {
+  return dataForSeoJson("/business_data/business_listings/search/live",[{location_coordinate:input.coordinate,categories:[input.category],limit:input.limit}]);
+}
