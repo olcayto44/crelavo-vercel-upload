@@ -16,4 +16,14 @@ Yerel testler Node 24 kullanır.
 node scripts/b2b-research-smoke.cjs
 node scripts/b2b-capacity-smoke.cjs
 node scripts/b2b-flow-smoke.cjs
+node scripts/b2b-mail-admin-smoke.cjs
 ```
+
+## Yönetim paneli
+
+Önce güncel SQL dosyasını uygulayın. Eski sürüm uygulandıysa aynı dosyayı tekrar çalıştırarak queue_b2b_campaign işlevini kurabilirsiniz. Mevcut izin ve kuyruk kayıtları korunur.
+
+1. Firma detayındaki **E-posta pazarlama izni** bölümüne adres, izin zamanı ve kanıt referansını girin. İzin iptali aynı bölümden yapılır. İptal edilmiş adresin üzerine yeni izin yazılamaz.
+2. B2B ayarlarında **İzinli e-posta gönderimi** altında gönderim ayarını ve anahtarların tanımlı olduğunu kontrol edin. Bu göstergeler sağlayıcı erişimini doğrulamaz.
+3. **Kampanya oluştur** bölümünde pazarı seçip belgeli izinli adresleri satır başına bir tane girin. Konu ve metni inceleyip onaylayın. Aynı kampanyanın sonraki gruplarında aynı kampanya kimliğini kullanın. Yalnızca seçilen ülkeyle eşleşen, iletişime açık ve geçerli izni bulunan adresler kuyruğa eklenir.
+4. Gönderim kapalıyken de onaylı kayıtlar kuyrukta bekler. Ayar açıldığında bu kayıtlar yerel saat aralığında işlenir.

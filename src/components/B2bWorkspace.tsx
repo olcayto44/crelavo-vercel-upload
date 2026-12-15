@@ -1,4 +1,5 @@
 "use client";
+import {B2bMailPanel} from "./B2bMailPanel";
 import {useEffect,useState} from "react";
 import {B2bInboxPanel} from "./B2bInboxPanel";
 import {B2bSalesPanel} from "./B2bSalesPanel";
@@ -18,6 +19,6 @@ export function B2bWorkspace(){
  {tab==="inbox"&&<B2bInboxPanel/>}
  {tab==="companies"&&<><B2bSalesPanel mode="companies"/><details className={"card "+styles.panel}><summary>Araştırma geçmişi ve inceleme gereken kayıtlar</summary><B2bResearchPanel exceptionsOnly/></details></>}
  {tab==="offers"&&<B2bSalesPanel mode="offers"/>}
- {tab==="settings"&&<><B2bAutomationPanel/><section className={"card "+styles.panel}><h2>Bağlantılar ve izinli pazarlama</h2><p>Mevcut e-posta bağlantısı ve doğrulanmış talep otomasyonu. Pazarlama yalnızca izinli alıcılara yapılır.</p><div className={styles.actions}><a className="btn secondary" href="https://resend.com/inboxes/59b9a205-6a62-4201-9d91-544e12876240" target="_blank" rel="noopener noreferrer">Resend gelen kutusu</a><a className="btn secondary" href="https://resend.com/automations/01a27206-2e53-7569-988d-ab082eb97052/editor" target="_blank" rel="noopener noreferrer">Talep otomasyonu</a></div></section></>}
+ {tab==="settings"&&<><B2bAutomationPanel/><B2bMailPanel/><section className={"card "+styles.panel}><h2>Bağlantılar ve izinli pazarlama</h2><p>Mevcut e-posta bağlantısı ve doğrulanmış talep otomasyonu. Pazarlama yalnızca izinli alıcılara yapılır.</p><div className={styles.actions}><a className="btn secondary" href="https://resend.com/inboxes/59b9a205-6a62-4201-9d91-544e12876240" target="_blank" rel="noopener noreferrer">Resend gelen kutusu</a><a className="btn secondary" href="https://resend.com/automations/01a27206-2e53-7569-988d-ab082eb97052/editor" target="_blank" rel="noopener noreferrer">Talep otomasyonu</a></div></section></>}
  </div>;
 }

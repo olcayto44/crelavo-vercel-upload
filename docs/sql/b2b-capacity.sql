@@ -75,4 +75,23 @@ language sql stable security invoker set search_path=public as $$
 $$;
 revoke all on function public.b2b_email_eligible(timestamptz),public.claim_b2b_email(),public.read_b2b_email(uuid) from public,anon,authenticated;
 grant execute on function public.b2b_email_eligible(timestamptz),public.claim_b2b_email(),public.read_b2b_email(uuid) to service_role;
+-- The owner explicitly approves the content and selected addresses, never a dynamic audience.
+create or replace function public.queue_b2b_campaign(market text, addresses text[], campaign_id text, title text, content_text text)
+returns integer language plpgsql security invoker set search_path=public as $$
+declare added integer;
+begin
+ if cardinality(addresses) not between 1 and 500 or length(trim(campaign_id)) not between 1 and 100 then
+   raise exception 'Invalid campaign';
+ end if;
+ insert into b2b_email_queue(email,campaign,subject,body,approved_at)
+ select c.email,campaign_id,title,content_text,now()
+ from b2b_email_consent c join b2b_sales_companies s using(company_key)
+ where c.email=any(addresses) and c.revoked_at is null and c.consent_at<=now()
+ and s.country=market and s.stage<>'do_not_contact'
+ on conflict(campaign,email) do nothing;
+ get diagnostics added=row_count;
+ return added;
+end $$;
+revoke all on function public.queue_b2b_campaign(text,text[],text,text,text) from public,anon,authenticated;
+grant execute on function public.queue_b2b_campaign(text,text[],text,text,text) to service_role;
 commit;

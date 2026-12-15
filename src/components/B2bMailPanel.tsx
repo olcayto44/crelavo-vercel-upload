@@ -1,0 +1,83 @@
+"use client";
+import {useEffect,useState,type FormEvent} from "react";
+import {b2bMarkets} from "@/lib/b2b-research";
+import styles from "./B2bResearchPanel.module.css";
+
+type Stats={enabled:boolean;cron:boolean;resend:boolean;used:number;accepted:number;failed:number;reserved:number;blocked:number;pending:number};
+const endpoint="/api/admin/b2b-mail";
+
+export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean}){
+  const [stats,setStats]=useState<Stats>(),[error,setError]=useState(""),[message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false),[revoke,setRevoke]=useState(false);
+  async function refresh(){
+    try{
+      const response=await fetch(endpoint,{cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw Error(data.error);
+      setStats(data);setError("");
+    }catch(e){setStats(undefined);setError(e instanceof Error?e.message:"Durum alınamadı.")}
+  }
+  useEffect(()=>{if(!company)void refresh()},[company]);
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(busy)return;
+    const form=event.currentTarget;
+    const fields=Object.fromEntries(new FormData(form));
+    if(fields.confirm!=="on")return;
+    const time=fields.time?new Date(String(fields.time)).toISOString():undefined;
+    setBusy(true);setMessage("");
+    try{
+      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({...fields,time,company,confirmed:true,action:company?(revoke?"revoke":"consent"):"queue"})});
+      const data=await response.json();
+      if(!response.ok)throw Error(data.error);
+      setMessage(data.message);form.reset();
+      if(!company)await refresh();
+    }catch(e){setMessage(e instanceof Error?e.message:"İşlem tamamlanamadı.")}
+    finally{setBusy(false)}
+  }
+  const action=company?(revoke?"İzni iptal et":"İzni kaydet"):"Kampanyayı sıraya al";
+  return <section className={styles.panel}>
+    {!company&&<>
+      <h2>İzinli e-posta gönderimi</h2>
+      <p>Yerel saatle 09.00–17.00 · İstanbul takvim gününde tüm ülkeler için toplam 500 hak</p>
+      {stats&&<>
+        <p>Gönderim ayarı {stats.enabled?"açık":"kapalı"} · Resend anahtarı {stats.resend?"tanımlı":"eksik"} · Cron anahtarı {stats.cron?"tanımlı":"eksik"}</p>
+        <p>Bugün {stats.used}/500 hak ayrıldı. Resend kabulü {stats.accepted} · Hata {stats.failed} · Sonuç bekleniyor {stats.reserved} · Engellendi {stats.blocked}</p>
+        <p>Tüm günler için bekleyen kayıt sayısı {stats.pending}</p>
+      </>}
+      {error&&<p role="alert">{error}</p>}
+      <button className="btn secondary" type="button" onClick={refresh}>Durumu yenile</button>
+    </>}
+    {(company||stats)&&<details>
+      <summary>{company?"E-posta pazarlama izni":"Kampanya oluştur"}</summary>
+      {company&&<label>İşlem<select value={revoke?"revoke":"consent"} onChange={e=>{setRevoke(e.target.value==="revoke");setMessage("")}}>
+        <option value="consent">Belgeli izin kaydı</option><option value="revoke">İzin iptali</option>
+      </select></label>}
+      <form key={action} className={styles.panel} onSubmit={submit} onChange={e=>{
+        const form=e.currentTarget;
+        const confirm=form.elements.namedItem("confirm") as HTMLInputElement;
+        if(e.nativeEvent.target!==confirm)confirm.checked=false;
+      }}>
+        {company?<><label>E-posta<input required type="email" name="email" maxLength={254}/></label>
+          {!revoke&&<>
+            <label>İzin zamanı (cihaz saati)<input type="datetime-local" name="time" required/></label>
+            <label>İzin kanıtı referansı<input name="evidence" required maxLength={500}/></label>
+            {blocked&&<p>Firma iletişime kapalı.</p>}
+          </>}
+        </>:<>
+          <label>Kampanya kimliği<input name="campaign" required maxLength={100}/></label>
+          <label>Pazar<select name="country">{b2bMarkets.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
+          <label>İzinli alıcılar (her satıra bir adres, en fazla 500)<textarea name="emails" rows={5} required/></label>
+          <label>Konu<input name="subject" maxLength={200} required/></label>
+          <label>Düz metin mesaj<textarea name="body" rows={6} maxLength={20000} required/></label>
+          <p>Abonelikten çıkış bağlantısı otomatik eklenir. Aynı kampanyada bir adrese ikinci kez gönderim yapılmaz.</p>
+        </>}
+        <label className={styles.confirm}><input type="checkbox" required name="confirm"/>
+          {company?(revoke?"Bu adresin iznini iptal ediyorum.":"Bu adres için belgeli pazarlama iznini doğruladım."):"Seçilen pazarı, alıcıları ve mesajı kontrol ettim. Gönderimi onaylıyorum."}</label>
+        <button className="btn" disabled={busy||Boolean(blocked&&!revoke)}>{action}</button>
+      </form>
+      {message&&<p role="status">{message}</p>}
+    </details>}
+  </section>
+}

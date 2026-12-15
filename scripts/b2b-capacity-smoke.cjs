@@ -16,14 +16,24 @@ async function run(){
  insert into b2b_email_consent(email,company_key,consent_at,evidence) values ('a@example.test','abc','2020-01-01','fixture');
  insert into b2b_email_queue(email,campaign,subject,body,approved_at) values ('a@example.test','one','hello','example','2021-01-01');`);
  await assert.rejects(db.exec("insert into b2b_research_runs(research_day,market,sector,requested) values(current_date+1,'TR','demo',1001)"));
+ const queue=async (market,campaign)=>(await db.query("select queue_b2b_campaign($1,array['a@example.test','missing@example.test'],$2,'topic','content') as n",[market,campaign])).rows[0].n;
+ await db.exec("set role anon");
+ await assert.rejects(queue("US","anon"),/permission denied/);
+ await db.exec("reset role; set role service_role");
+ assert.equal(await queue("DE","wrong"),0);
+ assert.equal(await queue("US","approved"),1);
+ assert.equal(await queue("US","approved"),0);
+ await db.exec("reset role; delete from b2b_email_queue where campaign='approved'");
  const eligible=async time=>(await rows("select * from b2b_email_eligible('"+time+"+00')")).length;
  assert.equal(await eligible("2026-01-01 13:00"),0);
  assert.equal(await eligible("2026-07-01 13:00"),1);
  assert.equal(await eligible("2026-07-01 21:00"),0);
  await db.exec("update b2b_sales_companies set stage='do_not_contact'");
  assert.equal(await eligible("2026-07-01 13:00"),0);
+ assert.equal(await queue("US","suppressed"),0);
  await db.exec("update b2b_sales_companies set stage='research'; update b2b_email_consent set revoked_at=now()");
  assert.equal(await eligible("2026-07-01 13:00"),0);
+ assert.equal(await queue("US","suppressed"),0);
  // Freeze the transaction clock at a local working hour for deterministic quota tests.
  const sql=fs.readFileSync("docs/sql/b2b-capacity.sql","utf8");
  await db.exec(sql.replaceAll("now()","timestamptz '2026-07-01 13:00+00'"));
