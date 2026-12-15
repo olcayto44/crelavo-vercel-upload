@@ -1,6 +1,7 @@
 import {requireAdminPermission} from "@/lib/admin-guard";
 import {supabaseAdmin} from "@/lib/supabase";
-import {validSalesUpdate} from "@/lib/b2b-sales";
+import {b2bMarkets,b2bSectors} from "@/lib/b2b-research";
+import {salesStages,validSalesUpdate} from "@/lib/b2b-sales";
 import {importBusinessResearchReport} from "@/lib/b2b-sales-import";
 export const runtime="nodejs",dynamic="force-dynamic";
 const reply=(v:unknown,status=200)=>Response.json(v,{status,headers:{"Cache-Control":"private, no-store"}});
@@ -8,7 +9,27 @@ async function auth(req:Request){const a=await requireAdminPermission(req,"owner
 async function writable(req:Request){return await auth(req)&&process.env.VERCEL_ENV==="production"&&new URL(req.url).origin==="https://www.crelavo.com"&&req.headers.get("origin")==="https://www.crelavo.com";}
 export async function GET(req:Request){
  if(!await auth(req))return reply({error:"Admin access required."},403);
- try{const db=supabaseAdmin(),r=await db.from("b2b_sales_companies").select("*",{count:"exact"}).order("updated_at",{ascending:false}).limit(500);
+ try{const db=supabaseAdmin(),p=new URL(req.url).searchParams;
+ if(p.get("view")==="summary"){
+ const [all,won,drafts]=await Promise.all([db.from("b2b_sales_companies").select("company_key",{count:"exact",head:true}),db.from("b2b_sales_companies").select("company_key",{count:"exact",head:true}).eq("stage","won_reported"),db.from("b2b_sales_companies").select("company_key",{count:"exact",head:true}).neq("offer_draft","").neq("stage","do_not_contact")]);
+ if(all.error||won.error||drafts.error)return reply({error:"Satış özeti alınamadı."},503);
+ return reply({total:all.count,won:won.count,drafts:drafts.count});
+ }
+ if(p.has("page")){
+ const page=Number(p.get("page")),country=p.get("country")??"",sector=p.get("sector")??"",day=p.get("day")??"",stage=p.get("stage")??"",view=p.get("view")??"companies",search=(p.get("q")??"").trim();
+ if(!Number.isSafeInteger(page)||page<1||page>100000||search.length>100||(country&&!b2bMarkets.some(x=>x.id===country))||(sector&&!b2bSectors.some(x=>x.id===sector))||(day&&!/^\d{4}-\d{2}-\d{2}$/.test(day))||(stage&&!salesStages.some(x=>x.id===stage))||!["companies","drafts","pipeline"].includes(view))return reply({error:"Geçersiz filtre."},400);
+ let q=db.from("b2b_sales_companies").select("*",{count:"exact"});
+ if(country)q=q.eq("country",country);if(sector)q=q.eq("sector",sector);if(day)q=q.eq("research_day",day);if(stage)q=q.eq("stage",stage);
+ if(view==="drafts")q=q.neq("offer_draft","").neq("stage","do_not_contact");
+ if(view==="pipeline")q=q.in("stage",["inquiry","quote","negotiation","won_reported","lost"]);
+ // Escape PostgREST filter syntax; search treats user text as literal rather than query operators.
+ const clean=search.replace(/[^\p{L}\p{N}\s.\-]/gu," ").trim();
+ if(clean)q=q.or("name.ilike.*"+clean+"*,domain.ilike.*"+clean+"*");
+ const r=await q.order("updated_at",{ascending:false}).order("company_key",{ascending:true}).range((page-1)*25,page*25-1);
+ if(r.error)return reply({error:"Firma listesi alınamadı."},503);
+ return reply({rows:r.data??[],total:r.count??null,page,pageSize:25,sendingEnabled:false});
+ }
+ const r=await db.from("b2b_sales_companies").select("*",{count:"exact"}).order("updated_at",{ascending:false}).limit(500);
  if(r.error)return reply({error:"Sales workspace unavailable."},503);
  return reply({rows:r.data??[],total:r.count??null,limit:500,sendingEnabled:false});}catch{return reply({error:"Sales workspace unavailable."},503);}
 }
