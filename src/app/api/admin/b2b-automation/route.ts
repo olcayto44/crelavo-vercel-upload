@@ -6,7 +6,7 @@ const reply=(v:unknown,status=200)=>Response.json(v,{status,headers:{"Cache-Cont
 async function auth(req:Request){const a=await requireAdminPermission(req,"owner");return a.ok&&a.context.source==="env-session";}
 export async function GET(req:Request){
  if(!await auth(req))return reply({error:"Admin access required."},403);
- try{const settings=await getResearchAutomation(),next=dailySelection(researchDay(new Date(Date.now()+86400000)));return reply({...settings,cronConfigured:Boolean(process.env.CRON_SECRET&&process.env.CRON_SECRET.trim().length>=24),schedule:"09:00 Europe/Istanbul",next:{market:next.market.label,sector:next.sector.label},dailyLimit:250,sendingEnabled:false});}catch{return reply({error:"Automation database unavailable."},503);}
+ try{const settings=await getResearchAutomation(),next=dailySelection(researchDay(new Date(Date.now()+86400000)));return reply({...settings,cronConfigured:Boolean(process.env.CRON_SECRET&&process.env.CRON_SECRET.trim().length>=24),schedule:"09:00 Europe/Istanbul",next:{market:next.market.label,sector:next.sector.label},dailyLimit:1000,sendingEnabled:false});}catch{return reply({error:"Automation database unavailable."},503);}
 }
 export async function POST(req:Request){
  if(!await auth(req)||process.env.VERCEL_ENV!=="production"||new URL(req.url).origin!=="https://www.crelavo.com"||req.headers.get("origin")!=="https://www.crelavo.com")return reply({error:"Owner access required."},403);

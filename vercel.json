@@ -7,6 +7,10 @@
   ],
   "crons": [
     {
+      "path": "/api/internal/b2b-email",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/studio/customer-video-worker",
       "schedule": "*/2 * * * *"
     },

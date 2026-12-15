@@ -34,7 +34,7 @@ console.log("PASS compact pagination and safe external-link UI wiring");
 
 const scheduler=load("src/lib/b2b-scheduled-research.ts",{"@/lib/supabase":{supabaseAdmin:()=>{throw Error("No live DB")}},"@/lib/providers/dataforseo":{getBusinessListings:()=>{throw Error("No paid request")}},"@/lib/b2b-research":load("src/lib/b2b-research.ts")});
 assert.equal(scheduler.researchDay(new Date("2026-12-14T21:00:00Z")),"2026-12-15");
-const selection=new Set();for(let i=0;i<48;i++){const date=new Date(Date.UTC(2026,11,15+i)).toISOString().slice(0,10);const a=scheduler.dailySelection(date);assert.equal(a.limit,250);selection.add(a.market.id+":"+a.sector.id)}assert.equal(selection.size,48);
+const selection=new Set();for(let i=0;i<48;i++){const date=new Date(Date.UTC(2026,11,15+i)).toISOString().slice(0,10);const a=scheduler.dailySelection(date);assert.equal(a.limit,1000);selection.add(a.market.id+":"+a.sector.id)}assert.equal(selection.size,48);
 const cron=fs.readFileSync("src/app/api/internal/b2b-daily-research/route.ts","utf8"),config=JSON.parse(fs.readFileSync("vercel.json","utf8"));
 assert(cron.includes("timingSafeEqual")&&cron.includes('skipped:"disabled"')&&cron.includes("runBusinessResearch")&&cron.includes("already_reserved"));
 assert(config.crons.some(x=>x.path==="/api/internal/b2b-daily-research"&&x.schedule==="0 6 * * *"));

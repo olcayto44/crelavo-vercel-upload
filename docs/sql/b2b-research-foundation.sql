@@ -3,7 +3,7 @@ create table if not exists public.b2b_research_runs (
  research_day date primary key,
  market text not null,
  sector text not null,
- requested integer not null check (requested between 1 and 250),
+ requested integer not null check (requested between 1 and 1000),
  status text not null default 'reserved' check(status in ('reserved','completed','failed')),
  result jsonb,
  created_at timestamptz not null default now()
