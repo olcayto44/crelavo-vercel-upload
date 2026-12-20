@@ -36,6 +36,7 @@ const publicRoutes = [
   { path: "/categories", priority: 0.9, changeFrequency: "weekly" as const },
   { path: "/alternatives", priority: 0.88, changeFrequency: "weekly" as const },
   { path: "/tools", priority: 0.88, changeFrequency: "weekly" as const },
+  { path: "/tools/brand-files", priority: 0.7, changeFrequency: "monthly" as const },
   { path: "/free-tools", priority: 0.86, changeFrequency: "weekly" as const },
   { path: "/pricing", priority: 0.9, changeFrequency: "monthly" as const },
   { path: "/live-sales-credits", priority: 0.84, changeFrequency: "monthly" as const },
