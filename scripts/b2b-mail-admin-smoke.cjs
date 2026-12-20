@@ -40,7 +40,8 @@ async function test(){
  assert.equal(await post(campaign),200);
  assert.equal(queued,1);
 
- const readApi=load("src/app/api/admin/b2b-mail/route.ts",{
+ delete require.cache[require.resolve("./studio-agent-test-loader.cjs")];
+ const readApi=require("./studio-agent-test-loader.cjs").load("src/app/api/admin/b2b-mail/route.ts",{
  "@/lib/admin-guard":{requireAdminPermission:()=>({ok:authorized,context:{source:"env-session"}})},
  "@/lib/supabase":{supabaseAdmin:()=>({from(table){
    return {select(){return this},eq(){return this},is(){return this},lte(){return this},
