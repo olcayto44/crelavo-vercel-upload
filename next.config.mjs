@@ -35,7 +35,7 @@ const nextConfig = {
   async redirects() {
     return [
       ...["","/tr","/de","/fr","/zh","/en"].flatMap(prefix=>[
-        ...[["magi2","magi-2"],["runway","runway-gen4.5"],["runway-gen-4.5","runway-gen4.5"],["wan22","wan-2.2"],["wan-2-2","wan-2.2"],["wan-2.2-turbo","wan-2.2"],["hey-gen","heygen"]].map(([oldId,id])=>({source:prefix+"/models/"+oldId,destination:(prefix==="/en"?"":prefix)+"/models/"+id,permanent:true})),
+        ...[["magi2","magi-2"],["magi-2/text-to-video","magi-2"],["runway","runway-gen4.5"],["runway-gen-4.5","runway-gen4.5"],["wan","wan-2.2"],["wan22","wan-2.2"],["wan-2-2","wan-2.2"],["wan-2.2-turbo","wan-2.2"],["hey-gen","heygen"]].map(([oldId,id])=>({source:prefix+"/models/"+oldId,destination:(prefix==="/en"?"":prefix)+"/models/"+id,permanent:true})),
         ...(prefix==="/en"?[{source:"/en/models",destination:"/models",permanent:true},...["magi-2","runway-gen4.5","wan-2.2","heygen"].map(id=>({source:"/en/models/"+id,destination:"/models/"+id,permanent:true}))]:[])
       ]),
       { source: "/categories-Categories", destination: "/categories", permanent: true },
