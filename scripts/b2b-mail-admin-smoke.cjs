@@ -39,6 +39,20 @@ async function test(){
  assert.equal(await post({...campaign,emails:Array.from({length:501},(_,i)=>i+"@example.test").join("\n")}),400);
  assert.equal(await post(campaign),200);
  assert.equal(queued,1);
+
+ const readApi=load("src/app/api/admin/b2b-mail/route.ts",{
+ "@/lib/admin-guard":{requireAdminPermission:()=>({ok:authorized,context:{source:"env-session"}})},
+ "@/lib/supabase":{supabaseAdmin:()=>({from(table){
+   return {select(){return this},eq(){return this},is(){return this},lte(){return this},
+     then(resolve){resolve({count:table==="b2b_email_consent"?0:2,error:null})}};
+ }})},
+ "@/lib/providers/env":{optionalProviderEnv:()=>undefined},
+ "@/lib/b2b-scheduled-research":{researchDay:()=>"2026-12-21"}
+ });
+ const get=()=>readApi.GET(new Request("https://www.crelavo.com/api/admin/b2b-mail"));
+ authorized=false;assert.equal((await get()).status,403);
+ authorized=true;const stats=await get();assert.equal(stats.status,200);const result=await stats.json();
+ assert.equal(result.consented,0);assert.equal(result.dailyLimit,500);assert.equal(result.pending,2);
  console.log("PASS owner-only consent, evidence, suppression, origin, campaign validation and address deduplication");
 }
 test().catch(e=>{console.error(e);process.exitCode=1});
