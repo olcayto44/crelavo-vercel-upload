@@ -5,11 +5,11 @@ import {localizedEuropePages} from "@/lib/localized-europe-pages";
 import {parseModelPath,modelLocales,modelPath,modelLanguageTags} from "@/lib/public-model-routes";
 function rememberLanguage(lang:string){try{localStorage.setItem("clipora_language",lang);window.dispatchEvent(new CustomEvent("clipora-language-change",{detail:lang}));}catch{}}
 export function LanguagePageLinks(){const pathname=usePathname()||"/";
-if((pathname==="/pricing"||pathname==="/tr/pricing")){
+if(pathname==="/business"){
   const languages=[{locale:"en",hreflang:"en",languageName:"English"},...localizedEuropePages];
   return <>{languages.map(({locale,hreflang,languageName})=>
     <a key={locale} lang={hreflang} hrefLang={hreflang} title={languageName}
-      href={(locale==="tr"?"/tr/pricing":"/pricing?lang="+locale)+"#production-packages"}
+      href={"/business?lang="+locale}
       onClick={()=>rememberLanguage(locale)}>{locale==="zh"?"ZH (中文)":locale.toUpperCase()}</a>)}</>;
 }
 const model=parseModelPath(pathname);if(model)return <>{modelLocales.map(l=><Link href={modelPath(l,model.id)} hrefLang={modelLanguageTags[l]} lang={modelLanguageTags[l]} title={l.toUpperCase()} key={l} onClick={()=>rememberLanguage(l)}>{l==="zh"?"ZH (中文)":l.toUpperCase()}</Link>)}</>;

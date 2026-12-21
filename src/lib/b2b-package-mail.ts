@@ -27,7 +27,7 @@ export function packageMail(market:string) {
     p.name+" — "+p.monthly+" · "+p.annual,
     ...copy.labels.map((label,i)=>label+": "+p.values[i])
   ].join("\n"));
-  const link="https://www.crelavo.com"+(language==="tr"?"/tr/pricing":"/pricing?lang="+language)+"#production-packages";
+  const link="https://www.crelavo.com/business?lang="+language;
   return {subject:businessTitle+" | "+copy.title,body:[
     copy.intro,copy.discount,...offers,agencyName+" — "+copy.custom+"\n"+copy.agency,
     copy.compare+"\n"+link,"Crelavo Business\nbusiness@crelavo.com"
