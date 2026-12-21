@@ -1,0 +1,13 @@
+name: Check public annual price
+on:
+  push:
+    branches: [audit/annual-dec21]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/business-public-check.mjs https://www.crelavo.com
