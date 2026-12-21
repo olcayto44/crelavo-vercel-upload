@@ -1,0 +1,12 @@
+name: Live plan readiness
+on:
+  push:
+    branches: [audit/whop-6c5d7cd]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS https://www.crelavo.com/api/business/plans
+          curl -fsS https://www.crelavo.com/business | grep -o '/dashboard/business?plan=plan_[A-Za-z0-9]*' | sort -u
