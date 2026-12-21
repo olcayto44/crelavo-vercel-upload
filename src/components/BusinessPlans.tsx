@@ -2,7 +2,7 @@
 import "./plan-cards.css";
 
 import { businessTitle, agencyName, campaignPackages } from "@/lib/b2b-package-mail";
-import { getStoredLanguage, isSupportedLanguage, type SupportedLanguage } from "@/lib/i18n";
+import { supportedLanguages, languageStorageKey, getStoredLanguage, isSupportedLanguage, type SupportedLanguage } from "@/lib/i18n";
 import { packageCopy } from "@/lib/package-copy";
 import { useEffect, useState } from "react";
 
@@ -33,6 +33,14 @@ export function BusinessPlans({ locale, checkoutLinks }: {
   const [cycle, setCycle] = useState<Cycle>("monthly");
   return <section id="clp" className="clp">
     <section className="clp-sec" id="production-packages" lang={language} dir={language==="ar"?"rtl":"ltr"} style={{scrollMarginTop:100}}>
+      <select aria-label="Language" value={language} style={{background:"#111c32",color:"white",padding:"8px 14px",border:"1px solid #475569",borderRadius:12,marginBottom:16}}
+        onChange={event=>{
+          const code=event.currentTarget.value;
+          try { localStorage.setItem(languageStorageKey,code); } catch {}
+          window.location.assign("/business?lang="+code);
+        }}>
+        {supportedLanguages.map(({code,label})=><option key={code} lang={code} value={code}>{label}</option>)}
+      </select>
       <h1 style={{fontSize:"clamp(25px,4vw,42px)",lineHeight:1.15}}>{businessTitle}</h1>
       <p className="clp-sub">{copy.intro}</p>
       <div className="clp-toggle" role="group" aria-label={copy.title}>
