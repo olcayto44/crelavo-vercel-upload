@@ -25,6 +25,22 @@ async function run(){
  assert.equal(await queue("US","approved"),0);
  await db.exec("reset role; delete from b2b_email_queue where campaign='approved'");
  const eligible=async time=>(await rows("select * from b2b_email_eligible('"+time+"+00')")).length;
+ const {packageMail}=load("src/lib/b2b-package-mail.ts");
+ for(const [country,utc] of Object.entries({TR:6,US:13,GB:8,DE:7,AE:5,QA:6,SG:1,CA:13})){
+   const draft=packageMail(country);
+   assert.ok(draft.subject.length<=200 && !/[\r\n]/.test(draft.subject));
+   for(const name of ["Starter","Growth","Premium","Agency & Enterprise","$99","$199","$349","5–10","10–15","15–20","$950.40","$1910.40","$3350.40"])assert.ok(draft.body.includes(name));
+   await db.query("update b2b_sales_companies set country=$1",[country]);
+   const time=(hour,minute)=>"2026-07-01 "+String(hour).padStart(2,"0")+":"+minute;
+   assert.equal(await eligible(time(utc-1,"59")),0,country);
+   assert.equal(await eligible(time(utc,"00")),1,country);
+   assert.equal(await eligible(time(utc+8,"00")),0,country);
+ }
+ await db.exec("update b2b_sales_companies set country='US'; update b2b_email_queue set approved_at='2026-07-01 13:01+00'");
+ assert.equal(await eligible("2026-07-01 14:00"),0);
+ assert.equal(await eligible("2026-07-02 13:00"),1);
+ await db.exec("update b2b_email_queue set approved_at='2021-01-01'");
+ console.log("PASS eight local openings, late approval rollover and package drafts");
  assert.equal(await eligible("2026-01-01 13:00"),0);
  assert.equal(await eligible("2026-07-01 13:00"),1);
  assert.equal(await eligible("2026-07-01 21:00"),0);

@@ -42,6 +42,8 @@ language sql stable security invoker set search_path=public as $$
  on z.country=s.country
  where c.revoked_at is null and s.stage<>'do_not_contact'
  and c.consent_at<=q.approved_at and q.approved_at<=at_time
+ -- Only campaigns approved by the local opening time join today's batches.
+ and (q.approved_at at time zone z.zone) <= (at_time at time zone z.zone)::date + time '09:00'
  and extract(hour from at_time at time zone z.zone) between 9 and 16
 $$;
 

@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState,type FormEvent} from "react";
 import {b2bMarkets} from "@/lib/b2b-research";
+import {packageMail} from "@/lib/b2b-package-mail";
 import styles from "./B2bResearchPanel.module.css";
 
 type Stats={enabled:boolean;cron:boolean;resend:boolean;used:number;accepted:number;failed:number;reserved:number;blocked:number;pending:number};
@@ -18,6 +19,23 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
     }catch(e){setStats(undefined);setError(e instanceof Error?e.message:"Durum alınamadı.")}
   }
   useEffect(()=>{if(!company)void refresh()},[company]);
+  async function loadRecipients(form:HTMLFormElement){
+    const fields=new FormData(form);
+    const params=new URLSearchParams({recipients:"1",market:String(fields.get("country")),day:String(fields.get("day"))});
+    const list=form.elements.namedItem("emails") as HTMLTextAreaElement;
+    if(list.value.trim()&&!window.confirm("Mevcut alıcı listesini değiştirmek istiyor musunuz?"))return;
+    (form.elements.namedItem("confirm") as HTMLInputElement).checked=false;
+    list.value="";
+    setBusy(true);setMessage("");
+    try{
+      const response=await fetch(endpoint+"?"+params,{cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw Error(data.error);
+      list.value=data.emails.join("\n");
+      setMessage(data.more?"İlk 500 adres listelendi. Araştırma günü seçerek daraltabilirsiniz.":data.emails.length+" izinli adres bulundu. Henüz sıraya alınmadı.");
+    }catch(e){setMessage(e instanceof Error?e.message:"Liste alınamadı.")}
+    finally{setBusy(false)}
+  }
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(busy)return;
@@ -40,7 +58,7 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
   return <section className={styles.panel}>
     {!company&&<>
       <h2>İzinli e-posta gönderimi</h2>
-      <p>Yerel saatle 09.00–17.00 · İstanbul takvim gününde tüm ülkeler için toplam 500 hak</p>
+      <p>Seçilen şehrin saatiyle 09.00’da başlar. Geç onaylar ertesi gün başlar. Gruplar 17.00’ye kadar işlenir. · İstanbul takvim gününde tüm ülkeler için toplam 500 hak</p>
       {stats&&<>
         <p>Gönderim ayarı {stats.enabled?"açık":"kapalı"} · Resend anahtarı {stats.resend?"tanımlı":"eksik"} · Cron anahtarı {stats.cron?"tanımlı":"eksik"}</p>
         <p>Bugün {stats.used}/500 hak ayrıldı. Resend kabulü {stats.accepted} · Hata {stats.failed} · Sonuç bekleniyor {stats.reserved} · Engellendi {stats.blocked}</p>
@@ -58,6 +76,10 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
         const form=e.currentTarget;
         const confirm=form.elements.namedItem("confirm") as HTMLInputElement;
         if(e.nativeEvent.target!==confirm)confirm.checked=false;
+        if(e.nativeEvent.target===form.elements.namedItem("country")||e.nativeEvent.target===form.elements.namedItem("day")){
+          (form.elements.namedItem("emails") as HTMLTextAreaElement).value="";
+          setMessage("");
+        }
       }}>
         {company?<><label>E-posta<input required type="email" name="email" maxLength={254}/></label>
           {!revoke&&<>
@@ -67,13 +89,27 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
           </>}
         </>:<>
           <label>Kampanya kimliği<input name="campaign" required maxLength={100}/></label>
-          <label>Pazar<select name="country">{b2bMarkets.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
-          <label>İzinli alıcılar (her satıra bir adres, en fazla 500)<textarea name="emails" rows={5} required/></label>
+          <label>Pazar<select name="country" disabled={busy}>{b2bMarkets.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
+          <label>Araştırma günü (boşsa tüm günler)<input type="date" name="day" disabled={busy}/></label>
+          <button type="button" className="btn secondary" disabled={busy} onClick={e=>void loadRecipients(e.currentTarget.form!)}>CRM’den izinli alıcıları getir</button>
+          <p>Yalnızca belgeli izinli adresler listelenir. Pazar veya tarih değişirse liste temizlenir.</p>
+          <label>İzinli alıcılar (her satıra bir adres, en fazla 500)<textarea name="emails" readOnly={busy} rows={5} required/></label>
+          {<button className="btn secondary" type="button" disabled={busy} onClick={e=>{
+            const form=e.currentTarget.form!;
+            const subject=form.elements.namedItem("subject") as HTMLInputElement;
+            const body=form.elements.namedItem("body") as HTMLTextAreaElement;
+            if((subject.value||body.value)&&!window.confirm("Mevcut konu ve metin paket taslağıyla değiştirilsin mi?"))return;
+            const draft=packageMail(String(new FormData(form).get("country")));
+            subject.value=draft.subject;
+            body.value=draft.body;
+            (form.elements.namedItem("confirm") as HTMLInputElement).checked=false;
+            setMessage("Paket taslağı hazır. Dili, paketleri ve alıcıları kontrol edin.");
+          }}>Crelavo Business paketlerini seçilen pazarın dilinde hazırla</button>}
           <label>Konu<input name="subject" maxLength={200} required/></label>
           <label>Düz metin mesaj<textarea name="body" rows={6} maxLength={20000} required/></label>
           <p>Abonelikten çıkış bağlantısı otomatik eklenir. Aynı kampanyada bir adrese ikinci kez gönderim yapılmaz.</p>
         </>}
-        <label className={styles.confirm}><input type="checkbox" required name="confirm"/>
+        <label className={styles.confirm}><input type="checkbox" required disabled={busy} name="confirm"/>
           {company?(revoke?"Bu adresin iznini iptal ediyorum.":"Bu adres için belgeli pazarlama iznini doğruladım."):"Seçilen pazarı, alıcıları ve mesajı kontrol ettim. Gönderimi onaylıyorum."}</label>
         <button className="btn" disabled={busy||Boolean(blocked&&!revoke)}>{action}</button>
       </form>

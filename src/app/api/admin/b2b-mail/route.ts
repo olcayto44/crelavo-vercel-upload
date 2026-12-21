@@ -16,6 +16,22 @@ export async function GET(req:Request){
   if(!await owner(req))return fail("Sahip oturumu gerekli.",403);
   try{
     const db=supabaseAdmin();
+    const params=new URL(req.url).searchParams;
+    if(params.has("recipients")){
+      const market=params.get("market"),day=params.get("day");
+      if(!b2bMarkets.some(m=>m.id===market))return fail("Pazar seçin.");
+      if(day && (!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day))||
+        new Date(day).toISOString().slice(0,10)!==day||day>researchDay()))return fail("Araştırma tarihi geçersiz.");
+      const query=db.from("b2b_email_consent")
+        .select("email,b2b_sales_companies!inner(country,stage,research_day)")
+        .is("revoked_at",null).lte("consent_at",new Date().toISOString())
+        .eq("b2b_sales_companies.country",market)
+        .neq("b2b_sales_companies.stage","do_not_contact");
+      if(day)query.eq("b2b_sales_companies.research_day",day);
+      const result=await query.order("email").limit(501);
+      if(result.error||!result.data)return fail("İzinli adresler alınamadı.",503);
+      return reply({emails:result.data.slice(0,500).map(row=>row.email),more:result.data.length>500});
+    }
     const counts=await Promise.all(["all","accepted","failed","reserved","blocked","pending"].map(state=>{
       const q=db.from("b2b_email_queue").select("id",{count:"exact",head:true});
       if(state!=="pending")q.eq("send_day",researchDay());
