@@ -12,11 +12,11 @@ export async function GET(req:Request){
  // One 1000-record research request, no email dispatch. Existing manual run uses the same daily DB key.
  try{const settings=await getResearchAutomation();if(!settings.enabled)return Response.json({ok:true,skipped:"disabled"});
 
- const db=supabaseAdmin();
+ console.info('crm_analysis_started'); const db=supabaseAdmin();
  const next=await db.rpc("b2b_next_company");
  if(next.error)throw next.error;
  if(!next.data)return Response.json({empty:true});
  const r=await analyzeCompany({company:next.data});
- return Response.json({analyzed:r.ok,status:r.status},{status:r.status===429?200:r.status});
- }catch{return Response.json({ok:false},{status:503})}
+ console.info("crm_analysis_status",r.status);return Response.json({analyzed:r.ok,status:r.status},{status:r.status===429?200:r.status});
+ }catch{console.error("crm_analysis_error");return Response.json({ok:false},{status:503})}
 }
