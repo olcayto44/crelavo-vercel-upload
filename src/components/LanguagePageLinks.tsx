@@ -1,15 +1,16 @@
 "use client";
 import { supportedLanguages } from "@/lib/i18n";
+import {businessPath} from "@/lib/business-locales";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {localizedEuropePages} from "@/lib/localized-europe-pages";
 import {parseModelPath,modelLocales,modelPath,modelLanguageTags} from "@/lib/public-model-routes";
 function rememberLanguage(lang:string){try{localStorage.setItem("clipora_language",lang);window.dispatchEvent(new CustomEvent("clipora-language-change",{detail:lang}));}catch{}}
 export function LanguagePageLinks(){const pathname=usePathname()||"/";
-if(pathname==="/business"){
+if(pathname==="/business" || pathname.endsWith("/ecommerce-creative-packages")){
   return <>{supportedLanguages.map(({code,label,shortLabel}) =>
     <a key={code} lang={code} hrefLang={code} title={label} aria-label={label}
-       href={"/business?lang="+code} onClick={()=>rememberLanguage(code)}>
+       href={businessPath(code)} onClick={()=>rememberLanguage(code)}>
       {code==="zh"?"ZH (中文)":shortLabel}
     </a>)}</>;
 }

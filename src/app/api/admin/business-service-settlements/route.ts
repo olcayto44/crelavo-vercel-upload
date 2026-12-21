@@ -1,0 +1,9 @@
+import {z} from "zod";
+import {requireAdminPermission} from "@/lib/admin-guard";
+import {supabaseAdmin} from "@/lib/supabase";
+import {noStoreJson,rateLimit,rateLimitResponse} from "@/lib/security";
+import {manualServiceEnabled} from "@/lib/business-manual-service";
+export const dynamic="force-dynamic";
+const cents=z.number().int().min(0).max(100000000);
+const schema=z.strictObject({id:z.string().uuid(),paymentId:z.string().regex(/^pay_[A-Za-z0-9_-]{3,156}$/),version:z.number().int().min(0),processing:cents,affiliate:cents,other:cents,refund:cents,net:z.number().int().min(-100000000).max(100000000),statementRef:z.string().trim().min(3).max(160),statementDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),confirmed:z.literal(true)});
+export async function POST(request:Request){const a=await requireAdminPermission(request,"owner");if(!a.ok)return a.response;if(!manualServiceEnabled())return noStoreJson({error:"Settlement pilot disabled."},{status:403});const rate=rateLimit({key:"business-settlement-admin:"+a.context.email,limit:12,windowMs:60000});if(!rate.allowed)return rateLimitResponse(rate.resetAt);try{const r=schema.safeParse(await request.json());if(!r.success)return noStoreJson({error:"Invalid settlement."},{status:400});const p=r.data;const result=await supabaseAdmin().rpc("business_record_service_settlement",{p_id:p.id,p_payment:p.paymentId,p_version:p.version,p_processing:p.processing,p_affiliate:p.affiliate,p_other:p.other,p_refund:p.refund,p_net:p.net,p_ref:p.statementRef,p_date:p.statementDate,p_actor:a.context.email});if(result.error||typeof result.data!=="number")return noStoreJson({error:"Settlement not confirmed; check receipt, amounts, statement date and version."},{status:409});return noStoreJson({version:result.data});}catch{return noStoreJson({error:"Settlement outcome unconfirmed."},{status:409})}}

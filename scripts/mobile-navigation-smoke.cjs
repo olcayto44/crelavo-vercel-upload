@@ -19,6 +19,10 @@ function load(file){
   if(id==='@/components/HeaderCreditPill')return {HeaderCreditPill:()=>null};
   if(id.endsWith('.module.css'))return {__esModule:true,default:new Proxy({},{get:(_,key)=>String(key)})};
   if(id.startsWith('@/')){const rel='src/'+id.slice(2);return load(rel+(fs.existsSync(path.resolve(root,rel+'.tsx'))?'.tsx':'.ts'));}
+  if(id.startsWith('.')) {
+    const rel=path.join(path.dirname(file),id);
+    for(const ext of ['','.ts','.tsx'])if(fs.existsSync(rel+ext)&&fs.statSync(rel+ext).isFile())return load(rel+ext);
+  }
   return require(id);
  }
  const code=ts.transpileModule(read(file),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
@@ -32,14 +36,14 @@ assert(showMobileSiteHeader('/administration'));
 assert.equal(new Set(mobileNavigationLinks.map(item=>item.href)).size,mobileNavigationLinks.length);
 const {SiteBrandLogo}=load('src/components/SiteBrandLogo.tsx');
 const logo=renderToStaticMarkup(React.createElement(SiteBrandLogo,{compact:true}));
-assert(logo.includes('width:144px') && logo.includes('height:40px'));
-assert(renderToStaticMarkup(React.createElement(SiteBrandLogo)).includes('height:64px'));
+assert(logo.includes('width:144px') && logo.includes('height:38px'));
+assert(renderToStaticMarkup(React.createElement(SiteBrandLogo)).includes('height:50px'));
 const {MobileSiteHeader}=load('src/components/MobileSiteHeader.tsx');
 const html=renderToStaticMarkup(React.createElement(MobileSiteHeader));
 assert.equal(html.split('id="crelavo-mobile-header"').length-1,1);
 assert(html.includes('id="crelavo-mobile-menu"'));
 assert(html.includes('aria-haspopup="dialog"'));
-assert(html.includes('src="/crelavo-brand-approved.png"'));
+assert(html.includes('src="/crelavo-minimal-logo.svg"'));
 for(const item of mobileNavigationLinks)assert(html.includes('href="'+item.href+'"'));
 assert(html.includes('href="/zh/ai-video-generator"'));
 assert(read('src/app/layout.tsx').includes('<AuthProvider><MobileSiteHeader />{children}'));

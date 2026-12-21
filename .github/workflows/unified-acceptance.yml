@@ -1,0 +1,68 @@
+name: Unified acceptance
+on:
+  push:
+    branches: [release/unified-dec21]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm audit
+        id: audit
+      - if: always()
+        run: |
+          npm run smoke:security-privacy
+      - if: always()
+        run: npm run smoke:subscription-billing
+      - if: always()
+        run: npm run smoke:credit-resolution
+      - if: always()
+        run: npm run smoke:mobile-navigation
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+        id: build
+      - if: steps.build.outcome == 'success'
+        run: |
+          npm start -- -p 3135 &
+          for i in {1..60}; do curl -fsS http://localhost:3135/ >/dev/null && break; sleep 2; done
+          node scripts/business-public-check.mjs
+          npm install --prefix /tmp/ui playwright@1.58.2
+          /tmp/ui/node_modules/.bin/playwright install chromium
+          node <<'JS'
+          const { chromium } = require('/tmp/ui/node_modules/playwright');
+          const assert = require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch();
+            try {
+              for(const width of [390,1440]){
+                const page=await browser.newPage({viewport:{width,height:900}});
+                for(const path of ['/','/business','/tr/ecommerce-creative-packages','/pricing']){
+                  const res=await page.goto('http://localhost:3135'+path,{waitUntil:'domcontentloaded'});
+                  assert.equal(res.status(),200,path);
+                  if(path.includes('business')||path.includes('packages')) await page.locator('#production-packages').waitFor();
+                  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),path+' overflow '+width);
+                  console.log('PASS',width,path);
+                }
+              }
+            } finally {await browser.close()}
+          })();
+          JS

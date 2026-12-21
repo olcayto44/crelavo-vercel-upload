@@ -18,7 +18,17 @@ if (!xmlRes.ok) throw new Error("Sitemap HTTP "+xmlRes.status);
 const xml = await xmlRes.text();
 const {etsySellerPaths,etsySellerAlternates}=load("src/lib/etsy-seller-campaign.ts");
 const etsyPaths=new Set(Object.values(etsySellerPaths));
-const groups = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m=>m[1]).filter(x=>x.includes('hreflang="x-default"')&&!/\/models(?:\/[^<]+)?<\/loc>/.test(x)&&!marketPaths.has(new URL(x.match(/<loc>(.*?)<\/loc>/s)[1]).pathname)&&!etsyPaths.has(new URL(x.match(/<loc>(.*?)<\/loc>/s)[1]).pathname));
+const localized = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m=>m[1]).filter(x=>x.includes('hreflang="x-default"')&&!/\/models(?:\/[^<]+)?<\/loc>/.test(x)&&!marketPaths.has(new URL(x.match(/<loc>(.*?)<\/loc>/s)[1]).pathname)&&!etsyPaths.has(new URL(x.match(/<loc>(.*?)<\/loc>/s)[1]).pathname));
+const {businessLocales,businessPath}=load("src/lib/business-locales.ts");
+const businessPaths=new Set(businessLocales.map(businessPath));
+const entryPath=block=>new URL(block.match(/<loc>(.*?)<\/loc>/s)[1]).pathname;
+if(businessPaths.size!==7)throw Error("Expected seven Business locales");
+for(const path of businessPaths){
+  const matches=localized.filter(block=>entryPath(block)===path);
+  if(matches.length!==1)throw Error("Missing or duplicate Business URL "+path);
+  for(const alt of businessPaths)if(!matches[0].includes('href="https://www.crelavo.com'+alt+'"'))throw Error("Missing Business alternate "+alt);
+}
+const groups=localized.filter(block=>!businessPaths.has(entryPath(block)));
 if(groups.length !== activePaths.size) throw new Error("Expected "+activePaths.size+" localized category sitemap entries; received "+groups.length);
 const allSitemapPaths=new Set([...xml.matchAll(/<loc>(.*?)<\/loc>/gs)].map(m=>new URL(m[1]).pathname));
 for(const path of retiredPaths)if(allSitemapPaths.has(path))throw Error("Retired category in sitemap: "+path);

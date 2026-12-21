@@ -1,3 +1,4 @@
+import {businessLocales,businessPath,businessLanguageLinks} from "@/lib/business-locales";
 import {etsySellerAlternates,etsySellerPaths} from "@/lib/etsy-seller-campaign";
 import {marketCategoryProfiles} from "@/lib/market-category-profiles";
 import {localizedServiceProfiles,localizedServiceAlternates} from "@/lib/localized-service-profiles";
@@ -38,7 +39,6 @@ const publicRoutes = [
   { path: "/tools", priority: 0.88, changeFrequency: "weekly" as const },
   { path: "/tools/brand-files", priority: 0.7, changeFrequency: "monthly" as const },
   { path: "/free-tools", priority: 0.86, changeFrequency: "weekly" as const },
-  { path: "/business", priority: 0.9, changeFrequency: "monthly" as const },
   { path: "/pricing", priority: 0.9, changeFrequency: "monthly" as const },
   { path: "/live-sales-credits", priority: 0.84, changeFrequency: "monthly" as const },
   { path: "/growth-intelligence", priority: 0.84, changeFrequency: "monthly" as const },
@@ -170,7 +170,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   for(const profile of localizedServiceProfiles){const paths=localizedServiceAlternates(profile);if(!Object.values(paths).every(path=>eligiblePaths.has(path)))continue;const languages=Object.fromEntries(Object.entries(paths).map(([tag,path])=>[tag,baseUrl+path]));for(const path of Object.values(paths))languageAlternates.set(path,languages);}
   const modelRoutes:MetadataRoute.Sitemap=modelLocales.flatMap(locale=>[undefined,...publicModels.map(m=>m.id)].map(id=>({url:baseUrl+modelPath(locale,id),changeFrequency:"monthly" as const,priority:.75,alternates:{languages:Object.fromEntries(Object.entries(modelAlternates(id)).map(([tag,path])=>[tag,baseUrl+path]))}})));
-  return [...eligible.map((route) => ({
+  const languages = Object.fromEntries(Object.entries(businessLanguageLinks).map(([key,path])=>[key,baseUrl+path]));
+  const businessRoutes = businessLocales.map(locale=>({url:baseUrl+businessPath(locale),alternates:{languages},priority:0.85}));
+  return [...businessRoutes,...eligible.map((route) => ({
       url: `${baseUrl}${route.path}`,
       ...(route.lastModified?{lastModified:route.lastModified}:{}),
       changeFrequency: route.changeFrequency,

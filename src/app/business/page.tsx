@@ -1,18 +1,14 @@
-import { Header } from "@/components/Header";
-import { BusinessPlans } from "@/components/BusinessPlans";
-import { businessCheckoutLinks } from "@/lib/business-checkout";
-import { businessTitle } from "@/lib/b2b-package-mail";
-import { isSupportedLanguage } from "@/lib/i18n";
+import {BusinessLanding, businessMetadata} from "@/components/BusinessLanding";
+import {isSupportedLanguage} from "@/lib/i18n";
 
-export const metadata = { title: businessTitle, alternates: { canonical: "/business" } };
-
-export default async function BusinessPage({ searchParams }: {
-  searchParams: Promise<{ lang?: string }>;
-}) {
-  const { lang } = await searchParams;
-  const locale = typeof lang === "string" && isSupportedLanguage(lang) ? lang : "en";
-  return <>
-    <Header languageOverride={locale === "tr" ? "tr" : undefined} />
-    <main><BusinessPlans locale={locale} checkoutLinks={businessCheckoutLinks()} /></main>
-  </>;
+type Props = {searchParams: Promise<{lang?: string}>};
+async function language({searchParams}: Props) {
+  const {lang} = await searchParams;
+  return typeof lang === "string" && isSupportedLanguage(lang) ? lang : "en";
+}
+export async function generateMetadata(props: Props) {
+  return businessMetadata(await language(props));
+}
+export default async function BusinessPage(props: Props) {
+  return <BusinessLanding locale={await language(props)} />;
 }
