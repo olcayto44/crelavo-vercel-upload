@@ -49,13 +49,17 @@ const polarWebhookRoute = readFileSync("src/app/api/webhooks/polar/route.ts", "u
 for (const term of ["Webhooks", "POLAR_WEBHOOK_SECRET", "payment_provider_events", "subscription.active", "subscription.canceled", "subscription.revoked", "order.paid", "order.refunded", "active_canceling", "crelavo_user_not_found", "clearSubscriptionCreditBuckets"]) {
   assert(polarWebhookRoute.includes(term), `Polar webhook missing required lifecycle term: ${term}`);
 }
+const decision = readFileSync("src/lib/whop-credit-payment-decision.ts","utf8");
+for(const guard of ["subscription_create","trialing","usd===setup","verifiedWhopPurchase(payment","verified.value+0.000001<expected","subscription_renewal_credits","preview_setup_payment_no_full_credits"]) {
+  assert(decision.includes(guard), "Shared payment guard missing "+guard);
+}
 const whopWebhookRoute = readFileSync("src/app/api/webhooks/whop/route.ts", "utf8");
-for (const term of ["payment.succeeded", "membership.deactivated", "WHOP_WEBHOOK_SECRET", "preview_setup_payment_no_full_credits", "subscription_renewal_credits", "subscription_create", "trialing", "amountMatchesUsd(amount, setupFeeUsd)", "amountMatchesUsd(amount, expectedRenewalUsd)"]) {
+for (const term of ["payment.succeeded", "membership.deactivated", "WHOP_WEBHOOK_SECRET", "creditPaymentDecision(product,mappedPlan.billing,payment,"]) {
   assert(whopWebhookRoute.includes(term), `Whop webhook missing preview/subscription guard term: ${term}`);
 }
 
 const whopReconcileRoute = readFileSync("src/app/api/whop/reconcile-payment/route.ts", "utf8");
-for (const term of ["retrieveWhopPayment", "preview_setup_payment_no_full_credits", "subscription_renewal_credits", "subscription_create", "trialing", "amountMatchesUsd(amount, setupFeeUsd)", "amountMatchesUsd(amount, expectedRenewalUsd)", "applyCreditPurchaseToBuckets", "current_subscription_credits", "rolled_over_credits", "rollover_cap", "source=checkout_complete_fallback"]) {
+for (const term of ["retrieveWhopPayment", "creditPaymentDecision(product,mappedPlan.billing,payment,", "applyCreditPurchaseToBuckets", "current_subscription_credits", "rolled_over_credits", "rollover_cap", "source=checkout_complete_fallback"]) {
   assert(whopReconcileRoute.includes(term), `Whop reconcile route missing preview/subscription guard term: ${term}`);
 }
 

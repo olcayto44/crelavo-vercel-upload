@@ -52,7 +52,12 @@ for (const [name, source] of [["admin", adminLayout], ["dashboard", dashboardLay
   assert(source.includes("noimageindex: true"), `${name} layout must set noimageindex`);
 }
 
+function usesPermissionGuard(source: string) {
+  return source.includes("await requireAdminPermission(") && /if\s*\(!\w+\.ok\)\s*return \w+\.response/.test(source);
+}
+assert(adminGuard.includes("await getAdminRequestContext(") && adminGuard.includes("!hasAdminPermission(") && adminGuard.includes("response: adminRequiredResponse()"), "Permission checks must authenticate and reject insufficient access");
 for (const source of [stripeReadiness, packagesApi]) {
+  if (usesPermissionGuard(source)) continue;
   assert(source.includes("adminRequiredResponse"), "admin APIs must return the shared admin rejection response");
   assert(source.includes("isAdminRequest"), "admin APIs must use the token-aware shared admin guard");
 }
@@ -69,7 +74,7 @@ assert(adminAdsPage.includes("hacklink patterns are blocked server-side"), "admi
 assert(envExample.includes("ADMIN_API_TOKEN="), ".env.example must include ADMIN_API_TOKEN placeholder");
 assert(adminGuard.includes("ADMIN_API_TOKEN"), "admin guard must check ADMIN_API_TOKEN");
 assert(adminGuard.includes("x-admin-api-token"), "admin guard must support x-admin-api-token header");
-assert(adminGuard.includes("if (!expectedAdminToken) return true"), "admin guard must allow pre-launch email-only mode when ADMIN_API_TOKEN is intentionally unset");
+assert(adminGuard.includes("if (!expectedAdminToken) return false"), "admin guard must reject token authentication when ADMIN_API_TOKEN is intentionally unset");
 assert(adminClientAuth.includes("ADMIN_API_TOKEN_STORAGE_KEY"), "admin client auth must persist the admin token in browser storage");
 assert(adminClientAuth.includes("x-admin-api-token"), "admin client auth must send x-admin-api-token header");
 assert(adminCredentialFields.includes("type=\"password\""), "admin token field must be password-style input");
@@ -79,7 +84,7 @@ assert(requestsApi.includes("isAdminRequest"), "requests API admin listing must 
 assert(productionsApi.includes("isAdminRequest"), "productions API admin listing/manual delivery must use token-aware admin guard");
 for (const file of adminApiFiles) {
   const source = read(file);
-  assert(source.includes("isAdminRequest"), `${file} must use the shared admin request guard`);
+  assert(usesPermissionGuard(source) || source.includes("isAdminRequest"), `${file} must use the shared admin request guard`);
   assert(!/expectedAdminEmail|adminEmail !== expectedAdminEmail|function isAdmin|adminAllowed/.test(source), `${file} must not use email-only admin guard`);
 }
 assert(sampleCommentsApi.includes("rejectPublicCommentText"), "sample comments API must reject public links/hacklink text");

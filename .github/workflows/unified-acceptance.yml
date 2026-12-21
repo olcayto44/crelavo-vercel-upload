@@ -16,6 +16,13 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - name: Collect failed contract details
+        run: |
+          for test in scripts/{security-privacy,subscription-billing}-smoke.mts; do
+            sed 's/if (!condition) throw new Error(message);/if (!condition) console.error("Mismatch",message);/' "$test" > scripts/details.mts
+            node scripts/details.mts
+          done
+          rm scripts/details.mts
       - run: npm audit
         id: audit
       - if: always()
