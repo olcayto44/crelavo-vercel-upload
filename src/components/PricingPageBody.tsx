@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { businessTitle, agencyName, campaignPackages } from "@/lib/b2b-package-mail";
+import { getStoredLanguage, isSupportedLanguage, type SupportedLanguage } from "@/lib/i18n";
+import { packageCopy } from "@/lib/package-copy";
+import { useEffect, useState } from "react";
 
 type Cycle = "monthly" | "annual";
 type Plan = {
@@ -125,8 +128,26 @@ function PlanSection({ id, title, subtitle, plans, columns, cycle, tr = false }:
   </section>;
 }
 
-export function PricingPageBody({locale = "en"}: {locale?: "en"|"tr"} = {}) {
+export function PricingPageBody({locale = "en", checkoutLinks = {}}: {checkoutLinks?:Record<string,string>;locale?: "en"|"tr"} = {}) {
   const tr = locale === "tr";
+  const [language,setLanguage] = useState<SupportedLanguage>(locale);
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("lang") || "";
+    function update() {
+      try { setLanguage(getStoredLanguage()); } catch { setLanguage(locale); }
+    }
+    if (tr) setLanguage("tr");
+    else if (isSupportedLanguage(requested)) setLanguage(requested);
+    else update();
+    window.addEventListener("clipora-language-change",update);
+    return () => window.removeEventListener("clipora-language-change",update);
+  },[locale,tr]);
+  const copy = packageCopy[language];
+  const packages = campaignPackages(language);
+  function inquiry(name:string, price:string) {
+    const subject = "Crelavo Business — "+name+" · "+price;
+    return "mailto:business@crelavo.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(subject+"\r\n"+copy.request);
+  }
   const [cycle, setCycle] = useState<Cycle>("monthly");
   return <section id="clp" className="clp">
     <style>{`
@@ -136,11 +157,57 @@ export function PricingPageBody({locale = "en"}: {locale?: "en"|"tr"} = {}) {
 .clp-intro .clp-price b{font-size:48px;color:#22d3ee}
 .clp-intro .clp-cta{margin-top:8px;max-width:280px}
     `}</style>
-    <header className="clp-hero"><span className="clp-kicker">{tr ? "Fiyatlandırma" : "Pricing"}</span><h1>{tr ? "Üretiminize uygun paketi seçin." : "Choose the plan that fits your production."}</h1><p className="clp-lead">{tr ? "Aylık abonelikler, tek seferlik kredi paketleri ve yönetilen hizmetler. Fiyatlar USD cinsindendir." : "Monthly plans, one-time credit packs and managed services."}</p><nav className="clp-jump" aria-label="Pricing sections"><a href="#clp-credits">{tr ? "Krediler" : "Credits"}</a><a href="#clp-packs">{tr ? "Tek seferlik paketler" : "One-time packs"}</a><a href="#clp-drone">{tr ? "Drone" : "Drone"}</a><a href="#clp-live">{tr ? "Canlı satış" : "Live sales"}</a><a href="#clp-growth">{tr ? "Büyüme analizi" : "Growth intelligence"}</a></nav></header>
+    <header className="clp-hero"><span className="clp-kicker">{tr ? "Fiyatlandırma" : "Pricing"}</span><h1>{tr ? "Üretiminize uygun paketi seçin." : "Choose the plan that fits your production."}</h1><p className="clp-lead">{tr ? "Aylık abonelikler, tek seferlik kredi paketleri ve yönetilen hizmetler. Fiyatlar USD cinsindendir." : "Monthly plans, one-time credit packs and managed services."}</p><nav className="clp-jump" aria-label="Pricing sections">{<a href="#production-packages">{copy.title}</a>}<a href="#clp-credits">{tr ? "Krediler" : "Credits"}</a><a href="#clp-packs">{tr ? "Tek seferlik paketler" : "One-time packs"}</a><a href="#clp-drone">{tr ? "Drone" : "Drone"}</a><a href="#clp-live">{tr ? "Canlı satış" : "Live sales"}</a><a href="#clp-growth">{tr ? "Büyüme analizi" : "Growth intelligence"}</a></nav></header>
     <div className="clp-toggle-wrap"><div className="clp-toggle" role="group" aria-label="Billing cycle"><button type="button" onClick={() => setCycle("monthly")} aria-pressed={cycle === "monthly"}>{tr ? "Aylık" : "Monthly"}</button><button type="button" onClick={() => setCycle("annual")} aria-pressed={cycle === "annual"}>{tr ? "Yıllık" : "Annual"}</button></div></div>
 
         <article className="clp-card clp-intro"><span className="clp-pill">{tr ? "BAŞLANGIÇ" : "INTRO"}</span><h3>Pro</h3><div className="clp-price"><b>{cycle === "annual" ? "$99" : "$9.99"}</b><span>{cycle === "annual" ? (tr ? "/yıl" : "/yr") : (tr ? "/ay (24 saat sonra)" : "/mo after 24h")}</span></div><p className="clp-note">{tr ? "Ödeme kartı gerekir. Önizleme bitene kadar ödeme alınmaz." : "Card required. No charge until the preview ends."}</p><ul><li>{tr ? "24 saatlik önizleme" : "24-hour preview"}</li><li>{tr ? (cycle === "annual" ? "İptal edilmezse önizleme sonrası yıllık $99" : "İptal edilmezse önizleme sonrası aylık $9.99") : (cycle === "annual" ? "$99/year after the preview unless cancelled" : "$9.99/month after the preview unless cancelled")}</li><li>{tr ? (cycle === "annual" ? "Aylık ödemeye göre %17 tasarruf" : "Müşteri panelinden istediğiniz zaman iptal edin") : (cycle === "annual" ? "Save 17% vs monthly" : "Cancel anytime in the customer portal")}</li></ul><a className="clp-cta" href={cycle === "annual" ? "https://whop.com/checkout/plan_fiabRYr6uWY43" : "https://whop.com/checkout/ch_MTZtuBJl2OuZtL8/"}>{tr ? (cycle === "annual" ? "Pro başlat · $99/yıl" : "Pro başlat · $9.99/ay") : (cycle === "annual" ? "Start Pro · $99/yr" : "Start Pro · $9.99/mo")}</a></article>
     <PlanSection id="clp-credits" title={tr ? "Üretim kredileri" : "Production credits"} subtitle={tr ? "Aylık kredi yenileme. Bugün 24 saat önizleme; iptal edilmezse ardından belirtilen ücret alınır." : "Monthly refill. 24-hour preview today, then the listed price unless cancelled."} plans={creditPlans} columns={4} cycle={cycle} tr={tr} />
+    <section className="clp-sec" id="production-packages" lang={language} dir={language==="ar"?"rtl":"ltr"} style={{scrollMarginTop:100}}>
+      <h2>{businessTitle}</h2>
+      <p className="clp-sub">{copy.intro}</p>
+      <div className="clp-toggle" role="group" aria-label={copy.title}>
+        <button type="button" onClick={()=>setCycle("monthly")} aria-pressed={cycle==="monthly"}>{copy.month}</button>
+        <button type="button" onClick={()=>setCycle("annual")} aria-pressed={cycle==="annual"}>{copy.year}</button>
+      </div>
+      <p style={{color:"var(--cyan)",margin:"12px 0 28px"}}>{copy.discount}</p>
+      <div className="clp-grid clp-4">
+        {packages.map(plan=>{
+          const recommended=plan.name==="Growth";
+          const price=plan[cycle];
+          const checkout=checkoutLinks[plan.name+"_"+cycle];
+          return <article key={plan.name} className={recommended?"clp-card is-popular":"clp-card"}>
+            {recommended && <span className="clp-pop" style={{whiteSpace:"nowrap"}}>{copy.recommended}</span>}
+            <h3>{plan.name}</h3>
+            <strong dir="ltr" style={{fontSize:21,color:"var(--cyan)"}}>{price}</strong>
+            <p className="clp-sub">{plan.values[3]} / {copy.month} · {copy.labels[3]}</p>
+            <ul>{copy.labels.map((label,i)=>i===3||plan.values[i]===0?null:
+              <li key={label}>{label} <bdi>{plan.values[i]}</bdi></li>)}</ul>
+            <a className={recommended?"clp-cta fill":"clp-cta"} href={checkout || inquiry(plan.name,price)}>
+              {checkout?copy.buy:copy.contact}
+            </a>
+          </article>;
+        })}
+        <article className="clp-card">
+          <h3>{agencyName}</h3>
+          <strong style={{fontSize:20,color:"var(--cyan)"}}>{copy.custom}</strong>
+          <p className="clp-sub" style={{flex:1,marginTop:16}}>{copy.agency}</p>
+          <a className="clp-cta" href={inquiry(agencyName,copy.custom)}>{copy.contact}</a>
+        </article>
+      </div>
+      <details style={{marginTop:20}}>
+        <summary style={{cursor:"pointer",color:"var(--cyan)"}}>{copy.compare}</summary>
+        <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%",textAlign:"start",minWidth:570}}>
+            <thead><tr><th>{copy.title}</th>{packages.map(p=><th key={p.name}>{p.name}</th>)}</tr></thead>
+            <tbody>{[copy.month,copy.year,...copy.labels].map((label,i)=>
+              <tr key={label}><th scope="row" style={{padding:8,textAlign:"start"}}>{label}</th>
+                {packages.map(p=><td key={p.name} style={{textAlign:"center"}}><bdi>{[p.monthly,p.annual,...p.values][i]}</bdi></td>)}
+              </tr>)}</tbody>
+          </table>
+        </div>
+      </details>
+      <p className="clp-sub"><a href="mailto:business@crelavo.com" dir="ltr">business@crelavo.com</a></p>
+    </section>
     <PlanSection id="clp-packs" title={tr ? "Tek seferlik kredi paketleri" : "One-time credit packs"} subtitle={tr ? "Krediler ödeme sonrası eklenir; otomatik yenileme yoktur." : "Credits added after payment. Does not renew."} plans={packPlans} columns={3} cycle={cycle} tr={tr} />
     <PlanSection id="clp-drone" title={tr ? "Drone / Uydu" : "Drone / Satellite"} subtitle={tr ? "Tek seferlik paketler. Krediler ödeme onayından sonra eklenir." : "One-time packs. Credits are added after payment confirmation."} plans={dronePlans} columns={2} cycle={cycle} tr={tr} />
     <PlanSection id="clp-live" title={tr ? "Canlı Satış Asistanları" : "Live Sales Agents"} subtitle={tr ? "Hizmet saatleri, üretim kredisi değildir. 24 saat önizleme, ardından aylık abonelik. Ek sağlayıcı/API kullanımı ayrıca ücretlendirilir." : "Service hours — not production credits. 24-hour preview, then monthly. Extra provider/API usage is billed separately."} plans={livePlans} columns={3} cycle={cycle} tr={tr} />

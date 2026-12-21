@@ -1,3 +1,4 @@
+import {businessCheckoutLinks} from "@/lib/business-checkout";
 import type { Metadata } from "next";
 import { Header } from "@/components/Header";
 import { InnerMobileNav } from "@/components/InnerMobileNav";
@@ -9,5 +10,5 @@ export const metadata: Metadata = { title: "Crelavo Pricing", description: "Pric
 export default async function PricingPage() {
   const siteContent = await getConfiguredSiteContentConfig();
   return <><Header navLinks={siteContent.navLinks} />
-      <InnerMobileNav /><main><PricingPageBody /></main></>;
+      <InnerMobileNav /><main><PricingPageBody checkoutLinks={businessCheckoutLinks()} /></main></>;
 }
