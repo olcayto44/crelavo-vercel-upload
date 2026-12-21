@@ -15,7 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm ci --ignore-scripts
+      - run: npm ci
+      - run: npm view semver@6.3.2 dist.integrity
       - run: npm audit
         id: audit
       - if: always()
