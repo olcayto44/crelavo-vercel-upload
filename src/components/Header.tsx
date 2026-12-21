@@ -122,6 +122,7 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hid
             </div>
           </div>
         ) : tr ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{label(item.label)}</Link> : <LocalizedNavLink href={item.href} key={`${item.href}-${item.label}`} label={item.label} languageOverride={languageOverride} />)}
+        <Link href={tr ? "/business?lang=tr" : "/business"}>Business</Link>
       </nav>
       <div className="nav-session-bar" aria-label="Account and credits">
         {!hideLanguageLinks&&<div className="header-language-links" aria-label="Language pages">
