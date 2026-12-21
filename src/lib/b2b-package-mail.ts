@@ -1,20 +1,19 @@
+import {creativePackages,creativeBudget} from "./ecommerce-creative-packages";
 import {packageCopy} from "./package-copy";
 import type {SupportedLanguage} from "./i18n";
 
 export const businessTitle = "Crelavo Business — Marketing & Growth";
 export const agencyName = "Agency & Enterprise";
-export const plans = [
-  {name:"Starter", price:99, images:10, videos:5, duration:"5–10", brands:1, characters:0, revisions:1},
-  {name:"Growth", price:199, images:20, videos:10, duration:"10–15", brands:3, characters:1, revisions:2},
-  {name:"Premium", price:349, images:40, videos:20, duration:"15–20", brands:5, characters:2, revisions:3}
-] as const;
+export const plans = creativePackages.map(plan => ({
+  ...plan, duration: plan.minSeconds+"–"+plan.maxSeconds, characters: plan.ambassadors
+}));
 
 export function campaignPackages(language:SupportedLanguage) {
   const copy=packageCopy[language];
   return plans.map(p=>({
     name:p.name,
     monthly:"$"+p.price+" / "+copy.month,
-    annual:"$"+(p.price*12*80/100).toFixed(2)+" / "+copy.year,
+    annual:"$"+creativeBudget(p,"annual").totalUSD.toFixed(2)+" / "+copy.year,
     values:[p.images,p.videos,p.duration+" "+copy.seconds,p.images+p.videos,p.brands,p.characters,p.revisions]
   }));
 }
