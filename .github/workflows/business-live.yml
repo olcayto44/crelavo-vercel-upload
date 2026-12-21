@@ -1,0 +1,42 @@
+name: Business live check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/business-live.yml']
+  deployment_status:
+permissions: {}
+jobs:
+  verify:
+    if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [crelavo.com, www.crelavo.com]
+    steps:
+      - name: Check public Business navigation and Turkish packages
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.error
+          failed = False
+          for path, marker in [('/', 'href="/business"'), ('/business?lang=tr', 'id="production-packages"'), ('/business', 'id="production-packages"')]:
+              url = 'https://${{ matrix.host }}' + path
+              try:
+                  with urllib.request.urlopen(url, timeout=20) as response:
+                      html = response.read().decode()
+                      if marker not in html or 'Page not found</h1>' in html:
+                          failed = True
+                          print(f'::error::{path} missing Business content (HTTP {response.status})')
+                      elif path.endswith('=tr') and ('lang="tr"' not in html or 'Growth' not in html):
+                          failed = True
+                          print(f'::error::{path} missing Turkish plans')
+              except urllib.error.HTTPError as e:
+                  failed = True
+                  print(f'::error::{path} HTTP {e.code}')
+              except OSError:
+                  failed = True
+                  print(f'::error::{path} connection failed')
+          raise SystemExit(int(failed))
+          PY
