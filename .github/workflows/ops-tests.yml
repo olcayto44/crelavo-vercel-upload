@@ -1,0 +1,25 @@
+name: Operations checks
+on:
+  push:
+    branches: [audit/operations-dec21]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: |
+          failed=0
+          for test in scripts/b2b-*-smoke.cjs scripts/studio-{v2-wiring,video-editor,image-editor}-smoke.cjs scripts/website-*-smoke.mts; do
+            if [ -f "$test" ]; then
+              node "$test" && echo "PASS $test" || { echo "FAIL $test"; failed=1; }
+            fi
+          done
+          exit "$failed"
