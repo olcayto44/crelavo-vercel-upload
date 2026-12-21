@@ -17,15 +17,32 @@ jobs:
         host: [crelavo.com, www.crelavo.com]
     steps:
       - name: Check public Business navigation and Turkish packages
+        env:
+          DEPLOYMENT: ${{ github.event.deployment_status.environment_url || 'https://crelavo-ifbau4ba4-olcaytoo44.vercel.app' }}
         run: |
           python3 - <<'PY'
           import urllib.request, urllib.error
+          import os, re
           failed = False
-          for path, marker in [('/', 'href="/business"'), ('/business?lang=tr', 'id="production-packages"'), ('/business', 'id="production-packages"')]:
+          if '${{ matrix.host }}' == 'crelavo.com':
+              preview = os.environ.get('DEPLOYMENT', '')
+              if re.fullmatch(r'https://crelavo-[a-z0-9]+-olcaytoo44\.vercel\.app/?', preview):
+                  try:
+                      with urllib.request.urlopen(preview.rstrip('/')+'/business?lang=tr', timeout=20) as r:
+                          found = b'id="production-packages"' in r.read()
+                          print(f'::notice::Deployment HTTP {r.status}, plans present={found}')
+                  except urllib.error.HTTPError as e:
+                      print(f'::notice::Deployment HTTP {e.code}')
+                  except OSError:
+                      print('::notice::Deployment unreachable')
+          for path, marker in [('/', 'href="/business"'), ('/business?lang=tr', 'id="production-packages"'), ('/business?lang=tr&v=' + os.environ['GITHUB_SHA'][:8], 'id="production-packages"'), ('/business', 'id="production-packages"')]:
               url = 'https://${{ matrix.host }}' + path
               try:
                   with urllib.request.urlopen(url, timeout=20) as response:
                       html = response.read().decode()
+                      if path == '/':
+                          h = response.headers
+                          print(f"::notice::Home {response.url} server={h.get('server')} cache={h.get('x-vercel-cache')} age={h.get('age')} cf={h.get('cf-cache-status')} via={h.get('via')}")
                       if marker not in html or 'Page not found</h1>' in html:
                           failed = True
                           print(f'::error::{path} missing Business content (HTTP {response.status})')
@@ -34,7 +51,7 @@ jobs:
                           print(f'::error::{path} missing Turkish plans')
               except urllib.error.HTTPError as e:
                   failed = True
-                  print(f'::error::{path} HTTP {e.code}')
+                  print(f"::error::{path} HTTP {e.code} at {e.url} cache={e.headers.get('x-vercel-cache')} cf={e.headers.get('cf-cache-status')} age={e.headers.get('age')}")
               except OSError:
                   failed = True
                   print(f'::error::{path} connection failed')
