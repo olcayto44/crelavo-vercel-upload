@@ -1,0 +1,35 @@
+name: Live coverage check
+on:
+  push:
+    branches: [audit/gsc-177-dec21]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - run: |
+          node --input-type=module <<'JS'
+          const base='https://www.crelavo.com', paths='/de/ki-anzeigenanalyse /fr/models/wan /zh/admin-project /tr/yapay-zeka-urun-fotografi /fr/generateur-document-ia /de/models/heygen /de/ki-anime-kurzfilm /zh/stickman-animation /ar/ai-website-builder /fr/studio-film-serie-ia /de/ki-avatar-generator /de/kulturelle-lokalisierung /blog/best-ai-product-video-generators /tr/yapay-zeka-avatar-olusturucu /tr/kulturel-yerellestirme /showcase/videos/crelavo-sunset-soda-spot /fr/documentaire-ia /fr/voix-off-ia /fr/court-metrage-anime-ia /fr/models/elevenlabs /tr/yapay-zeka-kisa-film-drama /fr/createur-saas-ia /tr/yapay-zeka-belgesel-hazirlama /zh/models/wan-2.2 /fr/createur-application-mobile-ia /zh/anime-short-film /samples/localization-ad-pack /tr/models/magi-2 /blog/product-url-to-video-ai /zh/visual-clone /tr/yapay-zeka-marka-kimligi /fr/localisation-contenu-ia /de/ki-markenidentitaet /zh/ai-cultural-localization /models/heygen /zh/planet-space-video /zh/ai-agents /tr/models/hailuo /tr/yapay-zeka-saas-olusturucu /tr/yapay-zeka-doga-videosu /de/ki-weltraumvideo /blog/ai-ugc-ad-generator /tr/models/wan-2.2 /zh/documentary /tr/yapay-zeka-sinematik-video /zh/community-showcase /zh/ai-ad-performance-score-checker /de/models/magi-2/api-pricing /zh/models/magi-2/text-to-video /blog/how-to-create-ai-video-ads-for-ecommerce /de/ki-saas-builder /fr/models/magi-2/api-pricing /de/text-zu-video-ki /fr/models/magi-2/image-to-video /hi/ai-website-builder /fr/generateur-avatar-ia /zh/ai-product-photography /es/voz-en-off-ia /fr/localisation-culturelle /de/ki-mode-model /ar/ai-voice-over /zh/models/heygen /tr/yapay-zeka-anime-kisa-film /tr/yapay-zeka-seslendirme /fr/academie-crelavo /tr/yapay-zeka-animasyon-olusturucu /tr/models/minimax-image /fr/models/stability /fr/createur-agent-ia /es/generador-de-avatares-ia /tr/models/wan /zh/animation /de/models/magi-2/text-to-video /models/magi-2/text-to-video /tr/yapay-zeka-reklam-kampanyasi /models/wan-2.2 /zh/video-clipping /zh/ai-website-builder /tr/yapay-zeka-icerik-yerellestirme /showcase/videos/ad-creative-angles-showcase /fr/models/runway-gen4.5 /zh/ai-app-builder /fr/court-metrage-drama-ia /zh/ai-virtual-model-studio /de/models/magi-2/reference-to-video /zh/advanced-talking-video /fr/models/openai-image /zh/ai-ecommerce-campaign-generator /fr/models/minimax-image /tr/yapay-zeka-ses-klonlama /fr/transfert-style-ia /zh/ai-product-video /zh/ai-brand-kit-builder /dashboard/studio/video?uiLang=en /dashboard/studio/video /zh/document-pack /es/fotos-de-productos-ia /fr/models/heygen /tr/models/runway-gen4.5 /ar/ai-product-video /es/generador-de-imagenes-ia /zh/ai-voice-over /zh/animal-video /hi/ai-voice-over /fr/decoupage-video-ia /zh/models/hailuo /de/models/hailuo /tr/yapay-zeka-drone-tarzi-video /pt/gerador-de-imagens-ia /zh/series-film-studio /de/ki-admin-panel /zh/cinematic-video /tr/yapay-zeka-reklam-analizi /es/crear-pagina-web-ia /fr/texte-en-video-ia /ai-video-generator-for-dropshipping /tr/yapay-zeka-uzay-videosu /blog/canva-capcut-ai-alternatives /de/ki-app-builder /fr/synchronisation-labiale-ia /de/models/minimax-image /fr/identite-visuelle-ia /ar/ai-product-photography /de/online-video-bearbeitung /zh/lip-sync /de/ki-video-clips /es/video-publicitario-ia /zh/models/magi-2/prompt-guide /tr/models/magi-2/product-video /tr/online-video-duzenleme-araclari /tr/yapay-zeka-ajan-olusturucu /de/ki-drohnenstil-video /fr/outils-montage-video /fr/models /fr/clonage-voix-ia /fr/createur-site-web-ia /products/visualizer?auth=login /free-tools/startup-idea-generator /zh/models/wan /zh/text-to-video /fr/models/magi-2 /blog/amazon-product-video-tool-ai /fr/projets-communaute /models/wan /de/community-projekte /zh/models/stability /de/ki-animation /de/ki-film-serien-studio /zh/drone-video /fr/generateur-image-ia /zh/models/openai-image /fr/generateur-animation-ia /fr/campagne-publicitaire-ia /zh/avatar /zh/global-localization /de/ki-agent-builder /fr/video-style-drone-ia /tr/yapay-zeka-kampanya-takvimi /de/ki-stimmenklonen /fr/analyse-publicitaire-ia /tr/yapay-zeka-yonetim-paneli /zh/models/magi-2 /blog/besten-ai-produktvideo-generatoren /tr/yapay-zeka-web-sitesi-olusturucu /de/ki-kampagnenkalender /tr/yapay-zeka-video-kirpma /tr/yapay-zeka-belge-olusturucu /tr/models/magi-2/text-to-video /pt/texto-para-video /de/ki-website-builder /products/ai-product-photography /de/models/magi-2 /tools/brand-files /de/strichmaennchen-animation /zh/voice-clone /tr/models/magi-2/image-to-video /de/crelavo-akademie'.split(' ');
+          const xml=await (await fetch(base+'/sitemap.xml')).text();
+          async function check(p){
+            let url=base+p, codes=[];
+            try{
+              for(let n=0;n<6;n++){
+                const r=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(15000)});
+                codes.push(r.status);
+                if(r.status>=300&&r.status<400){
+                  url=new URL(r.headers.get('location'),url).href;
+                  if(new URL(url).origin!==base)break;
+                  continue;
+                }
+                const html=await r.text(),canonical=html.match(/<link [^>]*rel="canonical"[^>]*href="([^"]+)"/i)?.[1];
+                const noindex=/noindex/i.test(r.headers.get('x-robots-tag')||'')||/<meta[^>]*name="(?:robots|googlebot)"[^>]*noindex/i.test(html);
+                console.log('RESULT',JSON.stringify([p,codes.join('-'),url.slice(base.length),canonical?.replace(base,''),noindex,xml.includes('<loc>'+base+p+'</loc>'),xml.includes('<loc>'+url+'</loc>')]));
+                return;
+              }
+            }catch(e){codes.push(e.name)}
+            console.log('RESULT',JSON.stringify([p,codes.join('-')]));
+          }
+          await Promise.all(Array.from({length:3},async()=>{while(paths.length){await check(paths.shift());await new Promise(r=>setTimeout(r,300))}}))
+          JS
