@@ -29,7 +29,7 @@ async function run(){
  for(const [country,utc] of Object.entries({TR:6,US:13,GB:8,DE:7,AE:5,QA:6,SG:1,CA:13})){
    const draft=packageMail(country);
    assert.ok(draft.subject.length<=200 && !/[\r\n]/.test(draft.subject));
-   for(const name of ["Starter","Growth","Premium","Agency & Enterprise","$99","$199","$349","5–10","10–15","15–20","$950.40","$1910.40","$3350.40"])assert.ok(draft.body.includes(name));
+   for(const name of ["Starter","Growth","Premium","Agency & Enterprise","$99","$199","$349","5–10","10–15","15–20","$950.40","$1910.40","$2500.00"])assert.ok(draft.body.includes(name));
    await db.query("update b2b_sales_companies set country=$1",[country]);
    const time=(hour,minute)=>"2026-07-01 "+String(hour).padStart(2,"0")+":"+minute;
    assert.equal(await eligible(time(utc-1,"59")),0,country);

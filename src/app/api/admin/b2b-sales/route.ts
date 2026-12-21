@@ -10,6 +10,7 @@ async function writable(req:Request){return await auth(req)&&process.env.VERCEL_
 export async function GET(req:Request){
  if(!await auth(req))return reply({error:"Admin access required."},403);
  try{const db=supabaseAdmin(),p=new URL(req.url).searchParams;
+ if(p.get("view")==="verified"){const r=await db.rpc("b2b_verified_sales");return r.error?reply({error:"Satışlar alınamadı."},503):reply({sales:r.data});}
  if(p.get("view")==="summary"){
  const [all,won,drafts]=await Promise.all([db.from("b2b_sales_companies").select("company_key",{count:"exact",head:true}),db.from("b2b_sales_companies").select("company_key",{count:"exact",head:true}).eq("stage","won_reported"),db.from("b2b_sales_companies").select("company_key",{count:"exact",head:true}).neq("offer_draft","").neq("stage","do_not_contact")]);
  if(all.error||won.error||drafts.error)return reply({error:"Satış özeti alınamadı."},503);

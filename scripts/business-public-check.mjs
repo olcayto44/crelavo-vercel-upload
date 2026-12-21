@@ -21,10 +21,10 @@ for(const {lang,path} of paths){
   for(const id of ["product-images","video-ads","monthly-content","brand-character"]){
     assert.ok(html.includes('id="'+id+'"'),id);
   }
-  for(const item of ["Starter","Growth","Premium","Agency","950.40","1910.40","3350.40"]){
+  for(const item of ["Starter","Growth","Premium","Agency","950.40","1910.40","2500.00"]){
     assert.ok(html.includes(item),item+" "+path);
   }
-  assert.ok(!html.includes("2500 USD"));
+  assert.ok(!html.includes("3350.40"));
   for(const other of paths) assert.ok(html.includes('href="'+origin+other.path+'"'),other.path);
   assert.ok((await read("/business?lang="+lang)).includes('id="production-packages" lang="'+lang+'"'));
   console.log("PASS",path);
