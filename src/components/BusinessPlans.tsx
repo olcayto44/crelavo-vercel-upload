@@ -5,10 +5,12 @@ import { businessTitle, agencyName, campaignPackages } from "@/lib/b2b-package-m
 import { supportedLanguages, languageStorageKey, type SupportedLanguage } from "@/lib/i18n";
 import { packageCopy } from "@/lib/package-copy";
 import { businessPath } from "@/lib/business-locales";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 type Cycle = "monthly" | "annual";
 export function BusinessPlans({locale: language,checkoutLinks}: {locale: SupportedLanguage;checkoutLinks:Record<string,string>}) {
+  const [available,setAvailable]=useState<Record<string,boolean>>({});
+  useEffect(()=>{const c=new AbortController();fetch("/api/business/plans",{signal:c.signal}).then(r=>r.ok?r.json():{}).then(setAvailable).catch(()=>{});return ()=>c.abort()},[]);
   const copy = packageCopy[language];
   const packages = campaignPackages(language);
   function inquiry(name:string, price:string) {
@@ -37,7 +39,7 @@ export function BusinessPlans({locale: language,checkoutLinks}: {locale: Support
         {packages.map(plan=>{
           const recommended=plan.name==="Growth";
           const price=plan[cycle];
-          const checkout=checkoutLinks[plan.name+"_"+cycle];
+          const checkout=available[plan.name.toLowerCase()+"_"+cycle]===true?checkoutLinks[plan.name+"_"+cycle]:null;
 
           return <article key={plan.name} className={recommended?"clp-card is-popular":"clp-card"}>
             {recommended && <span className="clp-pop" style={{whiteSpace:"nowrap"}}>{copy.recommended}</span>}
