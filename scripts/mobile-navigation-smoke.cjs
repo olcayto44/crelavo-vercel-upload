@@ -19,6 +19,10 @@ function load(file){
   if(id==='@/components/HeaderCreditPill')return {HeaderCreditPill:()=>null};
   if(id.endsWith('.module.css'))return {__esModule:true,default:new Proxy({},{get:(_,key)=>String(key)})};
   if(id.startsWith('@/')){const rel='src/'+id.slice(2);return load(rel+(fs.existsSync(path.resolve(root,rel+'.tsx'))?'.tsx':'.ts'));}
+  if(id.startsWith('.')) {
+    const rel=path.join(path.dirname(file),id);
+    for(const ext of ['','.ts','.tsx'])if(fs.existsSync(rel+ext)&&fs.statSync(rel+ext).isFile())return load(rel+ext);
+  }
   return require(id);
  }
  const code=ts.transpileModule(read(file),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;

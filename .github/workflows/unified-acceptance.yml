@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -16,13 +16,6 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - name: Collect failed contract details
-        run: |
-          for test in scripts/{security-privacy,subscription-billing}-smoke.mts; do
-            sed 's/if (!condition) throw new Error(message);/if (!condition) console.error("Mismatch",message);/' "$test" > scripts/details.mts
-            node scripts/details.mts
-          done
-          rm scripts/details.mts
       - run: npm audit
         id: audit
       - if: always()
@@ -35,7 +28,7 @@ jobs:
       - if: always()
         run: npm run smoke:mobile-navigation
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -52,7 +45,7 @@ jobs:
           npm start -- -p 3135 &
           for i in {1..60}; do curl -fsS http://localhost:3135/ >/dev/null && break; sleep 2; done
           node scripts/business-public-check.mjs
-          npm install --prefix /tmp/ui playwright@1.56.1
+          npm install --prefix /tmp/ui playwright@1.58.2
           /tmp/ui/node_modules/.bin/playwright install chromium
           node <<'JS'
           const { chromium } = require('/tmp/ui/node_modules/playwright');

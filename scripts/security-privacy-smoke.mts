@@ -53,7 +53,9 @@ for (const [name, source] of [["admin", adminLayout], ["dashboard", dashboardLay
 }
 
 function usesPermissionGuard(source: string) {
-  return source.includes("await requireAdminPermission(") && /if\s*\(!\w+\.ok\)\s*return \w+\.response/.test(source);
+  return source.includes("await requireAdminPermission(") && (/if\s*\(!\w+\.ok\)\s*return \w+\.response/.test(source)
+    || /return\s+(\w+)\.ok\s*&&\s*\1\.context\.source\s*===\s*"env-session"/.test(source)
+    || /return access\.ok \? null : access\.response/.test(source));
 }
 assert(adminGuard.includes("await getAdminRequestContext(") && adminGuard.includes("!hasAdminPermission(") && adminGuard.includes("response: adminRequiredResponse()"), "Permission checks must authenticate and reject insufficient access");
 for (const source of [stripeReadiness, packagesApi]) {

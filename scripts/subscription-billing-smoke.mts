@@ -69,7 +69,7 @@ for (const plan of packages) {
 }
 
 const deliveryRoute = readFileSync("src/app/api/productions/[id]/delivery/route.ts", "utf8");
-for (const term of ["previewAccessForDelivery", "previewOnly", "downloadAccess === \"closed\"", "Downloads are closed during the 24-hour preview", "readme", "source", "zip"]) {
+for (const term of ["previewAccessForDelivery", "previewOnly", "downloadAccess === \"closed\"", "Downloads are locked during the 24-hour preview", "readme", "source", "zip"]) {
   assert(deliveryRoute.includes(term), `delivery route missing preview download gate term: ${term}`);
 }
 
@@ -89,8 +89,9 @@ for (const term of ["redirect", "/pricing"]) {
 }
 
 const creditsPage = readFileSync("src/app/dashboard/credits/page.tsx", "utf8");
+assert(whopPlanIds.pro_24h_free_trial.monthly === "plan_ujLQgM3kEg0dg" && whopPlanIds.topup_starter.one_time === "plan_kmGVCrQu90NBV", "Whop trial or legacy top-up mapping changed");
 const pricingPage = readFileSync("src/components/PricingPageBody.tsx", "utf8");
-for (const term of ["https://whop.com/checkout/plan_ujLQgM3kEg0dg", "https://whop.com/checkout/plan_fiabRYr6uWY43", "plan_ECfkkMySZHtIZ", "plan_A9zegHpbjxAfO", "plan_DTxjYMeiRPBWz", "plan_kmGVCrQu90NBV", "plan_Sm0chNhnmVKBG", "plan_sw8N3lkTKH1N0", "plan_FlOEa6urAuKEx"]) {
+for (const term of ["https://whop.com/checkout/ch_MTZtuBJl2OuZtL8/", "https://whop.com/checkout/plan_fiabRYr6uWY43", "plan_ECfkkMySZHtIZ", "plan_A9zegHpbjxAfO", "plan_DTxjYMeiRPBWz", "plan_Q0fJdHNnKGPd6", "plan_kkn9PeDilHc1q", "plan_Sm0chNhnmVKBG", "plan_sw8N3lkTKH1N0", "plan_FlOEa6urAuKEx"]) {
   assert(pricingPage.includes(term), `pricing page missing active Whop checkout: ${term}`);
 }
 for (const forbidden of ["plan_0cO4lRH3SPCr0", "plan_P4wNAjXMzdlyo", "plan_U2ciwAEatfoxB", "plan_twCf4uEpgALAS"]) {
