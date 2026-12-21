@@ -24,7 +24,7 @@
     },
     {
       "path": "/api/internal/b2b-analyze",
-      "schedule": "15,25,35,45,55 6 * * *"
+      "schedule": "5,15,25,35,45,55 6,17 * * *"
     }
   ]
 }

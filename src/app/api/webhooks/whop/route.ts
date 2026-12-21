@@ -1,3 +1,5 @@
+import {businessWhopPlanById} from "@/lib/business-whop-plans";
+import {liveBusiness,reconcileManagedPayment,holdManagedAdverseEvent} from "@/lib/business-managed-billing";
 import {recordNewWhopNetObservation} from "@/lib/whop-net-credit-observation";
 import {creditPaymentDecision} from "@/lib/whop-credit-payment-decision";
 import {whopAtomicPurchaseEnabled,commitVerifiedWhopPurchase} from "@/lib/studio-agent/whop-atomic-purchase";
@@ -638,6 +640,27 @@ export async function POST(request: Request) {
     const payment = paymentFromPayload(payload);
     const webhookId = request.headers.get("webhook-id") ?? paymentId(payment) ?? event;
 
+    if(liveBusiness()){
+      const pid=paymentId(payment),mid=membershipId(payment),plan=planIdFromPayment(payment);
+      const pay=/^pay_[A-Za-z0-9_-]+$/.test(pid)?pid:"";
+      const adverse=["refund.created","dispute.created","payment.failed","membership.deactivated"].includes(event);
+      let business=!!businessWhopPlanById(plan);
+      const db=supabaseAdmin();
+      if(!business&&adverse&&(pay||mid)){
+        const lookup=await db.from("business_creative_terms").select("id").eq(pay?"payment_id":"membership_id",pay||mid).limit(1);
+        if(lookup.error)return Response.json({received:false},{status:503});
+        business=!!lookup.data?.length;
+      }
+      if(business&&(event==="payment.succeeded"||adverse)){
+        if(!pay&&!mid)return Response.json({received:false},{status:400});
+        const saved=await db.from("payment_provider_events").upsert({provider:"whop",event_id:"business:"+webhookId,event_type:event,user_id:null,payload:{creativeService:true,paymentId:pay||null,membershipId:mid||null,planId:plan}},{onConflict:"provider,event_id",ignoreDuplicates:true});
+        if(saved.error)return Response.json({received:false},{status:503});
+        if(adverse){await holdManagedAdverseEvent(webhookId,event,pay,mid);return Response.json({received:true})}
+        const outcome=await reconcileManagedPayment(pay,mid);
+        if(!outcome.activated)console.error("Business activation pending",outcome.reason);
+        return Response.json({received:outcome.activated},{status:outcome.activated?200:503});
+      }
+    }
     if (event === "payment.succeeded") {
       const result = await handlePaymentSucceeded(event, payment, webhookId);
       console.log("Whop payment succeeded", result);
