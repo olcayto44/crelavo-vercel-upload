@@ -4,7 +4,7 @@ import {b2bMarkets} from "@/lib/b2b-research";
 import {packageMail} from "@/lib/b2b-package-mail";
 import styles from "./B2bResearchPanel.module.css";
 
-type Stats={enabled:boolean;cron:boolean;resend:boolean;used:number;accepted:number;failed:number;reserved:number;blocked:number;pending:number};
+type Stats={enabled:boolean;cron:boolean;resend:boolean;used:number;accepted:number;failed:number;reserved:number;blocked:number;pending:number;consented:number;dailyLimit:number};
 const endpoint="/api/admin/b2b-mail";
 
 export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean}){
@@ -61,8 +61,11 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
       <p>Seçilen şehrin saatiyle 09.00’da başlar. Geç onaylar ertesi gün başlar. Gruplar 17.00’ye kadar işlenir. · İstanbul takvim gününde tüm ülkeler için toplam 500 hak</p>
       {stats&&<>
         <p>Gönderim ayarı {stats.enabled?"açık":"kapalı"} · Resend anahtarı {stats.resend?"tanımlı":"eksik"} · Cron anahtarı {stats.cron?"tanımlı":"eksik"}</p>
-        <p>Bugün {stats.used}/500 hak ayrıldı. Resend kabulü {stats.accepted} · Hata {stats.failed} · Sonuç bekleniyor {stats.reserved} · Engellendi {stats.blocked}</p>
-        <p>Tüm günler için bekleyen kayıt sayısı {stats.pending}</p>
+        <p>Bugün {stats.used}/{stats.dailyLimit} hak ayrıldı. Resend kabulü {stats.accepted} · Hata {stats.failed} · Sonuç bekleniyor {stats.reserved} · Engellendi {stats.blocked}</p>
+        <p>Geçerli ve iptal edilmemiş belgeli izin sayısı: {stats.consented} · Tüm günlerde bekleyen kayıt: {stats.pending}</p>
+        {stats.consented===0&&<p role="status">Henüz belgeli pazarlama izni yok. Firma araştırma kayıtları pazarlama izni değildir.</p>}
+        {!stats.enabled&&<p role="status">Otomatik gönderim devre dışı. Onaylı kayıtlar gönderilmez.</p>}
+        <p>1.000–2.000 gönderim hedefi için ayrı kapasite ve sağlayıcı planı doğrulaması gerekir. Mevcut güvenlik sınırı 500/gün.</p>
       </>}
       {error&&<p role="alert">{error}</p>}
       <button className="btn secondary" type="button" onClick={refresh}>Durumu yenile</button>
