@@ -2,28 +2,13 @@
 import "./plan-cards.css";
 
 import { businessTitle, agencyName, campaignPackages } from "@/lib/b2b-package-mail";
-import { supportedLanguages, languageStorageKey, getStoredLanguage, isSupportedLanguage, type SupportedLanguage } from "@/lib/i18n";
+import { supportedLanguages, languageStorageKey, type SupportedLanguage } from "@/lib/i18n";
 import { packageCopy } from "@/lib/package-copy";
-import { useEffect, useState } from "react";
+import { businessPath } from "@/lib/business-locales";
+import { useState } from "react";
 
 type Cycle = "monthly" | "annual";
-export function BusinessPlans({ locale, checkoutLinks }: {
-  locale: SupportedLanguage;
-  checkoutLinks: Record<string,string>;
-}) {
-  const tr = locale === "tr";
-  const [language,setLanguage] = useState<SupportedLanguage>(locale);
-  useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("lang") || "";
-    function update() {
-      try { setLanguage(getStoredLanguage()); } catch { setLanguage(locale); }
-    }
-    if (tr) setLanguage("tr");
-    else if (isSupportedLanguage(requested)) setLanguage(requested);
-    else update();
-    window.addEventListener("clipora-language-change",update);
-    return () => window.removeEventListener("clipora-language-change",update);
-  },[locale,tr]);
+export function BusinessPlans({locale: language,checkoutLinks}: {locale: SupportedLanguage;checkoutLinks:Record<string,string>}) {
   const copy = packageCopy[language];
   const packages = campaignPackages(language);
   function inquiry(name:string, price:string) {
@@ -31,13 +16,13 @@ export function BusinessPlans({ locale, checkoutLinks }: {
     return "mailto:business@crelavo.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(subject+"\r\n"+copy.request);
   }
   const [cycle, setCycle] = useState<Cycle>("monthly");
-  return <section id="clp" className="clp">
-    <section className="clp-sec" id="production-packages" lang={language} dir={language==="ar"?"rtl":"ltr"} style={{scrollMarginTop:100}}>
+  return <section id="clp" className="clp" style={{paddingBottom:32}}>
+    <section className="clp-sec" id="production-packages" lang={language} dir={language==="ar"?"rtl":"ltr"} style={{scrollMarginTop:100,marginTop:18}}>
       <select aria-label="Language" value={language} style={{background:"#111c32",color:"white",padding:"8px 14px",border:"1px solid #475569",borderRadius:12,marginBottom:16}}
         onChange={event=>{
           const code=event.currentTarget.value;
           try { localStorage.setItem(languageStorageKey,code); } catch {}
-          window.location.assign("/business?lang="+code);
+          window.location.assign(businessPath(code as SupportedLanguage));
         }}>
         {supportedLanguages.map(({code,label})=><option key={code} lang={code} value={code}>{label}</option>)}
       </select>
@@ -53,6 +38,7 @@ export function BusinessPlans({ locale, checkoutLinks }: {
           const recommended=plan.name==="Growth";
           const price=plan[cycle];
           const checkout=checkoutLinks[plan.name+"_"+cycle];
+
           return <article key={plan.name} className={recommended?"clp-card is-popular":"clp-card"}>
             {recommended && <span className="clp-pop" style={{whiteSpace:"nowrap"}}>{copy.recommended}</span>}
             <h3>{plan.name}</h3>
