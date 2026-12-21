@@ -18,18 +18,23 @@ jobs:
     steps:
       - name: Check public Business navigation and Turkish packages
         env:
-          DEPLOYMENT: ${{ github.event.deployment_status.environment_url || 'https://crelavo-ifbau4ba4-olcaytoo44.vercel.app' }}
+          DEPLOYMENT: ${{ github.event.deployment_status.environment_url || 'https://crelavo-80lp1csz7-olcaytoo44.vercel.app' }}
         run: |
           python3 - <<'PY'
           import urllib.request, urllib.error
           import os, re
+          from urllib.parse import urlsplit
+          def release(html):
+              return next(iter(re.findall(r'dpl_[a-zA-Z0-9]{16,40}', html)), 'unavailable')
           failed = False
           if '${{ matrix.host }}' == 'crelavo.com':
               preview = os.environ.get('DEPLOYMENT', '')
               if re.fullmatch(r'https://crelavo-[a-z0-9]+-olcaytoo44\.vercel\.app/?', preview):
                   try:
                       with urllib.request.urlopen(preview.rstrip('/')+'/business?lang=tr', timeout=20) as r:
-                          found = b'id="production-packages"' in r.read()
+                          html = r.read().decode()
+                          found = 'id="production-packages"' in html
+                          print(f'::notice::Deployment host={urlsplit(r.url).hostname} version={release(html)}')
                           print(f'::notice::Deployment HTTP {r.status}, plans present={found}')
                   except urllib.error.HTTPError as e:
                       print(f'::notice::Deployment HTTP {e.code}')
@@ -42,6 +47,7 @@ jobs:
                       html = response.read().decode()
                       if path == '/':
                           h = response.headers
+                          print(f'::notice::Live version={release(html)}')
                           print(f"::notice::Home {response.url} server={h.get('server')} cache={h.get('x-vercel-cache')} age={h.get('age')} cf={h.get('cf-cache-status')} via={h.get('via')}")
                       if marker not in html or 'Page not found</h1>' in html:
                           failed = True
