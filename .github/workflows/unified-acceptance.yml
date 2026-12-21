@@ -5,6 +5,10 @@ on:
 permissions:
   contents: read
 jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm view semver@6 version dist.integrity --json | tail -20
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -16,15 +20,17 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npm view semver@6.3.2 dist.integrity
       - run: npm audit
         id: audit
       - if: always()
         run: |
           npm run smoke:security-privacy
-          npm run smoke:subscription-billing
-          npm run smoke:credit-resolution
-          npm run smoke:mobile-navigation
+      - if: always()
+        run: npm run smoke:subscription-billing
+      - if: always()
+        run: npm run smoke:credit-resolution
+      - if: always()
+        run: npm run smoke:mobile-navigation
       - if: always()
         run: npm run build
         id: build
