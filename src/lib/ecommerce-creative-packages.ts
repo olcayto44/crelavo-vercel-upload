@@ -8,4 +8,4 @@ export type CreativeBilling="monthly"|"annual";
 export function getCreativeBilling(value:unknown):CreativeBilling|null{return value==="monthly"||value==="annual"?value:null;}
 
 export type CreativePricePackage={id:typeof creativePackages[number]["id"];price:number};
-export function creativeBudget(pack:CreativePricePackage,billing:CreativeBilling,discount=20){const monthlyCents=Math.round(pack.price*100);const totalCents=billing==="annual"?(Math.round(monthlyCents*12*(100-discount)/100)):monthlyCents;return {totalUSD:totalCents/100,monthlyUSD:totalCents/(billing==="annual"?1200:100),discountPercent:billing==="annual"?Math.round((1-totalCents/(monthlyCents*12))*10000)/100:0};}
+export function creativeBudget(pack:CreativePricePackage,billing:CreativeBilling,discount=20){const monthlyCents=Math.round(pack.price*100);const totalCents=billing==="annual"?(pack.id==="premium"?250000:Math.round(monthlyCents*12*(100-discount)/100)):monthlyCents;return {totalUSD:totalCents/100,monthlyUSD:totalCents/(billing==="annual"?1200:100),discountPercent:billing==="annual"?Math.round((1-totalCents/(monthlyCents*12))*10000)/100:0};}

@@ -18,7 +18,7 @@ Do not reuse credit product IDs. A direct link does not activate an order in the
 | --- | ---: | ---: |
 | STARTER | 9900 | 95040 |
 | GROWTH | 19900 | 191040 |
-| PREMIUM | 34900 | 335040 |
+| PREMIUM | 34900 | 250000 |
 
 ## Managed service pilot
 

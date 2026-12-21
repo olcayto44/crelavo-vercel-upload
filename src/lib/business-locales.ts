@@ -9,7 +9,7 @@ export const businessCopy = {
     "questions": [
       [
         "Yıllık paket nasıl hesaplanır?",
-        "Yıllık ödemede 12 aylık toplam üzerinden %20 indirim uygulanır. Her ay paketinizdeki sayıda yeni içerik teslim edilir."
+        "Starter / Growth — Yıllık ödemede 12 aylık toplam üzerinden %20 indirim uygulanır. Her ay paketinizdeki sayıda yeni içerik teslim edilir. Premium — USD 2,500."
       ],
       [
         "Ürün görselleri ticari amaçla kullanılabilir mi?",
@@ -28,7 +28,7 @@ export const businessCopy = {
     "questions": [
       [
         "Wie wird der Jahrespreis berechnet?",
-        "Bei jährlicher Zahlung erhalten Sie 20 % Rabatt auf zwölf Monatsbeträge. Die Liefermengen gelten weiterhin pro Monat."
+        "Starter / Growth — Bei jährlicher Zahlung erhalten Sie 20 % Rabatt auf zwölf Monatsbeträge. Die Liefermengen gelten weiterhin pro Monat. Premium — USD 2,500."
       ],
       [
         "Darf ich die Inhalte kommerziell nutzen?",
@@ -47,7 +47,7 @@ export const businessCopy = {
     "questions": [
       [
         "Comment le prix annuel est-il calculé ?",
-        "Le paiement annuel donne droit à une remise de 20 % sur douze mensualités. Les volumes de livraison restent mensuels."
+        "Starter / Growth — Le paiement annuel donne droit à une remise de 20 % sur douze mensualités. Les volumes de livraison restent mensuels. Premium — USD 2,500."
       ],
       [
         "Puis-je utiliser les contenus commercialement ?",
@@ -66,7 +66,7 @@ export const businessCopy = {
     "questions": [
       [
         "年度价格如何计算？",
-        "按年支付可享受十二个月总价八折优惠。每月交付数量不变。"
+        "Starter / Growth — 按年支付可享受十二个月总价八折优惠。每月交付数量不变。 Premium — USD 2,500."
       ],
       [
         "生成内容可以商用吗？",
@@ -86,7 +86,7 @@ export const businessCopy = {
     "questions": [
       [
         "How does annual billing work?",
-        "Pay for twelve months at a 20% discount. Your content allowance renews each month."
+        "Starter / Growth — Pay for twelve months at a 20% discount. Your content allowance renews each month. Premium — USD 2,500."
       ],
       [
         "Can I use the work commercially?",
@@ -105,7 +105,7 @@ export const businessCopy = {
     "questions": [
       [
         "¿Cómo funciona el pago anual?",
-        "Se aplica un 20 % de descuento sobre doce mensualidades. Las cantidades se renuevan cada mes."
+        "Starter / Growth — Se aplica un 20 % de descuento sobre doce mensualidades. Las cantidades se renuevan cada mes. Premium — USD 2,500."
       ],
       [
         "¿Puedo usar el material con fines comerciales?",
@@ -124,7 +124,7 @@ export const businessCopy = {
     "questions": [
       [
         "كيف يُحسب السعر السنوي؟",
-        "يُخصم 20٪ من مجموع رسوم اثني عشر شهراً وتتجدد كميات المحتوى شهرياً."
+        "Starter / Growth — يُخصم 20٪ من مجموع رسوم اثني عشر شهراً وتتجدد كميات المحتوى شهرياً. Premium — USD 2,500."
       ],
       [
         "هل يمكن استخدام المحتوى تجارياً؟",
