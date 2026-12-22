@@ -20,11 +20,11 @@
     },
     {
       "path": "/api/internal/b2b-daily-research",
-      "schedule": "0 6,8,11 * * *"
+      "schedule": "*/10 6-20 * * *"
     },
     {
       "path": "/api/internal/b2b-analyze",
-      "schedule": "5,15,25,35,45,55 6,17 * * *"
+      "schedule": "5,15,25,35,45,55 6,16,17 * * *"
     }
   ]
 }
