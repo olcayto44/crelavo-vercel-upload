@@ -219,4 +219,16 @@ const report={total:results.length,passed:results.filter(x=>!x.issues.length).le
 await writeFile(out+"/report.json",JSON.stringify(report,null,2));
 console.log(JSON.stringify({total:report.total,passed:report.passed,failed:report.failed,brokenPublicLinks:report.brokenPublicLinks,duplicateTitles:report.duplicateTitles,duplicateDescriptions:report.duplicateDescriptions,failedStudioRoutes:report.failedStudioRoutes,dashboardResult:report.dashboardResult,studioCountValid,websiteArtworkValid}));
 if(report.failed||report.brokenPublicLinks.length||report.duplicateTitles.length||report.duplicateDescriptions.length||failedStudioRoutes.length||!dashboardResult.ok||!studioCountValid||!websiteArtworkValid)process.exitCode=1;
+const adminPaths=["/admin","/admin/live","/admin/analytics","/admin/turkey-traffic","/admin/users","/admin/finance","/admin/credits","/admin/packages","/admin/billing","/admin/studio-reconciliation","/admin/partners","/admin/productions","/admin/studio-capabilities","/admin/production-tariffs","/admin/studio","/admin/production-qa","/admin/assistant","/admin/blog","/admin/showcase-videos","/admin/hero","/admin/sample-videos","/admin/site-content","/admin/categories","/admin/service-pages","/admin/faqs","/admin/branding","/admin/appearance","/admin/seo","/admin/seo-workbench","/admin/ads","/admin/ads-roas","/admin/google-ads-validation","/admin/growth","/admin/inbox","/admin/email","/admin/providers","/admin/api-services","/admin/api-guard","/admin/connections","/admin/security-fraud","/admin/monitoring","/admin/backup","/admin/b2b-growth","/admin/business","/admin/video-edit-quality","/admin/customer-reviews","/admin/final-api-checklist"];
+if(["localhost","127.0.0.1"].includes(base.hostname)){
+ const client=await browser.newContext();
+ try{
+ for(const path of adminPaths){
+ const response=await client.request.get(new URL(path,base).href,{timeout:15000});
+ if(!response.ok())throw Error("Admin route "+path+" HTTP "+response.status());
+ await response.dispose();
+ }
+ console.log("PASS admin routes without credentials: "+adminPaths.length);
+ }finally{await client.close()}
+}
 }finally{await browser.close();}

@@ -49,18 +49,19 @@ export async function GET(request: Request) {
 
   try {
     const supabase = supabaseAdmin();
-    const { data: profiles, error: profilesError } = await supabase
+    const { data: profiles, status: profileStatus, error: profilesError } = await supabase
       .from("profiles")
       .select("id, email, full_name, role, created_at")
       .order("created_at", { ascending: false })
       .limit(1000);
 
-    if (profilesError) throw profilesError;
+    if (profilesError) return Response.json({error:profileStatus===402?"Supabase kotası nedeniyle üye listesi okunamıyor (402).":"Profil sorgusu başarısız. Yeniden deneyin."},{status:503,headers:{"Cache-Control":"private, no-store"}});
 
     const authUsers: any[] = [];
+    let authUnavailable=false;
     for (let page = 1; page <= 10; page += 1) {
       const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 100 });
-      if (error) throw error;
+      if (error) {authUnavailable=true;break;}
       authUsers.push(...(data.users ?? []));
       if ((data.users ?? []).length < 100) break;
     }
@@ -200,7 +201,7 @@ export async function GET(request: Request) {
     });
     const last7Days = daily.slice(0, 7).reduce((total, item) => total + item.count, 0);
 
-    return Response.json({ users, summary: { total_members: memberUsers.length, today_members: daily[0]?.count ?? 0, yesterday_members: daily[1]?.count ?? 0, last_7_days_members: last7Days, daily } });
+    return Response.json({ users, authUnavailable, balancesUnavailable:!!balancesError, financeUnavailable:!!creditEventsError, summary: { total_members: memberUsers.length, today_members: daily[0]?.count ?? 0, yesterday_members: daily[1]?.count ?? 0, last_7_days_members: last7Days, daily } },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not load users";
     return Response.json({ error: message }, { status: 500 });
