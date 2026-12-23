@@ -1,9 +1,37 @@
 import {supabaseAdmin} from "@/lib/supabase";
 import {optionalProviderEnv} from "@/lib/providers/env";
-import {businessInboxAddress} from "@/lib/b2b-inbox";
+import {optionalEnv} from "@/lib/providers/env";
+import {businessInboxAddress,businessInboxId,mailbox,validInboxId} from "@/lib/b2b-inbox";
 import {setTimeout as delay} from "node:timers/promises";
 import {timingSafeEqual} from "node:crypto";
 export const runtime="nodejs",dynamic="force-dynamic",maxDuration=60;
+async function replyExclusions(key:string){
+ const skip=new Set<string>();
+ for(const folder of ["inbox","archive","sent"]){
+   const response=await fetch("https://api.resend.com/inboxes/"+businessInboxId+"/threads?limit=40&folders="+folder,{headers:{Authorization:"Bearer "+key},cache:"no-store",signal:AbortSignal.timeout(3500)});
+   if(!response.ok)throw Error("Inbox unavailable");
+   const r=await response.json();
+   if(r.has_more!==false||!Array.isArray(r.data))throw Error("Incomplete history");
+   for(const thread of r.data){
+     const from=mailbox(thread.from);
+     if(!from)throw Error("Unknown sender");
+     if(from!==businessInboxAddress)skip.add(from);
+     else if(folder!=="sent"||thread.email_count!==1){
+       if(!Array.isArray(thread.to)||!thread.to.length)throw Error("Unknown recipients");
+       for(const to of thread.to){const address=mailbox(to);if(!address)throw Error("Unknown recipient");skip.add(address)}
+     }
+   }
+   await delay(550);
+ }
+ return skip;
+}
+async function delivered(id:string,email:string,key:string){
+ if(!validInboxId(id))return false;
+ const response=await fetch("https://api.resend.com/emails/"+id,{headers:{Authorization:"Bearer "+key},cache:"no-store",signal:AbortSignal.timeout(3500)});
+ if(!response.ok)return false;
+ const r=await response.json();
+ return r.id===id&&r.last_event==="delivered"&&Array.isArray(r.to)&&r.to.length===1&&mailbox(r.to[0])===email;
+}
 export async function GET(req:Request){
  const secret=process.env.CRON_SECRET?.trim(),actual=req.headers.get("authorization")??"",want="Bearer "+secret;
  if(!secret||secret.length<24||Buffer.byteLength(want)!==Buffer.byteLength(actual)||!timingSafeEqual(Buffer.from(want),Buffer.from(actual)))return Response.json({ok:false},{status:401});
@@ -15,6 +43,9 @@ export async function GET(req:Request){
  let accepted=0,failed=0,blocked=0;
  try{
    const db=supabaseAdmin();
+   let excluded:Promise<Set<string>|null>|undefined;
+   const reminders=await db.rpc("prepare_b2b_reminders");
+   if(reminders.error)throw reminders.error;
    const batch=await db.rpc("claim_b2b_email");
    if(batch.error)throw batch.error;
    const deadline=Date.now()+42000;
@@ -22,7 +53,23 @@ export async function GET(req:Request){
      // Recheck consent, CRM suppression and local time immediately before dispatch.
      const current=await db.rpc("read_b2b_email",{job_id:job});
      if(current.error)throw current.error;
-     const mail=current.data[0];
+     let mail=current.data[0];
+     if(mail){
+       const gate=await db.rpc("b2b_reminder_gate",{p_job:job});
+       if(gate.error||!gate.data)mail=null;
+       else if(gate.data!=="original"){
+         excluded??=replyExclusions(optionalEnv("RESEND_B2B_INBOX_API_KEY")||key).catch(()=>null);
+         const skip=await excluded;
+         if(!skip||skip.has(mail.recipient)||!await delivered(gate.data,mail.recipient,key).catch(()=>false))mail=null;
+         else{
+           await delay(550);
+           const fresh=await db.rpc("read_b2b_email",{job_id:job});
+           const check=await db.rpc("b2b_reminder_gate",{p_job:job});
+           if(fresh.error||check.error||check.data!==gate.data||fresh.data?.[0]?.recipient!==mail.recipient)mail=null;
+           else mail=fresh.data[0];
+         }
+       }
+     }
      let providerId:string|null=null;
      if(mail && Date.now()<deadline){
        const url="https://www.crelavo.com/api/b2b/unsubscribe?token="+mail.token;
@@ -39,7 +86,7 @@ export async function GET(req:Request){
        await delay(600);
      }
      const state=!mail?"blocked":providerId?"accepted":"failed";
-     const saved=await db.from("b2b_email_queue").update({state,provider_id:providerId}).eq("id",job).eq("state","reserved").select("id").single();
+     const saved=await db.from("b2b_email_queue").update({state,provider_id:providerId,accepted_at:providerId?new Date().toISOString():null}).eq("id",job).eq("state","reserved").select("id").single();
      if(saved.error)throw saved.error;
      if(!mail)blocked++;else if(providerId)accepted++;else failed++;
    }

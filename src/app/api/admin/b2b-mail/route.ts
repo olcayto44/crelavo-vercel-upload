@@ -73,7 +73,10 @@ export async function POST(req:Request){
     const country=field("country"),subject=field("subject"),body=field("body"),campaign=field("campaign");
     const emails=[...new Set(field("emails").toLowerCase().split(/\s+/))];
     if(!b2bMarkets.some(m=>m.id===country)||!campaign||campaign.length>100||!subject||subject.length>200||/[\r\n]/.test(subject)||!body||body.length>20000||emails.length>500||emails.some(e=>!e||e.length>254||!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(e)))return fail("Kampanya bilgilerini ve en fazla 500 adresi kontrol edin.");
-    const result=await db.rpc("queue_b2b_campaign",{market:country,addresses:emails,campaign_id:campaign,title:subject,content_text:body});
+    const reminder=field("reminder")==="on",reminder_subject=field("reminderSubject"),reminder_body=field("reminderBody");
+    if(reminder&&(!reminder_subject||reminder_subject.length>200||/[\r\n]/.test(reminder_subject)||!reminder_body||reminder_body.length>3000))return fail("Takip konusu ve metnini kontrol edin.");
+    const args={market:country,addresses:emails,campaign_id:campaign,title:subject,content_text:body};
+    const result=reminder?await db.rpc("queue_b2b_sequence",{...args,reminder_subject,reminder_body}):await db.rpc("queue_b2b_campaign",args);
     if(result.error)return fail("Kampanya kaydedilemedi. Supabase kurulumunu kontrol edin.",503);
     return reply({message:result.data+" adres eklendi. İzin, ülke, iletişim engeli veya tekrar nedeniyle atlanan adres sayısı "+(emails.length-result.data)+"."});
   }catch{return fail("İşlem tamamlanamadı.",503)}

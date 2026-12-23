@@ -17,12 +17,21 @@ export function businessMetadata(locale: BusinessLocale): Metadata {
 }
 
 export function BusinessLanding({locale}: {locale: BusinessLocale}) {
+  const [label,permission,help]={
+    en:["Request updates","I want to receive Crelavo Business offers and one follow-up by email. I can unsubscribe at any time.","Send the draft from your own address to request updates."],
+    tr:["Kampanya duyurularını iste","Crelavo Business tekliflerini ve bir takip mesajını e-postayla almak istiyorum. İstediğim zaman abonelikten çıkabilirim.","Talep oluşturmak için taslağı kendi adresinizden gönderin."],
+    fr:["Demander les offres","Je souhaite recevoir les offres Crelavo Business et une relance par e-mail. Je peux me désinscrire à tout moment.","Envoyez le brouillon depuis votre adresse."],
+    de:["Angebote anfordern","Ich möchte Angebote von Crelavo Business und eine Erinnerungsmail erhalten. Abmeldung jederzeit möglich.","Senden Sie den Entwurf von Ihrer eigenen Adresse."],
+    es:["Solicitar ofertas","Quiero recibir ofertas de Crelavo Business y un correo de seguimiento. Puedo darme de baja cuando quiera.","Envía el borrador desde tu dirección."],
+    zh:["申请接收优惠","我希望通过邮件接收 Crelavo Business 优惠和一次跟进消息，可随时退订。","请从自己的邮箱发送草稿。"],
+    ar:["طلب العروض","أرغب في تلقي عروض Crelavo Business ورسالة متابعة واحدة بالبريد الإلكتروني. يمكنني إلغاء الاشتراك في أي وقت.","أرسل المسودة من بريدك الإلكتروني."]
+  }[locale];
   return <>
     <Header languageOverride={locale} />
     <main lang={locale} dir={locale==="ar" ? "rtl" : "ltr"}>
       <BusinessPlans locale={locale} checkoutLinks={businessCheckoutLinks()} />
       <div className="container">
-        <BusinessServiceOverview locale={locale}/>
+        <BusinessServiceOverview locale={locale}/><aside className="card" style={{marginBlock:24}}><p>{permission}</p><a className="btn secondary" href={"mailto:business@crelavo.com?subject="+encodeURIComponent("Crelavo Business opt-in · "+locale)+"&body="+encodeURIComponent(permission)}>{label}</a><p>{help}</p></aside>
         {manualServiceEnabled() && <a className="btn" href="/dashboard/business">Crelavo Business · {businessCopy[locale].title}</a>}
       </div>
     </main>

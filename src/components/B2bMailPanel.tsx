@@ -78,7 +78,11 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
       <form key={action} className={styles.panel} onSubmit={submit} onChange={e=>{
         const form=e.currentTarget;
         const confirm=form.elements.namedItem("confirm") as HTMLInputElement;
-        if(e.nativeEvent.target!==confirm)confirm.checked=false;
+        if(e.nativeEvent.target!==confirm){
+          confirm.checked=false;
+          const follow=form.elements.namedItem("reminder") as HTMLInputElement|null;
+          if(follow&&e.nativeEvent.target!==follow)follow.checked=false;
+        }
         if(e.nativeEvent.target===form.elements.namedItem("country")||e.nativeEvent.target===form.elements.namedItem("day")){
           (form.elements.namedItem("emails") as HTMLTextAreaElement).value="";
           setMessage("");
@@ -110,6 +114,20 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
           }}>Taslağı seçilen pazarın dilinde hazırla</button>}
           <label>Konu<input name="subject" maxLength={200} required/></label>
           <label>Düz metin mesaj<textarea name="body" rows={6} maxLength={20000} required/></label>
+          <details><summary>İsteğe bağlı tek takip mesajı</summary>
+          <p>İlk kabulden 72 saat sonra, en geç 7 gün içinde kontrol edilir. Takip için ayrıca izinli alıcıları seçin. Gönderimden önce teslimat, gelen kutusu, satış ve izin kontrolleri yapılır.</p>
+          <button type="button" className="btn secondary" disabled={busy} onClick={e=>{
+            const form=e.currentTarget.form!,d=makeDraft(String(new FormData(form).get("country")),"follow");
+            const body=form.elements.namedItem("reminderBody") as HTMLTextAreaElement;
+            if(body.value&&!window.confirm("Takip taslağı değiştirilsin mi?"))return;
+            body.value=d.body;
+            (form.elements.namedItem("reminderSubject") as HTMLInputElement).value=d.subject;
+            (form.elements.namedItem("reminder") as HTMLInputElement).checked=false;
+            (form.elements.namedItem("confirm") as HTMLInputElement).checked=false;
+          }}>Takip taslağı hazırla</button>
+          <label>Takip konusu<input name="reminderSubject" maxLength={200}/></label>
+          <label>Takip mesajı<textarea name="reminderBody" maxLength={3000}/></label>
+          <label><input type="checkbox" name="reminder"/> Seçili alıcılara yukarıdaki tek otomatik takip mesajını da onaylıyorum.</label></details>
           <p>Abonelikten çıkış bağlantısı otomatik eklenir. Aynı kampanyada bir adrese ikinci kez gönderim yapılmaz.</p>
         </>}
         <label className={styles.confirm}><input type="checkbox" required disabled={busy} name="confirm"/>

@@ -1,3 +1,4 @@
+import {isRetiredCategory} from "@/lib/category-public-routes";
 import { StudioConversationFrame } from "@/components/StudioConversationFrame";
 import { studioCategoryConfiguration } from "../../studio-design-test/category-config";
 import { studioViewTemplate, studioViewController } from "@/lib/studio-agent/studio-view";
@@ -9,7 +10,8 @@ export const dynamic = "force-dynamic";
 
 /** The original Studio V2 layout, recovered from the approved handoff branch. */
 export default function StudioProductionPage() {
-  const configuration = studioCategoryConfiguration();
+  const source=studioCategoryConfiguration();
+  const configuration={...source,categories:source.categories.filter(c=>!isRetiredCategory(c.id)).map(c=>({...c,greeting:c.greeting.replace("No AI production starts in this design test.","Review the estimate before confirming production.")}))};
   const encode = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
   const b2 = {
     websitePaidReady: false,

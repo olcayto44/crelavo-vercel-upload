@@ -1,5 +1,5 @@
 export const analysisModel="gpt-4o-mini";
-export const dailyAnalysisLimit=10;
+export const dailyAnalysisLimit=18;
 export function parseB2bAnalysis(raw:unknown){
  if(!raw||typeof raw!=="object"||Array.isArray(raw))throw Error("Invalid analysis");
  const r=raw as Record<string,unknown>;
