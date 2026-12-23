@@ -41,7 +41,7 @@ function countryLabel(value: unknown) {
 function dayKey(value: string | null | undefined) {
   if (!value) return "";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+  return Number.isNaN(date.getTime()) ? "" : new Date(date.getTime()+3*3600000).toISOString().slice(0, 10);
 }
 export async function GET(request: Request) {
   const access = await requireAdminPermission(request, ["users", "support", "finance"]);
@@ -96,16 +96,16 @@ export async function GET(request: Request) {
       if (row.user_id && country && !latestCountryMap.has(row.user_id)) latestCountryMap.set(row.user_id, country);
     }
 
-    const countryBackfillRows: { user_id: string; guest_id: null; path: string; ip: string; country: string; device: string; seen_at: string }[] = [];
+
     for (const userId of userIds) {
       if (latestCountryMap.has(userId)) continue;
       const ip = String(latestIpMap.get(userId)?.ip ?? latestPresenceMap.get(userId)?.ip ?? "");
       const country = resolveCountry(ip);
       if (country === "Unknown") continue;
       latestCountryMap.set(userId, country);
-      countryBackfillRows.push({ user_id: userId, guest_id: null, path: "/admin-country-backfill", ip, country, device: "backfill", seen_at: new Date().toISOString() });
+
     }
-    if (countryBackfillRows.length) await supabase.from("presence").insert(countryBackfillRows);
+
     const acceptanceMap = new Map<string, { latest: any; count: number }>();
     for (const acceptance of safeAcceptances) {
       const current = acceptanceMap.get(acceptance.user_id) ?? { latest: acceptance, count: 0 };
@@ -130,7 +130,7 @@ export async function GET(request: Request) {
       if (event.type === "purchase") {
         const revenueUsd = estimateCreditValueUsd(amount);
         current.totalRevenueUsd += revenueUsd;
-        if (withinDays(event.created_at, 1)) current.todayRevenueUsd += revenueUsd;
+        if (dayKey(event.created_at)===dayKey(new Date().toISOString())) current.todayRevenueUsd += revenueUsd;
         if (withinDays(event.created_at, 7)) current.weeklyRevenueUsd += revenueUsd;
         if (withinDays(event.created_at, 30)) current.monthlyRevenueUsd += revenueUsd;
         const packageId = noteValue(event.note, "package");
@@ -192,7 +192,7 @@ export async function GET(request: Request) {
       const key = dayKey(user.created_at);
       if (key) dailyCounts.set(key, (dailyCounts.get(key) ?? 0) + 1);
     }
-    const today = new Date();
+    const today = new Date(Date.now()+3*3600000);
     const daily = Array.from({ length: 14 }, (_, offset) => {
       const date = new Date(today);
       date.setUTCDate(today.getUTCDate() - offset);
