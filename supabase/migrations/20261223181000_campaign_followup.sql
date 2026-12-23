@@ -58,3 +58,15 @@ grant execute on function public.b2b_reminder_gate(uuid) to service_role;
 -- Like b2b_verified_sales, expose only fixed aggregate output, never raw auth rows.
 revoke all on function public.b2b_conversion_summary() from public,anon,authenticated;
 alter function public.b2b_conversion_summary() security definer;
+
+create or replace function public.b2b_campaign_metrics()
+returns table(campaign_name text,approved bigint,accepted bigint,followed bigint,blocked bigint,failed bigint)
+language sql stable set search_path='' as $$
+select q.campaign,count(*),count(*) filter(where q.state='accepted'),count(*) filter(where f.state='accepted'),
+ count(*) filter(where q.state='blocked')+count(*) filter(where f.state='blocked'),
+ count(*) filter(where q.state='failed')+count(*) filter(where f.state='failed')
+from public.b2b_email_queue q left join public.b2b_email_queue f on f.follow_parent=q.id
+where q.follow_parent is null group by q.campaign order by max(q.approved_at) desc limit 30
+$$;
+revoke all on function public.b2b_campaign_metrics() from public,anon,authenticated;
+grant execute on function public.b2b_campaign_metrics() to service_role;

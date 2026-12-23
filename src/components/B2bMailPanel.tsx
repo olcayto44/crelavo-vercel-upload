@@ -4,7 +4,7 @@ import {b2bMarkets} from "@/lib/b2b-research";
 import {draft as makeDraft} from "@/lib/b2b-desk";
 import styles from "./B2bResearchPanel.module.css";
 
-type Stats={enabled:boolean;cron:boolean;resend:boolean;used:number;accepted:number;failed:number;reserved:number;blocked:number;pending:number;consented:number;dailyLimit:number};
+type Stats={campaigns?:{campaign_name:string;approved:number;accepted:number;followed:number;blocked:number;failed:number}[]|null;enabled:boolean;cron:boolean;resend:boolean;used:number;accepted:number;failed:number;reserved:number;blocked:number;pending:number;consented:number;dailyLimit:number};
 const endpoint="/api/admin/b2b-mail";
 
 export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean}){
@@ -63,6 +63,8 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
         <p>Gönderim ayarı {stats.enabled?"açık":"kapalı"} · Resend anahtarı {stats.resend?"tanımlı":"eksik"} · Cron anahtarı {stats.cron?"tanımlı":"eksik"}</p>
         <p>Kalan günlük kapasite {Math.max(0,stats.dailyLimit-stats.used)} · Sonuçlanan işlemlerde Resend kabul oranı {stats.accepted+stats.failed?Math.round(100*stats.accepted/(stats.accepted+stats.failed))+"%":"—"} (teslimat ölçümü değildir)</p><p>Bugün {stats.used}/{stats.dailyLimit} hak ayrıldı. Resend kabulü {stats.accepted} · Hata {stats.failed} · Sonuç bekleniyor {stats.reserved} · Engellendi {stats.blocked}</p>
         <p>Geçerli ve iptal edilmemiş belgeli izin sayısı: {stats.consented} · Tüm günlerde bekleyen kayıt: {stats.pending}</p>
+        <details><summary>Son 30 kampanyanın sonuçları</summary>
+        {!stats.campaigns?<p>Rapor alınamadı.</p>:!stats.campaigns.length?<p>Henüz kampanya yok.</p>:<div style={{overflowX:"auto"}}><table><thead><tr><th>Kampanya</th><th>Kuyruğa alınan</th><th>İlk kabul</th><th>Takip kabulü</th><th>Engellenen</th><th>Hata</th></tr></thead><tbody>{stats.campaigns.map(c=><tr key={c.campaign_name}><td>{c.campaign_name}</td><td>{c.approved}</td><td>{c.accepted}</td><td>{c.followed}</td><td>{c.blocked}</td><td>{c.failed}</td></tr>)}</tbody></table></div>}</details>
         {stats.consented===0&&<p role="status">Henüz belgeli pazarlama izni yok. Firma araştırma kayıtları pazarlama izni değildir.</p>}
         {!stats.enabled&&<p role="status">Otomatik gönderim devre dışı. Onaylı kayıtlar gönderilmez.</p>}
         <p>1.000–2.000 gönderim hedefi için ayrı kapasite ve sağlayıcı planı doğrulaması gerekir. Mevcut güvenlik sınırı 500/gün.</p>

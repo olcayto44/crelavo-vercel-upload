@@ -40,7 +40,8 @@ export async function GET(req:Request){
     })),db.from("b2b_email_consent").select("email",{count:"exact",head:true}).is("revoked_at",null).lte("consent_at",new Date().toISOString())]);
     if(consent.error||consent.count==null||counts.some(r=>r.error||r.count==null))return fail("Supabase e-posta tablolarına erişilemiyor. b2b-capacity.sql kurulumunu kontrol edin.",503);
     const [used,accepted,failed,reserved,blocked,pending]=counts.map(r=>r.count);
-    return reply({used,accepted,failed,reserved,blocked,pending,consented:consent.count,dailyLimit:500,enabled:process.env.B2B_EMAIL_ENABLED==="true",
+    const metrics=await db.rpc("b2b_campaign_metrics");
+    return reply({campaigns:metrics.error?null:metrics.data,used,accepted,failed,reserved,blocked,pending,consented:consent.count,dailyLimit:500,enabled:process.env.B2B_EMAIL_ENABLED==="true",
       resend:Boolean(optionalProviderEnv("resend")),cron:(process.env.CRON_SECRET?.trim().length??0)>=24});
   }catch{return fail("Veritabanı bağlantısı kurulamadı.",503)}
 }
