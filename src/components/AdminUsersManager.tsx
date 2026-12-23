@@ -59,25 +59,25 @@ export function AdminUsersManager() {
   const [summary, setSummary] = useState<UserSummary>({ total_members: 0, today_members: 0, yesterday_members: 0, last_7_days_members: 0, daily: [] });
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState("Live user data loads only after admin login is verified. No demo users are shown.");
-  const [loading, setLoading] = useState(false);
-
-  async function loadUsers() {
+  const [loading,setLoading]=useState(true);
+  const [ready,setReady]=useState(false);
+  const [partial,setPartial]=useState({auth:false,credits:false,finance:false});
+  async function loadUsers(){
     setLoading(true);
-    const token = getStoredAdminApiToken();
-    const response = await fetch("/api/admin/users", { headers: adminApiHeaders("", token), credentials: "include", cache: "no-store" });
-    const data = await response.json().catch(() => ({}));
-    setLoading(false);
-
-    if (!response.ok || !Array.isArray(data.users)) {
-      setUsers([]);
-      setSummary({ total_members: 0, today_members: 0, yesterday_members: 0, last_7_days_members: 0, daily: [] });
-      setMessage(data.error ?? "Live users could not be loaded. Demo users are hidden.");
-      return;
-    }
-
-    setUsers(data.users);
-    if (data.summary) setSummary(data.summary);
-    setMessage(`${data.users.length} members loaded.`);
+    setMessage("Üyeler yükleniyor…");
+    try{
+      const response=await fetch("/api/admin/users",{headers:adminApiHeaders("",getStoredAdminApiToken()),credentials:"include",cache:"no-store",signal:AbortSignal.timeout(20000)});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!Array.isArray(data.users)||!data.summary){
+        setReady(false);
+        setMessage(response.status===503?data.error||"Üye servisi kullanılamıyor.":response.status===401||response.status===403?"Yönetici oturumunu yenileyin.":"Üye verileri alınamadı.");
+        return;
+      }
+      setUsers(data.users);setSummary(data.summary);setReady(true);
+      setPartial({auth:!!data.authUnavailable,credits:!!data.balancesUnavailable,finance:!!data.financeUnavailable});
+      setMessage(data.users.length+" kayıt yüklendi."+(data.authUnavailable?" Oturum bilgileri eksik.":"")+(data.balancesUnavailable||data.financeUnavailable?" Bakiye veya finans bilgileri eksik.":""));
+    }catch{setReady(false);setMessage("Bağlantı kurulamadı. Yeniden deneyin.")}
+    finally{setLoading(false)}
   }
 
   useEffect(() => {
@@ -105,6 +105,8 @@ export function AdminUsersManager() {
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
+      <Link href="/admin/billing">Abonelik kayıtlarını aç</Link>
+      {!ready?<section className="card"><p role="status">{message}</p><button className="btn" disabled={loading} onClick={loadUsers}>Yeniden dene</button></section>:<>
       <section className="card admin-wide-card">
         <span className="badge">Günlük üye özeti</span>
         <h2>Kayıt performansı</h2>
@@ -138,7 +140,7 @@ export function AdminUsersManager() {
         {filteredUsers.map((user) => (
           <Link className="card admin-member-row" href={`/admin/users/${user.id}`} key={user.id}>
             <div>
-              <span className="badge">{user.banned_until ? "Askıda" : user.email_confirmed ? "Onaylı" : "E-posta bekliyor"}</span>
+              <span className="badge">{partial.auth?"Durum doğrulanamadı":user.banned_until ? "Askıda" : user.email_confirmed ? "Onaylı" : "E-posta bekliyor"}</span>
               <h2>{user.name}</h2>
               <p>{user.email}</p>
               <small className="admin-long-id">ID: {user.id}</small>
@@ -146,13 +148,13 @@ export function AdminUsersManager() {
             <div className="admin-member-row-metrics">
               <div><span>Ülke</span><strong>{user.country}</strong><small>{user.city}</small></div>
               <div><span>Kayıt</span><strong>{formatAdminDateTime(user.created_at)}</strong><small>Son giriş: {formatAdminDateTime(user.last_sign_in_at)}</small></div>
-              <div><span>Kredi</span><strong>{(user.available ?? user.credits).toLocaleString()}</strong><small>Toplam {user.credits.toLocaleString()} · Reserved {(user.reserved ?? 0).toLocaleString()}</small></div>
-              <div><span>Paket</span><strong>{user.finance_summary?.purchased_packages?.[0] ?? "-"}</strong><small>Kullanılan {(user.finance_summary?.spent_credits ?? 0).toLocaleString()}</small></div>
+              <div><span>Kredi</span><strong>{partial.credits?"—":(user.available ?? user.credits).toLocaleString()}</strong><small>Toplam {partial.credits?"—":user.credits.toLocaleString()} · Reserved {partial.credits?"—":(user.reserved ?? 0).toLocaleString()}</small></div>
+              <div><span>Paket</span><strong>{user.finance_summary?.purchased_packages?.[0] ?? "-"}</strong><small>Kullanılan {partial.finance?"—":(user.finance_summary?.spent_credits ?? 0).toLocaleString()}</small></div>
             </div>
             <span className="btn">Detay aç</span>
           </Link>
         ))}
-        {!filteredUsers.length && !adminUsers.length ? <section className="card admin-wide-card"><p className="form-message">Üye bulunamadı veya admin oturumu doğrulanmadı. Admin hesabını arıyorsan artık aşağıdaki Admin hesapları bölümünde de filtrelenir.</p></section> : null}
+        {!filteredUsers.length && !adminUsers.length ? <section className="card admin-wide-card"><p className="form-message">Aramayla eşleşen kayıt yok.</p></section> : null}
       </section>
 
       <section className="card admin-wide-card">
@@ -171,6 +173,7 @@ export function AdminUsersManager() {
           ))}
         </div>
       </section>
+    </>}
     </div>
   );
 }
