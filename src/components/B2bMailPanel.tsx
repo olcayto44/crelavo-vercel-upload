@@ -109,6 +109,7 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
             const draft=makeDraft(String(new FormData(form).get("country")),String(new FormData(form).get("draftKind")));
             subject.value=draft.subject;
             body.value=draft.body;
+            (form.elements.namedItem("reminder") as HTMLInputElement).checked=false;
             (form.elements.namedItem("confirm") as HTMLInputElement).checked=false;
             setMessage("Paket taslağı hazır. Dili, paketleri ve alıcıları kontrol edin.");
           }}>Taslağı seçilen pazarın dilinde hazırla</button>}

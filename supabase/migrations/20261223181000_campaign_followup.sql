@@ -30,7 +30,7 @@ end $function$
 ;
 revoke all on function public.queue_b2b_sequence(text,text[],text,text,text,text,text) from public,anon,authenticated;
 grant execute on function public.queue_b2b_sequence(text,text[],text,text,text,text,text) to service_role;
-create or replace function public.prepare_b2b_reminders() returns void language sql set search_path='' as $$
+create or replace function public.prepare_b2b_reminders() returns void language sql security definer set search_path='' as $$
 insert into public.b2b_email_queue(email,campaign,subject,body,approved_at,follow_parent)
 select q.email,'reminder-'||q.id::text,q.follow_title,q.follow_text,q.approved_at,q.id
 from public.b2b_email_queue q join public.b2b_email_consent c using(email)
@@ -44,7 +44,7 @@ on conflict do nothing
 $$;
 revoke all on function public.prepare_b2b_reminders() from public,anon,authenticated;
 grant execute on function public.prepare_b2b_reminders() to service_role;
-create or replace function public.b2b_reminder_gate(p_job uuid) returns text language sql set search_path='' as $$
+create or replace function public.b2b_reminder_gate(p_job uuid) returns text language sql security definer set search_path='' as $$
 select case when q.follow_parent is null then 'original'
  when p.accepted_at between now()-interval '7 days' and now()-interval '72 hours' and p.state='accepted' and p.email=q.email
  and s.stage in ('research','reviewed','inquiry','quote','negotiation')
@@ -55,3 +55,6 @@ where q.id=p_job and c.revoked_at is null and c.consent_at<=q.approved_at and q.
 $$;
 revoke all on function public.b2b_reminder_gate(uuid) from public,anon,authenticated;
 grant execute on function public.b2b_reminder_gate(uuid) to service_role;
+-- Like b2b_verified_sales, expose only fixed aggregate output, never raw auth rows.
+revoke all on function public.b2b_conversion_summary() from public,anon,authenticated;
+alter function public.b2b_conversion_summary() security definer;
