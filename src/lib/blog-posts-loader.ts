@@ -4,7 +4,12 @@ import { BLOG_CONFIG_KEY, readBlogPosts, publishedBlogPosts, blogStorageError } 
 export async function getPublishedBlogPosts() {
   noStore();
   try {
-  const { data, error } = await supabaseAdmin().from("platform_configs").select("value").eq("key", BLOG_CONFIG_KEY).maybeSingle();
+  const { data, error, status } = await supabaseAdmin().from("platform_configs").select("value").eq("key", BLOG_CONFIG_KEY).maybeSingle();
+  // Only during the current quota incident. Never replace a healthy empty collection or a permission error.
+  if (status===402 && Date.now()<Date.parse("2027-01-18T00:00:00Z")) {
+    const snapshot=await import("./blog-published-dec23.json");
+    return publishedBlogPosts(readBlogPosts(snapshot.default));
+  }
   if (error) throw error;
   return publishedBlogPosts(readBlogPosts(data?.value));
   } catch (error) {
