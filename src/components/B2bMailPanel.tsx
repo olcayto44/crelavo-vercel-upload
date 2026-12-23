@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState,type FormEvent} from "react";
 import {b2bMarkets} from "@/lib/b2b-research";
-import {packageMail} from "@/lib/b2b-package-mail";
+import {draft as makeDraft} from "@/lib/b2b-desk";
 import styles from "./B2bResearchPanel.module.css";
 
 type Stats={enabled:boolean;cron:boolean;resend:boolean;used:number;accepted:number;failed:number;reserved:number;blocked:number;pending:number;consented:number;dailyLimit:number};
@@ -58,10 +58,10 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
   return <section className={styles.panel}>
     {!company&&<>
       <h2>İzinli e-posta gönderimi</h2>
-      <p>Seçilen şehrin saatiyle 09.00’da başlar. Geç onaylar ertesi gün başlar. Gruplar 17.00’ye kadar işlenir. · İstanbul takvim gününde tüm ülkeler için toplam 500 hak</p>
+      <p>Seçilen şehrin saatiyle 09.00’da başlar.  Gruplar 17.00’ye kadar işlenir. · İstanbul takvim gününde tüm ülkeler için toplam 500 hak</p>
       {stats&&<>
         <p>Gönderim ayarı {stats.enabled?"açık":"kapalı"} · Resend anahtarı {stats.resend?"tanımlı":"eksik"} · Cron anahtarı {stats.cron?"tanımlı":"eksik"}</p>
-        <p>Bugün {stats.used}/{stats.dailyLimit} hak ayrıldı. Resend kabulü {stats.accepted} · Hata {stats.failed} · Sonuç bekleniyor {stats.reserved} · Engellendi {stats.blocked}</p>
+        <p>Kalan günlük kapasite {Math.max(0,stats.dailyLimit-stats.used)} · Sonuçlanan işlemlerde Resend kabul oranı {stats.accepted+stats.failed?Math.round(100*stats.accepted/(stats.accepted+stats.failed))+"%":"—"} (teslimat ölçümü değildir)</p><p>Bugün {stats.used}/{stats.dailyLimit} hak ayrıldı. Resend kabulü {stats.accepted} · Hata {stats.failed} · Sonuç bekleniyor {stats.reserved} · Engellendi {stats.blocked}</p>
         <p>Geçerli ve iptal edilmemiş belgeli izin sayısı: {stats.consented} · Tüm günlerde bekleyen kayıt: {stats.pending}</p>
         {stats.consented===0&&<p role="status">Henüz belgeli pazarlama izni yok. Firma araştırma kayıtları pazarlama izni değildir.</p>}
         {!stats.enabled&&<p role="status">Otomatik gönderim devre dışı. Onaylı kayıtlar gönderilmez.</p>}
@@ -97,17 +97,17 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
           <button type="button" className="btn secondary" disabled={busy} onClick={e=>void loadRecipients(e.currentTarget.form!)}>CRM’den izinli alıcıları getir</button>
           <p>Yalnızca belgeli izinli adresler listelenir. Pazar veya tarih değişirse liste temizlenir.</p>
           <label>İzinli alıcılar (her satıra bir adres, en fazla 500)<textarea name="emails" readOnly={busy} rows={5} required/></label>
-          {<button className="btn secondary" type="button" disabled={busy} onClick={e=>{
+          <label>Şablon<select name="draftKind"><option value="offer">Paket teklifi</option><option value="follow">Takip</option></select></label>{<button className="btn secondary" type="button" disabled={busy} onClick={e=>{
             const form=e.currentTarget.form!;
             const subject=form.elements.namedItem("subject") as HTMLInputElement;
             const body=form.elements.namedItem("body") as HTMLTextAreaElement;
             if((subject.value||body.value)&&!window.confirm("Mevcut konu ve metin paket taslağıyla değiştirilsin mi?"))return;
-            const draft=packageMail(String(new FormData(form).get("country")));
+            const draft=makeDraft(String(new FormData(form).get("country")),String(new FormData(form).get("draftKind")));
             subject.value=draft.subject;
             body.value=draft.body;
             (form.elements.namedItem("confirm") as HTMLInputElement).checked=false;
             setMessage("Paket taslağı hazır. Dili, paketleri ve alıcıları kontrol edin.");
-          }}>Crelavo Business paketlerini seçilen pazarın dilinde hazırla</button>}
+          }}>Taslağı seçilen pazarın dilinde hazırla</button>}
           <label>Konu<input name="subject" maxLength={200} required/></label>
           <label>Düz metin mesaj<textarea name="body" rows={6} maxLength={20000} required/></label>
           <p>Abonelikten çıkış bağlantısı otomatik eklenir. Aynı kampanyada bir adrese ikinci kez gönderim yapılmaz.</p>
