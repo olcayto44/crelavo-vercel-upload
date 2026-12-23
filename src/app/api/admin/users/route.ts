@@ -203,7 +203,7 @@ export async function GET(request: Request) {
 
     return Response.json({ users, authUnavailable, balancesUnavailable:!!balancesError, financeUnavailable:!!creditEventsError, summary: { total_members: memberUsers.length, today_members: daily[0]?.count ?? 0, yesterday_members: daily[1]?.count ?? 0, last_7_days_members: last7Days, daily } },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not load users";
+    const message = "Üye sorgusu tamamlanamadı.";
     return Response.json({ error: message }, { status: 500 });
   }
 }
