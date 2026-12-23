@@ -1,13 +1,7 @@
 import {supabaseAdmin} from "@/lib/supabase";
 import {b2bMarkets,b2bSectors,parseBusinessResearch} from "@/lib/b2b-research";
 import {getBusinessListings} from "@/lib/providers/dataforseo";
-export function researchDay(now=new Date()){return new Date(now.getTime()+3*3600000).toISOString().slice(0,10);}
-export function dailySelection(day:string){
- const offset=Math.floor((Date.parse(day+"T00:00:00Z")-Date.parse("2026-12-14T00:00:00Z"))/86400000);
- if(!Number.isFinite(offset))throw Error("Invalid day");
- const cycle=((offset%48)+48)%48;
- return {market:b2bMarkets[cycle%8],sector:b2bSectors[(Math.floor(cycle/8)+cycle%8)%6],limit:1000 as const};
-}
+export {researchDay,dailySelection} from "./b2b-calendar";
 export async function runBusinessResearch(input:{market:string;sector:string;limit:25|250|1000;day:string}):Promise<{ok:true;result:ReturnType<typeof parseBusinessResearch>}|{ok:false;status:number;error:string}>{
  const market=b2bMarkets.find(m=>m.id===input.market),sector=b2bSectors.find(s=>s.id===input.sector);
  if(!market||!sector)throw Error("Invalid market or sector");
