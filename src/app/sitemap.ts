@@ -31,6 +31,7 @@ function canonicalSiteUrl() {
 }
 
 const publicRoutes = [
+  {path:"/samples/localization-ad-pack",priority:0.65,changeFrequency:"monthly" as const},
   ...Object.values(etsySellerPaths).map(path=>({path,priority:.8,changeFrequency:"monthly" as const})),
   ...studioSurfaces.map(surface => ({ path: surface.path, priority: 0.85, changeFrequency: "monthly" as const })),
   { path: "", priority: 1, changeFrequency: "weekly" as const },
