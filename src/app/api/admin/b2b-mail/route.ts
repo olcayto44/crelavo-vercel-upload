@@ -40,7 +40,8 @@ export async function GET(req:Request){
     })),db.from("b2b_email_consent").select("email",{count:"exact",head:true}).is("revoked_at",null).lte("consent_at",new Date().toISOString())]);
     if(consent.error||consent.count==null||counts.some(r=>r.error||r.count==null))return fail("Supabase e-posta tablolarına erişilemiyor. b2b-capacity.sql kurulumunu kontrol edin.",503);
     const [used,accepted,failed,reserved,blocked,pending]=counts.map(r=>r.count);
-    return reply({used,accepted,failed,reserved,blocked,pending,consented:consent.count,dailyLimit:500,enabled:process.env.B2B_EMAIL_ENABLED==="true",
+    const metrics=await db.rpc("b2b_campaign_metrics");
+    return reply({campaigns:metrics.error?null:metrics.data,used,accepted,failed,reserved,blocked,pending,consented:consent.count,dailyLimit:500,enabled:process.env.B2B_EMAIL_ENABLED==="true",
       resend:Boolean(optionalProviderEnv("resend")),cron:(process.env.CRON_SECRET?.trim().length??0)>=24});
   }catch{return fail("Veritabanı bağlantısı kurulamadı.",503)}
 }
@@ -73,7 +74,10 @@ export async function POST(req:Request){
     const country=field("country"),subject=field("subject"),body=field("body"),campaign=field("campaign");
     const emails=[...new Set(field("emails").toLowerCase().split(/\s+/))];
     if(!b2bMarkets.some(m=>m.id===country)||!campaign||campaign.length>100||!subject||subject.length>200||/[\r\n]/.test(subject)||!body||body.length>20000||emails.length>500||emails.some(e=>!e||e.length>254||!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(e)))return fail("Kampanya bilgilerini ve en fazla 500 adresi kontrol edin.");
-    const result=await db.rpc("queue_b2b_campaign",{market:country,addresses:emails,campaign_id:campaign,title:subject,content_text:body});
+    const reminder=field("reminder")==="on",reminder_subject=field("reminderSubject"),reminder_body=field("reminderBody");
+    if(reminder&&(!reminder_subject||reminder_subject.length>200||/[\r\n]/.test(reminder_subject)||!reminder_body||reminder_body.length>3000))return fail("Takip konusu ve metnini kontrol edin.");
+    const args={market:country,addresses:emails,campaign_id:campaign,title:subject,content_text:body};
+    const result=reminder?await db.rpc("queue_b2b_sequence",{...args,reminder_subject,reminder_body}):await db.rpc("queue_b2b_campaign",args);
     if(result.error)return fail("Kampanya kaydedilemedi. Supabase kurulumunu kontrol edin.",503);
     return reply({message:result.data+" adres eklendi. İzin, ülke, iletişim engeli veya tekrar nedeniyle atlanan adres sayısı "+(emails.length-result.data)+"."});
   }catch{return fail("İşlem tamamlanamadı.",503)}

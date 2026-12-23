@@ -722,8 +722,16 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled:mp4
   useEffect(()=>{
     const key=(event:KeyboardEvent)=>{
       const target=event.target;
-      if(event.defaultPrevented||event.repeat||event.ctrlKey||event.metaKey||event.altKey||busy||mp4Busy||projectSaving||exportDialog.current?.open)return;
+      if(event.defaultPrevented||event.repeat||event.isComposing||event.altKey||busy||mp4Busy||projectSaving||exportDialog.current?.open)return;
       if(target instanceof HTMLElement&&target.closest("input,textarea,select,button,a,summary,[contenteditable=true],[role=separator]"))return;
+      if(event.ctrlKey||event.metaKey){
+        const k=event.key.toLowerCase();
+        if(k==="z"||k==="y"){
+          event.preventDefault();
+          restoreClips(k==="y"||event.shiftKey?"redo":"undo");
+        }
+        return;
+      }
       if(event.code==="Space"&&chosen){event.preventDefault();toggleTimelinePlayback();}
       if(event.key==="Delete"&&chosen&&inspectorTab==="clip"){event.preventDefault();stopPreview();remove(chosen.id);}
     };
@@ -1063,7 +1071,7 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled:mp4
       <div className="studio-header-actions"><label className="studio-language-control" style={{fontSize:11,display:"flex",gap:5,alignItems:"center"}}>{t("Language","Dil")} <select aria-label={t("Language","Dil")} value={editorLanguage} onChange={e=>changeEditorLanguage(e.target.value)} style={{background:"#1c1f26",color:"#fff",padding:5}}>{workspaceLanguages.map(code=><option key={code} value={code}>{code.toUpperCase()}</option>)}</select></label>
        
        <button type="button" aria-pressed={!mediaCollapsed} onClick={()=>setMediaCollapsed(v=>!v)} title="Show or hide media library">{mediaCollapsed?"Show media":"Hide media"}</button><button type="button" aria-pressed={!inspectorCollapsed} onClick={()=>setInspectorCollapsed(v=>!v)} title="Show or hide inspector">{inspectorCollapsed?"Show inspector":"Hide inspector"}</button>
-       <button type="button" aria-label="Undo" disabled={busy||projectSaving||!history.past.length} onClick={()=>restoreClips("undo")}>↶</button><button type="button" aria-label="Redo" disabled={busy||projectSaving||!history.future.length} onClick={()=>restoreClips("redo")}>↷</button>
+       <button type="button" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" title="Undo · Ctrl/⌘ Z" disabled={busy||projectSaving||!history.past.length} onClick={()=>restoreClips("undo")}>↶</button><button type="button" aria-label="Redo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" title="Redo · Ctrl/⌘ Shift Z" disabled={busy||projectSaving||!history.future.length} onClick={()=>restoreClips("redo")}>↷</button>
        <details style={{position:"relative",border:"1px solid #4c355d",borderRadius:8,padding:"6px 9px"}}><summary style={{cursor:"pointer",fontSize:12}}>{t("Save / reopen project","Projeyi kaydet / aç")}</summary><div style={{display:"flex",flexWrap:"wrap",gap:6,maxWidth:410,marginTop:8}}>
        <button type="button" disabled={!projectOwner||!clips.length||busy||projectSaving} onClick={()=>{void saveTimeline()}} style={{background:"#38254d",border:"1px solid #74518b",color:"#fff",padding:"6px 9px",borderRadius:8}}>{t("Save local timeline","Yerel projeyi kaydet")}</button>
        <button type="button" disabled={!projectOwner||busy||projectSaving} onClick={()=>{void reopenTimeline()}} style={{background:"#281d36",border:"1px solid #74518b",color:"#fff",padding:"9px 12px",borderRadius:9}}>{t("Reopen timeline","Projeyi aç")}</button>

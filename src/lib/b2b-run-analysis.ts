@@ -21,6 +21,12 @@ export async function analyzeCompany(b:{company:string;retry?:boolean}){
  const entry={status:"completed",result,provider_model:analysisModel,input_tokens:tokens(j.usage?.prompt_tokens),output_tokens:tokens(j.usage?.completion_tokens),updated_at:new Date().toISOString()};
  const saved=await db.from("b2b_ai_analysis").update(entry).eq("company_key",b.company).eq("status","reserved").select("company_key").single();
  if(saved.error||!saved.data)return reply({error:"Analiz üretildi ancak kayıt doğrulanamadı. Yeniden göndermeyin."},503);
- return reply({analysis:entry});
+ // Save the internal suggestion only when the owner has not drafted a proposal.
+ let drafted=false;
+ try{
+ const proposal=await db.from("b2b_sales_companies").update({offer_draft:"AI · İnceleme taslağı\n"+result.internalProposal,updated_at:new Date().toISOString()}).eq("company_key",b.company).eq("offer_draft","").in("stage",["research","reviewed","inquiry","quote","negotiation"]).select("company_key");
+ drafted=!proposal.error&&proposal.data?.length===1;
+ }catch{console.warn("b2b_draft_write_unavailable")}
+ return reply({analysis:entry,drafted});
  }catch(e){console.warn("b2b_ai_analysis_failed",e instanceof Error?e.name:"UnknownError");await db.from("b2b_ai_analysis").update({status:"failed",updated_at:new Date().toISOString()}).eq("company_key",b.company).eq("status","reserved");return reply({error:"Analiz başarısız oldu. Çift ücretlendirmeyi önlemek için kayıt korundu."},502);}
 }

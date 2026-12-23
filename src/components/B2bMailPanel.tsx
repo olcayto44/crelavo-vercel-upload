@@ -4,7 +4,7 @@ import {b2bMarkets} from "@/lib/b2b-research";
 import {draft as makeDraft} from "@/lib/b2b-desk";
 import styles from "./B2bResearchPanel.module.css";
 
-type Stats={enabled:boolean;cron:boolean;resend:boolean;used:number;accepted:number;failed:number;reserved:number;blocked:number;pending:number;consented:number;dailyLimit:number};
+type Stats={campaigns?:{campaign_name:string;approved:number;accepted:number;followed:number;blocked:number;failed:number}[]|null;enabled:boolean;cron:boolean;resend:boolean;used:number;accepted:number;failed:number;reserved:number;blocked:number;pending:number;consented:number;dailyLimit:number};
 const endpoint="/api/admin/b2b-mail";
 
 export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean}){
@@ -63,6 +63,8 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
         <p>Gönderim ayarı {stats.enabled?"açık":"kapalı"} · Resend anahtarı {stats.resend?"tanımlı":"eksik"} · Cron anahtarı {stats.cron?"tanımlı":"eksik"}</p>
         <p>Kalan günlük kapasite {Math.max(0,stats.dailyLimit-stats.used)} · Sonuçlanan işlemlerde Resend kabul oranı {stats.accepted+stats.failed?Math.round(100*stats.accepted/(stats.accepted+stats.failed))+"%":"—"} (teslimat ölçümü değildir)</p><p>Bugün {stats.used}/{stats.dailyLimit} hak ayrıldı. Resend kabulü {stats.accepted} · Hata {stats.failed} · Sonuç bekleniyor {stats.reserved} · Engellendi {stats.blocked}</p>
         <p>Geçerli ve iptal edilmemiş belgeli izin sayısı: {stats.consented} · Tüm günlerde bekleyen kayıt: {stats.pending}</p>
+        <details><summary>Son 30 kampanyanın sonuçları</summary>
+        {!stats.campaigns?<p>Rapor alınamadı.</p>:!stats.campaigns.length?<p>Henüz kampanya yok.</p>:<div style={{overflowX:"auto"}}><table><thead><tr><th>Kampanya</th><th>Kuyruğa alınan</th><th>İlk kabul</th><th>Takip kabulü</th><th>Engellenen</th><th>Hata</th></tr></thead><tbody>{stats.campaigns.map(c=><tr key={c.campaign_name}><td>{c.campaign_name}</td><td>{c.approved}</td><td>{c.accepted}</td><td>{c.followed}</td><td>{c.blocked}</td><td>{c.failed}</td></tr>)}</tbody></table></div>}</details>
         {stats.consented===0&&<p role="status">Henüz belgeli pazarlama izni yok. Firma araştırma kayıtları pazarlama izni değildir.</p>}
         {!stats.enabled&&<p role="status">Otomatik gönderim devre dışı. Onaylı kayıtlar gönderilmez.</p>}
         <p>1.000–2.000 gönderim hedefi için ayrı kapasite ve sağlayıcı planı doğrulaması gerekir. Mevcut güvenlik sınırı 500/gün.</p>
@@ -78,7 +80,11 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
       <form key={action} className={styles.panel} onSubmit={submit} onChange={e=>{
         const form=e.currentTarget;
         const confirm=form.elements.namedItem("confirm") as HTMLInputElement;
-        if(e.nativeEvent.target!==confirm)confirm.checked=false;
+        if(e.nativeEvent.target!==confirm){
+          confirm.checked=false;
+          const follow=form.elements.namedItem("reminder") as HTMLInputElement|null;
+          if(follow&&e.nativeEvent.target!==follow)follow.checked=false;
+        }
         if(e.nativeEvent.target===form.elements.namedItem("country")||e.nativeEvent.target===form.elements.namedItem("day")){
           (form.elements.namedItem("emails") as HTMLTextAreaElement).value="";
           setMessage("");
@@ -105,11 +111,26 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
             const draft=makeDraft(String(new FormData(form).get("country")),String(new FormData(form).get("draftKind")));
             subject.value=draft.subject;
             body.value=draft.body;
+            (form.elements.namedItem("reminder") as HTMLInputElement).checked=false;
             (form.elements.namedItem("confirm") as HTMLInputElement).checked=false;
             setMessage("Paket taslağı hazır. Dili, paketleri ve alıcıları kontrol edin.");
           }}>Taslağı seçilen pazarın dilinde hazırla</button>}
           <label>Konu<input name="subject" maxLength={200} required/></label>
           <label>Düz metin mesaj<textarea name="body" rows={6} maxLength={20000} required/></label>
+          <details><summary>İsteğe bağlı tek takip mesajı</summary>
+          <p>İlk kabulden 72 saat sonra, en geç 7 gün içinde kontrol edilir. Takip için ayrıca izinli alıcıları seçin. Gönderimden önce teslimat, gelen kutusu, satış ve izin kontrolleri yapılır.</p>
+          <button type="button" className="btn secondary" disabled={busy} onClick={e=>{
+            const form=e.currentTarget.form!,d=makeDraft(String(new FormData(form).get("country")),"follow");
+            const body=form.elements.namedItem("reminderBody") as HTMLTextAreaElement;
+            if(body.value&&!window.confirm("Takip taslağı değiştirilsin mi?"))return;
+            body.value=d.body;
+            (form.elements.namedItem("reminderSubject") as HTMLInputElement).value=d.subject;
+            (form.elements.namedItem("reminder") as HTMLInputElement).checked=false;
+            (form.elements.namedItem("confirm") as HTMLInputElement).checked=false;
+          }}>Takip taslağı hazırla</button>
+          <label>Takip konusu<input name="reminderSubject" maxLength={200}/></label>
+          <label>Takip mesajı<textarea name="reminderBody" maxLength={3000}/></label>
+          <label><input type="checkbox" name="reminder"/> Seçili alıcılara yukarıdaki tek otomatik takip mesajını da onaylıyorum.</label></details>
           <p>Abonelikten çıkış bağlantısı otomatik eklenir. Aynı kampanyada bir adrese ikinci kez gönderim yapılmaz.</p>
         </>}
         <label className={styles.confirm}><input type="checkbox" required disabled={busy} name="confirm"/>
