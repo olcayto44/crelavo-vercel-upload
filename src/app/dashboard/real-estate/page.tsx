@@ -2,10 +2,13 @@
 import {useEffect,useRef,useState} from "react";
 import css from "./room.module.css";
 
-const rooms=[["Living room","Salon"],["Bedroom","Yatak odası"],["Home office","Çalışma odası"],["Dining room","Yemek odası"],["Balcony","Balkon"]];
+const properties=[["Apartment","Daire"],["Villa","Villa"],["Office","Ofis"],["House","Müstakil ev"],["Commercial unit","İş yeri"]];
+const rooms=[["Living room","Salon"],["Bedroom","Yatak odası"],["Home office","Çalışma odası"],["Dining room","Yemek odası"],["Balcony","Balkon"],["Open office","Açık ofis"],["Meeting room","Toplantı odası"],["Reception","Resepsiyon"],["Kitchen","Mutfak"],["Terrace","Teras"],["Studio apartment","Stüdyo daire"]];
 const styles=[["Modern","Modern"],["Scandinavian","İskandinav"],["Warm minimalist","Sıcak minimalist"],["Contemporary luxury","Modern lüks"]];
 type Layer={img:HTMLImageElement;x:number;y:number;size:number};
 export default function Room(){
+ const [property,setProperty]=useState(0),[pilot,setPilot]=useState(false);
+ useEffect(()=>{fetch("/api/studio/real-estate",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>setPilot(d?.available===true)).catch(()=>{})},[]);
  const [tr,setTr]=useState(false),[rent,setRent]=useState(false),[room,setRoom]=useState(0),[style,setStyle]=useState(0);
  const [base,setBase]=useState<HTMLImageElement>(),[after,setAfter]=useState<HTMLImageElement>(),[items,setItems]=useState<Layer[]>([]),[index,select]=useState(0),[split,setSplit]=useState(50);
  const [busy,setBusy]=useState(false),[error,notify]=useState("");
@@ -13,7 +16,7 @@ export default function Room(){
  const t=(en:string,tu:string)=>tr?tu:en;
  useEffect(()=>{setTr(new URLSearchParams(location.search).get("lang")==="tr")},[]);
  const ready=!!after||items.length>0,active=items[index];
- const brief="Virtually stage this "+rooms[room][0].toLowerCase()+" for a "+(rent?"rental":"sale")+" listing. Use "+styles[style][0]+" furniture, realistic scale, shadows and perspective. Keep the exact camera, walls, floor, windows, doors, fixtures, daylight and exterior views. Never hide damage or change the layout. Keep paths clear. No people, lettering or logos.";
+ const brief="Virtually stage this "+properties[property][0]+" / "+rooms[room][0].toLowerCase()+" for a "+(rent?"rental":"sale")+" listing. Use "+styles[style][0]+" furniture, realistic scale, shadows and perspective. Keep the exact camera, walls, floor, windows, doors, fixtures, daylight and exterior views. Never hide damage or change the layout. Keep paths clear. No people, lettering or logos.";
  async function load(file:File,kind:string){
   if(busy)return;
   setBusy(true);notify("");const url=URL.createObjectURL(file);
@@ -29,6 +32,23 @@ export default function Room(){
    }else if(kind==="layer"){setItems(prev=>[...prev,{img,x:.5,y:.6,size:.3}]);select(items.length);setSplit(0)}
   }catch{notify(t("Use JPG, PNG or WebP up to 12 MB. Rooms up to 18 MP, furniture up to 4 MP.","JPG, PNG veya WebP yükleyin. En fazla 12 MB, oda 18 MP, mobilya 4 MP."))}
   finally{URL.revokeObjectURL(url);setBusy(false)}
+ }
+ async function furnish(){
+  if(!base||busy||!pilot)return;
+  if(!confirm(t("Owner test: send this original photo to OpenAI for one paid edit, billed to the project. This replaces the preview and objects. Confirm you have permission to use the photo.","Yönetici testi. Orijinal fotoğraf tek ücretli düzenleme için OpenAI’a gönderilecek. Maliyet projeye aittir. Önizleme ve nesneler değişecek. Fotoğrafı kullanma izniniz varsa onaylayın.")))return;
+  setBusy(true);notify("");
+  try{
+   const c=document.createElement("canvas"),k=Math.min(1,1800/Math.max(base.width,base.height));c.width=Math.round(base.width*k);c.height=Math.round(base.height*k);
+   c.getContext("2d")!.drawImage(base,0,0,c.width,c.height);
+   const body=await new Promise<Blob|null>(resolve=>c.toBlob(resolve,"image/jpeg",.92));
+   if(!body)throw Error();
+   const params=new URLSearchParams({property:properties[property][0],room:rooms[room][0],style:styles[style][0]});
+   const r=await fetch("/api/studio/real-estate?"+params,{method:"POST",headers:{"x-stage-confirm":"one-paid-edit"},body});
+   if(!r.ok)throw Error();
+   const url=URL.createObjectURL(await r.blob());
+   try{const img=new Image();img.src=url;await img.decode();setAfter(img);setItems([]);select(0);setSplit(50)}finally{URL.revokeObjectURL(url)}
+  }catch{notify(t("Edit unverified. Check provider usage before retrying.","Düzenleme doğrulanamadı. Tekrar denemeden önce sağlayıcı kullanımını kontrol edin."))}
+  finally{setBusy(false)}
  }
  function change(p:Partial<Layer>){setItems(prev=>prev.map((v,i)=>i===index?{...v,...p}:v))}
  function render(c:HTMLCanvasElement,divider:number,preview:boolean){
@@ -57,14 +77,15 @@ export default function Room(){
  return <main className={css.app}>
  <header><strong>CRELAVO / REAL ESTATE</strong><button onClick={()=>setTr(!tr)}>{tr?"English":"Türkçe"}</button></header>
  <h1>{t("Virtual staging","Sanal emlak dekorasyonu")}</h1>
- <p>{t("Local preview · Your photos stay on this device. Add furniture manually or compare an existing design. Automatic furnishing is unavailable.","Yerel önizleme · Fotoğraflar cihazınızda kalır. Mobilyaları elle ekleyin veya hazır tasarımla karşılaştırın. Otomatik döşeme henüz kullanılamıyor.")}</p>
+ <p>{pilot?t("Owner preview · Check all architectural details before sharing.","Yönetici önizlemesi · Paylaşmadan önce tüm mimari detayları kontrol edin."):t("Local preview · Your photos stay on this device. Add furniture manually or compare an existing design. Automatic furnishing is unavailable.","Yerel önizleme · Fotoğraflar cihazınızda kalır. Mobilyaları elle ekleyin veya hazır tasarımla karşılaştırın. Otomatik döşeme henüz kullanılamıyor.")}</p>
  <div className={css.grid}><aside>
  {upload(t("1 · Original property photo","1 · Orijinal konut fotoğrafı"),"base")}
- <label>{t("Listing","İlan")}<select value={Number(rent)} onChange={e=>setRent(!!+e.target.value)}><option value="0">{t("For sale","Satılık")}</option><option value="1">{t("For rent","Kiralık")}</option></select></label>
- <label>{t("Room","Oda")}<select value={room} onChange={e=>setRoom(+e.target.value)}>{rooms.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
- <label>{t("Style for design brief","Tasarım metni için stil")}<select value={style} onChange={e=>setStyle(+e.target.value)}>{styles.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
+ <label>{t("Listing","İlan")}<select disabled={busy} value={Number(rent)} onChange={e=>setRent(!!+e.target.value)}><option value="0">{t("For sale","Satılık")}</option><option value="1">{t("For rent","Kiralık")}</option></select></label>
+ <label>{t("Property","Mülk türü")}<select disabled={busy} value={property} onChange={e=>{const n=+e.target.value;setProperty(n);setRoom(n===2?5:n===4?7:0)}}>{properties.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
+ <label>{t("Room","Oda")}<select disabled={busy} value={room} onChange={e=>setRoom(+e.target.value)}>{rooms.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
+ <label>{t("Style for design brief","Tasarım metni için stil")}<select disabled={busy} value={style} onChange={e=>setStyle(+e.target.value)}>{styles.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
  <details><summary>{t("English AI editing prompt","İngilizce AI düzenleme komutu")}</summary><textarea readOnly rows={7} value={brief} onFocus={e=>e.target.select()}/></details>
- {base&&<>{upload(t("2 · Furnished version (optional)","2 · Döşenmiş fotoğraf (isteğe bağlı)"),"after")}
+ {base&&<>{pilot&&<button disabled={busy} onClick={furnish}>{t("Furnish with AI · paid owner test","AI ile döşe · ücretli yönetici testi")}</button>}{upload(t("2 · Furnished version (optional)","2 · Döşenmiş fotoğraf (isteğe bağlı)"),"after")}
  {after&&<button onClick={()=>setAfter(undefined)}>{t("Remove design","Tasarımı kaldır")}</button>}
  {upload(t("Add furniture · transparent PNG","Mobilya ekle · şeffaf PNG"),"layer")}
  {active&&<><select aria-label={t("Furniture","Mobilya")} value={index} onChange={e=>select(+e.target.value)}>{items.map((_,i)=><option key={i} value={i}>{t("Object","Nesne")} {i+1}</option>)}</select>

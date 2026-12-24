@@ -1,0 +1,41 @@
+import {requireAdminPermission} from "@/lib/admin-guard";
+import {optionalProviderEnv} from "@/lib/providers/env";
+import {rateLimit} from "@/lib/security";
+const sharp:typeof import("sharp").default=require("sharp");
+export const runtime="nodejs",dynamic="force-dynamic",maxDuration=120;
+const reply=(status:number)=>Response.json({available:status===200},{status,headers:{"Cache-Control":"private,no-store"}});
+async function authorized(req:Request){
+ if(process.env.VERCEL_ENV!=="production"||new URL(req.url).origin!=="https://www.crelavo.com")return false;
+ const a=await requireAdminPermission(req,"owner");
+ return a.ok&&a.context.source==="env-session"&&!!optionalProviderEnv("openai")
+}
+export async function GET(req:Request){return reply(await authorized(req)?200:403)}
+export async function POST(req:Request){
+ if(req.headers.get("origin")!=="https://www.crelavo.com"||req.headers.get("x-stage-confirm")!=="one-paid-edit"||!await authorized(req))return reply(403);
+ const size=Number(req.headers.get("content-length"));
+ if(!Number.isSafeInteger(size)||size<1||size>4000000||req.headers.get("content-type")!=="image/jpeg")return reply(413);
+ const p=new URL(req.url).searchParams;
+ const property=p.get("property")||"",room=p.get("room")||"",style=p.get("style")||"";
+ if(!["Apartment","Villa","Office","House","Commercial unit"].includes(property)||!["Living room","Bedroom","Home office","Dining room","Balcony","Open office","Meeting room","Reception","Kitchen","Terrace","Studio apartment"].includes(room)||!["Modern","Scandinavian","Warm minimalist","Contemporary luxury"].includes(style))return reply(400);
+ if(!rateLimit({key:"owner-staging",limit:3,windowMs:60000}).allowed)return reply(429);
+ try{
+  const raw=Buffer.from(await req.arrayBuffer());
+  const photo=sharp(raw,{limitInputPixels:4000000}),m=await photo.metadata();
+  if(m.format!=="jpeg"||!m.width||!m.height||m.width/m.height<0.5||m.width/m.height>2)return reply(422);
+  const ratio=m.width/m.height,w=ratio>1.22?1536:1024,h=ratio<0.82?1536:1024;
+  const k=Math.min(w/m.width,h/m.height),width=Math.round(k*m.width),height=Math.round(k*m.height);
+  const input=await photo.resize(w,h,{fit:"contain",background:"#888888"}).png().toBuffer();
+  const form=new FormData();
+  form.set("image",new Blob([new Uint8Array(input)],{type:"image/png"}),"room.png");
+  form.set("model","gpt-image-1.5");form.set("quality","medium");form.set("input_fidelity","high");form.set("size",w+"x"+h);
+  form.set("prompt","Virtually furnish this empty "+property+" / "+room+" in "+style+" style for a property listing. Add only movable furnishings appropriate to the space, with realistic scale, lighting, shadows and perspective. Preserve exact camera, geometry, walls, fixtures, windows, doors, flooring, exterior views and any gray margins. Never conceal defects. No people, text or logos.");
+  const r=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+optionalProviderEnv("openai")},body:form,signal:AbortSignal.timeout(100000),redirect:"error"});
+  if(!r.ok)return reply(502);
+  const b=(await r.json()).data?.[0]?.b64_json;
+  if(typeof b!=="string"||b.length>32000000)return reply(502);
+  const output=sharp(Buffer.from(b,"base64"),{limitInputPixels:2000000}),meta=await output.metadata();
+  if(meta.width!==w||meta.height!==h)return reply(502);
+  const jpg=await output.extract({left:Math.floor((w-width)/2),top:Math.floor((h-height)/2),width,height}).jpeg({quality:95}).toBuffer();
+  return new Response(new Uint8Array(jpg),{headers:{"Content-Type":"image/jpeg","Cache-Control":"private,no-store"}});
+ }catch{return reply(502)}
+}
