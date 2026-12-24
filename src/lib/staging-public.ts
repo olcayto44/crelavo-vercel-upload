@@ -73,4 +73,5 @@ export const stagingCopy={
 export type StagingLocale=keyof typeof stagingCopy;
 export const stagingLocales=Object.keys(stagingCopy) as StagingLocale[];
 export const stagingPath=(locale:StagingLocale)=>(locale==="en"?"":"/"+locale)+"/virtual-staging";
-export const stagingLanguages=Object.fromEntries([...stagingLocales,"x-default"].map(code=>[code,"https://www.crelavo.com"+stagingPath(code==="x-default"?"en":code as StagingLocale)]));
+export const stagingTags={en:"en-US",tr:"tr-TR",de:"de-DE",fr:"fr-FR",es:"es",ar:"ar",zh:"zh-Hans"} as const;
+export const stagingLanguages:Record<string,string>=Object.fromEntries([...stagingLocales.map(code=>[stagingTags[code],"https://www.crelavo.com"+stagingPath(code)]),["x-default","https://www.crelavo.com/virtual-staging"]]);

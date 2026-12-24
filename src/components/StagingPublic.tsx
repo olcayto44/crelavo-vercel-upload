@@ -1,9 +1,9 @@
 import {Header} from "./Header";
 import {StagingDemo} from "./StagingDemo";
-import {stagingCopy,stagingLanguages,stagingPath,type StagingLocale} from "@/lib/staging-public";
+import {stagingCopy,stagingTags,stagingLanguages,stagingPath,type StagingLocale} from "@/lib/staging-public";
 import {supportedLanguages} from "@/lib/i18n";
 export function stagingMeta(lang:StagingLocale){
- const [title,description]=stagingCopy[lang],canonical=stagingLanguages[lang];
+ const [title,description]=stagingCopy[lang],canonical=stagingLanguages[stagingTags[lang]];
  return {title,description,alternates:{canonical,languages:stagingLanguages},openGraph:{title,description,url:canonical,images:["https://www.crelavo.com/staging-sample.webp"]}}
 }
 export function StagingPublic({lang}:{lang:StagingLocale}){
