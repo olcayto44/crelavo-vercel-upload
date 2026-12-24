@@ -498,12 +498,39 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
       const recordsKey='crelavo-scene-batch-v2:'+draftKey;
       function referenceChoice(asset,title){
         const box=node('input');box.type='checkbox';box.checked=false;box.disabled=!asset;
-        if(asset){const label=node('label',title+asset.label);label.prepend(box);batchPanel.append(label)}
+        if(asset){const label=node('label',title+(asset.label||''));label.prepend(box);batchPanel.append(label)}
         return box
       }
       const frameChoice=referenceChoice(ref,tr?'Her sahnede Runway ilk karesi olarak paylaşın — ':'Share as first frame for every Runway scene — ');
       const voiceChoice=referenceChoice(audioRef,tr?'Her sahnede PoYo MAGI-2 ses referansı olarak paylaşın — ':'Share as audio reference for every PoYo MAGI-2 scene — ');
-      async function verifySceneMedia(id,scene){
+      const linkScenes=referenceChoice(true,tr?'Aynı modelde her sahneye önceki sahnenin metnini ekle (seçilen aralık içinde)':'Include the previous scene description within this range (same model only)');
+      const inspectFrames=referenceChoice(true,tr?'Üç kareyi cihazda kontrol et. Boş veya hareketsiz görüntüde dur.':'Check three frames locally. Stop on blank or still footage.');
+      async function verifySceneMedia(id,scene,inspect){
+        async function checkFrames(video){
+          const canvas=document.createElement('canvas');canvas.width=48;canvas.height=32;
+          const ctx=canvas.getContext('2d',{willReadFrequently:true});
+          let previous,changed=false,visible=false;
+          for(const part of [0.15,0.5,0.85]){
+            await new Promise((resolve,reject)=>{
+              const timer=setTimeout(()=>reject(Error('seek')),12000);
+              video.onseeked=()=>{clearTimeout(timer);resolve()};
+              video.onerror=()=>{clearTimeout(timer);reject(Error('decode'))};
+              video.currentTime=video.duration*part
+            });
+            ctx.drawImage(video,0,0,48,32);
+            const pixels=ctx.getImageData(0,0,48,32).data;
+            let low=255,high=0,diff=0;
+            for(let i=0;i<pixels.length;i+=4){
+              const light=(pixels[i]+2*pixels[i+1]+pixels[i+2])/4;
+              low=Math.min(low,light);high=Math.max(high,light);
+              if(previous)for(let j=i;j<i+3;j++)diff+=Math.abs(previous[j]-pixels[j])
+            }
+            if(high-low>10)visible=true;
+            if(diff>48*32*3)changed=true;
+            previous=pixels
+          }
+          if(!visible||!changed)throw Error('frame_review')
+        }
         const delivery=await request('/api/studio/video-live-download?id='+encodeURIComponent(id)+'&mode=download',{});
         const u=new URL(delivery.url);
         if(delivery.id!==id||u.origin!=='https://yahegfagwxvixjnybkaw.supabase.co'||!u.pathname.startsWith('/storage/v1/object/sign/studio-video-live-private/'+draftOwner+'/'+id+'/'))throw Error('delivery');
@@ -513,11 +540,12 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
             const timeout=setTimeout(()=>reject(Error('timeout')),30000);
             video.onerror=()=>{clearTimeout(timeout);reject(Error('decode'))};
             video.onloadeddata=()=>{clearTimeout(timeout);resolve()};
-            video.muted=true;video.playsInline=true;video.preload='auto';video.src=u.href
+            if(inspect)video.crossOrigin='anonymous';video.muted=true;video.playsInline=true;video.preload='auto';video.src=u.href
           });
           const [w,h]=scene.aspect.split(':').map(Number);
           if(!(video.videoWidth>0&&video.videoHeight>0&&Math.abs(video.videoWidth/video.videoHeight/(w/h)-1)<0.05&&Math.abs(video.duration-specs[scene.model].seconds)<=0.5))throw Error('media')
-        }finally{video.onerror=video.onloadeddata=null;video.removeAttribute('src');video.load()}
+          if(inspect)await checkFrames(video)
+        }finally{video.onseeked=null;video.onerror=video.onloadeddata=null;video.removeAttribute('src');video.load()}
       }
       function renderBatchLog(){if(!scoped())return;batchLog.replaceChildren();let rows=[];try{const raw=sessionStorage.getItem(recordsKey);if(raw&&raw.length<20000){const parsed=JSON.parse(raw);if(Array.isArray(parsed))rows=parsed.slice(-30)}}catch{}for(const r of rows){if(!r||!Number.isInteger(r.index)||!specs[r.model]||!/^[0-9a-f-]{36}$/i.test(r.id)||!['sending','reserved','settled','stopped','unconfirmed','settled_review'].includes(r.state))continue;batchLog.append(node('small','#'+r.index+' · '+specs[r.model].name+' · '+r.id.slice(0,8)+' · '+r.state))}const active=activeSceneBatches.get(draftOwner);beginBatch.disabled=Boolean(active);stopBatch.disabled=!active}
       function recordScene(row){if(session?.userId!==draftOwner)return;let rows=[];try{const raw=sessionStorage.getItem(recordsKey);if(raw&&raw.length<20000){const p=JSON.parse(raw);if(Array.isArray(p))rows=p.slice(-30)}}catch{}rows=rows.filter(x=>x?.id!==row.id);rows.push(row);sessionStorage.setItem(recordsKey,JSON.stringify(rows.slice(-30)));renderBatchLog()}
@@ -526,14 +554,21 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
       beginBatch.onclick=async()=>{if(!scoped()||activeSceneBatches.has(draftOwner))return;
         const rows=list.value.split('\n').map(x=>x.trim()).filter(Boolean),notes=common.value.trim(),first=Number(from.value),last=Number(to.value);
         if(!Number.isInteger(first)||!Number.isInteger(last)||first<1||last<first||last>rows.length||rows.length>30){info.textContent=tr?'Geçerli sahne aralığı girin.':'Enter a valid scene range.';return}
+        const link=linkScenes.checked,inspect=inspectFrames.checked;
         const chosen=rows.slice(first-1,last).map((text,i)=>{const model=specs[overrides[first-1+i]]?overrides[first-1+i]:select.value;return {index:first+i,model,prompt:notes?notes+'\n\n'+text:text,aspect:model==='magi'?planRatio.value:'16:9'}});
+        if(link){
+          if(chosen.some(r=>r.model!==chosen[0].model)){info.textContent=tr?'Bağlantı için tek model seçin.':'Choose one model for linked scenes.';return}
+          for(let i=1;i<chosen.length;i++){
+            chosen[i].prompt=(notes?notes+'\n\n':'')+(tr?'Önceki sahne: ':'Previous scene: ')+rows[first+i-2]+(tr?'\nKarakteri, kıyafeti ve ışığı koruyarak devam et: ':'\nContinue with consistent character, wardrobe and lighting: ')+rows[first+i-1]
+          }
+        }
         if(chosen.some(r=>!specs[r.model]||r.prompt.length>(r.model==='magi'?1500:1000)||!['16:9','9:16','1:1'].includes(r.aspect))){info.textContent=tr?'Sahne metni veya model geçersiz.':'Invalid scene prompt or model.';return}
         const frame=frameChoice.checked?ref:null,voice=voiceChoice.checked?audioRef:null;
         const referencesCurrent=()=> (!frame||productionImageReference===frame&&frame.owner===draftOwner&&frame.epoch===epoch)&&(!voice||productionAudioReference===voice&&voice.owner===draftOwner&&voice.epoch===epoch);
         if(!referencesCurrent()||chosen.some(r=>r.aspect!==chosen[0].aspect||frame&&r.model!=='runway'||voice&&r.model!=='magi')){info.textContent=tr?'Tüm sahneler aynı oranda olmalı. Görsel için yalnız Runway, ses için yalnız MAGI-2 seçin ve referansı kontrol edin.':'Use the same aspect ratio throughout. Check references and use only Runway for images or only MAGI-2 for audio.';return}
         const transfer=frame?'Runway · '+frame.label:voice?'PoYo MAGI-2 · '+voice.label:'';
         const cap=chosen.reduce((v,r)=>v+specs[r.model].credits,0);
-        if(!confirm((transfer?(tr?'Her sahne için paylaşılacak referans — ':'Reference shared for each scene — ')+transfer+'\n':'')+(tr?'Seçilen '+chosen.length+' sahne için en fazla ':'Approve up to '+chosen.length+' scenes for a maximum of ')+cap+(tr?' üretim kredisi. Sahne metinleri seçili sağlayıcıya gönderilir. Yeni deneme öncesi geçmişi kontrol edin. Onaylıyor musunuz?':' production credits. Scene prompts are sent to the selected providers. Check history before restarting. Proceed?')))return;
+        if(!confirm((link?(tr?'Önceki sahne metni aynı sağlayıcıyla paylaşılacak.\n':'Previous scene text will be shared with the same provider.\n'):'')+(transfer?(tr?'Her sahne için paylaşılacak referans — ':'Reference shared for each scene — ')+transfer+'\n':'')+(tr?'Seçilen '+chosen.length+' sahne için en fazla ':'Approve up to '+chosen.length+' scenes for a maximum of ')+cap+(tr?' üretim kredisi. Sahne metinleri seçili sağlayıcıya gönderilir. Yeni deneme öncesi geçmişi kontrol edin. Onaylıyor musunuz?':' production credits. Scene prompts are sent to the selected providers. Check history before restarting. Proceed?')))return;
         frameChoice.checked=voiceChoice.checked=false;const batch={stop:false};activeSceneBatches.set(draftOwner,batch);renderBatchLog();const live=()=>scoped()&&referencesCurrent()&&!batch.stop&&activeSceneBatches.get(draftOwner)===batch;let completed=0;
         try{
           for(const scene of chosen){if(!live())break;const model=scene.model,magi=model==='magi',endpoint=magi?'/api/studio/video-live-reservation':model==='wan'?'/api/studio/wan-customer':'/api/studio/runway-customer',input=magi?{modelId:'magi-2',packId:'controlled_1080p_video_test',duration:4,aspect:scene.aspect,prompt:scene.prompt,...(voice?{audioReferenceId:voice.id,confirmAudioTransfer:true}:{})}:{prompt:scene.prompt,...(frame?{referenceId:frame.id,confirmReferenceTransfer:true}:{})};
@@ -542,7 +577,7 @@ function planning(){if(project&&serverPlanning?.projectId===project.id&&serverPl
             const row={index:scene.index,model,id:crypto.randomUUID(),state:'sending'};recordScene(row);
             try{const payload=magi?{action:'reserve',id:row.id,quote:input,planHash:quote.planHash,confirmHold:true}:{action:'reserve',id:row.id,...input,planHash:quote.planHash,confirmHold:true};const response=await request(endpoint,payload);if(response.state!=='reserved'&&response.state!=='settled')throw Error('reserve_state');row.state='reserved';recordScene(row)}catch(error){row.state='unconfirmed';recordScene(row);throw error}
             const deadline=Date.now()+10*60*1000;let settled=false;
-            while(live()&&Date.now()<deadline){const history=await request(endpoint);if(!live())break;if(!Array.isArray(history.entries))throw Error('history');const job=history.entries.find(x=>x.id===row.id);if(!job)throw Error('history_missing');if(job.state==='settled'&&job.downloadEnabled===true&&job.credits===specs[model].credits){row.state='settled_review';recordScene(row);try{await verifySceneMedia(row.id,scene)}catch{if(scoped())info.textContent=tr?'Üretim tamamlandı ancak video doğrulanamadı. Tekrar üretmeden geçmişten kontrol edin.':'Production settled but video verification failed. Review history before resubmitting.';return}row.state='settled';recordScene(row);completed++;settled=true;break}if(!['reserved','claimed','submitted','processing','running','queued'].includes(job.state)||['failed','refunded','cancelled','reconcile_required'].includes(job.attemptState)){row.state='unconfirmed';recordScene(row);throw Error('job_review')}await new Promise(resolve=>setTimeout(resolve,15000))}
+            while(live()&&Date.now()<deadline){const history=await request(endpoint);if(!live())break;if(!Array.isArray(history.entries))throw Error('history');const job=history.entries.find(x=>x.id===row.id);if(!job)throw Error('history_missing');if(job.state==='settled'&&job.downloadEnabled===true&&job.credits===specs[model].credits){row.state='settled_review';recordScene(row);try{await verifySceneMedia(row.id,scene,inspect)}catch{if(scoped())info.textContent=tr?'Üretim tamamlandı ancak video doğrulanamadı. Tekrar üretmeden geçmişten kontrol edin.':'Production settled but video verification failed. Review history before resubmitting.';return}row.state='settled';recordScene(row);completed++;settled=true;break}if(!['reserved','claimed','submitted','processing','running','queued'].includes(job.state)||['failed','refunded','cancelled','reconcile_required'].includes(job.attemptState)){row.state='unconfirmed';recordScene(row);throw Error('job_review')}await new Promise(resolve=>setTimeout(resolve,15000))}
             if(!settled){row.state='stopped';recordScene(row);break}
           }
           if(scoped())info.textContent=completed+(tr?' sahne doğrulandı. Kalanları başlatmadan önce üretim geçmişini kontrol edin.':' scenes verified. Check history before starting remaining scenes.');
