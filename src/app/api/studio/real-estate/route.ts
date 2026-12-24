@@ -1,3 +1,4 @@
+import {levels} from "@/lib/staging-levels";
 import {requireAdminPermission} from "@/lib/admin-guard";
 import {optionalProviderEnv} from "@/lib/providers/env";
 import {rateLimit} from "@/lib/security";
@@ -15,6 +16,7 @@ export async function POST(req:Request){
  const size=Number(req.headers.get("content-length"));
  if(!Number.isSafeInteger(size)||size<1||size>4000000||req.headers.get("content-type")!=="image/jpeg")return reply(413);
  const p=new URL(req.url).searchParams;
+ const level=levels.find(v=>v.id===p.get("level"));if(!level)return reply(400);
  const property=p.get("property")||"",room=p.get("room")||"",style=p.get("style")||"";
  if(!["Apartment","Villa","Office","House","Commercial unit"].includes(property)||!["Living room","Bedroom","Home office","Dining room","Balcony","Open office","Meeting room","Reception","Kitchen","Terrace","Studio apartment"].includes(room)||!["Modern","Scandinavian","Warm minimalist","Contemporary luxury"].includes(style))return reply(400);
  if(!rateLimit({key:"owner-staging",limit:3,windowMs:60000}).allowed)return reply(429);
@@ -28,7 +30,7 @@ export async function POST(req:Request){
   const form=new FormData();
   form.set("image",new Blob([new Uint8Array(input)],{type:"image/png"}),"room.png");
   form.set("model","gpt-image-1.5");form.set("quality","medium");form.set("input_fidelity","high");form.set("size",w+"x"+h);
-  form.set("prompt","Virtually furnish this empty "+property+" / "+room+" in "+style+" style for a property listing. Add only movable furnishings appropriate to the space, with realistic scale, lighting, shadows and perspective. Preserve exact camera, geometry, walls, fixtures, windows, doors, flooring, exterior views and any gray margins. Never conceal defects. No people, text or logos.");
+  form.set("prompt","Virtually furnish this empty "+property+" / "+room+" in "+style+" style for a property listing. "+level.brief+" Change the furnishing budget only. Do not remodel or upgrade finishes, lighting fixtures, ceilings or built-ins. Leave circulation paths clear. Add only movable furnishings appropriate to the space, with realistic scale, lighting, shadows and perspective. Preserve exact camera, geometry, walls, fixtures, windows, doors, flooring, exterior views and any gray margins. Never conceal defects. No people, text or logos.");
   const r=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+optionalProviderEnv("openai")},body:form,signal:AbortSignal.timeout(100000),redirect:"error"});
   if(!r.ok)return reply(502);
   const b=(await r.json()).data?.[0]?.b64_json;
