@@ -47,7 +47,25 @@ try{
   await page.getByRole("group",{name:"Timeline history"}).getByRole("button",{name:/Undo/}).click();
   await heading.getByText(/1 clips/).waitFor();
   assert.equal(paidCalls,0);assert.equal(uploads,0);assert.deepEqual(errors,[]);
-  console.log("PASS actual local video scene split + undo "+JSON.stringify(viewport));await ctx.close();
+  console.log("PASS actual local video scene split + undo "+JSON.stringify(viewport));
+  const staging=await ctx.newPage();
+  staging.setDefaultTimeout(12000);
+  await staging.goto(origin+"/dashboard/real-estate?lang=tr");
+  await staging.getByRole("heading",{name:"Sanal emlak dekorasyonu"}).waitFor();
+  const sample=async color=>({name:"room.png",mimeType:"image/png",buffer:Buffer.from(await staging.evaluate(color=>{
+    const c=document.createElement("canvas");c.width=640;c.height=400;const g=c.getContext("2d");g.fillStyle=color;g.fillRect(0,0,640,400);return c.toDataURL().split(",")[1]
+  },color),"base64")});
+  const files=staging.locator('input[type="file"]');
+  await files.nth(0).setInputFiles(await sample("red"));
+  await files.nth(1).setInputFiles(await sample("blue"));
+  await staging.getByText("Karşılaştırmayı indir",{exact:true}).waitFor();
+  await staging.waitForFunction(()=>{const g=document.querySelector("main canvas")?.getContext("2d");return g&&g.getImageData(50,50,1,1).data[0]===255&&g.getImageData(550,50,1,1).data[2]===255});
+  await files.nth(2).setInputFiles(await sample("lime"));
+  await staging.getByText("Nesneyi kaldır",{exact:true}).waitFor();
+  const [download]=await Promise.all([staging.waitForEvent("download"),staging.getByText("Dekore edilmiş JPG indir",{exact:true}).click()]);
+  assert.equal(download.suggestedFilename(),"crelavo-staged.jpg");assert.equal(await download.failure(),null);
+  assert.equal(paidCalls,0);assert.equal(uploads,0);
+  console.log("PASS local staging comparison and download "+JSON.stringify(viewport));await ctx.close();
  }
 }finally{await browser?.close();await rm(dir,{recursive:true,force:true});}
 
