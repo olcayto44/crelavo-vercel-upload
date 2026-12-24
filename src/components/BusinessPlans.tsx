@@ -10,7 +10,22 @@ import { useState, useEffect } from "react";
 type Cycle = "monthly" | "annual";
 export function BusinessPlans({locale: language,checkoutLinks}: {locale: SupportedLanguage;checkoutLinks:Record<string,string>}) {
   const [available,setAvailable]=useState<Record<string,boolean>>({});
-  useEffect(()=>{const c=new AbortController();fetch("/api/business/plans",{signal:c.signal}).then(r=>r.ok?r.json():{}).then(setAvailable).catch(()=>{});return ()=>c.abort()},[]);
+  useEffect(()=>{
+    const c=new AbortController();
+    async function verify(){
+      try{
+        const r=await fetch("/api/business/plans",{signal:c.signal});
+        if(!r.ok)throw Error("plans");
+        const result=await r.json();
+        if(!c.signal.aborted)setAvailable(result??{});
+      }catch{if(!c.signal.aborted)setAvailable({})}
+    }
+    function visible(){if(document.visibilityState==="visible")void verify()}
+    void verify();
+    window.addEventListener("online",visible);
+    document.addEventListener("visibilitychange",visible);
+    return ()=>{c.abort();window.removeEventListener("online",visible);document.removeEventListener("visibilitychange",visible)}
+  },[]);
   const copy = packageCopy[language];
   const packages = campaignPackages(language);
   function inquiry(name:string, price:string) {
@@ -62,9 +77,9 @@ export function BusinessPlans({locale: language,checkoutLinks}: {locale: Support
       </div>
       <details style={{marginTop:20}}>
         <summary style={{cursor:"pointer",color:"var(--cyan)"}}>{copy.compare}</summary>
-        <div style={{overflowX:"auto"}}>
+        <div role="region" tabIndex={0} aria-label={copy.compare} style={{overflowX:"auto"}}>
           <table style={{width:"100%",textAlign:"start",minWidth:570}}>
-            <thead><tr><th>{copy.title}</th>{packages.map(p=><th key={p.name}>{p.name}</th>)}</tr></thead>
+            <thead><tr><th scope="col">{copy.title}</th>{packages.map(p=><th scope="col" key={p.name}>{p.name}</th>)}</tr></thead>
             <tbody>{[copy.month,copy.year,...copy.labels].map((label,i)=>
               <tr key={label}><th scope="row" style={{padding:8,textAlign:"start"}}>{label}</th>
                 {packages.map(p=><td key={p.name} style={{textAlign:"center"}}><bdi>{[p.monthly,p.annual,...p.values][i]}</bdi></td>)}

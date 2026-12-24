@@ -86,11 +86,7 @@ export function AdminUsersManager() {
 
   const matchesQuery = (user: AdminUser, clean: string) =>
     !clean ||
-    user.id.toLowerCase().includes(clean) ||
-    user.name.toLowerCase().includes(clean) ||
-    user.email.toLowerCase().includes(clean) ||
-    user.ip.toLowerCase().includes(clean) ||
-    user.country.toLowerCase().includes(clean);
+    [user.id,user.name,user.email,user.ip,user.country,user.city].some(value=>String(value??"").toLowerCase().includes(clean));
 
   const filteredUsers = useMemo(() => {
     const clean = query.toLowerCase().trim();
@@ -127,8 +123,8 @@ export function AdminUsersManager() {
           Her üyeye tıklayınca kendi detay sayfası açılır. Detayda ID, e-posta, ülke, kayıt tarihi, kredi paketi, kullanılan/kalan kredi, üretim geçmişi, kredi yükleme, engelleme, askıya alma, silme ve e-posta cevap alanı bulunur.
         </p>
         <div className="field">
-          <label>Üye ara</label>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ad, e-posta, user ID, IP veya ülke yaz..." />
+          <label htmlFor="member-filter">Üye ara</label>
+          <input id="member-filter" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ad, e-posta, user ID, IP, şehir veya ülke yaz..." />
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <button className="btn secondary" type="button" onClick={loadUsers} disabled={loading}>{loading ? "Yükleniyor..." : "Canlı veriyi yenile"}</button>
@@ -154,7 +150,7 @@ export function AdminUsersManager() {
             <span className="btn">Detay aç</span>
           </Link>
         ))}
-        {!filteredUsers.length && !adminUsers.length ? <section className="card admin-wide-card"><p className="form-message">Aramayla eşleşen kayıt yok.</p></section> : null}
+        {!filteredUsers.length ? <section className="card admin-wide-card"><p className="form-message">{query.trim()?"Aramayla eşleşen üye yok.":partial.auth?"Üye bilgileri eksik. Yeniden deneyin.":"Üye kaydı bulunamadı."}</p></section> : null}
       </section>
 
       <section className="card admin-wide-card">

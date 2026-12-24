@@ -25,6 +25,7 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
     const list=form.elements.namedItem("emails") as HTMLTextAreaElement;
     if(list.value.trim()&&!window.confirm("Mevcut alıcı listesini değiştirmek istiyor musunuz?"))return;
     (form.elements.namedItem("confirm") as HTMLInputElement).checked=false;
+    (form.elements.namedItem("reminder") as HTMLInputElement).checked=false;
     list.value="";
     setBusy(true);setMessage("");
     try{
@@ -87,7 +88,7 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
         }
         if(e.nativeEvent.target===form.elements.namedItem("country")||e.nativeEvent.target===form.elements.namedItem("day")){
           (form.elements.namedItem("emails") as HTMLTextAreaElement).value="";
-          setMessage("");
+          setMessage(e.nativeEvent.target===form.elements.namedItem("country")?"Pazar değişti. Mesajların dilini ve alıcı listesini tekrar kontrol edin.":"");
         }
       }}>
         {company?<><label>E-posta<input required type="email" name="email" maxLength={254}/></label>
@@ -122,7 +123,7 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
           <button type="button" className="btn secondary" disabled={busy} onClick={e=>{
             const form=e.currentTarget.form!,d=makeDraft(String(new FormData(form).get("country")),"follow");
             const body=form.elements.namedItem("reminderBody") as HTMLTextAreaElement;
-            if(body.value&&!window.confirm("Takip taslağı değiştirilsin mi?"))return;
+            if((body.value||(form.elements.namedItem("reminderSubject") as HTMLInputElement).value)&&!window.confirm("Takip taslağı değiştirilsin mi?"))return;
             body.value=d.body;
             (form.elements.namedItem("reminderSubject") as HTMLInputElement).value=d.subject;
             (form.elements.namedItem("reminder") as HTMLInputElement).checked=false;
