@@ -28,7 +28,16 @@ for(const path of businessPaths){
   if(matches.length!==1)throw Error("Missing or duplicate Business URL "+path);
   for(const alt of businessPaths)if(!matches[0].includes('href="https://www.crelavo.com'+alt+'"'))throw Error("Missing Business alternate "+alt);
 }
-const groups=localized.filter(block=>!businessPaths.has(entryPath(block)));
+const {stagingLocales,stagingPath}=load("src/lib/staging-public.ts");
+const stagingPaths=new Set(stagingLocales.map(stagingPath));
+if(stagingPaths.size!==7)throw Error("Expected seven staging locales");
+for(const path of stagingPaths){
+ const matches=localized.filter(block=>entryPath(block)===path);
+ if(matches.length!==1)throw Error("Missing or duplicate staging URL "+path);
+ for(const alt of stagingPaths)if(!matches[0].includes('href="https://www.crelavo.com'+alt+'"'))throw Error("Missing staging alternate "+alt);
+}
+console.log("PASS seven virtual staging URLs and alternates");
+const groups=localized.filter(block=>!businessPaths.has(entryPath(block))&&!stagingPaths.has(entryPath(block)));
 if(groups.length !== activePaths.size) throw new Error("Expected "+activePaths.size+" localized category sitemap entries; received "+groups.length);
 const allSitemapPaths=new Set([...xml.matchAll(/<loc>(.*?)<\/loc>/gs)].map(m=>new URL(m[1]).pathname));
 for(const path of retiredPaths)if(allSitemapPaths.has(path))throw Error("Retired category in sitemap: "+path);
