@@ -60,10 +60,15 @@ try{
   await files.nth(1).setInputFiles(await sample("blue"));
   await staging.getByText("Karşılaştırmayı indir",{exact:true}).waitFor();
   await staging.waitForFunction(()=>{const g=document.querySelector("main canvas")?.getContext("2d");return g&&g.getImageData(50,50,1,1).data[0]===255&&g.getImageData(550,50,1,1).data[2]===255});
+  await staging.getByRole("button",{name:"Karşılaştır",exact:true}).press("ArrowRight");
+  await staging.getByRole("button",{name:"Ultra lüks"}).click();
+  assert.equal(await staging.getByText("Karşılaştırmayı indir",{exact:true}).count(),0);
+  await staging.getByRole("button",{name:/Orta sınıf/}).click();
+  await staging.getByText("Karşılaştırmayı indir",{exact:true}).waitFor();
   await files.nth(2).setInputFiles(await sample("lime"));
   await staging.getByText("Nesneyi kaldır",{exact:true}).waitFor();
   const [download]=await Promise.all([staging.waitForEvent("download"),staging.getByText("Dekore edilmiş JPG indir",{exact:true}).click()]);
-  assert.equal(download.suggestedFilename(),"crelavo-staged.jpg");assert.equal(await download.failure(),null);
+  assert.equal(download.suggestedFilename(),"crelavo-standard-staged.jpg");assert.equal(await download.failure(),null);
   assert.equal(paidCalls,0);assert.equal(uploads,0);
   console.log("PASS local staging comparison and download "+JSON.stringify(viewport));await ctx.close();
  }
