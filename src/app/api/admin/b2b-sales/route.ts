@@ -1,3 +1,4 @@
+import {researchDay} from "@/lib/b2b-calendar";
 import {requireAdminPermission} from "@/lib/admin-guard";
 import {supabaseAdmin} from "@/lib/supabase";
 import {b2bMarkets,b2bSectors} from "@/lib/b2b-research";
@@ -10,6 +11,12 @@ async function writable(req:Request){return await auth(req)&&process.env.VERCEL_
 export async function GET(req:Request){
  if(!await auth(req))return reply({error:"Admin access required."},403);
  try{const db=supabaseAdmin(),p=new URL(req.url).searchParams;
+ if(p.get("view")==="analysis-day"){
+ const day=researchDay(),start=new Date(day+"T00:00:00+03:00");
+ const counts=await Promise.all(["completed","failed"].map(status=>db.from("b2b_ai_analysis").select("company_key",{count:"exact",head:true}).eq("status",status).gte("updated_at",start.toISOString()).lt("updated_at",new Date(start.getTime()+86400000).toISOString())));
+ if(counts.some(c=>c.error||c.count==null))return reply({error:"Analiz sayıları alınamadı."},503);
+ return reply({day,completed:counts[0].count,failed:counts[1].count});
+ }
  if(p.get("view")==="conversion"){const r=await db.rpc("b2b_conversion_summary");return r.error||!r.data?.[0]?reply({error:"Rapor alınamadı."},503):reply(r.data[0]);}
  if(p.get("view")==="verified"){const r=await db.rpc("b2b_verified_sales");return r.error?reply({error:"Satışlar alınamadı."},503):reply({sales:r.data});}
  if(p.get("view")==="summary"){
