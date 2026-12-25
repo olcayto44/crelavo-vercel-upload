@@ -8,6 +8,7 @@ import {isSpaceSelection} from "./space-design-options";
 import {levels} from "./staging-levels";
 import {reviewSpaceImages} from "./space-design-review.server";
 import {z} from "zod";
+import {publicProviderRates,estimateImageUsage} from "./provider-public-rates";
 const optionsSchema=z.object({property:z.string().max(80),room:z.string().max(80),style:z.string().max(80),keep:z.string().max(300),replace:z.string().max(300),brandColors:z.string().regex(/^(#[0-9a-f]{6}(,#[0-9a-f]{6}){0,4})?$/i)}).strict();
 export async function produceSpaceDesign(userId:string,jobId:string){
  if(process.env.SPACE_DESIGN_GENERATE_ENABLED!=="true")throw Error("generation_disabled");
@@ -32,17 +33,18 @@ export async function produceSpaceDesign(userId:string,jobId:string){
  const ratio=m.width/m.height,w=ratio>1.22?1536:1024,h=ratio<0.82?1536:1024,k=Math.min(w/m.width,h/m.height),width=Math.round(k*m.width),height=Math.round(k*m.height);
  const input=await sharp(original).resize(w,h,{fit:"contain",background:"#888888"}).png().toBuffer();
  const form=new FormData();form.append("image[]",new Blob([new Uint8Array(input)],{type:"image/png"}),"room.png");
- form.set("model","gpt-image-1.5");form.set("quality","medium");form.set("input_fidelity","high");form.set("size",w+"x"+h);
+ form.set("model",publicProviderRates.image.model);form.set("quality","medium");form.set("output_format","png");form.set("size",w+"x"+h);
  form.set("prompt",spaceDesignPrompt(p.property,p.room,p.style,level.brief,p));
  const response=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+key},body:form,redirect:"error",signal:AbortSignal.timeout(100000)});
  if(!response.ok)throw Error("generation_requires_reconciliation");
- const b=(await response.json()).data?.[0]?.b64_json;
+ const payload=await response.json(),b=payload.data?.[0]?.b64_json;
+ const generationCostEstimate=estimateImageUsage(payload.usage);
  if(typeof b!=="string"||b.length>32000000)throw Error("invalid_generation_result");
  const image=sharp(Buffer.from(b,"base64"),{limitInputPixels:2000000}),meta=await image.metadata();
  if(meta.width!==w||meta.height!==h)throw Error("invalid_generation_dimensions");
  const design=await image.extract({left:Math.floor((w-width)/2),top:Math.floor((h-height)/2),width,height}).jpeg({quality:94}).toBuffer();
  const geometry=await reviewSpaceImages(original,design);
  if(!geometry.approved)throw Error("geometry_rejected");
- return {bytes:design,original,design,review:geometry.review};
+ return {bytes:design,original,design,review:geometry.review,generationCostEstimate,reviewCostEstimate:geometry.costEstimate};
 }
 // No automatic retries. Commercial reservation, cost evidence and runtime registration are pending.
