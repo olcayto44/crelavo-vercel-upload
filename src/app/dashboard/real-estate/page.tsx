@@ -16,6 +16,7 @@ export default function Room(){
  const [tr,setTr]=useState(false),[rent,setRent]=useState(false),[room,setRoom]=useState(0),[style,setStyle]=useState(0);
  const [base,setBase]=useState<HTMLImageElement>(),[tier,setTier]=useState(1),[designs,setDesigns]=useState<Record<number,HTMLImageElement|undefined>>({}),[items,setItems]=useState<Layer[]>([]),[index,select]=useState(0),[split,setSplit]=useState(50);
  const [busy,setBusy]=useState(false),[error,notify]=useState("");
+ const [compareAll,setCompareAll]=useState(false);
  const canvas=useRef<HTMLCanvasElement>(null),drag=useRef<{x:number;y:number}|null>(null);
  const t=(en:string,tu:string)=>tr?tu:en;
  useEffect(()=>{setTr(new URLSearchParams(location.search).get("lang")==="tr")},[]);
@@ -132,7 +133,14 @@ export default function Room(){
  <label>{t("Size","Boyut")}<input type="range" min="5" max="100" value={Math.round(active.size*100)} onChange={e=>change({size:+e.target.value/100})}/></label>
  <button onClick={()=>{setItems(items.filter((_,i)=>i!==index));select(0)}}>{t("Remove object","Nesneyi kaldır")}</button></>}</>}
  <span role="status">{busy?t("Loading…","Yükleniyor…"):error}</span></aside>
- <section><strong>{t(level.en,level.tr)}</strong>{!base?<div className={css.empty}>{t("Choose a space photo to begin.","Başlamak için mekân fotoğrafı seçin.")}</div>:<>
+ <section><strong>{t(level.en,level.tr)}</strong>
+ {base&&<><button type="button" aria-expanded={compareAll} onClick={()=>setCompareAll(v=>!v)}>{compareAll?t("Hide all levels","Tüm sınıfları gizle"):t("Compare all four levels","Dört sınıfı karşılaştır")}</button>
+ {compareAll&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,220px),1fr))",gap:12,margin:"12px 0"}}>
+ {levels.map((v,i)=><div key={v.id} style={{border:"1px solid currentColor",borderRadius:8,padding:8,minWidth:0}}>
+ <button type="button" disabled={busy} aria-pressed={tier===i} onClick={()=>{if(i===tier)return;if(items.length&&!confirm(t("Remove manual objects to switch levels?","Seviye değiştirmek için elle eklenen nesneler kaldırılsın mı?")))return;setItems([]);select(0);setTier(i);setSplit(50);notify("")}}>{t(v.en,v.tr)}</button>
+ {designs[i]?<canvas aria-label={t(v.en,v.tr)} style={{width:"100%",height:"auto",display:"block",marginTop:8}} ref={el=>{const img=designs[i];if(!el||!img)return;const k=Math.min(1,640/img.width);el.width=Math.round(img.width*k);el.height=Math.round(img.height*k);el.getContext("2d")?.drawImage(img,0,0,el.width,el.height)}}/>:<p>{t("Not generated yet","Henüz üretilmedi")}</p>}
+ <small>{tr?v.hint:v.brief}</small></div>)}</div>}</>}
+ {!base?<div className={css.empty}>{t("Choose a space photo to begin.","Başlamak için mekân fotoğrafı seçin.")}</div>:<>
  <div className={css.frame}><canvas ref={canvas} style={{touchAction:active?"none":"auto"}} onPointerDown={e=>{if(!active)return;const r=e.currentTarget.getBoundingClientRect();drag.current={x:(e.clientX-r.left)/r.width-active.x,y:(e.clientY-r.top)/r.height-active.y};e.currentTarget.setPointerCapture(e.pointerId)}} onLostPointerCapture={()=>drag.current=null} onPointerMove={e=>{if(!drag.current||!e.currentTarget.hasPointerCapture(e.pointerId))return;const r=e.currentTarget.getBoundingClientRect(),clamp=(x:number)=>Math.min(1,Math.max(0,x));change({x:clamp((e.clientX-r.left)/r.width-drag.current.x),y:clamp((e.clientY-r.top)/r.height-drag.current.y)})}}/>
  {ready&&<button className={css.handle} aria-label={t("Compare","Karşılaştır")} style={{left:"clamp(19px,"+split+"%,calc(100% - 19px))"}} onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={e=>{
  if(!e.currentTarget.hasPointerCapture(e.pointerId))return;
