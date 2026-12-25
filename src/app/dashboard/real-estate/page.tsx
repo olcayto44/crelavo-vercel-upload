@@ -10,7 +10,7 @@ const translations:Record<string,string>={"Apartment":"Daire","Villa":"Villa","H
 const pair=(v:string)=>[v,translations[v]||v];
 const properties=spaceGroups.flatMap(g=>Array.from(g.types,pair));
 const styles=spaceStyles.map(pair);
-type Layer={img:HTMLImageElement;x:number;y:number;size:number};
+type Layer={img:HTMLImageElement;x:number;y:number;size:number;kind?:"logo"|"furniture"};
 export default function Room(){
  const [property,setProperty]=useState(0),[pilot,setPilot]=useState(false);
  useEffect(()=>{fetch("/api/studio/real-estate",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>setPilot(d?.available===true)).catch(()=>{})},[]);
@@ -42,12 +42,12 @@ export default function Room(){
    if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>12*1024*1024)throw Error();
    const img=new Image();img.src=url;await img.decode();
    const pixels=img.width*img.height;
-   if(!pixels||pixels>(kind==="layer"?4000000:18000000))throw Error();
+   if(!pixels||pixels>((kind==="layer"||kind==="logo")?4000000:18000000))throw Error();
    if(kind==="base"){if(resetDesigns())setBase(img)}
    else if(kind==="after"&&base){
     if(Math.abs(img.width*base.height/(img.height*base.width)-1)>.01){notify(t("Use the original aspect ratio.","Orijinal fotoğrafın en boy oranını kullanın."));return}
     setAfter(img);setSplit(50)
-   }else if(kind==="layer"){setItems(prev=>[...prev,{img,x:.5,y:.6,size:.3}]);select(items.length);setSplit(0)}
+   }else if(kind==="layer"||kind==="logo"){if(items.length>=6)return;setItems(prev=>[...prev,{img,x:.5,y:kind==="logo"?.25:.6,size:kind==="logo"?.18:.3,kind:kind==="logo"?"logo":"furniture"}]);select(items.length);setSplit(0)}
   }catch{notify(t("Use JPG, PNG or WebP up to 12 MB. Rooms up to 18 MP, furniture up to 4 MP.","JPG, PNG veya WebP yükleyin. En fazla 12 MB, oda 18 MP, mobilya 4 MP."))}
   finally{URL.revokeObjectURL(url);setBusy(false)}
  }
@@ -113,7 +113,7 @@ export default function Room(){
  // Commercial exports remain closed until server-side settlement and private delivery are implemented.
  function save(_n:number){notify(t("Paid image delivery is not available yet.","Kredili görsel teslimatı henüz açık değil."))}
  function saveTransition(){notify(t("Paid video delivery is not available yet.","Kredili video teslimatı henüz açık değil."))}
- function upload(label:string,kind:string){return <label>{label}<input type="file" disabled={busy||(kind==="layer"&&items.length>=6)} accept="image/png,image/webp,image/jpeg" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void load(file,kind)}}/></label>}
+ function upload(label:string,kind:string){return <label>{label}<input type="file" disabled={busy||((kind==="layer"||kind==="logo")&&items.length>=6)} accept="image/png,image/webp,image/jpeg" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void load(file,kind)}}/></label>}
  return <main className={css.app} lang={lang} dir={lang==="ar"?"rtl":"ltr"}>
  <header><strong>CRELAVO / SPACE DESIGN</strong><select aria-label="Language" value={lang} onChange={e=>{const next=parseSpaceLanguage(e.target.value);setLang(next);const url=new URL(location.href);url.searchParams.set("lang",next);history.replaceState(null,"",url)}}>{spaceLanguages.map(v=><option key={v} value={v}>{spaceLanguageNames[v]}</option>)}</select></header>
  <h1>{t("AI Space Design Studio","AI Mekân Tasarım Stüdyosu")}</h1>
@@ -143,7 +143,9 @@ export default function Room(){
  {base&&<>{pilot&&<button disabled={busy} onClick={furnish}>{t("Furnish with AI · paid owner test","AI ile döşe · ücretli yönetici testi")}</button>}{upload(t("2 · Furnished version (optional)","2 · Döşenmiş fotoğraf (isteğe bağlı)"),"after")}
  {after&&<button onClick={()=>setAfter(undefined)}>{t("Remove design","Tasarımı kaldır")}</button>}
  {upload(t("Add furniture · transparent PNG","Mobilya ekle · şeffaf PNG"),"layer")}
- {active&&<><select aria-label={t("Furniture","Mobilya")} value={index} onChange={e=>select(+e.target.value)}>{items.map((_,i)=><option key={i} value={i}>{t("Object","Nesne")} {i+1}</option>)}</select>
+ {upload(t("Add original brand logo · PNG","Orijinal marka logosu ekle · PNG"),"logo")}
+ <small>{t("Logo is a movable overlay, not an AI-generated sign.","Logo, AI tarafından oluşturulan tabela değil, taşınabilir bir görsel katmandır.")}</small>
+ {active&&<><select aria-label={t("Furniture","Mobilya")} value={index} onChange={e=>select(+e.target.value)}>{items.map((_,i)=><option key={i} value={i}>{items[i].kind==="logo"?t("Logo","Logo"):t("Object","Nesne")} {i+1}</option>)}</select>
  <label>{t("Size","Boyut")}<input type="range" min="5" max="100" value={Math.round(active.size*100)} onChange={e=>change({size:+e.target.value/100})}/></label>
  <button onClick={()=>{setItems(items.filter((_,i)=>i!==index));select(0)}}>{t("Remove object","Nesneyi kaldır")}</button></>}</>}
  <span role="status">{busy?t("Loading…","Yükleniyor…"):error}</span></aside>
