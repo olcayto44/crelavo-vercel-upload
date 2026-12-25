@@ -9,7 +9,7 @@ export function quoteSpaceAction(action:SpacePaidAction,serverTariffs:Partial<Re
 export type SpaceDeliveryProof={userId:string;jobId:string;assetId:string;action:SpacePaidAction;state:"reserved"|"captured"|"refunded";credits:number;qualityApproved:boolean;storagePath:string};
 export function canDeliverSpaceAsset(proof:SpaceDeliveryProof,userId:string,jobId:string,assetId:string){
  const safe=(v:string)=>/^[a-zA-Z0-9_-]{1,128}$/.test(v);
- return [userId,jobId,assetId].every(safe)&&proof.userId===userId&&proof.jobId===jobId&&proof.assetId===assetId&&spacePaidActions.includes(proof.action)&&proof.state==="captured"&&Number.isSafeInteger(proof.credits)&&proof.credits>0&&proof.qualityApproved===true&&proof.storagePath===userId+"/"+jobId+"/"+assetId;
+ return [userId,jobId,assetId].every(safe)&&proof.userId===userId&&proof.jobId===jobId&&proof.assetId===assetId&&spacePaidActions.includes(proof.action)&&proof.state==="captured"&&Number.isSafeInteger(proof.credits)&&proof.credits>0&&proof.qualityApproved===true&&proof.storagePath==="space-design/"+userId+"/"+jobId+"/"+assetId;
 }
 // Only trusted server-side database evidence may be supplied to this policy.
 // No reservation, capture, refund or signed URL is performed here.
