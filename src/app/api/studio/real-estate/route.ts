@@ -21,6 +21,10 @@ export async function POST(req:Request){
  const level=levels.find(v=>v.id===p.get("level"));if(!level)return reply(400);
  const property=p.get("property")||"",room=p.get("room")||"",style=p.get("style")||"";
  if(!isSpaceSelection(property,room,style))return reply(400);
+ const keep=req.headers.get("x-space-keep")||"",replace=req.headers.get("x-space-replace")||"",brandColors=req.headers.get("x-space-colors")||"";
+ if(keep.length>3600||replace.length>3600||brandColors.length>40)return reply(400);
+ let preferences;try{preferences={keep:decodeURIComponent(keep),replace:decodeURIComponent(replace),brandColors};}catch{return reply(400)}
+ if(preferences.keep.length>300||preferences.replace.length>300|| (brandColors&&!/^#[0-9a-f]{6}(,#[0-9a-f]{6}){0,4}$/i.test(brandColors)))return reply(400);
  if(!rateLimit({key:"owner-staging",limit:3,windowMs:60000}).allowed)return reply(429);
  try{
   const raw=Buffer.from(await req.arrayBuffer());
@@ -32,7 +36,7 @@ export async function POST(req:Request){
   const form=new FormData();
   form.set("image",new Blob([new Uint8Array(input)],{type:"image/png"}),"room.png");
   form.set("model","gpt-image-1.5");form.set("quality","medium");form.set("input_fidelity","high");form.set("size",w+"x"+h);
-  form.set("prompt",spaceDesignPrompt(property,room,style,level.brief));
+  form.set("prompt",spaceDesignPrompt(property,room,style,level.brief,preferences));
   const r=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+optionalProviderEnv("openai")},body:form,signal:AbortSignal.timeout(100000),redirect:"error"});
   if(!r.ok)return reply(502);
   const b=(await r.json()).data?.[0]?.b64_json;
