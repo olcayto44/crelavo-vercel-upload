@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {spaceDesignPrompt} from "@/lib/space-design-prompt";
 import {spaceGroups,spaceStyles} from "@/lib/space-design-options";
 import {levels} from "@/lib/staging-levels";
 import css from "./room.module.css";
@@ -26,7 +27,7 @@ export default function Room(){
   setDesigns({});setItems([]);select(0);setSplit(50);return true
  }
  const ready=!!after||items.length>0,active=items[index];
- const brief="Virtually stage this "+properties[property][0]+" / "+rooms[room][0].toLowerCase()+" for a "+(rent?"rental":"sale")+" listing. "+level.brief+" Use "+styles[style][0]+" furniture, realistic scale, shadows and perspective. Keep the exact camera, walls, floor, windows, doors, fixtures, daylight and exterior views. Never hide damage or change the layout. Keep paths clear. No people, lettering or logos.";
+ const brief=spaceDesignPrompt(properties[property][0],rooms[room][0],styles[style][0],level.brief);
  async function load(file:File,kind:string){
   if(busy)return;
   setBusy(true);notify("");const url=URL.createObjectURL(file);
@@ -83,6 +84,27 @@ export default function Room(){
  }
  useEffect(()=>{if(canvas.current)render(canvas.current,split,true)},[base,items,index,split,after,tr,rent]);
  function save(n:number){const c=document.createElement("canvas");render(c,n,false);c.toBlob(blob=>{if(!blob)return;const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="crelavo-"+level.id+"-"+(n?"comparison":"staged")+".jpg";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)},"image/jpeg",.95)}
+ async function saveTransition(){
+  if(!base||!after||busy)return;
+  if(typeof MediaRecorder==="undefined"||!HTMLCanvasElement.prototype.captureStream){notify(t("Video export is unavailable in this browser.","Bu tarayıcı video dışa aktarımını desteklemiyor."));return}
+  setBusy(true);notify("");
+  let stream:MediaStream|undefined;
+  try{
+   const c=document.createElement("canvas"),k=Math.min(1,1280/Math.max(base.width,base.height));c.width=Math.round(base.width*k);c.height=Math.round(base.height*k);
+   const g=c.getContext("2d")!,w=c.width,h=c.height;
+   g.drawImage(base,0,0,w,h);
+   stream=c.captureStream(30);
+   const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(v=>MediaRecorder.isTypeSupported(v));
+   if(!mime)throw Error();
+   const recorder=new MediaRecorder(stream,{mimeType:mime}),chunks:Blob[]=[];
+   const done=new Promise<Blob>((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>resolve(new Blob(chunks,{type:mime}));recorder.onerror=()=>reject(Error())});
+   recorder.start();const start=performance.now();
+   await new Promise<void>(resolve=>{function frame(now:number){const elapsed=now-start,p=Math.max(0,Math.min(1,(elapsed-1000)/3000));g.globalAlpha=1;g.drawImage(base!,0,0,w,h);g.globalAlpha=p;g.drawImage(after!,0,0,w,h);g.globalAlpha=1;if(elapsed<5000)requestAnimationFrame(frame);else resolve()}requestAnimationFrame(frame)});
+   recorder.stop();const blob=await done;if(!blob.size)throw Error();
+   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="crelavo-"+level.id+"-transition.webm";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  }catch{notify(t("Video export failed.","Video dışa aktarımı başarısız."))}
+  finally{stream?.getTracks().forEach(track=>track.stop());setBusy(false)}
+ }
  function upload(label:string,kind:string){return <label>{label}<input type="file" disabled={busy||(kind==="layer"&&items.length>=6)} accept="image/png,image/webp,image/jpeg" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void load(file,kind)}}/></label>}
  return <main className={css.app}>
  <header><strong>CRELAVO / SPACE DESIGN</strong><button onClick={()=>setTr(!tr)}>{tr?"English":"Türkçe"}</button></header>
@@ -117,6 +139,7 @@ export default function Room(){
  const r=canvas.current!.getBoundingClientRect();setSplit(Math.min(100,Math.max(0,Math.round(100*(e.clientX-r.left)/r.width))))
  }} onKeyDown={e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();setSplit(Math.max(0,Math.min(100,split+(e.key==="ArrowLeft"?-5:5))))}}} onDoubleClick={()=>setSplit(50)}>↔</button>}</div>
  {active&&<p>{t("Drag on the photo to move the selected object.","Seçili nesneyi taşımak için fotoğraf üzerinde sürükleyin.")}</p>}
+ {after&&<button disabled={busy} onClick={saveTransition}>{t("Export 5-second before/after video (WebM)","5 saniyelik önce/sonra videosu indir (WebM)")}</button>}
  {ready&&<><label>{t("Original / Staged","Orijinal / Dekore edilmiş")}<input type="range" value={split} onChange={e=>setSplit(+e.target.value)}/></label>
  <button onClick={()=>save(0)}>{t("Save staged JPG","Dekore edilmiş JPG indir")}</button>{" "}<button disabled={!split||split===100} onClick={()=>save(split)}>{t("Save comparison","Karşılaştırmayı indir")}</button></>}</>}</section></div></main>
 }
