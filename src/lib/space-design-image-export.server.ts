@@ -5,7 +5,7 @@ import {renderSpaceImage} from "./space-design-render.server";
 export async function preparePaidSpaceImage(userId:string,jobId:string){
  const db=supabaseAdmin();
  const job=await db.from("space_design_jobs").select("action,state").eq("id",jobId).eq("user_id",userId).single();
- const action=job.data?.action;
+ const action:unknown=job.data?.action;
  if(job.error||job.data?.state!=="claimed"||(action!=="hd"&&action!=="2k"&&action!=="4k"))throw Error("export_not_claimed");
  const binding=await db.rpc("space_design_export_source",{p_user:userId,p_job:jobId});
  if(binding.error||!binding.data)throw Error("source_unavailable");
