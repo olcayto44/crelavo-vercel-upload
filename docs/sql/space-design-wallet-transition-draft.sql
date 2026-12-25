@@ -1,7 +1,7 @@
 begin;
-create or replace function public.space_design_wallet_transition(p_user uuid,p_job uuid,p_action text,p_hash text,p_product text default null,p_sha text default null)
+create or replace function public.space_design_wallet_transition(p_user uuid,p_job uuid,p_action text,p_hash text,p_product text default null,p_sha text default null,p_units integer default 1)
 returns jsonb language plpgsql security invoker set search_path='' as $$
-declare j public.space_design_jobs%rowtype; w public.credit_balances%rowtype; t public.space_design_tariffs%rowtype; period jsonb; exists_job boolean; n integer; k integer; artifact text;
+declare j public.space_design_jobs%rowtype; w public.credit_balances%rowtype; t public.space_design_tariffs%rowtype; period jsonb; exists_job boolean; n integer; k integer; artifact text; charge bigint;
 begin
  if p_user is null or p_job is null or coalesce(p_hash,'') !~ '^[a-f0-9]{64}$' or coalesce(p_action,'') not in ('reserve','claim','capture','refund','reconcile') then raise exception 'invalid_scope'; end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('space-design:'||p_job::text,0));
@@ -38,11 +38,14 @@ begin
  period:=jsonb_build_object('billing',w.billing_cycle_ends_at,'topup',w.topup_expires_at,'rollover',w.last_rollover_at);
  if p_action in ('reserve','claim','capture') and ((w.billing_cycle_ends_at<=now() and w.current_subscription_credits+w.rolled_over_credits>0) or (w.topup_expires_at<=now() and w.topup_credits>0)) then raise exception 'credit_expired'; end if;
  if p_action='reserve' then
- if w.balance-w.reserved<t.credits then raise exception 'insufficient_credits'; end if;
- insert into public.space_design_jobs(id,user_id,action,request_hash,credits,state,credit_period) values(p_job,p_user,p_product,p_hash,t.credits,'reserved',period);
- update public.credit_balances set reserved=reserved+t.credits,updated_at=now() where user_id=p_user;
- insert into public.credit_events(user_id,type,amount,note) values(p_user,'reserve',t.credits,'space-design:'||p_job::text);
- return jsonb_build_object('state','reserved','credits',t.credits);
+ if p_units is null or p_units<1 or p_units>24 or (p_product<>'presentation' and p_units<>1) then raise exception 'invalid_units';end if;
+ charge:=t.credits::bigint*p_units;
+ if charge>2147483647 then raise exception 'invalid_charge';end if;
+ if w.balance-w.reserved<charge then raise exception 'insufficient_credits'; end if;
+ insert into public.space_design_jobs(id,user_id,action,request_hash,credits,state,credit_period) values(p_job,p_user,p_product,p_hash,charge,'reserved',period);
+ update public.credit_balances set reserved=reserved+charge,updated_at=now() where user_id=p_user;
+ insert into public.credit_events(user_id,type,amount,note) values(p_user,'reserve',charge,'space-design:'||p_job::text);
+ return jsonb_build_object('state','reserved','credits',charge);
  end if;
  if w.reserved<j.credits or j.credit_period is distinct from period then raise exception 'wallet_period_review'; end if;
  if p_action='claim' then update public.space_design_jobs set state='claimed',updated_at=now() where id=p_job; return jsonb_build_object('state','claimed'); end if;
@@ -59,6 +62,6 @@ begin
  insert into public.credit_events(user_id,type,amount,note) values(p_user,'spend',j.credits,'space-design:'||p_job::text);
  return jsonb_build_object('state','captured','credits',j.credits);
 end $$;
-revoke all on function public.space_design_wallet_transition(uuid,uuid,text,text,text,text) from public,anon,authenticated,service_role;
+revoke all on function public.space_design_wallet_transition(uuid,uuid,text,text,text,text,integer) from public,anon,authenticated,service_role;
 -- Intentionally no execute grant until worker evidence, reconciliation and rollback tests are implemented.
 commit;
