@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {spaceMarkets,marketDesignPrompt} from "@/lib/space-design-markets";
 import {spaceDesignPrompt} from "@/lib/space-design-prompt";
 import {spaceGroups,spaceStyles} from "@/lib/space-design-options";
 import {spaceLanguages,spaceLanguageNames,spaceTranslate,parseSpaceLanguage,type SpaceLanguage} from "@/lib/space-design-i18n";
@@ -15,6 +16,8 @@ export default function Room(){
  const [property,setProperty]=useState(0),[pilot,setPilot]=useState(false);
  useEffect(()=>{fetch("/api/studio/real-estate",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>setPilot(d?.available===true)).catch(()=>{})},[]);
  const [lang,setLang]=useState<SpaceLanguage>("en");const tr=lang==="tr";
+ const [market,setMarket]=useState(""),[regionalStyle,setRegionalStyle]=useState("");
+ const selectedMarket=spaceMarkets.find(v=>v.id===market);
  const [rent,setRent]=useState(false),[room,setRoom]=useState(0),[style,setStyle]=useState(0);
  const [base,setBase]=useState<HTMLImageElement>(),[tier,setTier]=useState(1),[designs,setDesigns]=useState<Record<number,HTMLImageElement|undefined>>({}),[items,setItems]=useState<Layer[]>([]),[index,select]=useState(0),[split,setSplit]=useState(50);
  const [busy,setBusy]=useState(false),[error,notify]=useState("");
@@ -35,7 +38,7 @@ export default function Room(){
   setDesigns({});setItems([]);select(0);setSplit(50);return true
  }
  const ready=!!after||items.length>0,active=items[index];
- const brief=spaceDesignPrompt(properties[property][0],rooms[room][0],styles[style][0],level.brief,{keep,replace,brandColors:palette});
+ const brief=spaceDesignPrompt(properties[property][0],rooms[room][0],styles[style][0],level.brief,{keep,replace,brandColors:palette})+" "+marketDesignPrompt(market,regionalStyle);
  async function load(file:File,kind:string){
   if(busy)return;
   setBusy(true);notify("");const url=URL.createObjectURL(file);
@@ -82,7 +85,7 @@ export default function Room(){
    const payload=new FormData();payload.append("original",body,"original.jpg");references.forEach((ref,i)=>payload.append("reference",ref.blob,"reference-"+i+".jpg"));
    if(!paletteValid){notify(t("Enter up to five hex colors.","En fazla beş HEX renk girin."));return;}
    if(designView?.tier===tier)payload.append("designView",designView.blob,"design-view.jpg");
-   const params=new URLSearchParams({property:properties[property][0],room:rooms[room][0],style:styles[style][0],level:level.id});
+   const params=new URLSearchParams({property:properties[property][0],room:rooms[room][0],style:styles[style][0],level:level.id,market,regionalStyle});
    const r=await fetch("/api/studio/real-estate?"+params,{method:"POST",headers:{"x-stage-confirm":"one-paid-edit","x-space-keep":encodeURIComponent(keep),"x-space-replace":encodeURIComponent(replace),"x-space-colors":palette},body:references.length||designView?.tier===tier?payload:body});
    if(!r.ok)throw Error();
    const url=URL.createObjectURL(await r.blob());
@@ -126,6 +129,8 @@ export default function Room(){
  <label>{t("Space type","Mekân türü")}<select disabled={busy} value={property} onChange={e=>{const n=+e.target.value;if(!resetDesigns())return;setProperty(n);setRoom(0)}}>{properties.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
  <label>{t("Area","Alan")}<select disabled={busy} value={room} onChange={e=>resetDesigns()&&setRoom(+e.target.value)}>{rooms.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
  <label>{t("Decoration style","Dekorasyon tarzı")}<select disabled={busy} value={style} onChange={e=>resetDesigns()&&setStyle(+e.target.value)}>{styles.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
+ <label>{t("Target market","Hedef ülke")}<select disabled={busy} value={market} onChange={e=>{if(resetDesigns()){setMarket(e.target.value);setRegionalStyle("")}}}><option value="">{t("Any market","Tüm ülkeler")}</option>{spaceMarkets.map(m=><option key={m.id} value={m.id}>{m.name} · {m.currency}</option>)}</select></label>
+ {selectedMarket&&<label>{t("Regional style (optional)","Bölgesel tarz (isteğe bağlı)")}<select disabled={busy} value={regionalStyle} onChange={e=>{if(resetDesigns())setRegionalStyle(e.target.value)}}><option value="">{t("No regional preference","Bölgesel tercih yok")}</option>{selectedMarket.styles.map(s=><option key={s} value={s}>{s}</option>)}</select></label>}
  <strong>{t("Furnishing level","Döşeme seviyesi")}</strong>
  <div className={css.levels}>{levels.map((v,i)=><button key={v.id} type="button" disabled={busy} aria-pressed={tier===i} onClick={()=>{
  if(i===tier)return;
