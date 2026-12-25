@@ -23,7 +23,11 @@ export async function GET(req:Request){
  const ids=(views||[]).map(v=>v.id);
  const outputs=ids.length?await s.db.from("space_design_project_outputs").select("job_id,view_id,tier").eq("user_id",s.userId).in("view_id",ids).limit(500):{data:[],error:null};
  if(outputs.error)return reply({error:"history_unavailable"},503);
- return reply({project,views,outputs:outputs.data});
+ const jobIds=(outputs.data||[]).map(o=>o.job_id);
+ const jobs=jobIds.length?await s.db.from("space_design_jobs").select("id,action,state,quality_approved").eq("user_id",s.userId).in("id",jobIds):{data:[],error:null};
+ if(jobs.error)return reply({error:"history_unavailable"},503);
+ const byId=new Map((jobs.data||[]).map(j=>[j.id,j]));
+ return reply({project,views,outputs:(outputs.data||[]).flatMap(o=>{const j=byId.get(o.job_id);return j?.state==="captured"&&j.quality_approved?[{...o,action:j.action}]:[];})});
 }
 export async function POST(req:Request){
  const s=await session(req);if(!s)return reply({error:"verified_user_required"},401);
