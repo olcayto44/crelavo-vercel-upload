@@ -15,6 +15,8 @@ export async function storeSpaceArtifact(userId:string,jobId:string,bytes:Buffer
  const store=db.storage.from("studio-final-private");
  const uploaded=await store.upload(path,bytes,{contentType:mime,upsert:false,cacheControl:"0"});
  if(uploaded.error)throw Error("artifact_upload_failed");
+ const readback=await store.download(path);
+ if(readback.error||!readback.data||readback.data.size!==bytes.length||createHash("sha256").update(Buffer.from(await readback.data.arrayBuffer())).digest("hex")!==sha)throw Error("artifact_readback_failed");
  return {sha,path,mime,bytes:bytes.length};
 }
 // Internal worker helper. Upload does not capture credits or authorize delivery.
