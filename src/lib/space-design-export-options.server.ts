@@ -1,7 +1,7 @@
 import "server-only";
 import {supabaseAdmin} from "@/lib/supabase";
 import {z} from "zod";
-const presentation=z.object({brandName:z.string().max(100),language:z.enum(["en","tr","de","fr","es","ar","zh"])}).strict();
+const presentation=z.object({brandName:z.string().max(100),logoId:z.string().regex(/^[a-f0-9]{64}$/).optional(),language:z.enum(["en","tr","de","fr","es","ar","zh"])}).strict();
 const transition=z.object({direction:z.enum(["left","right"])}).strict();
 export async function readSpaceExportOptions(userId:string,jobId:string){
  const db=supabaseAdmin();
