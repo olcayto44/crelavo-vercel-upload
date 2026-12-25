@@ -24,7 +24,8 @@ export async function processSpaceJob(job:Job,produce:()=>Promise<Result>){
  const artifact=await storeSpaceArtifact(job.userId,job.jobId,result.bytes);
  const captured=await transition("capture",artifact.sha);
  if(captured?.state!=="captured")throw Error("capture_unconfirmed");
- return {state:"captured",assetId:artifact.sha};
+ const published=await db.rpc("space_design_publish_bound_output",{p_user:job.userId,p_job:job.jobId});
+ return {state:"captured",assetId:artifact.sha,projectPublished:!published.error};
  }catch{
  // A provider call or capture may have succeeded despite a lost response.
  // Never automatically refund ambiguous work; reconcile authoritative records.
