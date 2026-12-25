@@ -1,7 +1,7 @@
 // Public list prices, observed 2026-12-26. Not account invoices or settlement evidence.
 export const publicProviderRates={
  image:{model:"gpt-image-2.6-sunburst",textInput:5,imageInput:8,imageOutput:30},
- review:{model:"gpt-4.1-mini",input:0.4,output:1.6},
+ review:{model:"gpt-6-luna",input:0.1,output:0.5,longInput:0.2,longOutput:0.75,longThreshold:272000},
  poyoMagi:{providerCreditsPerSecond:14,microUsdPerSecond:70000}
 } as const;
 export const publicRateObservedAt="2026-12-26";
@@ -17,7 +17,7 @@ export function estimateImageUsage(raw:unknown){
 export function estimateReviewUsage(raw:unknown){
  const u=raw as {prompt_tokens?:unknown;completion_tokens?:unknown;total_tokens?:unknown}|null|undefined,p=u?.prompt_tokens,c=u?.completion_tokens;
  if(!count(p)||!count(c)||p===0||c===0||u?.total_tokens!==p+c)return null;
- return {model:publicProviderRates.review.model,estimatedMicroUsd:Math.ceil((p*4+c*16)/10),verified:false as const,rateObservedAt:publicRateObservedAt};
+ return {model:publicProviderRates.review.model,estimatedMicroUsd:p>publicProviderRates.review.longThreshold?Math.ceil((p*20+c*75)/100):Math.ceil((p+c*5)/10),verified:false as const,rateObservedAt:publicRateObservedAt};
 }
 export function estimateMagiListPrice(seconds:number){
  if(!Number.isInteger(seconds)||seconds<4||seconds>30)return null;
