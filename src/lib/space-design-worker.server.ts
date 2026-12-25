@@ -19,8 +19,8 @@ export async function processSpaceJob(job:Job,produce:()=>Promise<Result>){
  const hash=(b:Buffer)=>createHash("sha256").update(b).digest("hex");
  if(!assessSpaceGeometry(result.review,hash(result.original),hash(result.design)).approved)throw Error("geometry_rejected");
  // Only a trusted internal producer may provide output and review. No customer input here.
- const {data,error}=await db.from("space_design_jobs").update({quality_approved:true}).eq("id",job.jobId).eq("user_id",job.userId).eq("request_hash",job.requestHash).eq("state","claimed").select("id").single();
- if(error||!data)throw Error("quality_record_failed");
+ const {error}=await db.rpc("space_design_record_quality",{p_user:job.userId,p_job:job.jobId,p_hash:job.requestHash,p_artifact:hash(result.bytes),p_original:hash(result.original),p_design:hash(result.design)});
+ if(error)throw Error("quality_record_failed");
  const artifact=await storeSpaceArtifact(job.userId,job.jobId,result.bytes);
  const captured=await transition("capture",artifact.sha);
  if(captured?.state!=="captured")throw Error("capture_unconfirmed");
