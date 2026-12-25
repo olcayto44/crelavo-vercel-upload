@@ -1,0 +1,25 @@
+name: Space design checks
+on:
+  push:
+    branches: ['feature/ai-space-design']
+  pull_request:
+    paths:
+      - 'src/lib/space-design-options.ts'
+      - 'src/app/dashboard/real-estate/**'
+      - 'src/app/api/studio/real-estate/**'
+      - 'scripts/space-design-smoke.mts'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/space-design-smoke.mts
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
