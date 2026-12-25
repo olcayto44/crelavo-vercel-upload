@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {spaceGroups,spaceStyles,isSpaceSelection} from "../src/lib/space-design-options.ts";
+import {levels} from "../src/lib/staging-levels.ts";
+const types=spaceGroups.flatMap(g=>Array.from(g.types));
+assert.equal(new Set(types).size,types.length);
+assert.equal(spaceGroups.length,7);
+assert.equal(spaceStyles.length,9);
+assert.deepEqual(levels.map(l=>l.id),["economy","standard","luxury","ultra"]);
+for(const group of spaceGroups)for(const property of group.types)for(const area of group.areas)for(const style of spaceStyles)assert.equal(isSpaceSelection(property,area,style),true);
+assert.equal(isSpaceSelection("Factory","Bedroom","Modern"),false);
+assert.equal(isSpaceSelection("Unknown","Garden","Modern"),false);
+assert.equal(isSpaceSelection("Garden","Garden","Unknown"),false);
+console.log("Space design catalog checks passed");
