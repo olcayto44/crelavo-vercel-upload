@@ -17,6 +17,9 @@ export default function Room(){
  const [base,setBase]=useState<HTMLImageElement>(),[tier,setTier]=useState(1),[designs,setDesigns]=useState<Record<number,HTMLImageElement|undefined>>({}),[items,setItems]=useState<Layer[]>([]),[index,select]=useState(0),[split,setSplit]=useState(50);
  const [busy,setBusy]=useState(false),[error,notify]=useState("");
  const [compareAll,setCompareAll]=useState(false);
+ const [keep,setKeep]=useState(""),[replace,setReplace]=useState(""),[brandColors,setBrandColors]=useState("");
+ const palette=brandColors.split(",").map(v=>v.trim()).filter(Boolean).join(",");
+ const paletteValid=!palette||/^#[0-9a-f]{6}(,#[0-9a-f]{6}){0,4}$/i.test(palette);
  const canvas=useRef<HTMLCanvasElement>(null),drag=useRef<{x:number;y:number}|null>(null);
  const t=(en:string,tu:string)=>tr?tu:en;
  useEffect(()=>{setTr(new URLSearchParams(location.search).get("lang")==="tr")},[]);
@@ -28,7 +31,7 @@ export default function Room(){
   setDesigns({});setItems([]);select(0);setSplit(50);return true
  }
  const ready=!!after||items.length>0,active=items[index];
- const brief=spaceDesignPrompt(properties[property][0],rooms[room][0],styles[style][0],level.brief);
+ const brief=spaceDesignPrompt(properties[property][0],rooms[room][0],styles[style][0],level.brief,{keep,replace,brandColors:palette});
  async function load(file:File,kind:string){
   if(busy)return;
   setBusy(true);notify("");const url=URL.createObjectURL(file);
@@ -54,8 +57,9 @@ export default function Room(){
    c.getContext("2d")!.drawImage(base,0,0,c.width,c.height);
    const body=await new Promise<Blob|null>(resolve=>c.toBlob(resolve,"image/jpeg",.92));
    if(!body)throw Error();
+   if(!paletteValid){notify(t("Enter up to five hex colors.","En fazla beş HEX renk girin."));return;}
    const params=new URLSearchParams({property:properties[property][0],room:rooms[room][0],style:styles[style][0],level:level.id});
-   const r=await fetch("/api/studio/real-estate?"+params,{method:"POST",headers:{"x-stage-confirm":"one-paid-edit"},body});
+   const r=await fetch("/api/studio/real-estate?"+params,{method:"POST",headers:{"x-stage-confirm":"one-paid-edit","x-space-keep":encodeURIComponent(keep),"x-space-replace":encodeURIComponent(replace),"x-space-colors":palette},body});
    if(!r.ok)throw Error();
    const url=URL.createObjectURL(await r.blob());
    try{const img=new Image();img.src=url;await img.decode();setAfter(img);setItems([]);select(0);setSplit(50)}finally{URL.revokeObjectURL(url)}
@@ -106,6 +110,10 @@ export default function Room(){
  }}>{t(v.en,v.tr)}{designs[i]?" ✓":""}</button>)}</div>
  <small>{tr?level.hint:level.brief}</small>
  <small>{t("Each level uses the same original. Commercial downloads are not available yet.","Her seviye aynı orijinal fotoğrafı kullanır. Ticari indirme henüz açık değil.")}</small>
+ <label>{t("Keep existing furniture","Mevcut mobilyaları koru")}<textarea rows={2} maxLength={300} disabled={busy} value={keep} onChange={e=>{if(resetDesigns())setKeep(e.target.value)}} placeholder={t("e.g. sofa, dining table","Örn. koltuk, yemek masası")}/></label>
+ <label>{t("Replace movable items","Değiştirilecek taşınabilir eşyalar")}<textarea rows={2} maxLength={300} disabled={busy} value={replace} onChange={e=>{if(resetDesigns())setReplace(e.target.value)}}/></label>
+ <label>{t("Brand colors (up to five HEX colors)","Marka renkleri (en fazla beş HEX renk)")}<input disabled={busy} maxLength={50} value={brandColors} onChange={e=>{if(resetDesigns())setBrandColors(e.target.value)}} placeholder="#123456, #FFFFFF" aria-invalid={!paletteValid}/></label>
+ {!paletteValid&&<p role="alert">{t("Use comma-separated HEX colors.","Virgülle ayrılmış HEX renkler kullanın.")}</p>}
  <details><summary>{t("English AI editing prompt","İngilizce AI düzenleme komutu")}</summary><textarea readOnly rows={7} value={brief} onFocus={e=>e.target.select()}/></details>
  {base&&<>{pilot&&<button disabled={busy} onClick={furnish}>{t("Furnish with AI · paid owner test","AI ile döşe · ücretli yönetici testi")}</button>}{upload(t("2 · Furnished version (optional)","2 · Döşenmiş fotoğraf (isteğe bağlı)"),"after")}
  {after&&<button onClick={()=>setAfter(undefined)}>{t("Remove design","Tasarımı kaldır")}</button>}
