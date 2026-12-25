@@ -1,0 +1,48 @@
+import "server-only";
+import sharp from "sharp";
+import {createHash} from "node:crypto";
+import {supabaseAdmin} from "@/lib/supabase";
+import {optionalProviderEnv} from "@/lib/providers/env";
+import {spaceDesignPrompt} from "./space-design-prompt";
+import {isSpaceSelection} from "./space-design-options";
+import {levels} from "./staging-levels";
+import {reviewSpaceImages} from "./space-design-review.server";
+import {z} from "zod";
+const optionsSchema=z.object({property:z.string().max(80),room:z.string().max(80),style:z.string().max(80),keep:z.string().max(300),replace:z.string().max(300),brandColors:z.string().regex(/^(#[0-9a-f]{6}(,#[0-9a-f]{6}){0,4})?$/i)}).strict();
+export async function produceSpaceDesign(userId:string,jobId:string){
+ if(process.env.SPACE_DESIGN_GENERATE_ENABLED!=="true")throw Error("generation_disabled");
+ const db=supabaseAdmin(),key=optionalProviderEnv("openai");
+ if(!key)throw Error("provider_missing");
+ const job=await db.from("space_design_jobs").select("action,state").eq("id",jobId).eq("user_id",userId).single();
+ if(job.error||job.data?.action!=="generate"||job.data.state!=="claimed")throw Error("generation_scope");
+ const binding=await db.from("space_design_job_bindings").select("tier,view_id").eq("job_id",jobId).eq("user_id",userId).single();
+ const opts=await db.from("space_design_export_options").select("options").eq("job_id",jobId).single();
+ if(binding.error||opts.error||!binding.data||!opts.data)throw Error("generation_options_missing");
+ const p=optionsSchema.parse(opts.data.options),level=levels.find(v=>v.id===binding.data.tier);
+ if(!level||!isSpaceSelection(p.property,p.room,p.style))throw Error("invalid_design_selection");
+ const view=await db.from("space_design_views").select("project_id,original_path,original_sha").eq("id",binding.data.view_id).eq("user_id",userId).single();
+ const v=view.data,bucket=await db.storage.getBucket("studio-final-private");
+ if(view.error||!v||bucket.error||bucket.data?.public!==false||v.original_path!=="space-design-input/"+userId+"/"+v.project_id+"/"+v.original_sha)throw Error("source_scope");
+ const f=await db.storage.from("studio-final-private").download(v.original_path);
+ if(f.error||!f.data||f.data.size>25000000)throw Error("source_unavailable");
+ const original=Buffer.from(await f.data.arrayBuffer());
+ if(createHash("sha256").update(original).digest("hex")!==v.original_sha)throw Error("source_integrity");
+ const m=await sharp(original,{limitInputPixels:24000000}).metadata();
+ if(!m.width||!m.height||m.width/m.height<0.5||m.width/m.height>2)throw Error("source_geometry");
+ const ratio=m.width/m.height,w=ratio>1.22?1536:1024,h=ratio<0.82?1536:1024,k=Math.min(w/m.width,h/m.height),width=Math.round(k*m.width),height=Math.round(k*m.height);
+ const input=await sharp(original).resize(w,h,{fit:"contain",background:"#888888"}).png().toBuffer();
+ const form=new FormData();form.append("image[]",new Blob([new Uint8Array(input)],{type:"image/png"}),"room.png");
+ form.set("model","gpt-image-1.5");form.set("quality","medium");form.set("input_fidelity","high");form.set("size",w+"x"+h);
+ form.set("prompt",spaceDesignPrompt(p.property,p.room,p.style,level.brief,p));
+ const response=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+key},body:form,redirect:"error",signal:AbortSignal.timeout(100000)});
+ if(!response.ok)throw Error("generation_requires_reconciliation");
+ const b=(await response.json()).data?.[0]?.b64_json;
+ if(typeof b!=="string"||b.length>32000000)throw Error("invalid_generation_result");
+ const image=sharp(Buffer.from(b,"base64"),{limitInputPixels:2000000}),meta=await image.metadata();
+ if(meta.width!==w||meta.height!==h)throw Error("invalid_generation_dimensions");
+ const design=await image.extract({left:Math.floor((w-width)/2),top:Math.floor((h-height)/2),width,height}).jpeg({quality:94}).toBuffer();
+ const geometry=await reviewSpaceImages(original,design);
+ if(!geometry.approved)throw Error("geometry_rejected");
+ return {bytes:design,original,design,review:geometry.review};
+}
+// No automatic retries. Commercial reservation, cost evidence and runtime registration are pending.
