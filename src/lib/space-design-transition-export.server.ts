@@ -2,7 +2,11 @@ import "server-only";
 import {supabaseAdmin} from "@/lib/supabase";
 import {createHash} from "node:crypto";
 import {renderSpaceCurtain} from "./space-design-transition.server";
-export async function preparePaidSpaceTransition(userId:string,jobId:string,direction:"left"|"right"="left"){
+import {readSpaceExportOptions} from "./space-design-export-options.server";
+export async function preparePaidSpaceTransition(userId:string,jobId:string){
+ const request=await readSpaceExportOptions(userId,jobId);
+ if(request.action!=="transition")throw Error("invalid_transition_options");
+ const direction=request.options.direction;
  const db=supabaseAdmin();
  const job=await db.from("space_design_jobs").select("action,state").eq("id",jobId).eq("user_id",userId).single();
  if(job.error||job.data?.action!=="transition"||job.data?.state!=="claimed")throw Error("transition_not_claimed");
@@ -21,4 +25,4 @@ export async function preparePaidSpaceTransition(userId:string,jobId:string,dire
  const [before,after]=await Promise.all([read(o.path,o.sha),read(s.path,s.sha)]);
  return renderSpaceCurtain(before,after,direction);
 }
-// Direction must be bound to the paid request. Worker must verify video and settle credits before delivery.
+// Direction is loaded from the immutable paid request. Worker must verify video and settle credits before delivery.
