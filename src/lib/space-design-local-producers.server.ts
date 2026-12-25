@@ -1,4 +1,7 @@
 import "server-only";
+import sharp from "sharp";
+import {validateSpaceAnimationVideo} from "./space-design-video-quality.server";
+import {readSpaceExportOptions} from "./space-design-export-options.server";
 import {supabaseAdmin} from "@/lib/supabase";
 import {createHash} from "node:crypto";
 import {preparePaidSpaceImage} from "./space-design-image-export.server";
@@ -18,6 +21,18 @@ async function produce(job:Job){
  const output=job.action==="presentation"?await preparePaidSpacePresentation(userId,jobId):job.action==="transition"?await preparePaidSpaceTransition(userId,jobId):await preparePaidSpaceImage(userId,jobId);
  const bytes=Buffer.isBuffer(output)?output:output.bytes;
  if(!Buffer.isBuffer(bytes)||!bytes.length)throw Error("invalid_output");
+ if(job.action==="transition")await validateSpaceAnimationVideo(bytes,5);
+ else if(job.action==="presentation"){
+ const opts=await readSpaceExportOptions(userId,jobId);
+ if(opts.action!=="presentation")throw Error("pdf_options_missing");
+ const pdf=bytes.toString("latin1");
+ if(!pdf.startsWith("%PDF-")||!pdf.trimEnd().endsWith("%%EOF")||(pdf.match(/\/Type\s*\/Page\b/g)||[]).length!==opts.options.sourceJobIds.length)throw Error("pdf_structure_mismatch");
+ }else{
+ const target=({"hd":1920,"2k":2560,"4k":3840} as Record<string,number>)[job.action];
+ const meta=await sharp(bytes,{limitInputPixels:24000000}).metadata();
+ if(!target||meta.format!=="jpeg"||Math.max(meta.width||0,meta.height||0)!==target)throw Error("image_output_mismatch");
+ await sharp(bytes,{limitInputPixels:24000000}).stats();
+ }
  return {bytes,original,design,review:geometry.review};
 }
 export const spaceLocalProducers={hd:produce,"2k":produce,"4k":produce,presentation:produce,transition:produce};
