@@ -23,3 +23,23 @@ assert.equal(calculateSpaceTariff("hd",{...cost,verified:false},policy,now).reas
 assert.equal(calculateSpaceTariff("hd",cost,{...policy,netMicroUsdPerCredit:0},now).reason,"unverified_cost_or_policy");
 assert.equal(calculateSpaceTariff("hd",cost,policy,now+8*86400000).reason,"unverified_cost_or_policy");
 console.log("Space design tariff checks passed");
+
+import {publicProviderRates,estimateImageUsage,estimateReviewUsage,estimateMagiListPrice} from "../src/lib/provider-public-rates.ts";
+import {previewSpaceTariff} from "../src/lib/space-design-tariff-preview.ts";
+assert.equal(publicProviderRates.image.model,"gpt-image-2.6-sunburst");
+assert.deepEqual([5,10,15].map(s=>estimateMagiListPrice(s)?.estimatedMicroUsd),[350000,700000,1050000]);
+assert.equal(estimateMagiListPrice(5)?.providerCredits,70);
+assert.equal(estimateMagiListPrice(3),null);
+assert.equal(estimateMagiListPrice(4.5),null);
+assert.equal(estimateImageUsage({input_tokens:120,input_tokens_details:{text_tokens:20,image_tokens:100},output_tokens:100,total_tokens:220})?.estimatedMicroUsd,3900);
+assert.equal(estimateImageUsage({input_tokens:120,input_tokens_details:{text_tokens:20,image_tokens:100},output_tokens:100,total_tokens:221}),null);
+assert.equal(estimateImageUsage(null),null);
+assert.equal(estimateReviewUsage({prompt_tokens:101,completion_tokens:11,total_tokens:112})?.estimatedMicroUsd,58);
+assert.equal(estimateReviewUsage({prompt_tokens:101,completion_tokens:11,total_tokens:100}),null);
+const scenario={grossMicroUsdPerCredit:4916,revenueHaircutBps:1000,targetMarginBps:2500};
+const draft=(seconds:number)=>previewSpaceTariff({providerMicroUsd:estimateMagiListPrice(seconds)!.estimatedMicroUsd,computeMicroUsd:0,storageMicroUsd:0,reviewMicroUsd:0,retryMicroUsd:0},scenario);
+assert.deepEqual([5,10,15].map(s=>draft(s)?.credits),[106,211,317]);
+assert.equal(draft(5)?.enabled,false);
+assert.equal(draft(5)?.verified,false);
+assert.equal(previewSpaceTariff({providerMicroUsd:-1,computeMicroUsd:0,storageMicroUsd:0,reviewMicroUsd:0,retryMicroUsd:0},scenario),null);
+console.log("Space design public rate and disabled draft tariff checks passed");
