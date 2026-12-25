@@ -28,10 +28,20 @@ export async function preparePaidSpacePresentation(userId:string,jobId:string){
  const binding=await db.from("space_design_project_outputs").select("tier").eq("job_id",s.sourceJobId).eq("user_id",userId).single();
  if(project.error||!project.data||binding.error||!binding.data)throw Error("presentation_metadata_unavailable");
  const metadata={projectTitle:project.data.title,brandName:request.options.brandName,spaceType:"",area:o.label,style:"",level:binding.data.tier,language:request.options.language};
- const [before,after]=await Promise.all([read(o.path,o.sha),read(s.path,s.sha)]);
+ const manifest=await db.rpc("space_design_presentation_pages",{p_user:userId,p_job:jobId});
+ if(manifest.error||!Array.isArray(manifest.data)||manifest.data.length<1||manifest.data.length>24)throw Error("presentation_manifest_unavailable");
+ const pages=[];
+ let totalBytes=0;
+ for(const page of manifest.data){
+ if(page.projectId!==o.projectId||page.designPath!=="space-design/"+userId+"/"+page.sourceJobId+"/"+page.designSha||page.originalPath!=="space-design-input/"+userId+"/"+page.projectId+"/"+page.originalSha)throw Error("invalid_page_path");
+ const [before,after]=await Promise.all([read(page.originalPath,page.originalSha),read(page.designPath,page.designSha)]);
+ totalBytes+=before.length+after.length;
+ if(totalBytes>80000000)throw Error("presentation_input_limit");
+ pages.push({original:before,design:after,label:page.label});
+ }
  const logo=request.options.logoId?await read("space-design-logo/"+userId+"/"+request.options.logoId,request.options.logoId):undefined;
  if(logo&&logo.length>2000000)throw Error("logo_size");
- return renderSpacePresentation(metadata,[{original:before,design:after,label:o.label}],logo);
+ return renderSpacePresentation(metadata,pages,logo);
 }
 // Brand and language are immutable; project title is current server-owned metadata. Logo remains gated.
-// Single-view export preparation; multi-view presentation needs a separate validated manifest.
+// Ordered multi-view manifest is resolved from owned captured designs.
