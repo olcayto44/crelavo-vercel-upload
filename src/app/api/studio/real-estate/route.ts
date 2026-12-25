@@ -16,7 +16,7 @@ export async function GET(req:Request){return reply(await authorized(req)?200:40
 export async function POST(req:Request){
  if(req.headers.get("origin")!=="https://www.crelavo.com"||req.headers.get("x-stage-confirm")!=="one-paid-edit"||!await authorized(req))return reply(403);
  const size=Number(req.headers.get("content-length"));
- if(!Number.isSafeInteger(size)||size<1||size>4000000||req.headers.get("content-type")!=="image/jpeg")return reply(413);
+ if(!Number.isSafeInteger(size)||size<1||size>4000000||!(req.headers.get("content-type")==="image/jpeg"||req.headers.get("content-type")?.startsWith("multipart/form-data;")))return reply(413);
  const p=new URL(req.url).searchParams;
  const level=levels.find(v=>v.id===p.get("level"));if(!level)return reply(400);
  const property=p.get("property")||"",room=p.get("room")||"",style=p.get("style")||"";
@@ -27,16 +27,30 @@ export async function POST(req:Request){
  if(preferences.keep.length>300||preferences.replace.length>300|| (brandColors&&!/^#[0-9a-f]{6}(,#[0-9a-f]{6}){0,4}$/i.test(brandColors)))return reply(400);
  if(!rateLimit({key:"owner-staging",limit:3,windowMs:60000}).allowed)return reply(429);
  try{
-  const raw=Buffer.from(await req.arrayBuffer());
+  const multipart=req.headers.get("content-type")?.startsWith("multipart/form-data;");
+  const payload= multipart?await req.formData():null;
+  const original=payload?.get("original");
+  if(payload&&(!(original instanceof Blob)||original.size>2500000))return reply(422);
+  const refs=payload?.getAll("reference")||[];
+  if(refs.length>3||refs.some(v=>!(v instanceof Blob)||v.size>450000))return reply(422);
+  const raw=Buffer.from(original instanceof Blob?await original.arrayBuffer():await req.arrayBuffer());
   const photo=sharp(raw,{limitInputPixels:4000000}),m=await photo.metadata();
   if(m.format!=="jpeg"||!m.width||!m.height||m.width/m.height<0.5||m.width/m.height>2)return reply(422);
   const ratio=m.width/m.height,w=ratio>1.22?1536:1024,h=ratio<0.82?1536:1024;
   const k=Math.min(w/m.width,h/m.height),width=Math.round(k*m.width),height=Math.round(k*m.height);
   const input=await photo.resize(w,h,{fit:"contain",background:"#888888"}).png().toBuffer();
   const form=new FormData();
-  form.set("image",new Blob([new Uint8Array(input)],{type:"image/png"}),"room.png");
+  form.append("image[]",new Blob([new Uint8Array(input)],{type:"image/png"}),"room.png");
+  for(const [i,ref] of refs.entries()){
+   if(!(ref instanceof Blob))return reply(422);
+   const image=sharp(Buffer.from(await ref.arrayBuffer()),{limitInputPixels:4000000});
+   const meta=await image.metadata();
+   if(!["jpeg","png","webp"].includes(meta.format||""))return reply(422);
+   const normalized=await image.resize({width:768,height:768,fit:"inside",withoutEnlargement:true}).png().toBuffer();
+   form.append("image[]",new Blob([new Uint8Array(normalized)],{type:"image/png"}),"reference-"+i+".png");
+  }
   form.set("model","gpt-image-1.5");form.set("quality","medium");form.set("input_fidelity","high");form.set("size",w+"x"+h);
-  form.set("prompt",spaceDesignPrompt(property,room,style,level.brief,preferences));
+  form.set("prompt",spaceDesignPrompt(property,room,style,level.brief,preferences)+(refs.length?" First image is the original space. Subsequent images are movable furnishing references only. Preserve the first image architecture; do not copy reference backgrounds or text.":""));
   const r=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+optionalProviderEnv("openai")},body:form,signal:AbortSignal.timeout(100000),redirect:"error"});
   if(!r.ok)return reply(502);
   const b=(await r.json()).data?.[0]?.b64_json;
