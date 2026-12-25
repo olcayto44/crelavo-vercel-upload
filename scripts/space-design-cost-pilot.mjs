@@ -23,7 +23,7 @@ async function record(step,patch){
 async function claim(step,provider,model){
  const r=await ask(table,{method:"POST",headers:{...dbheaders,Prefer:"return=representation"},body:JSON.stringify({pilot_id:pilot,step,provider,model,state:"started"})});
  if(r.status===409)return false;
- if(!r.ok)throw Error("receipt_claim_failed");
+ if(!r.ok){const e=await r.json().catch(()=>({}));console.log("SPACE_COST_PILOT_RECEIPT_HTTP",step,r.status,typeof e.code==="string"&&/^[A-Z0-9_]{1,30}$/.test(e.code)?e.code:"unknown");throw Error("receipt_claim_failed")}
  const x=await r.json();if(!Array.isArray(x)||x.length!==1||x[0].state!=="started")throw Error("receipt_claim_unconfirmed");
  return true;
 }
@@ -125,8 +125,11 @@ async function animation(original,design){
  }catch{if(outcome.animation!=="submitted"){try{await record(step,{state:"reconcile_required"})}catch{}outcome.animation="reconcile_required"}}
 }
 async function main(){
- if(env.SPACE_COST_TEST_ONCE!==pilot||env.SPACE_DESIGN_SCHEDULER_ENABLED==="true"||typeof dbkey!=="string"||dbkey.length<20)throw Error("PILOT_GUARD");
+ const present=k=>typeof k==="string"&&k.length>=16&&!k.includes("${{");
+ console.log("SPACE_COST_PILOT_PREFLIGHT",JSON.stringify({oneShot:env.SPACE_COST_TEST_ONCE===pilot,schedulerDisabled:env.SPACE_DESIGN_SCHEDULER_ENABLED!=="true",testDbKey:present(dbkey),testOpenAIKey:present(openai),testPoYoKey:present(poyo)}));
+ if(env.SPACE_COST_TEST_ONCE!==pilot||env.SPACE_DESIGN_SCHEDULER_ENABLED==="true"||!present(dbkey))throw Error("PILOT_GUARD");
  const b=await ask(base+"/bucket/"+bucket,{headers:dbheaders});
+ console.log("SPACE_COST_PILOT_BUCKET_HTTP",b.status);
  if(!b.ok||(await b.json()).public!==false)throw Error("TEST_BUCKET_GUARD");
  const source=fixture();if(!validPng(source))throw Error("FIXTURE_GUARD");
  const design=await image(source);
@@ -134,4 +137,4 @@ async function main(){
  await animation(source,design);
  console.log("SPACE_COST_PILOT_OUTCOME",JSON.stringify(outcome));
 }
-try{await main()}catch{console.log("SPACE_COST_PILOT_GUARD_OR_RECEIPT_FAILURE");process.exitCode=1}
+try{await main()}catch(e){const known=["PILOT_GUARD","TEST_BUCKET_GUARD","FIXTURE_GUARD","receipt_claim_failed","receipt_claim_unconfirmed","receipt_write_failed","receipt_write_unconfirmed"];console.log("SPACE_COST_PILOT_GUARD_OR_RECEIPT_FAILURE",known.includes(e?.message)?e.message:"network_or_runtime_error");process.exitCode=1}
