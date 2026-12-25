@@ -3,7 +3,7 @@ import {supabaseAdmin} from "@/lib/supabase";
 import {storeSpaceArtifact} from "./space-design-storage.server";
 import {assessSpaceGeometry,type SpaceGeometryReview} from "./space-design-quality";
 import {createHash} from "node:crypto";
-type Job={userId:string;jobId:string;requestHash:string};
+type Job={userId:string;jobId:string;requestHash:string;leaseToken:string};
 type Result={bytes:Buffer;original:Buffer;design:Buffer;review:SpaceGeometryReview};
 export async function processSpaceJob(job:Job,produce:()=>Promise<Result>){
  const db=supabaseAdmin();
@@ -12,7 +12,9 @@ export async function processSpaceJob(job:Job,produce:()=>Promise<Result>){
  if(error)throw Error("wallet_"+action+"_failed");
  return data;
  };
- const claimed=await transition("claim");
+ const lease=await db.rpc("space_design_claim_leased",{p_user:job.userId,p_job:job.jobId,p_hash:job.requestHash,p_token:job.leaseToken});
+ if(lease.error)throw Error("lease_claim_failed");
+ const claimed=lease.data;
  if(claimed?.state!=="claimed"||claimed?.idempotent)throw Error("claim_not_acquired");
  try{
  const result=await produce();
