@@ -6,6 +6,8 @@ import {spaceGroups,spaceStyles} from "@/lib/space-design-options";
 import {spaceLanguages,spaceLanguageNames,spaceTranslate,parseSpaceLanguage,type SpaceLanguage} from "@/lib/space-design-i18n";
 import {levels} from "@/lib/staging-levels";
 import css from "./room.module.css";
+import SpaceDesignProjects from "@/components/SpaceDesignProjects";
+import {supabaseBrowser} from "@/lib/supabase";
 
 const translations:Record<string,string>={"Apartment":"Daire","Villa":"Villa","House":"Müstakil ev","Office":"Ofis","Commercial unit":"İş yeri","Clothing store":"Giyim mağazası","Supermarket":"Market","Boutique":"Butik","Electronics store":"Elektronik mağazası","Pharmacy":"Eczane","Restaurant":"Restoran","Cafe":"Kafe","Hotel":"Otel","Bakery":"Fırın","Factory":"Fabrika","Warehouse":"Depo","Workshop":"Atölye","Garden":"Bahçe","Courtyard":"Avlu","Outdoor venue":"Açık etkinlik alanı","Salon":"Kuaför","Gym":"Spor salonu","Clinic":"Klinik","Showroom":"Showroom","Living room":"Salon","Bedroom":"Yatak odası","Dining room":"Yemek odası","Kitchen":"Mutfak","Home office":"Çalışma odası","Studio apartment":"Stüdyo daire","Balcony":"Balkon","Terrace":"Teras","Open office":"Açık ofis","Meeting room":"Toplantı odası","Reception":"Resepsiyon","Sales floor":"Satış alanı","Checkout area":"Kasa alanı","Display window":"Vitrin","Stockroom":"Stok odası","Fitting room":"Deneme kabini","Dining area":"Yemek alanı","Service counter":"Servis tezgâhı","Lobby":"Lobi","Guest room":"Misafir odası","Commercial kitchen":"Ticari mutfak","Production floor":"Üretim alanı","Storage area":"Depolama alanı","Loading area":"Yükleme alanı","Staff area":"Personel alanı","Patio":"Veranda","Outdoor seating":"Açık oturma alanı","Entrance":"Giriş","Service area":"Hizmet alanı","Waiting area":"Bekleme alanı","Training area":"Antrenman alanı","Display area":"Sergi alanı","Scandinavian":"İskandinav","Warm minimalist":"Sıcak minimalist","Contemporary luxury":"Modern lüks","Industrial":"Endüstriyel","Classic":"Klasik","Mediterranean":"Akdeniz","Natural":"Doğal","Brand-led":"Marka odaklı"};
 const pair=(v:string)=>[v,translations[v]||v];
@@ -13,6 +15,14 @@ const properties=spaceGroups.flatMap(g=>Array.from(g.types,pair));
 const styles=spaceStyles.map(pair);
 type Layer={img:HTMLImageElement;x:number;y:number;size:number;kind?:"logo"|"furniture"};
 export default function Room(){
+ const [projectToken,setProjectToken]=useState("");
+ useEffect(()=>{
+  let active=true;let changed=false;
+  const auth=supabaseBrowser().auth;
+  const {data:{subscription}}=auth.onAuthStateChange((_event,session)=>{changed=true;if(active)setProjectToken(session?.access_token||"")});
+  auth.getSession().then(({data})=>{if(active&&!changed)setProjectToken(data.session?.access_token||"")}).catch(()=>{});
+  return()=>{active=false;subscription.unsubscribe()};
+ },[]);
  const [property,setProperty]=useState(0),[pilot,setPilot]=useState(false);
  useEffect(()=>{fetch("/api/studio/real-estate",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>setPilot(d?.available===true)).catch(()=>{})},[]);
  const [lang,setLang]=useState<SpaceLanguage>("en");const tr=lang==="tr";
@@ -123,6 +133,7 @@ export default function Room(){
  <header><strong>CRELAVO / SPACE DESIGN</strong><select aria-label="Language" value={lang} onChange={e=>{const next=parseSpaceLanguage(e.target.value);setLang(next);const url=new URL(location.href);url.searchParams.set("lang",next);history.replaceState(null,"",url)}}>{spaceLanguages.map(v=><option key={v} value={v}>{spaceLanguageNames[v]}</option>)}</select></header>
  <h1>{t("AI Space Design Studio","AI Mekân Tasarım Stüdyosu")}</h1>
  <p>{pilot?t("Owner preview · Check all architectural details before sharing.","Yönetici önizlemesi · Paylaşmadan önce tüm mimari detayları kontrol edin."):t("Local preview · Your photos stay on this device. Add furniture manually or compare an existing design. Automatic furnishing is unavailable.","Yerel önizleme · Fotoğraflar cihazınızda kalır. Mobilyaları elle ekleyin veya hazır tasarımla karşılaştırın. Otomatik döşeme henüz kullanılamıyor.")}</p>
+ {projectToken&&<SpaceDesignProjects key={projectToken} token={projectToken} language={lang}/>}
  <div className={css.grid}><aside>
  {upload(t("1 · Original space photo","1 · Orijinal mekân fotoğrafı"),"base")}
  <label>{t("Listing","İlan")}<select disabled={busy} value={Number(rent)} onChange={e=>setRent(!!+e.target.value)}><option value="0">{t("For sale","Satılık")}</option><option value="1">{t("For rent","Kiralık")}</option></select></label>
