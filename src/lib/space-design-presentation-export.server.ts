@@ -2,8 +2,10 @@ import "server-only";
 import {supabaseAdmin} from "@/lib/supabase";
 import {createHash} from "node:crypto";
 import {renderSpacePresentation} from "./space-design-presentation.server";
-import type {SpacePresentationMetadata} from "./space-design-delivery";
-export async function preparePaidSpacePresentation(userId:string,jobId:string,metadata:SpacePresentationMetadata,logo?:Buffer){
+import {readSpaceExportOptions} from "./space-design-export-options.server";
+export async function preparePaidSpacePresentation(userId:string,jobId:string){
+ const request=await readSpaceExportOptions(userId,jobId);
+ if(request.action!=="presentation")throw Error("invalid_presentation_options");
  const db=supabaseAdmin();
  const job=await db.from("space_design_jobs").select("action,state").eq("id",jobId).eq("user_id",userId).single();
  if(job.error||job.data?.action!=="presentation"||job.data?.state!=="claimed")throw Error("presentation_not_claimed");
@@ -22,9 +24,12 @@ export async function preparePaidSpacePresentation(userId:string,jobId:string,me
  }
  const s=source.data,o=original.data;
  if(s.path!=="space-design/"+userId+"/"+s.sourceJobId+"/"+s.sha||o.path!=="space-design-input/"+userId+"/"+o.projectId+"/"+o.sha)throw Error("invalid_path");
- if(logo&&logo.length>2000000)throw Error("logo_size");
+ const project=await db.from("space_design_projects").select("title").eq("id",o.projectId).eq("user_id",userId).single();
+ const binding=await db.from("space_design_project_outputs").select("tier").eq("job_id",s.sourceJobId).eq("user_id",userId).single();
+ if(project.error||!project.data||binding.error||!binding.data)throw Error("presentation_metadata_unavailable");
+ const metadata={projectTitle:project.data.title,brandName:request.options.brandName,spaceType:"",area:o.label,style:"",level:binding.data.tier,language:request.options.language};
  const [before,after]=await Promise.all([read(o.path,o.sha),read(s.path,s.sha)]);
- return renderSpacePresentation(metadata,[{original:before,design:after,label:o.label}],logo);
+ return renderSpacePresentation(metadata,[{original:before,design:after,label:o.label}]);
 }
-// Metadata and logo must be bound to the immutable paid request before dispatch.
+// Brand and language are immutable; project title is current server-owned metadata. Logo remains gated.
 // Single-view export preparation; multi-view presentation needs a separate validated manifest.
