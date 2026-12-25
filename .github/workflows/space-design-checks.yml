@@ -4,7 +4,10 @@ on:
     branches: ['feature/ai-space-design']
   pull_request:
     paths:
-      - 'src/lib/space-design-options.ts'
+      - 'src/lib/space-design*.ts'
+      - 'src/app/api/studio/space-design/**'
+      - 'docs/sql/space-design-*.sql'
+      - 'scripts/space-design-media-smoke.mts'
       - 'src/app/dashboard/real-estate/**'
       - 'src/app/api/studio/real-estate/**'
       - 'scripts/space-design-smoke.mts'
@@ -21,5 +24,7 @@ jobs:
           node-version: '24'
       - run: node scripts/space-design-smoke.mts
       - run: npm ci
+      - run: command -v ffmpeg && command -v ffprobe || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: FFMPEG_PATH=$(command -v ffmpeg) FFPROBE_PATH=$(command -v ffprobe) node scripts/space-design-media-smoke.mts
       - run: npx tsc --noEmit
       - run: npm run build
