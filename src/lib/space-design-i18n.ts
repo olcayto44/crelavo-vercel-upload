@@ -122,5 +122,175 @@ const rows:Record<string,string[]>={
     "尚未生成"
   ]
 };
+Object.assign(rows,{
+  "Apartment": [
+    "Wohnung",
+    "Appartement",
+    "Apartamento",
+    "شقة",
+    "公寓"
+  ],
+  "Villa": [
+    "Villa",
+    "Villa",
+    "Villa",
+    "فيلا",
+    "别墅"
+  ],
+  "House": [
+    "Haus",
+    "Maison",
+    "Casa",
+    "منزل",
+    "住宅"
+  ],
+  "Office": [
+    "Büro",
+    "Bureau",
+    "Oficina",
+    "مكتب",
+    "办公室"
+  ],
+  "Commercial unit": [
+    "Gewerbefläche",
+    "Local commercial",
+    "Local comercial",
+    "وحدة تجارية",
+    "商业空间"
+  ],
+  "Clothing store": [
+    "Bekleidungsgeschäft",
+    "Magasin de vêtements",
+    "Tienda de ropa",
+    "متجر ملابس",
+    "服装店"
+  ],
+  "Supermarket": [
+    "Supermarkt",
+    "Supermarché",
+    "Supermercado",
+    "سوبر ماركت",
+    "超市"
+  ],
+  "Boutique": [
+    "Boutique",
+    "Boutique",
+    "Boutique",
+    "بوتيك",
+    "精品店"
+  ],
+  "Electronics store": [
+    "Elektronikgeschäft",
+    "Magasin d’électronique",
+    "Tienda de electrónica",
+    "متجر إلكترونيات",
+    "电子产品店"
+  ],
+  "Pharmacy": [
+    "Apotheke",
+    "Pharmacie",
+    "Farmacia",
+    "صيدلية",
+    "药店"
+  ],
+  "Restaurant": [
+    "Restaurant",
+    "Restaurant",
+    "Restaurante",
+    "مطعم",
+    "餐厅"
+  ],
+  "Cafe": [
+    "Café",
+    "Café",
+    "Cafetería",
+    "مقهى",
+    "咖啡馆"
+  ],
+  "Hotel": [
+    "Hotel",
+    "Hôtel",
+    "Hotel",
+    "فندق",
+    "酒店"
+  ],
+  "Bakery": [
+    "Bäckerei",
+    "Boulangerie",
+    "Panadería",
+    "مخبز",
+    "面包店"
+  ],
+  "Factory": [
+    "Fabrik",
+    "Usine",
+    "Fábrica",
+    "مصنع",
+    "工厂"
+  ],
+  "Warehouse": [
+    "Lagerhalle",
+    "Entrepôt",
+    "Almacén",
+    "مستودع",
+    "仓库"
+  ],
+  "Workshop": [
+    "Werkstatt",
+    "Atelier",
+    "Taller",
+    "ورشة",
+    "车间"
+  ],
+  "Garden": [
+    "Garten",
+    "Jardin",
+    "Jardín",
+    "حديقة",
+    "花园"
+  ],
+  "Courtyard": [
+    "Innenhof",
+    "Cour",
+    "Patio",
+    "فناء",
+    "庭院"
+  ],
+  "Outdoor venue": [
+    "Freiluftbereich",
+    "Espace extérieur",
+    "Recinto exterior",
+    "مكان خارجي",
+    "户外场地"
+  ],
+  "Salon": [
+    "Salon",
+    "Salon",
+    "Salón",
+    "صالون",
+    "美容美发店"
+  ],
+  "Gym": [
+    "Fitnessstudio",
+    "Salle de sport",
+    "Gimnasio",
+    "صالة رياضية",
+    "健身房"
+  ],
+  "Clinic": [
+    "Klinik",
+    "Clinique",
+    "Clínica",
+    "عيادة",
+    "诊所"
+  ],
+  "Showroom": [
+    "Ausstellungsraum",
+    "Showroom",
+    "Sala de exposición",
+    "صالة عرض",
+    "展厅"
+  ]
+});
 export function spaceTranslate(lang:SpaceLanguage,en:string,tr:string){if(lang==="tr")return tr;if(lang==="en")return en;return rows[en]?.[spaceLanguages.indexOf(lang)-2]||en;}
 export function parseSpaceLanguage(value:string|null):SpaceLanguage{return spaceLanguages.find(v=>v===value)||"en";}
