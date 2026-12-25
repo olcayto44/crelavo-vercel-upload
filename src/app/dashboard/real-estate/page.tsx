@@ -1,11 +1,13 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {spaceGroups,spaceStyles} from "@/lib/space-design-options";
 import {levels} from "@/lib/staging-levels";
 import css from "./room.module.css";
 
-const properties=[["Apartment","Daire"],["Villa","Villa"],["Office","Ofis"],["House","Müstakil ev"],["Commercial unit","İş yeri"]];
-const rooms=[["Living room","Salon"],["Bedroom","Yatak odası"],["Home office","Çalışma odası"],["Dining room","Yemek odası"],["Balcony","Balkon"],["Open office","Açık ofis"],["Meeting room","Toplantı odası"],["Reception","Resepsiyon"],["Kitchen","Mutfak"],["Terrace","Teras"],["Studio apartment","Stüdyo daire"]];
-const styles=[["Modern","Modern"],["Scandinavian","İskandinav"],["Warm minimalist","Sıcak minimalist"],["Contemporary luxury","Modern lüks"]];
+const translations:Record<string,string>={"Apartment":"Daire","Villa":"Villa","House":"Müstakil ev","Office":"Ofis","Commercial unit":"İş yeri","Clothing store":"Giyim mağazası","Supermarket":"Market","Boutique":"Butik","Electronics store":"Elektronik mağazası","Pharmacy":"Eczane","Restaurant":"Restoran","Cafe":"Kafe","Hotel":"Otel","Bakery":"Fırın","Factory":"Fabrika","Warehouse":"Depo","Workshop":"Atölye","Garden":"Bahçe","Courtyard":"Avlu","Outdoor venue":"Açık etkinlik alanı","Salon":"Kuaför","Gym":"Spor salonu","Clinic":"Klinik","Showroom":"Showroom","Living room":"Salon","Bedroom":"Yatak odası","Dining room":"Yemek odası","Kitchen":"Mutfak","Home office":"Çalışma odası","Studio apartment":"Stüdyo daire","Balcony":"Balkon","Terrace":"Teras","Open office":"Açık ofis","Meeting room":"Toplantı odası","Reception":"Resepsiyon","Sales floor":"Satış alanı","Checkout area":"Kasa alanı","Display window":"Vitrin","Stockroom":"Stok odası","Fitting room":"Deneme kabini","Dining area":"Yemek alanı","Service counter":"Servis tezgâhı","Lobby":"Lobi","Guest room":"Misafir odası","Commercial kitchen":"Ticari mutfak","Production floor":"Üretim alanı","Storage area":"Depolama alanı","Loading area":"Yükleme alanı","Staff area":"Personel alanı","Patio":"Veranda","Outdoor seating":"Açık oturma alanı","Entrance":"Giriş","Service area":"Hizmet alanı","Waiting area":"Bekleme alanı","Training area":"Antrenman alanı","Display area":"Sergi alanı","Scandinavian":"İskandinav","Warm minimalist":"Sıcak minimalist","Contemporary luxury":"Modern lüks","Industrial":"Endüstriyel","Classic":"Klasik","Mediterranean":"Akdeniz","Natural":"Doğal","Brand-led":"Marka odaklı"};
+const pair=(v:string)=>[v,translations[v]||v];
+const properties=spaceGroups.flatMap(g=>Array.from(g.types,pair));
+const styles=spaceStyles.map(pair);
 type Layer={img:HTMLImageElement;x:number;y:number;size:number};
 export default function Room(){
  const [property,setProperty]=useState(0),[pilot,setPilot]=useState(false);
@@ -16,6 +18,7 @@ export default function Room(){
  const canvas=useRef<HTMLCanvasElement>(null),drag=useRef<{x:number;y:number}|null>(null);
  const t=(en:string,tu:string)=>tr?tu:en;
  useEffect(()=>{setTr(new URLSearchParams(location.search).get("lang")==="tr")},[]);
+ const rooms=Array.from(spaceGroups.find(g=>g.types.some(v=>v===properties[property][0]))!.areas,pair);
  const after=designs[tier],level=levels[tier];
  function setAfter(img?:HTMLImageElement){setDesigns(prev=>({...prev,[tier]:img}))}
  function resetDesigns(){
@@ -82,14 +85,14 @@ export default function Room(){
  function save(n:number){const c=document.createElement("canvas");render(c,n,false);c.toBlob(blob=>{if(!blob)return;const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="crelavo-"+level.id+"-"+(n?"comparison":"staged")+".jpg";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)},"image/jpeg",.95)}
  function upload(label:string,kind:string){return <label>{label}<input type="file" disabled={busy||(kind==="layer"&&items.length>=6)} accept="image/png,image/webp,image/jpeg" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void load(file,kind)}}/></label>}
  return <main className={css.app}>
- <header><strong>CRELAVO / REAL ESTATE</strong><button onClick={()=>setTr(!tr)}>{tr?"English":"Türkçe"}</button></header>
- <h1>{t("Virtual staging","Sanal emlak dekorasyonu")}</h1>
+ <header><strong>CRELAVO / SPACE DESIGN</strong><button onClick={()=>setTr(!tr)}>{tr?"English":"Türkçe"}</button></header>
+ <h1>{t("AI Space Design Studio","AI Mekân Tasarım Stüdyosu")}</h1>
  <p>{pilot?t("Owner preview · Check all architectural details before sharing.","Yönetici önizlemesi · Paylaşmadan önce tüm mimari detayları kontrol edin."):t("Local preview · Your photos stay on this device. Add furniture manually or compare an existing design. Automatic furnishing is unavailable.","Yerel önizleme · Fotoğraflar cihazınızda kalır. Mobilyaları elle ekleyin veya hazır tasarımla karşılaştırın. Otomatik döşeme henüz kullanılamıyor.")}</p>
  <div className={css.grid}><aside>
- {upload(t("1 · Original property photo","1 · Orijinal konut fotoğrafı"),"base")}
+ {upload(t("1 · Original space photo","1 · Orijinal mekân fotoğrafı"),"base")}
  <label>{t("Listing","İlan")}<select disabled={busy} value={Number(rent)} onChange={e=>setRent(!!+e.target.value)}><option value="0">{t("For sale","Satılık")}</option><option value="1">{t("For rent","Kiralık")}</option></select></label>
- <label>{t("Property","Mülk türü")}<select disabled={busy} value={property} onChange={e=>{const n=+e.target.value;if(!resetDesigns())return;setProperty(n);setRoom(n===2?5:n===4?7:0)}}>{properties.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
- <label>{t("Room","Oda")}<select disabled={busy} value={room} onChange={e=>resetDesigns()&&setRoom(+e.target.value)}>{rooms.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
+ <label>{t("Space type","Mekân türü")}<select disabled={busy} value={property} onChange={e=>{const n=+e.target.value;if(!resetDesigns())return;setProperty(n);setRoom(0)}}>{properties.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
+ <label>{t("Area","Alan")}<select disabled={busy} value={room} onChange={e=>resetDesigns()&&setRoom(+e.target.value)}>{rooms.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
  <label>{t("Decoration style","Dekorasyon tarzı")}<select disabled={busy} value={style} onChange={e=>resetDesigns()&&setStyle(+e.target.value)}>{styles.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
  <strong>{t("Furnishing level","Döşeme seviyesi")}</strong>
  <div className={css.levels}>{levels.map((v,i)=><button key={v.id} type="button" disabled={busy} aria-pressed={tier===i} onClick={()=>{
@@ -107,7 +110,7 @@ export default function Room(){
  <label>{t("Size","Boyut")}<input type="range" min="5" max="100" value={Math.round(active.size*100)} onChange={e=>change({size:+e.target.value/100})}/></label>
  <button onClick={()=>{setItems(items.filter((_,i)=>i!==index));select(0)}}>{t("Remove object","Nesneyi kaldır")}</button></>}</>}
  <span role="status">{busy?t("Loading…","Yükleniyor…"):error}</span></aside>
- <section><strong>{t(level.en,level.tr)}</strong>{!base?<div className={css.empty}>{t("Choose an empty room photo to begin.","Başlamak için boş oda fotoğrafı seçin.")}</div>:<>
+ <section><strong>{t(level.en,level.tr)}</strong>{!base?<div className={css.empty}>{t("Choose a space photo to begin.","Başlamak için mekân fotoğrafı seçin.")}</div>:<>
  <div className={css.frame}><canvas ref={canvas} style={{touchAction:active?"none":"auto"}} onPointerDown={e=>{if(!active)return;const r=e.currentTarget.getBoundingClientRect();drag.current={x:(e.clientX-r.left)/r.width-active.x,y:(e.clientY-r.top)/r.height-active.y};e.currentTarget.setPointerCapture(e.pointerId)}} onLostPointerCapture={()=>drag.current=null} onPointerMove={e=>{if(!drag.current||!e.currentTarget.hasPointerCapture(e.pointerId))return;const r=e.currentTarget.getBoundingClientRect(),clamp=(x:number)=>Math.min(1,Math.max(0,x));change({x:clamp((e.clientX-r.left)/r.width-drag.current.x),y:clamp((e.clientY-r.top)/r.height-drag.current.y)})}}/>
  {ready&&<button className={css.handle} aria-label={t("Compare","Karşılaştır")} style={{left:"clamp(19px,"+split+"%,calc(100% - 19px))"}} onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={e=>{
  if(!e.currentTarget.hasPointerCapture(e.pointerId))return;
