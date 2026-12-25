@@ -9,7 +9,7 @@ export function calculateSpaceTariff(action:SpacePaidAction,cost:SpaceCostEviden
  const total=values.reduce((a,b)=>a+b,0);
  if(total<=0)return {action,enabled:false as const,reason:"missing_cost"};
  const denominator=BigInt(policy.netMicroUsdPerCredit)*BigInt(10000-policy.targetMarginBps);
- const credits=Number((BigInt(total)*10000n+denominator-1n)/denominator);
+ const credits=Number((BigInt(total)*BigInt(10000)+denominator-BigInt(1))/denominator);
  if(!Number.isSafeInteger(credits)||credits<1||credits>2147483647)return {action,enabled:false as const,reason:"tariff_overflow"};
  const netRevenueMicroUsd=credits*policy.netMicroUsdPerCredit;
  if(!Number.isSafeInteger(netRevenueMicroUsd))return {action,enabled:false as const,reason:"revenue_overflow"};
