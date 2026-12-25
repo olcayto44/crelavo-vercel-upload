@@ -84,28 +84,9 @@ export default function Room(){
   g.fillText(t("VIRTUALLY STAGED","SANAL DEKORASYON")+"   /   "+(rent?t("FOR RENT","KİRALIK"):t("FOR SALE","SATILIK")),font*.6,h-font*.65,w-font)
  }
  useEffect(()=>{if(canvas.current)render(canvas.current,split,true)},[base,items,index,split,after,tr,rent]);
- function save(n:number){const c=document.createElement("canvas");render(c,n,false);c.toBlob(blob=>{if(!blob)return;const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="crelavo-"+level.id+"-"+(n?"comparison":"staged")+".jpg";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)},"image/jpeg",.95)}
- async function saveTransition(){
-  if(!base||!after||busy)return;
-  if(typeof MediaRecorder==="undefined"||!HTMLCanvasElement.prototype.captureStream){notify(t("Video export is unavailable in this browser.","Bu tarayıcı video dışa aktarımını desteklemiyor."));return}
-  setBusy(true);notify("");
-  let stream:MediaStream|undefined;
-  try{
-   const c=document.createElement("canvas"),k=Math.min(1,1280/Math.max(base.width,base.height));c.width=Math.round(base.width*k);c.height=Math.round(base.height*k);
-   const g=c.getContext("2d")!,w=c.width,h=c.height;
-   g.drawImage(base,0,0,w,h);
-   stream=c.captureStream(30);
-   const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(v=>MediaRecorder.isTypeSupported(v));
-   if(!mime)throw Error();
-   const recorder=new MediaRecorder(stream,{mimeType:mime}),chunks:Blob[]=[];
-   const done=new Promise<Blob>((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>resolve(new Blob(chunks,{type:mime}));recorder.onerror=()=>reject(Error())});
-   recorder.start();const start=performance.now();
-   await new Promise<void>(resolve=>{function frame(now:number){const elapsed=now-start,p=Math.max(0,Math.min(1,(elapsed-1000)/3000));g.globalAlpha=1;g.drawImage(base!,0,0,w,h);g.globalAlpha=p;g.drawImage(after!,0,0,w,h);g.globalAlpha=1;if(elapsed<5000)requestAnimationFrame(frame);else resolve()}requestAnimationFrame(frame)});
-   recorder.stop();const blob=await done;if(!blob.size)throw Error();
-   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="crelavo-"+level.id+"-transition.webm";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-  }catch{notify(t("Video export failed.","Video dışa aktarımı başarısız."))}
-  finally{stream?.getTracks().forEach(track=>track.stop());setBusy(false)}
- }
+ // Commercial exports remain closed until server-side settlement and private delivery are implemented.
+ function save(_n:number){notify(t("Paid image delivery is not available yet.","Kredili görsel teslimatı henüz açık değil."))}
+ function saveTransition(){notify(t("Paid video delivery is not available yet.","Kredili video teslimatı henüz açık değil."))}
  function upload(label:string,kind:string){return <label>{label}<input type="file" disabled={busy||(kind==="layer"&&items.length>=6)} accept="image/png,image/webp,image/jpeg" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void load(file,kind)}}/></label>}
  return <main className={css.app}>
  <header><strong>CRELAVO / SPACE DESIGN</strong><button onClick={()=>setTr(!tr)}>{tr?"English":"Türkçe"}</button></header>
@@ -124,7 +105,7 @@ export default function Room(){
  setItems([]);select(0);setTier(i);setSplit(50);notify("")
  }}>{t(v.en,v.tr)}{designs[i]?" ✓":""}</button>)}</div>
  <small>{tr?level.hint:level.brief}</small>
- <small>{t("Each level uses the same original. Save results before leaving.","Her seviye aynı orijinal fotoğrafı kullanır. Çıkmadan önce sonuçları indirin.")}</small>
+ <small>{t("Each level uses the same original. Commercial downloads are not available yet.","Her seviye aynı orijinal fotoğrafı kullanır. Ticari indirme henüz açık değil.")}</small>
  <details><summary>{t("English AI editing prompt","İngilizce AI düzenleme komutu")}</summary><textarea readOnly rows={7} value={brief} onFocus={e=>e.target.select()}/></details>
  {base&&<>{pilot&&<button disabled={busy} onClick={furnish}>{t("Furnish with AI · paid owner test","AI ile döşe · ücretli yönetici testi")}</button>}{upload(t("2 · Furnished version (optional)","2 · Döşenmiş fotoğraf (isteğe bağlı)"),"after")}
  {after&&<button onClick={()=>setAfter(undefined)}>{t("Remove design","Tasarımı kaldır")}</button>}
@@ -147,7 +128,7 @@ export default function Room(){
  const r=canvas.current!.getBoundingClientRect();setSplit(Math.min(100,Math.max(0,Math.round(100*(e.clientX-r.left)/r.width))))
  }} onKeyDown={e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();setSplit(Math.max(0,Math.min(100,split+(e.key==="ArrowLeft"?-5:5))))}}} onDoubleClick={()=>setSplit(50)}>↔</button>}</div>
  {active&&<p>{t("Drag on the photo to move the selected object.","Seçili nesneyi taşımak için fotoğraf üzerinde sürükleyin.")}</p>}
- {after&&<button disabled={busy} onClick={saveTransition}>{t("Export 5-second before/after video (WebM)","5 saniyelik önce/sonra videosu indir (WebM)")}</button>}
+ {after&&<button disabled={true} onClick={saveTransition}>{t("Paid before/after video (coming soon)","Kredili önce/sonra videosu (yakında)")}</button>}
  {ready&&<><label>{t("Original / Staged","Orijinal / Dekore edilmiş")}<input type="range" value={split} onChange={e=>setSplit(+e.target.value)}/></label>
- <button onClick={()=>save(0)}>{t("Save staged JPG","Dekore edilmiş JPG indir")}</button>{" "}<button disabled={!split||split===100} onClick={()=>save(split)}>{t("Save comparison","Karşılaştırmayı indir")}</button></>}</>}</section></div></main>
+ <button disabled onClick={()=>save(0)}>{t("Save staged JPG","Dekore edilmiş JPG indir")}</button>{" "}<button disabled onClick={()=>save(split)}>{t("Save comparison","Karşılaştırmayı indir")}</button></>}</>}</section></div></main>
 }
