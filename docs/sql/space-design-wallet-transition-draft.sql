@@ -23,6 +23,7 @@ begin
  if not found then raise exception 'tariff_disabled'; end if;
  elsif p_action='capture' then
  if j.state<>'claimed' or not j.quality_approved or coalesce(p_sha,'') !~ '^[a-f0-9]{64}$' then raise exception 'capture_denied'; end if;
+ if not exists(select 1 from public.space_design_quality_evidence e where e.job_id=p_job and e.artifact_sha=p_sha) then raise exception 'artifact_quality_evidence_missing'; end if;
  artifact:='space-design/'||p_user::text||'/'||p_job::text||'/'||p_sha;
  if not exists(select 1 from storage.objects o join storage.buckets b on b.id=o.bucket_id and not b.public where o.bucket_id='studio-final-private' and o.name=artifact) then raise exception 'private_artifact_missing'; end if;
  elsif p_action='refund' then
