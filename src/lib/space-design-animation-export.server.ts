@@ -1,4 +1,5 @@
 import "server-only";
+import sharp from "sharp";
 import {createHash} from "node:crypto";
 import {supabaseAdmin} from "@/lib/supabase";
 import {prepareSpaceAnimation} from "./space-design-animation";
@@ -16,7 +17,9 @@ export async function prepareBoundSpaceAnimation(userId:string,jobId:string,fram
  if(bucket.error||bucket.data?.public!==false)throw Error("private_storage_required");
  if(s.path!=="space-design/"+userId+"/"+s.sourceJobId+"/"+s.sha||o.path!=="space-design-input/"+userId+"/"+o.projectId+"/"+o.sha)throw Error("invalid_source_path");
  for(const [bytes,sha] of [[frames.originalBytes,o.sha],[frames.designBytes,s.sha]] as const){if(!Buffer.isBuffer(bytes)||bytes.length<1||bytes.length>25000000||createHash("sha256").update(bytes).digest("hex")!==sha)throw Error("animation_source_integrity");}
- const request=prepareSpaceAnimation({kind:"image",url:frames.originalUrl,assetId:o.sha},{kind:"image",url:frames.designUrl,assetId:s.sha},frames.review,mediaOrigin,ratio,duration);
+ const mime=async(bytes:Buffer)=>{const m=await sharp(bytes,{limitInputPixels:24000000}).metadata();if(!m.width||!m.height||!["jpeg","png","webp"].includes(m.format||""))throw Error("unsupported_frame_format");return "image/"+m.format;};
+ const [originalMime,designMime]=await Promise.all([mime(frames.originalBytes),mime(frames.designBytes)]);
+ const request=prepareSpaceAnimation({kind:"image",url:frames.originalUrl,assetId:o.sha,bytes:frames.originalBytes.length,mime:originalMime},{kind:"image",url:frames.designUrl,assetId:s.sha,bytes:frames.designBytes.length,mime:designMime},frames.review,mediaOrigin,ratio,duration);
  return {request,estimate:estimatePoyoMagi(duration),dispatchEnabled:false as const};
 }
 // Preparation only: trusted worker must stage exact verified bytes, bind URL/hash pairs,
