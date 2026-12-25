@@ -19,6 +19,7 @@ export default function Room(){
  const [base,setBase]=useState<HTMLImageElement>(),[tier,setTier]=useState(1),[designs,setDesigns]=useState<Record<number,HTMLImageElement|undefined>>({}),[items,setItems]=useState<Layer[]>([]),[index,select]=useState(0),[split,setSplit]=useState(50);
  const [busy,setBusy]=useState(false),[error,notify]=useState("");
  const [compareAll,setCompareAll]=useState(false);
+ const [designView,setDesignView]=useState<{blob:Blob;preview:string;tier:number}>();
  const [references,setReferences]=useState<{blob:Blob;preview:string}[]>([]);
  const [keep,setKeep]=useState(""),[replace,setReplace]=useState(""),[brandColors,setBrandColors]=useState("");
  const palette=brandColors.split(",").map(v=>v.trim()).filter(Boolean).join(",");
@@ -51,8 +52,8 @@ export default function Room(){
   }catch{notify(t("Use JPG, PNG or WebP up to 12 MB. Rooms up to 18 MP, furniture up to 4 MP.","JPG, PNG veya WebP yükleyin. En fazla 12 MB, oda 18 MP, mobilya 4 MP."))}
   finally{URL.revokeObjectURL(url);setBusy(false)}
  }
- async function addReference(file:File){
-  if(busy||references.length>=3)return;
+ async function addReference(file:File,isView=false){
+  if(busy||(!isView&&references.length>=3))return;
   setBusy(true);notify("");
   const url=URL.createObjectURL(file);
   try{
@@ -65,7 +66,7 @@ export default function Room(){
    const preview=c.toDataURL("image/jpeg",.82);
    const blob=await new Promise<Blob|null>(resolve=>c.toBlob(resolve,"image/jpeg",.82));
    if(!blob||blob.size>450000)throw Error();
-   if(resetDesigns())setReferences(prev=>[...prev,{blob,preview}].slice(0,3));
+   if(resetDesigns()){if(isView)setDesignView({blob,preview,tier});else setReferences(prev=>[...prev,{blob,preview}].slice(0,3));}
   }catch{notify(t("Invalid reference image. Use JPG, PNG or WebP up to 4 MP.","Geçersiz referans. En fazla 4 MP JPG, PNG veya WebP kullanın."))}
   finally{URL.revokeObjectURL(url);setBusy(false)}
  }
@@ -80,8 +81,9 @@ export default function Room(){
    if(!body||body.size>2500000)throw Error();
    const payload=new FormData();payload.append("original",body,"original.jpg");references.forEach((ref,i)=>payload.append("reference",ref.blob,"reference-"+i+".jpg"));
    if(!paletteValid){notify(t("Enter up to five hex colors.","En fazla beş HEX renk girin."));return;}
+   if(designView?.tier===tier)payload.append("designView",designView.blob,"design-view.jpg");
    const params=new URLSearchParams({property:properties[property][0],room:rooms[room][0],style:styles[style][0],level:level.id});
-   const r=await fetch("/api/studio/real-estate?"+params,{method:"POST",headers:{"x-stage-confirm":"one-paid-edit","x-space-keep":encodeURIComponent(keep),"x-space-replace":encodeURIComponent(replace),"x-space-colors":palette},body:references.length?payload:body});
+   const r=await fetch("/api/studio/real-estate?"+params,{method:"POST",headers:{"x-stage-confirm":"one-paid-edit","x-space-keep":encodeURIComponent(keep),"x-space-replace":encodeURIComponent(replace),"x-space-colors":palette},body:references.length||designView?.tier===tier?payload:body});
    if(!r.ok)throw Error();
    const url=URL.createObjectURL(await r.blob());
    try{const img=new Image();img.src=url;await img.decode();setAfter(img);setItems([]);select(0);setSplit(50)}finally{URL.revokeObjectURL(url)}
@@ -139,6 +141,8 @@ export default function Room(){
  <label>{t("Furniture reference photos (up to three)","Mobilya referans fotoğrafları (en fazla üç)")}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||references.length>=3} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void addReference(file)}}/></label>
  <small>{t("References are sent only during the confirmed owner AI test.","Referanslar yalnızca onaylanan yönetici AI testinde gönderilir.")}</small>
  {references.map((ref,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:8}}><img src={ref.preview} alt={t("Furniture reference","Mobilya referansı")+" "+(i+1)} width={72} height={72} style={{objectFit:"contain"}}/><button type="button" disabled={busy} onClick={()=>{if(resetDesigns())setReferences(prev=>prev.filter((_,n)=>n!==i))}}>{t("Remove reference","Referansı kaldır")}</button></div>)}
+ <label>{t("Same-space design from another angle","Aynı mekânın farklı açıdan tasarımı")}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void addReference(file,true)}}/></label>
+ {designView&&<div><img src={designView.preview} alt={t("Design reference","Tasarım referansı")} width={100} style={{maxWidth:"100%"}}/><small>{t(levels[designView.tier].en,levels[designView.tier].tr)} · {designView.tier===tier?t("Active reference","Aktif referans"):t("Inactive for this level","Bu seviyede kullanılmaz")}</small><button disabled={busy} onClick={()=>{if(resetDesigns())setDesignView(undefined)}}>{t("Remove design reference","Tasarım referansını kaldır")}</button></div>}
  <details><summary>{t("English AI editing prompt","İngilizce AI düzenleme komutu")}</summary><textarea readOnly rows={7} value={brief} onFocus={e=>e.target.select()}/></details>
  {base&&<>{pilot&&<button disabled={busy} onClick={furnish}>{t("Furnish with AI · paid owner test","AI ile döşe · ücretli yönetici testi")}</button>}{upload(t("2 · Furnished version (optional)","2 · Döşenmiş fotoğraf (isteğe bağlı)"),"after")}
  {after&&<button onClick={()=>setAfter(undefined)}>{t("Remove design","Tasarımı kaldır")}</button>}
