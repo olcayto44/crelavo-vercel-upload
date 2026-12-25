@@ -3,6 +3,7 @@ import {spaceDesignPrompt,spaceDesignViewPrompt} from "@/lib/space-design-prompt
 import {spaceMarkets,marketDesignPrompt} from "@/lib/space-design-markets";
 import {isSpaceSelection} from "@/lib/space-design-options";
 import {levels} from "@/lib/staging-levels";
+import {publicProviderRates} from "@/lib/provider-public-rates";
 import {requireAdminPermission} from "@/lib/admin-guard";
 import {optionalProviderEnv} from "@/lib/providers/env";
 import {rateLimit} from "@/lib/security";
@@ -57,7 +58,7 @@ export async function POST(req:Request){
    const normalized=await image.resize({width:768,height:768,fit:"inside",withoutEnlargement:true}).png().toBuffer();
    form.append("image[]",new Blob([new Uint8Array(normalized)],{type:"image/png"}),"reference-"+i+".png");
   }
-  form.set("model","gpt-image-1.5");form.set("quality","medium");form.set("input_fidelity","high");form.set("size",w+"x"+h);
+  form.set("model",publicProviderRates.image.model);form.set("quality","medium");form.set("output_format","png");form.set("size",w+"x"+h);
   form.set("prompt",spaceDesignPrompt(property,room,style,level.brief,preferences)+" "+regional+(view instanceof Blob?" "+spaceDesignViewPrompt():refs.length?" First image is the original space. Subsequent images are movable furnishing references only. Preserve the first image architecture; do not copy reference backgrounds or text.":""));
   const r=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+optionalProviderEnv("openai")},body:form,signal:AbortSignal.timeout(100000),redirect:"error"});
   if(!r.ok)return reply(502);

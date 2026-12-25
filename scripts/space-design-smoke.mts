@@ -1,13 +1,39 @@
 import assert from "node:assert/strict";
-import {spaceGroups,spaceStyles,isSpaceSelection} from "../src/lib/space-design-options.ts";
+import {spaceGroups,spaceStyles,isSpaceSelection,getSpaceAreas,getSpaceGroup,resolveSpaceSelection} from "../src/lib/space-design-options.ts";
 import {calculateSpaceTariff} from "../src/lib/space-design-pricing.ts";
+import {catalogLocales,hasSpaceCatalogLabel,spaceCatalogLabel} from "../src/lib/space-design-catalog-labels.ts";
+import {spaceDesignPrompt} from "../src/lib/space-design-prompt.ts";
 import {levels} from "../src/lib/staging-levels.ts";
 const types=spaceGroups.flatMap(g=>Array.from(g.types));
 assert.equal(new Set(types).size,types.length);
-assert.equal(spaceGroups.length,7);
+assert.equal(spaceGroups.length,8);
+assert.equal(types.length,46);
 assert.equal(spaceStyles.length,9);
 assert.deepEqual(levels.map(l=>l.id),["economy","standard","luxury","ultra"]);
-for(const group of spaceGroups)for(const property of group.types)for(const area of group.areas)for(const style of spaceStyles)assert.equal(isSpaceSelection(property,area,style),true);
+let combinations=0;
+for(const group of spaceGroups){
+ for(const property of group.types){
+  assert.equal(getSpaceGroup(property),group.id);
+  for(const area of getSpaceAreas(property)){
+   combinations++;
+   for(const style of spaceStyles)assert.equal(isSpaceSelection(property,area,style),true);
+   for(const key of [group.en,property,area,...spaceStyles]){
+    assert.equal(hasSpaceCatalogLabel(key),true,key);
+    for(const lang of catalogLocales)assert.ok(spaceCatalogLabel(lang,key),lang+": "+key);
+   }
+  }
+ }
+}
+assert.equal(combinations,230);
+assert.equal(isSpaceSelection("Supermarket","Fitting room","Modern"),false);
+assert.equal(isSpaceSelection("School","Classroom","Modern"),true);
+assert.equal(isSpaceSelection("Kindergarten","Commercial kitchen","Modern"),false);
+assert.deepEqual(resolveSpaceSelection("School","Classroom"),{property:"School",area:"Classroom",group:"education"});
+assert.equal(resolveSpaceSelection("Supermarket","Fitting room").area,"Sales floor");
+assert.equal(resolveSpaceSelection("unknown","unknown").property,"Apartment");
+assert.match(spaceDesignPrompt("School","Classroom","Modern",levels[0].brief),/student desks|learning furniture/i);
+assert.match(spaceDesignPrompt("Factory","Production floor","Modern",levels[0].brief),/machine guarding/i);
+assert.throws(()=>spaceDesignPrompt("Factory","Bedroom","Modern","economy"));
 assert.equal(isSpaceSelection("Factory","Bedroom","Modern"),false);
 assert.equal(isSpaceSelection("Unknown","Garden","Modern"),false);
 assert.equal(isSpaceSelection("Garden","Garden","Unknown"),false);

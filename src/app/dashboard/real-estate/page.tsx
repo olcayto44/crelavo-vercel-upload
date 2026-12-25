@@ -2,15 +2,15 @@
 import {useEffect,useRef,useState} from "react";
 import {spaceMarkets,marketDesignPrompt} from "@/lib/space-design-markets";
 import {spaceDesignPrompt} from "@/lib/space-design-prompt";
-import {spaceGroups,spaceStyles} from "@/lib/space-design-options";
+import {spaceGroups,spaceStyles,getSpaceAreas,getSpaceGroup,resolveSpaceSelection,type SpacePurpose} from "@/lib/space-design-options";
+import {spaceCatalogLabel,hasSpaceCatalogLabel} from "@/lib/space-design-catalog-labels";
 import {spaceLanguages,spaceLanguageNames,spaceTranslate,parseSpaceLanguage,type SpaceLanguage} from "@/lib/space-design-i18n";
 import {levels} from "@/lib/staging-levels";
 import css from "./room.module.css";
 import SpaceDesignProjects from "@/components/SpaceDesignProjects";
 import {supabaseBrowser} from "@/lib/supabase";
 
-const translations:Record<string,string>={"Apartment":"Daire","Villa":"Villa","House":"Müstakil ev","Office":"Ofis","Commercial unit":"İş yeri","Clothing store":"Giyim mağazası","Supermarket":"Market","Boutique":"Butik","Electronics store":"Elektronik mağazası","Pharmacy":"Eczane","Restaurant":"Restoran","Cafe":"Kafe","Hotel":"Otel","Bakery":"Fırın","Factory":"Fabrika","Warehouse":"Depo","Workshop":"Atölye","Garden":"Bahçe","Courtyard":"Avlu","Outdoor venue":"Açık etkinlik alanı","Salon":"Kuaför","Gym":"Spor salonu","Clinic":"Klinik","Showroom":"Showroom","Living room":"Salon","Bedroom":"Yatak odası","Dining room":"Yemek odası","Kitchen":"Mutfak","Home office":"Çalışma odası","Studio apartment":"Stüdyo daire","Balcony":"Balkon","Terrace":"Teras","Open office":"Açık ofis","Meeting room":"Toplantı odası","Reception":"Resepsiyon","Sales floor":"Satış alanı","Checkout area":"Kasa alanı","Display window":"Vitrin","Stockroom":"Stok odası","Fitting room":"Deneme kabini","Dining area":"Yemek alanı","Service counter":"Servis tezgâhı","Lobby":"Lobi","Guest room":"Misafir odası","Commercial kitchen":"Ticari mutfak","Production floor":"Üretim alanı","Storage area":"Depolama alanı","Loading area":"Yükleme alanı","Staff area":"Personel alanı","Patio":"Veranda","Outdoor seating":"Açık oturma alanı","Entrance":"Giriş","Service area":"Hizmet alanı","Waiting area":"Bekleme alanı","Training area":"Antrenman alanı","Display area":"Sergi alanı","Scandinavian":"İskandinav","Warm minimalist":"Sıcak minimalist","Contemporary luxury":"Modern lüks","Industrial":"Endüstriyel","Classic":"Klasik","Mediterranean":"Akdeniz","Natural":"Doğal","Brand-led":"Marka odaklı"};
-const pair=(v:string)=>[v,translations[v]||v];
+const pair=(v:string)=>[v,spaceCatalogLabel("tr",v)];
 const properties=spaceGroups.flatMap(g=>Array.from(g.types,pair));
 const styles=spaceStyles.map(pair);
 type Layer={img:HTMLImageElement;x:number;y:number;size:number;kind?:"logo"|"furniture"};
@@ -31,7 +31,7 @@ export default function Room(){
  const [lang,setLang]=useState<SpaceLanguage>("en");const tr=lang==="tr";
  const [market,setMarket]=useState(""),[regionalStyle,setRegionalStyle]=useState("");
  const selectedMarket=spaceMarkets.find(v=>v.id===market);
- const [rent,setRent]=useState(false),[room,setRoom]=useState(0),[style,setStyle]=useState(0);
+ const [purpose,setPurpose]=useState<SpacePurpose>("concept"),[room,setRoom]=useState(0),[style,setStyle]=useState(0);
  const [base,setBase]=useState<HTMLImageElement>(),[tier,setTier]=useState(1),[designs,setDesigns]=useState<Record<number,HTMLImageElement|undefined>>({}),[items,setItems]=useState<Layer[]>([]),[index,select]=useState(0),[split,setSplit]=useState(50);
  const [busy,setBusy]=useState(false),[error,notify]=useState("");
  const [compareAll,setCompareAll]=useState(false);
@@ -41,9 +41,10 @@ export default function Room(){
  const palette=brandColors.split(",").map(v=>v.trim()).filter(Boolean).join(",");
  const paletteValid=!palette||/^#[0-9a-f]{6}(,#[0-9a-f]{6}){0,4}$/i.test(palette);
  const canvas=useRef<HTMLCanvasElement>(null),drag=useRef<{x:number;y:number}|null>(null);
- const t=(en:string,tu:string)=>spaceTranslate(lang,en,tu);
- useEffect(()=>{setLang(parseSpaceLanguage(new URLSearchParams(location.search).get("lang")))},[]);
- const rooms=Array.from(spaceGroups.find(g=>g.types.some(v=>v===properties[property][0]))!.areas,pair);
+ const t=(en:string,tu:string)=>hasSpaceCatalogLabel(en)?spaceCatalogLabel(lang,en):spaceTranslate(lang,en,tu);
+ useEffect(()=>{const q=new URLSearchParams(location.search);setLang(parseSpaceLanguage(q.get("lang")));const selection=resolveSpaceSelection(q.get("property"),q.get("area"));setProperty(properties.findIndex(v=>v[0]===selection.property));setRoom(getSpaceAreas(selection.property).indexOf(selection.area));},[]);
+ const group=spaceGroups.find(g=>g.id===getSpaceGroup(properties[property][0]))!;
+ const rooms=Array.from(getSpaceAreas(properties[property][0]),pair);
  const after=designs[tier],level=levels[tier];
  function setAfter(img?:HTMLImageElement){setDesigns(prev=>({...prev,[tier]:img}))}
  function resetDesigns(){
@@ -137,9 +138,9 @@ export default function Room(){
   const font=Math.min(w/36,h/14);
   g.font="bold "+font+"px sans-serif";
   g.fillStyle="rgba(9,20,32,.86)";g.fillRect(0,h-font*2,w,font*2);g.fillStyle="#fff";
-  g.fillText(t("VIRTUALLY STAGED","SANAL DEKORASYON")+"   /   "+(rent?t("FOR RENT","KİRALIK"):t("FOR SALE","SATILIK")),font*.6,h-font*.65,w-font)
+  g.fillText(purpose==="concept"?t("DESIGN CONCEPT","TASARIM KONSEPTİ"):t("VIRTUALLY STAGED","SANAL DEKORASYON")+"   /   "+(purpose==="rent"?t("For rent","Kiralık"):t("For sale","Satılık")).toLocaleUpperCase(lang),font*.6,h-font*.65,w-font)
  }
- useEffect(()=>{if(canvas.current)render(canvas.current,split,true)},[base,items,index,split,after,lang,rent]);
+ useEffect(()=>{if(canvas.current)render(canvas.current,split,true)},[base,items,index,split,after,lang,purpose]);
  // Commercial exports remain closed until server-side settlement and private delivery are implemented.
  function save(_n:number){notify(t("Paid image delivery is not available yet.","Kredili görsel teslimatı henüz açık değil."))}
  function saveTransition(){notify(t("Paid video delivery is not available yet.","Kredili video teslimatı henüz açık değil."))}
@@ -151,8 +152,9 @@ export default function Room(){
  {projectToken&&<SpaceDesignProjects key={projectToken} token={projectToken} language={lang} onSelect={(projectId,viewId)=>void openProjectPhoto(projectId,viewId)}/>}
  <div className={css.grid}><aside>
  {upload(t("1 · Original space photo","1 · Orijinal mekân fotoğrafı"),"base")}
- <label>{t("Listing","İlan")}<select disabled={busy} value={Number(rent)} onChange={e=>setRent(!!+e.target.value)}><option value="0">{t("For sale","Satılık")}</option><option value="1">{t("For rent","Kiralık")}</option></select></label>
- <label>{t("Space type","Mekân türü")}<select disabled={busy} value={property} onChange={e=>{const n=+e.target.value;if(!resetDesigns())return;setProperty(n);setRoom(0)}}>{properties.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
+ <label>{t("Project purpose","Proje amacı")}<select disabled={busy} value={purpose} onChange={e=>setPurpose(e.target.value as SpacePurpose)}><option value="concept">{t("Personal or business design","Kişisel veya iş yeri tasarımı")}</option><option value="sale">{t("For sale","Satılık")}</option><option value="rent">{t("For rent","Kiralık")}</option></select></label>
+ <label>{t("Space category","Mekân kategorisi")}<select disabled={busy} value={group.id} onChange={e=>{const next=spaceGroups.find(g=>g.id===e.target.value);if(!next||!resetDesigns())return;setProperty(properties.findIndex(v=>v[0]===next.types[0]));setRoom(0)}}>{spaceGroups.map(g=><option key={g.id} value={g.id}>{t(g.en,g.tr)}</option>)}</select></label>
+ <label>{t("Space type","Mekân türü")}<select disabled={busy} value={property} onChange={e=>{const n=+e.target.value;if(!resetDesigns())return;setProperty(n);setRoom(0)}}>{properties.map((v,i)=>group.types.includes(v[0])?<option key={i} value={i}>{t(v[0],v[1])}</option>:null)}</select></label>
  <label>{t("Area","Alan")}<select disabled={busy} value={room} onChange={e=>resetDesigns()&&setRoom(+e.target.value)}>{rooms.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
  <label>{t("Decoration style","Dekorasyon tarzı")}<select disabled={busy} value={style} onChange={e=>resetDesigns()&&setStyle(+e.target.value)}>{styles.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
  <label>{t("Target market","Hedef ülke")}<select disabled={busy} value={market} onChange={e=>{if(resetDesigns()){setMarket(e.target.value);setRegionalStyle("")}}}><option value="">{t("Any market","Tüm ülkeler")}</option>{spaceMarkets.map(m=><option key={m.id} value={m.id}>{m.name} · {m.currency}</option>)}</select></label>

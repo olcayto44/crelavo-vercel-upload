@@ -1,7 +1,7 @@
 export const stagingCopy={
   "en": [
     "AI Space Design & Virtual Staging",
-    "Explore design concepts for homes, offices, shops, restaurants, factories and gardens. Compare four furnishing budgets.",
+    "Explore design concepts for homes, offices, shops, restaurants, factories, gardens, service businesses and schools. Compare four furnishing budgets.",
     "Empty",
     "Furnished",
     "Open staging studio",
@@ -11,7 +11,7 @@ export const stagingCopy={
   ],
   "tr": [
     "Yapay Zekâ Mekân Tasarımı ve Sanal Dekorasyon",
-    "Ev, ofis, mağaza, restoran, fabrika ve bahçeler için tasarım fikirlerini keşfedin. Dört bütçe sınıfını karşılaştırın.",
+    "Ev, ofis, mağaza, restoran, fabrika, bahçe, hizmet işletmesi ve okullar için tasarım fikirlerini keşfedin. Dört bütçe sınıfını karşılaştırın.",
     "Boş",
     "Döşenmiş",
     "Dekorasyon stüdyosunu aç",
@@ -21,7 +21,7 @@ export const stagingCopy={
   ],
   "de": [
     "KI-Raumgestaltung und virtuelles Staging",
-    "Entdecken Sie Konzepte für Wohnungen, Büros, Geschäfte, Restaurants, Fabriken und Gärten. Vergleichen Sie vier Budgetstufen.",
+    "Entdecken Sie Konzepte für Wohnungen, Büros, Geschäfte, Restaurants, Fabriken, Gärten, Dienstleistungsbetriebe und Schulen. Vergleichen Sie vier Budgetstufen.",
     "Leer",
     "Möbliert",
     "Studio öffnen",
@@ -31,7 +31,7 @@ export const stagingCopy={
   ],
   "fr": [
     "Aménagement IA et home staging virtuel",
-    "Explorez des concepts pour logements, bureaux, commerces, restaurants, usines et jardins. Comparez quatre budgets.",
+    "Explorez des concepts pour logements, bureaux, commerces, restaurants, usines, jardins, services et écoles. Comparez quatre budgets.",
     "Vide",
     "Meublé",
     "Ouvrir le studio",
@@ -41,7 +41,7 @@ export const stagingCopy={
   ],
   "es": [
     "Diseño de espacios con IA y decoración virtual",
-    "Explora conceptos para viviendas, oficinas, tiendas, restaurantes, fábricas y jardines. Compara cuatro presupuestos.",
+    "Explora conceptos para viviendas, oficinas, tiendas, restaurantes, fábricas, jardines, servicios y escuelas. Compara cuatro presupuestos.",
     "Vacío",
     "Amueblado",
     "Abrir el estudio",
@@ -51,7 +51,7 @@ export const stagingCopy={
   ],
   "zh": [
     "AI 空间设计与虚拟布置",
-    "探索住宅、办公室、商店、餐厅、工厂和花园的设计方案，对比四种预算档次。",
+    "探索住宅、办公室、商店、餐厅、工厂、花园、服务场所和学校的设计方案，对比四种预算档次。",
     "空房",
     "布置后",
     "打开工作室",
@@ -61,7 +61,7 @@ export const stagingCopy={
   ],
   "ar": [
     "تصميم المساحات بالذكاء الاصطناعي والتأثيث الافتراضي",
-    "استكشف تصاميم المنازل والمكاتب والمتاجر والمطاعم والمصانع والحدائق وقارن أربع فئات للميزانية.",
+    "استكشف تصاميم المنازل والمكاتب والمتاجر والمطاعم والمصانع والحدائق ومراكز الخدمات والمدارس وقارن أربع فئات للميزانية.",
     "فارغ",
     "مفروش",
     "افتح الاستوديو",
