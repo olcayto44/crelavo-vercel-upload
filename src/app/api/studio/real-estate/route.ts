@@ -39,7 +39,13 @@ export async function POST(req:Request){
   if(typeof b!=="string"||b.length>32000000)return reply(502);
   const output=sharp(Buffer.from(b,"base64"),{limitInputPixels:2000000}),meta=await output.metadata();
   if(meta.width!==w||meta.height!==h)return reply(502);
-  const jpg=await output.extract({left:Math.floor((w-width)/2),top:Math.floor((h-height)/2),width,height}).jpeg({quality:95}).toBuffer();
+  // Only a permanently watermarked preview leaves this owner-test endpoint.
+  // Clean commercial output must use a separate settled-credit delivery path.
+  const preview=await output.extract({left:Math.floor((w-width)/2),top:Math.floor((h-height)/2),width,height}).resize({width:480,height:480,fit:"inside",withoutEnlargement:true}).png().toBuffer();
+  const pm=await sharp(preview).metadata(),pw=pm.width!,ph=pm.height!;
+  const marks=Array.from({length:5},(_,i)=>'<text x="50%" y="'+(15+i*19)+'%" text-anchor="middle" fill="white" stroke="#333" stroke-width="0.7" font-size="'+Math.max(12,Math.floor(pw/17))+'" font-weight="bold" opacity="0.72">CRELAVO PREVIEW</text>').join("");
+  const overlay=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="'+pw+'" height="'+ph+'">'+marks+'</svg>');
+  const jpg=await sharp(preview).composite([{input:overlay}]).jpeg({quality:75}).toBuffer();
   return new Response(new Uint8Array(jpg),{headers:{"Content-Type":"image/jpeg","Cache-Control":"private,no-store"}});
  }catch{return reply(502)}
 }
