@@ -65,6 +65,18 @@ export default function Room(){
   }catch{notify(t("Use JPG, PNG or WebP up to 12 MB. Rooms up to 18 MP, furniture up to 4 MP.","JPG, PNG veya WebP yükleyin. En fazla 12 MB, oda 18 MP, mobilya 4 MP."))}
   finally{URL.revokeObjectURL(url);setBusy(false)}
  }
+ async function openProjectPhoto(projectId:string,viewId:string){
+  if(busy||!projectToken)return;
+  setBusy(true);notify("");
+  try{
+   const q=new URLSearchParams({projectId,viewId});
+   const response=await fetch("/api/studio/space-design/projects/views/photo?"+q,{headers:{Authorization:"Bearer "+projectToken},cache:"no-store"});
+   if(!response.ok)throw Error();
+   const url=URL.createObjectURL(await response.blob());
+   try{const img=new Image();img.src=url;await img.decode();if(resetDesigns()){setBase(img);setDesignView(undefined);setReferences([])}}finally{URL.revokeObjectURL(url)}
+  }catch{notify(t("Saved photo unavailable.","Kayıtlı fotoğraf açılamadı."))}
+  finally{setBusy(false)}
+ }
  async function addReference(file:File,isView=false){
   if(busy||(!isView&&references.length>=3))return;
   setBusy(true);notify("");
@@ -133,7 +145,7 @@ export default function Room(){
  <header><strong>CRELAVO / SPACE DESIGN</strong><select aria-label="Language" value={lang} onChange={e=>{const next=parseSpaceLanguage(e.target.value);setLang(next);const url=new URL(location.href);url.searchParams.set("lang",next);history.replaceState(null,"",url)}}>{spaceLanguages.map(v=><option key={v} value={v}>{spaceLanguageNames[v]}</option>)}</select></header>
  <h1>{t("AI Space Design Studio","AI Mekân Tasarım Stüdyosu")}</h1>
  <p>{pilot?t("Owner preview · Check all architectural details before sharing.","Yönetici önizlemesi · Paylaşmadan önce tüm mimari detayları kontrol edin."):t("Local preview · Your photos stay on this device. Add furniture manually or compare an existing design. Automatic furnishing is unavailable.","Yerel önizleme · Fotoğraflar cihazınızda kalır. Mobilyaları elle ekleyin veya hazır tasarımla karşılaştırın. Otomatik döşeme henüz kullanılamıyor.")}</p>
- {projectToken&&<SpaceDesignProjects key={projectToken} token={projectToken} language={lang}/>}
+ {projectToken&&<SpaceDesignProjects key={projectToken} token={projectToken} language={lang} onSelect={(projectId,viewId)=>void openProjectPhoto(projectId,viewId)}/>}
  <div className={css.grid}><aside>
  {upload(t("1 · Original space photo","1 · Orijinal mekân fotoğrafı"),"base")}
  <label>{t("Listing","İlan")}<select disabled={busy} value={Number(rent)} onChange={e=>setRent(!!+e.target.value)}><option value="0">{t("For sale","Satılık")}</option><option value="1">{t("For rent","Kiralık")}</option></select></label>
