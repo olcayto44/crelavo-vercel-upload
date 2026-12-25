@@ -55,5 +55,138 @@
     "publishedAt": "2026-12-25T00:00:00Z",
     "updatedAt": "2026-12-25T00:00:00Z",
     "content": "## What to know\n\nA furnishing budget and an interior style are different choices. An economical room can be contemporary, and an ultra luxury room can be minimalist. Compare essential furnishings, durability, finishes and decorative detail without assuming a rendered object has a known price.\n\n## Comparing concepts\n\nUse economy for essential functional items, mid-range for coordinated comfort, luxury for premium finishes and ultra luxury for distinctive design details. Request local quotations before committing to a budget.\n\n## Next steps\n\nExplore the [sector guide](/space-design/ai-interior-design) and [AI Space Design](/ai-space-design). Crelavo's automatic generation is currently in internal testing. Commercial delivery is not yet available."
+  },
+  {
+    "id": "ai-retail-store-design-guide",
+    "slug": "ai-retail-store-design-guide",
+    "title": "How to Design a Retail Store with AI",
+    "excerpt": "Document entrances, displays and checkout. Compare merchandising concepts and verify accessibility and fixture dimensions.",
+    "status": "draft",
+    "seoTitle": "How to Design a Retail Store with AI | Crelavo",
+    "seoDescription": "Document entrances, displays and checkout. Compare merchandising concepts and verify accessibility and fixture dimensions.",
+    "keywords": [
+      "ai store design",
+      "AI space design"
+    ],
+    "coverImage": "/staging-sample.webp",
+    "coverAlt": "Illustrative virtual staging example",
+    "author": "Crelavo Editorial Team",
+    "publishedAt": "2026-12-25T00:00:00Z",
+    "updatedAt": "2026-12-25T00:00:00Z",
+    "content": "## Planning your project\n\nDocument entrances, displays and checkout. Compare merchandising concepts and verify accessibility and fixture dimensions.\n\n## Next steps\n\nRead the [sector guide](/space-design/ai-store-design) and [AI Space Design overview](/ai-space-design). Automatic generation is in internal testing; commercial delivery is not yet available."
+  },
+  {
+    "id": "ai-supermarket-layout-guide",
+    "slug": "ai-supermarket-layout-guide",
+    "title": "AI Supermarket Layout Design Guide",
+    "excerpt": "Document refrigeration and loading access. Compare produce displays and replenishment concepts; verify food safety and equipment requirements.",
+    "status": "draft",
+    "seoTitle": "AI Supermarket Layout Design Guide | Crelavo",
+    "seoDescription": "Document refrigeration and loading access. Compare produce displays and replenishment concepts; verify food safety and equipment requirements.",
+    "keywords": [
+      "ai supermarket design",
+      "AI space design"
+    ],
+    "coverImage": "/staging-sample.webp",
+    "coverAlt": "Illustrative virtual staging example",
+    "author": "Crelavo Editorial Team",
+    "publishedAt": "2026-12-25T00:00:00Z",
+    "updatedAt": "2026-12-25T00:00:00Z",
+    "content": "## Planning your project\n\nDocument refrigeration and loading access. Compare produce displays and replenishment concepts; verify food safety and equipment requirements.\n\n## Next steps\n\nRead the [sector guide](/space-design/ai-supermarket-design) and [AI Space Design overview](/ai-space-design). Automatic generation is in internal testing; commercial delivery is not yet available."
+  },
+  {
+    "id": "ai-garden-landscape-guide",
+    "slug": "ai-garden-landscape-guide",
+    "title": "AI Garden and Landscape Design Guide",
+    "excerpt": "Document sunlight, terrain and plants. Compare seating and shade concepts; verify drainage and plant suitability.",
+    "status": "draft",
+    "seoTitle": "AI Garden and Landscape Design Guide | Crelavo",
+    "seoDescription": "Document sunlight, terrain and plants. Compare seating and shade concepts; verify drainage and plant suitability.",
+    "keywords": [
+      "ai garden design",
+      "AI space design"
+    ],
+    "coverImage": "/staging-sample.webp",
+    "coverAlt": "Illustrative virtual staging example",
+    "author": "Crelavo Editorial Team",
+    "publishedAt": "2026-12-25T00:00:00Z",
+    "updatedAt": "2026-12-25T00:00:00Z",
+    "content": "## Planning your project\n\nDocument sunlight, terrain and plants. Compare seating and shade concepts; verify drainage and plant suitability.\n\n## Next steps\n\nRead the [sector guide](/space-design/ai-garden-design) and [AI Space Design overview](/ai-space-design). Automatic generation is in internal testing; commercial delivery is not yet available."
+  },
+  {
+    "id": "ai-office-design-guide",
+    "slug": "ai-office-design-guide",
+    "title": "AI Office Design for Small Businesses",
+    "excerpt": "Document staff needs, desks and windows. Compare quiet and collaborative areas; verify occupancy and accessibility.",
+    "status": "draft",
+    "seoTitle": "AI Office Design for Small Businesses | Crelavo",
+    "seoDescription": "Document staff needs, desks and windows. Compare quiet and collaborative areas; verify occupancy and accessibility.",
+    "keywords": [
+      "ai office design",
+      "AI space design"
+    ],
+    "coverImage": "/staging-sample.webp",
+    "coverAlt": "Illustrative virtual staging example",
+    "author": "Crelavo Editorial Team",
+    "publishedAt": "2026-12-25T00:00:00Z",
+    "updatedAt": "2026-12-25T00:00:00Z",
+    "content": "## Planning your project\n\nDocument staff needs, desks and windows. Compare quiet and collaborative areas; verify occupancy and accessibility.\n\n## Next steps\n\nRead the [sector guide](/space-design/ai-office-design) and [AI Space Design overview](/ai-space-design). Automatic generation is in internal testing; commercial delivery is not yet available."
+  },
+  {
+    "id": "ai-restaurant-design-guide",
+    "slug": "ai-restaurant-design-guide",
+    "title": "How to Design a Restaurant with AI",
+    "excerpt": "Define service model and kitchen access. Compare seating and lighting concepts; verify ventilation and fire safety.",
+    "status": "draft",
+    "seoTitle": "How to Design a Restaurant with AI | Crelavo",
+    "seoDescription": "Define service model and kitchen access. Compare seating and lighting concepts; verify ventilation and fire safety.",
+    "keywords": [
+      "ai restaurant design",
+      "AI space design"
+    ],
+    "coverImage": "/staging-sample.webp",
+    "coverAlt": "Illustrative virtual staging example",
+    "author": "Crelavo Editorial Team",
+    "publishedAt": "2026-12-25T00:00:00Z",
+    "updatedAt": "2026-12-25T00:00:00Z",
+    "content": "## Planning your project\n\nDefine service model and kitchen access. Compare seating and lighting concepts; verify ventilation and fire safety.\n\n## Next steps\n\nRead the [sector guide](/space-design/ai-restaurant-design) and [AI Space Design overview](/ai-space-design). Automatic generation is in internal testing; commercial delivery is not yet available."
+  },
+  {
+    "id": "ai-industrial-visualization-guide",
+    "slug": "ai-industrial-visualization-guide",
+    "title": "AI Warehouse and Factory Visualization",
+    "excerpt": "Document machinery and loading zones. Visual concepts cannot establish safe industrial layouts or rack load limits.",
+    "status": "draft",
+    "seoTitle": "AI Warehouse and Factory Visualization | Crelavo",
+    "seoDescription": "Document machinery and loading zones. Visual concepts cannot establish safe industrial layouts or rack load limits.",
+    "keywords": [
+      "ai warehouse design",
+      "AI space design"
+    ],
+    "coverImage": "/staging-sample.webp",
+    "coverAlt": "Illustrative virtual staging example",
+    "author": "Crelavo Editorial Team",
+    "publishedAt": "2026-12-25T00:00:00Z",
+    "updatedAt": "2026-12-25T00:00:00Z",
+    "content": "## Planning your project\n\nDocument machinery and loading zones. Visual concepts cannot establish safe industrial layouts or rack load limits.\n\n## Next steps\n\nRead the [sector guide](/space-design/ai-warehouse-design) and [AI Space Design overview](/ai-space-design). Automatic generation is in internal testing; commercial delivery is not yet available."
+  },
+  {
+    "id": "virtual-vs-traditional-staging",
+    "slug": "virtual-vs-traditional-staging",
+    "title": "Virtual Staging vs Traditional Home Staging",
+    "excerpt": "Physical staging furnishes the property; virtual staging illustrates possibilities in photos. Compare quotations and disclose digital alterations.",
+    "status": "draft",
+    "seoTitle": "Virtual Staging vs Traditional Home Staging | Crelavo",
+    "seoDescription": "Physical staging furnishes the property; virtual staging illustrates possibilities in photos. Compare quotations and disclose digital alterations.",
+    "keywords": [
+      "ai virtual staging",
+      "AI space design"
+    ],
+    "coverImage": "/staging-sample.webp",
+    "coverAlt": "Illustrative virtual staging example",
+    "author": "Crelavo Editorial Team",
+    "publishedAt": "2026-12-25T00:00:00Z",
+    "updatedAt": "2026-12-25T00:00:00Z",
+    "content": "## Planning your project\n\nPhysical staging furnishes the property; virtual staging illustrates possibilities in photos. Compare quotations and disclose digital alterations.\n\n## Next steps\n\nRead the [sector guide](/space-design/ai-virtual-staging) and [AI Space Design overview](/ai-space-design). Automatic generation is in internal testing; commercial delivery is not yet available."
   }
 ]
