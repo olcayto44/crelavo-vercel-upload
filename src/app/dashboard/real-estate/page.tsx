@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {spaceDesignPrompt} from "@/lib/space-design-prompt";
 import {spaceGroups,spaceStyles} from "@/lib/space-design-options";
+import {spaceLanguages,spaceLanguageNames,spaceTranslate,parseSpaceLanguage,type SpaceLanguage} from "@/lib/space-design-i18n";
 import {levels} from "@/lib/staging-levels";
 import css from "./room.module.css";
 
@@ -13,7 +14,8 @@ type Layer={img:HTMLImageElement;x:number;y:number;size:number};
 export default function Room(){
  const [property,setProperty]=useState(0),[pilot,setPilot]=useState(false);
  useEffect(()=>{fetch("/api/studio/real-estate",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>setPilot(d?.available===true)).catch(()=>{})},[]);
- const [tr,setTr]=useState(false),[rent,setRent]=useState(false),[room,setRoom]=useState(0),[style,setStyle]=useState(0);
+ const [lang,setLang]=useState<SpaceLanguage>("en");const tr=lang==="tr";
+ const [rent,setRent]=useState(false),[room,setRoom]=useState(0),[style,setStyle]=useState(0);
  const [base,setBase]=useState<HTMLImageElement>(),[tier,setTier]=useState(1),[designs,setDesigns]=useState<Record<number,HTMLImageElement|undefined>>({}),[items,setItems]=useState<Layer[]>([]),[index,select]=useState(0),[split,setSplit]=useState(50);
  const [busy,setBusy]=useState(false),[error,notify]=useState("");
  const [compareAll,setCompareAll]=useState(false);
@@ -22,8 +24,8 @@ export default function Room(){
  const palette=brandColors.split(",").map(v=>v.trim()).filter(Boolean).join(",");
  const paletteValid=!palette||/^#[0-9a-f]{6}(,#[0-9a-f]{6}){0,4}$/i.test(palette);
  const canvas=useRef<HTMLCanvasElement>(null),drag=useRef<{x:number;y:number}|null>(null);
- const t=(en:string,tu:string)=>tr?tu:en;
- useEffect(()=>{setTr(new URLSearchParams(location.search).get("lang")==="tr")},[]);
+ const t=(en:string,tu:string)=>spaceTranslate(lang,en,tu);
+ useEffect(()=>{setLang(parseSpaceLanguage(new URLSearchParams(location.search).get("lang")))},[]);
  const rooms=Array.from(spaceGroups.find(g=>g.types.some(v=>v===properties[property][0]))!.areas,pair);
  const after=designs[tier],level=levels[tier];
  function setAfter(img?:HTMLImageElement){setDesigns(prev=>({...prev,[tier]:img}))}
@@ -107,13 +109,13 @@ export default function Room(){
   g.fillStyle="rgba(9,20,32,.86)";g.fillRect(0,h-font*2,w,font*2);g.fillStyle="#fff";
   g.fillText(t("VIRTUALLY STAGED","SANAL DEKORASYON")+"   /   "+(rent?t("FOR RENT","KİRALIK"):t("FOR SALE","SATILIK")),font*.6,h-font*.65,w-font)
  }
- useEffect(()=>{if(canvas.current)render(canvas.current,split,true)},[base,items,index,split,after,tr,rent]);
+ useEffect(()=>{if(canvas.current)render(canvas.current,split,true)},[base,items,index,split,after,lang,rent]);
  // Commercial exports remain closed until server-side settlement and private delivery are implemented.
  function save(_n:number){notify(t("Paid image delivery is not available yet.","Kredili görsel teslimatı henüz açık değil."))}
  function saveTransition(){notify(t("Paid video delivery is not available yet.","Kredili video teslimatı henüz açık değil."))}
  function upload(label:string,kind:string){return <label>{label}<input type="file" disabled={busy||(kind==="layer"&&items.length>=6)} accept="image/png,image/webp,image/jpeg" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void load(file,kind)}}/></label>}
- return <main className={css.app}>
- <header><strong>CRELAVO / SPACE DESIGN</strong><button onClick={()=>setTr(!tr)}>{tr?"English":"Türkçe"}</button></header>
+ return <main className={css.app} lang={lang} dir={lang==="ar"?"rtl":"ltr"}>
+ <header><strong>CRELAVO / SPACE DESIGN</strong><select aria-label="Language" value={lang} onChange={e=>{const next=parseSpaceLanguage(e.target.value);setLang(next);const url=new URL(location.href);url.searchParams.set("lang",next);history.replaceState(null,"",url)}}>{spaceLanguages.map(v=><option key={v} value={v}>{spaceLanguageNames[v]}</option>)}</select></header>
  <h1>{t("AI Space Design Studio","AI Mekân Tasarım Stüdyosu")}</h1>
  <p>{pilot?t("Owner preview · Check all architectural details before sharing.","Yönetici önizlemesi · Paylaşmadan önce tüm mimari detayları kontrol edin."):t("Local preview · Your photos stay on this device. Add furniture manually or compare an existing design. Automatic furnishing is unavailable.","Yerel önizleme · Fotoğraflar cihazınızda kalır. Mobilyaları elle ekleyin veya hazır tasarımla karşılaştırın. Otomatik döşeme henüz kullanılamıyor.")}</p>
  <div className={css.grid}><aside>
