@@ -1,4 +1,4 @@
-import {spaceDesignPrompt} from "@/lib/space-design-prompt";
+import {spaceDesignPrompt,spaceDesignViewPrompt} from "@/lib/space-design-prompt";
 import {isSpaceSelection} from "@/lib/space-design-options";
 import {levels} from "@/lib/staging-levels";
 import {requireAdminPermission} from "@/lib/admin-guard";
@@ -31,6 +31,8 @@ export async function POST(req:Request){
   const payload= multipart?await req.formData():null;
   const original=payload?.get("original");
   if(payload&&(!(original instanceof Blob)||original.size>2500000))return reply(422);
+  const view=payload?.get("designView");
+  if(view!=null&&(!(view instanceof Blob)||view.size>450000))return reply(422);
   const refs=payload?.getAll("reference")||[];
   if(refs.length>3||refs.some(v=>!(v instanceof Blob)||v.size>450000))return reply(422);
   const raw=Buffer.from(original instanceof Blob?await original.arrayBuffer():await req.arrayBuffer());
@@ -41,7 +43,7 @@ export async function POST(req:Request){
   const input=await photo.resize(w,h,{fit:"contain",background:"#888888"}).png().toBuffer();
   const form=new FormData();
   form.append("image[]",new Blob([new Uint8Array(input)],{type:"image/png"}),"room.png");
-  for(const [i,ref] of refs.entries()){
+  for(const [i,ref] of (view instanceof Blob?[view,...refs]:refs).entries()){
    if(!(ref instanceof Blob))return reply(422);
    const image=sharp(Buffer.from(await ref.arrayBuffer()),{limitInputPixels:4000000});
    const meta=await image.metadata();
@@ -50,7 +52,7 @@ export async function POST(req:Request){
    form.append("image[]",new Blob([new Uint8Array(normalized)],{type:"image/png"}),"reference-"+i+".png");
   }
   form.set("model","gpt-image-1.5");form.set("quality","medium");form.set("input_fidelity","high");form.set("size",w+"x"+h);
-  form.set("prompt",spaceDesignPrompt(property,room,style,level.brief,preferences)+(refs.length?" First image is the original space. Subsequent images are movable furnishing references only. Preserve the first image architecture; do not copy reference backgrounds or text.":""));
+  form.set("prompt",spaceDesignPrompt(property,room,style,level.brief,preferences)+(view instanceof Blob?" "+spaceDesignViewPrompt():refs.length?" First image is the original space. Subsequent images are movable furnishing references only. Preserve the first image architecture; do not copy reference backgrounds or text.":""));
   const r=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+optionalProviderEnv("openai")},body:form,signal:AbortSignal.timeout(100000),redirect:"error"});
   if(!r.ok)return reply(502);
   const b=(await r.json()).data?.[0]?.b64_json;
