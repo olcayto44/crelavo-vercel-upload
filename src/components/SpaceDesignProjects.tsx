@@ -1,8 +1,9 @@
 "use client";
 import {useEffect,useState,useCallback} from "react";
+import SpaceDesignExportOrder from "./SpaceDesignExportOrder";
 type Project={id:string;title:string};
 type View={id:string;label:string};
-type Output={job_id:string;view_id:string;tier:string};
+type Output={job_id:string;view_id:string;tier:"economy"|"standard"|"luxury"|"ultra"};
 export default function SpaceDesignProjects({token,language="en",onSelect}:{token:string;language?:string;onSelect?:(projectId:string,viewId:string)=>void}){
  const tr=language==="tr",t=(en:string,turkish:string)=>tr?turkish:en;
  const [projects,setProjects]=useState<Project[]>([]),[project,setProject]=useState(""),[title,setTitle]=useState(""),[label,setLabel]=useState(""),[photo,setPhoto]=useState<File|null>(null),[views,setViews]=useState<View[]>([]),[outputs,setOutputs]=useState<Output[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
@@ -20,7 +21,7 @@ export default function SpaceDesignProjects({token,language="en",onSelect}:{toke
  <div className="flex flex-wrap gap-2"><input aria-label={t("Project name","Proje adı")} maxLength={120} value={title} onChange={e=>setTitle(e.target.value)} placeholder={t("Project name","Proje adı")}/><button type="button" disabled={busy||!title.trim()} onClick={create}>{t("New project","Yeni proje")}</button></div>
  <select aria-label={t("Open project","Proje aç")} disabled={busy} value={project} onChange={e=>setProject(e.target.value)}><option value="">{t("Select project","Proje seç")}</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select>
  {project&&<><div className="flex flex-wrap gap-2"><input aria-label={t("View name","Mekân veya açı adı")} maxLength={120} value={label} onChange={e=>setLabel(e.target.value)}/><input aria-label={t("Original photo","Orijinal fotoğraf")} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/><button type="button" disabled={busy||!photo||!label.trim()} onClick={upload}>{t("Save photo","Fotoğrafı kaydet")}</button></div>
- {views.map(v=><div key={v.id}><button type="button" onClick={()=>onSelect?.(project,v.id)}>{v.label}</button><ul>{outputs.filter(o=>o.view_id===v.id).map(o=><li key={o.job_id}>{o.tier} · {o.job_id.slice(0,8)}</li>)}</ul></div>)}</>}
+ {views.map(v=><div key={v.id}><button type="button" onClick={()=>onSelect?.(project,v.id)}>{v.label}</button><ul>{outputs.filter(o=>o.view_id===v.id).map(o=><li key={o.job_id}>{o.tier} · {o.job_id.slice(0,8)}<SpaceDesignExportOrder key={o.job_id+":"+v.id+":"+o.tier} token={token} viewId={v.id} referenceJobId={o.job_id} tier={o.tier} language={language}/></li>)}</ul></div>)}</>}
  {error&&<p role="alert">{t("Request failed. Please try again.","İşlem başarısız. Lütfen tekrar deneyin.")}</p>}
  </section>;
 }
