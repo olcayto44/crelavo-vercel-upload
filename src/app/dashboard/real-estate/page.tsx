@@ -16,6 +16,9 @@ const styles=spaceStyles.map(pair);
 type Layer={img:HTMLImageElement;x:number;y:number;size:number;kind?:"logo"|"furniture"};
 export default function Room(){
  const [projectToken,setProjectToken]=useState("");
+ const [paidView,setPaidView]=useState<{id:string;token:string}|null>(null);
+ const [paidPending,setPaidPending]=useState(false);
+ const paidOrder=useRef<{key:string;id:string}|null>(null);
  useEffect(()=>{
   let active=true;let changed=false;
   const auth=supabaseBrowser().auth;
@@ -57,7 +60,7 @@ export default function Room(){
    const img=new Image();img.src=url;await img.decode();
    const pixels=img.width*img.height;
    if(!pixels||pixels>((kind==="layer"||kind==="logo")?4000000:18000000))throw Error();
-   if(kind==="base"){if(resetDesigns())setBase(img)}
+   if(kind==="base"){if(resetDesigns()){setBase(img);setPaidView(null)}}
    else if(kind==="after"&&base){
     if(Math.abs(img.width*base.height/(img.height*base.width)-1)>.01){notify(t("Use the original aspect ratio.","Orijinal fotoğrafın en boy oranını kullanın."));return}
     setAfter(img);setSplit(50)
@@ -73,7 +76,7 @@ export default function Room(){
    const response=await fetch("/api/studio/space-design/projects/views/photo?"+q,{headers:{Authorization:"Bearer "+projectToken},cache:"no-store"});
    if(!response.ok)throw Error();
    const url=URL.createObjectURL(await response.blob());
-   try{const img=new Image();img.src=url;await img.decode();if(resetDesigns()){setBase(img);setDesignView(undefined);setReferences([])}}finally{URL.revokeObjectURL(url)}
+   try{const img=new Image();img.src=url;await img.decode();if(resetDesigns()){setBase(img);setPaidView({id:viewId,token:projectToken});setDesignView(undefined);setReferences([])}}finally{URL.revokeObjectURL(url)}
   }catch{notify(t("Saved photo unavailable.","Kayıtlı fotoğraf açılamadı."))}
   finally{setBusy(false)}
  }
@@ -182,6 +185,25 @@ export default function Room(){
  <button onClick={()=>{setItems(items.filter((_,i)=>i!==index));select(0)}}>{t("Remove object","Nesneyi kaldır")}</button></>}</>}
  <span role="status">{busy?t("Loading…","Yükleniyor…"):error}</span></aside>
  <section><strong>{t(level.en,level.tr)}</strong>
+ {paidView?.token===projectToken&&projectToken&&<button type="button" disabled={busy||paidPending||!paletteValid} onClick={async()=>{
+ if(!paidView||paidView.token!==projectToken)return;
+ if(market||regionalStyle||references.length||designView){notify(t("Paid reference and regional options are not available yet.","Ücretli referans ve bölgesel seçenekler henüz açık değil."));return;}
+ setPaidPending(true);
+ try{
+ const options={property:properties[property][0],room:rooms[room][0],style:styles[style][0],keep,replace,brandColors:palette};
+ const headers={Authorization:"Bearer "+projectToken};
+ const q=await fetch("/api/studio/space-design/quote?action=generate",{headers,cache:"no-store"});
+ const quote=await q.json();
+ if(!q.ok||quote.availableForPurchase!==true||quote.dispatchEnabled!==true||!Number.isSafeInteger(quote.credits)||quote.credits<1){notify(t("Paid generation is not available yet.","Ücretli üretim henüz açık değil."));return;}
+ if(!confirm(t("Approve "+quote.credits+" credits? ",quote.credits+" krediyi onaylıyor musunuz?")))return;
+ const request={viewId:paidView.id,tier:level.id,action:"generate",approvedCredits:quote.credits,options};
+ const key=JSON.stringify(request);
+ if(paidOrder.current?.key!==key)paidOrder.current={key,id:crypto.randomUUID()};
+ const response=await fetch("/api/studio/space-design/orders",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({...request,jobId:paidOrder.current.id})});
+ if(!response.ok)throw Error("order_unconfirmed");
+ notify(t("Order recorded. Check your project history.","Sipariş kaydedildi. Proje geçmişini kontrol edin."));
+ }catch{notify(t("Order unconfirmed. Retry the same selection.","Sipariş doğrulanamadı. Aynı seçimle tekrar deneyin."));}finally{setPaidPending(false)}
+ }}>{t("Check price and generate","Kredi fiyatını kontrol et ve üret")}</button>}
  {base&&<><button type="button" aria-expanded={compareAll} onClick={()=>setCompareAll(v=>!v)}>{compareAll?t("Hide all levels","Tüm sınıfları gizle"):t("Compare all four levels","Dört sınıfı karşılaştır")}</button>
  {compareAll&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,220px),1fr))",gap:12,margin:"12px 0"}}>
  {levels.map((v,i)=><div key={v.id} style={{border:"1px solid currentColor",borderRadius:8,padding:8,minWidth:0}}>
