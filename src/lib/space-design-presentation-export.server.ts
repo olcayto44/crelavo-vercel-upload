@@ -29,7 +29,9 @@ export async function preparePaidSpacePresentation(userId:string,jobId:string){
  if(project.error||!project.data||binding.error||!binding.data)throw Error("presentation_metadata_unavailable");
  const metadata={projectTitle:project.data.title,brandName:request.options.brandName,spaceType:"",area:o.label,style:"",level:binding.data.tier,language:request.options.language};
  const [before,after]=await Promise.all([read(o.path,o.sha),read(s.path,s.sha)]);
- return renderSpacePresentation(metadata,[{original:before,design:after,label:o.label}]);
+ const logo=request.options.logoId?await read("space-design-logo/"+userId+"/"+request.options.logoId,request.options.logoId):undefined;
+ if(logo&&logo.length>2000000)throw Error("logo_size");
+ return renderSpacePresentation(metadata,[{original:before,design:after,label:o.label}],logo);
 }
 // Brand and language are immutable; project title is current server-owned metadata. Logo remains gated.
 // Single-view export preparation; multi-view presentation needs a separate validated manifest.
