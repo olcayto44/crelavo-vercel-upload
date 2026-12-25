@@ -17,6 +17,7 @@ begin
  if result->>'state'<>'reserved' or coalesce((result->>'idempotent')::boolean,false) then raise exception 'missing_original_binding';end if;
  insert into public.space_design_job_bindings(job_id,user_id,view_id,tier,reference_job_id) values(p_job,p_user,p_view,p_tier,p_reference);
  end if;
+ if result->>'state'='reserved' then perform public.space_design_enqueue(p_user,p_job);end if;
  return result;
 end $$;
 revoke all on function public.space_design_reserve_bound(uuid,uuid,text,text,uuid,text,uuid) from public,anon,authenticated,service_role;
