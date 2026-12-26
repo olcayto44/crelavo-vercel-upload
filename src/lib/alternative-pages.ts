@@ -25,16 +25,475 @@ export type AlternativePage = {
 };
 
 const commonComparison = (competitor: string): AlternativeComparisonRow[] => [
-  { feature: "AI product video workflow", crelavo: "Product links, campaign context, hooks and delivery paths can start from one production request.", competitor: `${competitor} may support creative creation, but the workflow usually starts from a template, editor or single-purpose generation path.` },
-  { feature: "Ecommerce campaign pages", crelavo: "Dedicated Shopify, Amazon, Trendyol and product-link campaign paths are connected to Crelavo categories.", competitor: `${competitor} is not primarily organized around Crelavo's ecommerce campaign funnel.` },
-  { feature: "24-hour preview checkout", crelavo: "Crelavo promotes a low-risk 24-hour preview path before the full Business or Team subscription continues.", competitor: `${competitor} may offer trials or subscriptions, but it may not use the same Crelavo preview-first checkout model.` },
-  { feature: "Credit rollover", crelavo: "Unused monthly subscription credits roll over while the subscription remains active, and Team Annual credits stay available during the active 12-month period.", competitor: `${competitor} may not present a comparable credit rollover policy for ecommerce production planning.` },
-  { feature: "Team Annual credit pool", crelavo: "Crelavo's Team Annual launch offer gives 174,000 credits for agency-scale ecommerce video and campaign workflows.", competitor: `${competitor} usually needs to be evaluated by its own subscription limits, seats, exports or generation quotas.` },
-  { feature: "Website, app and campaign production", crelavo: "Crelavo combines video, website, app, brand and campaign production in one AI + human QA system.", competitor: `${competitor} may be stronger in its own core category, but not always as broad as an expert-reviewed production studio.` },
-  { feature: "AI + Human QA delivery", crelavo: "Credits, production requests, dashboard delivery, source handoff notes, revision context and human quality review are part of the flow.", competitor: `${competitor} is often used as a self-serve creation tool or editor.` }
+  { feature: "Workflow", crelavo: "Review the available Studio workflow and campaign brief.", competitor: `Check ${competitor}'s current tools against the same brief.` },
+  { feature: "Pricing and usage", crelavo: "Confirm current pricing, credits and output availability before ordering.", competitor: "Confirm plan limits, commercial rights and export costs." },
+  { feature: "Delivery and revisions", crelavo: "Check the selected service's delivery and revision terms.", competitor: "Check the selected plan's export and revision options." }
 ];
 
 export const alternativePages: AlternativePage[] = [
+{
+  "slug": "planner-5d-alternative",
+  "competitor": "Planner 5D",
+  "category": "AI space design",
+  "title": "Planner 5D alternative",
+  "metaTitle": "Planner 5D vs Crelavo: Space Design Comparison",
+  "metaDescription": "Compare Planner 5D and Crelavo for floor planning and 3D visualization and property design concepts.",
+  "h1": "Planner 5D vs Crelavo: Space Design and Alternatives",
+  "summary": "Consider Planner 5D when evaluating floor planning and 3D visualization. Crelavo offers a residential and commercial space design preview with four furnishing budget levels. Paid automated generation and commercial downloads are not yet available.",
+  "bestFor": "floor planning and 3D visualization",
+  "competitorFit": "floor planning and 3D visualization",
+  "crelavoFit": "Residential and commercial furnishing concept previews.",
+  "primaryKeyword": "Planner 5D alternative",
+  "secondaryKeywords": [
+    "Planner 5D",
+    "planner5d.com",
+    "Planner 5D pricing",
+    "Planner 5D vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "Which workflow fits your project?",
+      "body": "Check whether you need editable dimensions rather than a visual concept.",
+      "bullets": [
+        "Check required output format",
+        "Verify dimensions independently",
+        "Review usage terms"
+      ]
+    },
+    {
+      "title": "Compare design concepts",
+      "body": "Consult https://planner5d.com/ for current product details. Explore Crelavo's space design preview at /ai-space-design for four illustrative furnishing levels.",
+      "bullets": [
+        "Compare the same space",
+        "Review budget assumptions"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow focus",
+      "competitor": "floor planning and 3D visualization",
+      "crelavo": "Furnishing concepts for homes and commercial spaces."
+    },
+    {
+      "feature": "Availability",
+      "competitor": "Check official product and plan terms.",
+      "crelavo": "Preview only; paid automated generation and commercial downloads not yet available."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How should I compare Planner 5D and Crelavo?",
+      "answer": "Check whether you need editable dimensions rather than a visual concept."
+    },
+    {
+      "question": "Are preview concepts construction plans?",
+      "answer": "No. Measurements, feasibility and safety require independent professional verification."
+    }
+  ],
+  "relatedSlugs": [
+    "reimaginehome-alternative",
+    "roomgpt-alternative",
+    "virtual-staging-ai-alternative"
+  ]
+},
+{
+  "slug": "homestyler-alternative",
+  "competitor": "Homestyler",
+  "category": "AI space design",
+  "title": "Homestyler alternative",
+  "metaTitle": "Homestyler vs Crelavo: Space Design Comparison",
+  "metaDescription": "Compare Homestyler and Crelavo for 2D and 3D floor plans and rendering and property design concepts.",
+  "h1": "Homestyler vs Crelavo: Space Design and Alternatives",
+  "summary": "Consider Homestyler when evaluating 2D and 3D floor plans and rendering. Crelavo offers a residential and commercial space design preview with four furnishing budget levels. Paid automated generation and commercial downloads are not yet available.",
+  "bestFor": "2D and 3D floor plans and rendering",
+  "competitorFit": "2D and 3D floor plans and rendering",
+  "crelavoFit": "Residential and commercial furnishing concept previews.",
+  "primaryKeyword": "Homestyler alternative",
+  "secondaryKeywords": [
+    "Homestyler",
+    "www.homestyler.com",
+    "Homestyler pricing",
+    "Homestyler vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "Which workflow fits your project?",
+      "body": "Compare measured layouts and panorama exports.",
+      "bullets": [
+        "Check required output format",
+        "Verify dimensions independently",
+        "Review usage terms"
+      ]
+    },
+    {
+      "title": "Compare design concepts",
+      "body": "Consult https://www.homestyler.com/landing/landing_floor-planner for current product details. Explore Crelavo's space design preview at /ai-space-design for four illustrative furnishing levels.",
+      "bullets": [
+        "Compare the same space",
+        "Review budget assumptions"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow focus",
+      "competitor": "2D and 3D floor plans and rendering",
+      "crelavo": "Furnishing concepts for homes and commercial spaces."
+    },
+    {
+      "feature": "Availability",
+      "competitor": "Check official product and plan terms.",
+      "crelavo": "Preview only; paid automated generation and commercial downloads not yet available."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How should I compare Homestyler and Crelavo?",
+      "answer": "Compare measured layouts and panorama exports."
+    },
+    {
+      "question": "Are preview concepts construction plans?",
+      "answer": "No. Measurements, feasibility and safety require independent professional verification."
+    }
+  ],
+  "relatedSlugs": [
+    "reimaginehome-alternative",
+    "roomgpt-alternative",
+    "virtual-staging-ai-alternative"
+  ]
+},
+{
+  "slug": "foyr-neo-alternative",
+  "competitor": "Foyr Neo",
+  "category": "AI space design",
+  "title": "Foyr Neo alternative",
+  "metaTitle": "Foyr Neo vs Crelavo: Space Design Comparison",
+  "metaDescription": "Compare Foyr Neo and Crelavo for floor plan imports and 3D furnishing and property design concepts.",
+  "h1": "Foyr Neo vs Crelavo: Space Design and Alternatives",
+  "summary": "Consider Foyr Neo when evaluating floor plan imports and 3D furnishing. Crelavo offers a residential and commercial space design preview with four furnishing budget levels. Paid automated generation and commercial downloads are not yet available.",
+  "bestFor": "floor plan imports and 3D furnishing",
+  "competitorFit": "floor plan imports and 3D furnishing",
+  "crelavoFit": "Residential and commercial furnishing concept previews.",
+  "primaryKeyword": "Foyr Neo alternative",
+  "secondaryKeywords": [
+    "Foyr Neo",
+    "foyr.com",
+    "Foyr Neo pricing",
+    "Foyr Neo vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "Which workflow fits your project?",
+      "body": "Evaluate imported plan accuracy and materials.",
+      "bullets": [
+        "Check required output format",
+        "Verify dimensions independently",
+        "Review usage terms"
+      ]
+    },
+    {
+      "title": "Compare design concepts",
+      "body": "Consult https://foyr.com/3d-floor-plan-software/ for current product details. Explore Crelavo's space design preview at /ai-space-design for four illustrative furnishing levels.",
+      "bullets": [
+        "Compare the same space",
+        "Review budget assumptions"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow focus",
+      "competitor": "floor plan imports and 3D furnishing",
+      "crelavo": "Furnishing concepts for homes and commercial spaces."
+    },
+    {
+      "feature": "Availability",
+      "competitor": "Check official product and plan terms.",
+      "crelavo": "Preview only; paid automated generation and commercial downloads not yet available."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How should I compare Foyr Neo and Crelavo?",
+      "answer": "Evaluate imported plan accuracy and materials."
+    },
+    {
+      "question": "Are preview concepts construction plans?",
+      "answer": "No. Measurements, feasibility and safety require independent professional verification."
+    }
+  ],
+  "relatedSlugs": [
+    "reimaginehome-alternative",
+    "roomgpt-alternative",
+    "virtual-staging-ai-alternative"
+  ]
+},
+{
+  "slug": "coohom-alternative",
+  "competitor": "Coohom",
+  "category": "AI space design",
+  "title": "Coohom alternative",
+  "metaTitle": "Coohom vs Crelavo: Space Design Comparison",
+  "metaDescription": "Compare Coohom and Crelavo for 3D interior visualization and property design concepts.",
+  "h1": "Coohom vs Crelavo: Space Design and Alternatives",
+  "summary": "Consider Coohom when evaluating 3D interior visualization. Crelavo offers a residential and commercial space design preview with four furnishing budget levels. Paid automated generation and commercial downloads are not yet available.",
+  "bestFor": "3D interior visualization",
+  "competitorFit": "3D interior visualization",
+  "crelavoFit": "Residential and commercial furnishing concept previews.",
+  "primaryKeyword": "Coohom alternative",
+  "secondaryKeywords": [
+    "Coohom",
+    "www.coohom.com",
+    "Coohom pricing",
+    "Coohom vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "Which workflow fits your project?",
+      "body": "Verify modeling and export options.",
+      "bullets": [
+        "Check required output format",
+        "Verify dimensions independently",
+        "Review usage terms"
+      ]
+    },
+    {
+      "title": "Compare design concepts",
+      "body": "Consult https://www.coohom.com/ for current product details. Explore Crelavo's space design preview at /ai-space-design for four illustrative furnishing levels.",
+      "bullets": [
+        "Compare the same space",
+        "Review budget assumptions"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow focus",
+      "competitor": "3D interior visualization",
+      "crelavo": "Furnishing concepts for homes and commercial spaces."
+    },
+    {
+      "feature": "Availability",
+      "competitor": "Check official product and plan terms.",
+      "crelavo": "Preview only; paid automated generation and commercial downloads not yet available."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How should I compare Coohom and Crelavo?",
+      "answer": "Verify modeling and export options."
+    },
+    {
+      "question": "Are preview concepts construction plans?",
+      "answer": "No. Measurements, feasibility and safety require independent professional verification."
+    }
+  ],
+  "relatedSlugs": [
+    "reimaginehome-alternative",
+    "roomgpt-alternative",
+    "virtual-staging-ai-alternative"
+  ]
+},
+{
+  "slug": "decormatters-alternative",
+  "competitor": "DecorMatters",
+  "category": "AI space design",
+  "title": "DecorMatters alternative",
+  "metaTitle": "DecorMatters vs Crelavo: Space Design Comparison",
+  "metaDescription": "Compare DecorMatters and Crelavo for photo-based room design and selective decor edits and property design concepts.",
+  "h1": "DecorMatters vs Crelavo: Space Design and Alternatives",
+  "summary": "Consider DecorMatters when evaluating photo-based room design and selective decor edits. Crelavo offers a residential and commercial space design preview with four furnishing budget levels. Paid automated generation and commercial downloads are not yet available.",
+  "bestFor": "photo-based room design and selective decor edits",
+  "competitorFit": "photo-based room design and selective decor edits",
+  "crelavoFit": "Residential and commercial furnishing concept previews.",
+  "primaryKeyword": "DecorMatters alternative",
+  "secondaryKeywords": [
+    "DecorMatters",
+    "decormatters.com",
+    "DecorMatters pricing",
+    "DecorMatters vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "Which workflow fits your project?",
+      "body": "Compare furniture changes and lighting.",
+      "bullets": [
+        "Check required output format",
+        "Verify dimensions independently",
+        "Review usage terms"
+      ]
+    },
+    {
+      "title": "Compare design concepts",
+      "body": "Consult https://decormatters.com/ai-interior-design-app for current product details. Explore Crelavo's space design preview at /ai-space-design for four illustrative furnishing levels.",
+      "bullets": [
+        "Compare the same space",
+        "Review budget assumptions"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow focus",
+      "competitor": "photo-based room design and selective decor edits",
+      "crelavo": "Furnishing concepts for homes and commercial spaces."
+    },
+    {
+      "feature": "Availability",
+      "competitor": "Check official product and plan terms.",
+      "crelavo": "Preview only; paid automated generation and commercial downloads not yet available."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How should I compare DecorMatters and Crelavo?",
+      "answer": "Compare furniture changes and lighting."
+    },
+    {
+      "question": "Are preview concepts construction plans?",
+      "answer": "No. Measurements, feasibility and safety require independent professional verification."
+    }
+  ],
+  "relatedSlugs": [
+    "reimaginehome-alternative",
+    "roomgpt-alternative",
+    "virtual-staging-ai-alternative"
+  ]
+},
+{
+  "slug": "homedesigns-ai-alternative",
+  "competitor": "HomeDesigns AI",
+  "category": "AI space design",
+  "title": "HomeDesigns AI alternative",
+  "metaTitle": "HomeDesigns AI vs Crelavo: Space Design Comparison",
+  "metaDescription": "Compare HomeDesigns AI and Crelavo for photo-based redesign and finish changes and property design concepts.",
+  "h1": "HomeDesigns AI vs Crelavo: Space Design and Alternatives",
+  "summary": "Consider HomeDesigns AI when evaluating photo-based redesign and finish changes. Crelavo offers a residential and commercial space design preview with four furnishing budget levels. Paid automated generation and commercial downloads are not yet available.",
+  "bestFor": "photo-based redesign and finish changes",
+  "competitorFit": "photo-based redesign and finish changes",
+  "crelavoFit": "Residential and commercial furnishing concept previews.",
+  "primaryKeyword": "HomeDesigns AI alternative",
+  "secondaryKeywords": [
+    "HomeDesigns AI",
+    "homedesigns.ai",
+    "HomeDesigns AI pricing",
+    "HomeDesigns AI vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "Which workflow fits your project?",
+      "body": "Compare selective edits to flooring and furniture.",
+      "bullets": [
+        "Check required output format",
+        "Verify dimensions independently",
+        "Review usage terms"
+      ]
+    },
+    {
+      "title": "Compare design concepts",
+      "body": "Consult https://homedesigns.ai/room-design-ai for current product details. Explore Crelavo's space design preview at /ai-space-design for four illustrative furnishing levels.",
+      "bullets": [
+        "Compare the same space",
+        "Review budget assumptions"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow focus",
+      "competitor": "photo-based redesign and finish changes",
+      "crelavo": "Furnishing concepts for homes and commercial spaces."
+    },
+    {
+      "feature": "Availability",
+      "competitor": "Check official product and plan terms.",
+      "crelavo": "Preview only; paid automated generation and commercial downloads not yet available."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How should I compare HomeDesigns AI and Crelavo?",
+      "answer": "Compare selective edits to flooring and furniture."
+    },
+    {
+      "question": "Are preview concepts construction plans?",
+      "answer": "No. Measurements, feasibility and safety require independent professional verification."
+    }
+  ],
+  "relatedSlugs": [
+    "reimaginehome-alternative",
+    "roomgpt-alternative",
+    "virtual-staging-ai-alternative"
+  ]
+},
+{
+  "slug": "ai-room-planner-alternative",
+  "competitor": "AI Room Planner",
+  "category": "AI space design",
+  "title": "AI Room Planner alternative",
+  "metaTitle": "AI Room Planner vs Crelavo: Space Design Comparison",
+  "metaDescription": "Compare AI Room Planner and Crelavo for room design inspiration and property design concepts.",
+  "h1": "AI Room Planner vs Crelavo: Space Design and Alternatives",
+  "summary": "Consider AI Room Planner when evaluating room design inspiration. Crelavo offers a residential and commercial space design preview with four furnishing budget levels. Paid automated generation and commercial downloads are not yet available.",
+  "bestFor": "room design inspiration",
+  "competitorFit": "room design inspiration",
+  "crelavoFit": "Residential and commercial furnishing concept previews.",
+  "primaryKeyword": "AI Room Planner alternative",
+  "secondaryKeywords": [
+    "AI Room Planner",
+    "airoomplanner.com",
+    "AI Room Planner pricing",
+    "AI Room Planner vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "Which workflow fits your project?",
+      "body": "Verify current photo input and output options.",
+      "bullets": [
+        "Check required output format",
+        "Verify dimensions independently",
+        "Review usage terms"
+      ]
+    },
+    {
+      "title": "Compare design concepts",
+      "body": "Consult https://airoomplanner.com/ for current product details. Explore Crelavo's space design preview at /ai-space-design for four illustrative furnishing levels.",
+      "bullets": [
+        "Compare the same space",
+        "Review budget assumptions"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow focus",
+      "competitor": "room design inspiration",
+      "crelavo": "Furnishing concepts for homes and commercial spaces."
+    },
+    {
+      "feature": "Availability",
+      "competitor": "Check official product and plan terms.",
+      "crelavo": "Preview only; paid automated generation and commercial downloads not yet available."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How should I compare AI Room Planner and Crelavo?",
+      "answer": "Verify current photo input and output options."
+    },
+    {
+      "question": "Are preview concepts construction plans?",
+      "answer": "No. Measurements, feasibility and safety require independent professional verification."
+    }
+  ],
+  "relatedSlugs": [
+    "reimaginehome-alternative",
+    "roomgpt-alternative",
+    "virtual-staging-ai-alternative"
+  ]
+},
+
 {
   "slug": "reimaginehome-alternative",
   "competitor": "REimagineHome",
