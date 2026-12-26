@@ -22,3 +22,11 @@ export function spaceMoney(lang:SpaceLanguage,cents:number){return new Intl.Numb
 export function spaceCreditPreviewHref(lang:SpaceLanguage,id?:SpacePackageId,billing?:SpaceBillingPeriod){return "/ai-space-design/credits?"+new URLSearchParams({lang,...(id?{pack:id}:{}),...(billing?{billing}:{})})}
 export function spaceContactHref(lang:SpaceLanguage){return "/ai-space-design/contact?"+new URLSearchParams({lang})}
 export function illustrativeImageCount(id:SpacePackageId,assumedCredits=100){if(!spacePackageIds.includes(id)||!Number.isSafeInteger(assumedCredits)||assumedCredits<=0)return null;return Math.floor(resolveSpaceCreditPack(id).credits/assumedCredits)}
+
+// Owner-provided Whop catalog. Checkout remains gated until wallet fulfillment is verified.
+export const spaceWhopCatalog = {
+ starter:{productId:"prod_op9yfuGevb5BV",monthly:"plan_PAr3Yz7nATKEt",annual:"plan_peD4N1UQ7RmVa"},
+ professional:{productId:"prod_IdLlfW4OV51sh",monthly:"plan_y7vYdMfDfBhBM",annual:"plan_SLe1ao3Q5pwdc"},
+ business:{productId:"prod_aMUbSeywdLDus",monthly:"plan_NCeOF2UDGxCB5",annual:"plan_K31GT883msa3P"}
+} as const;
+export function spaceWhopCheckoutUrl(id:SpacePackageId,billing:SpaceBillingPeriod){return "https://whop.com/checkout/"+spaceWhopCatalog[id][billing]}
