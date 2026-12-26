@@ -34,14 +34,14 @@ export function BusinessPlans({locale: language,checkoutLinks}: {locale: Support
   const [cycle, setCycle] = useState<Cycle>("monthly");
   return <section id="clp" className="clp" style={{paddingBottom:32}}>
     <section className="clp-sec" id="production-packages" lang={language} dir={language==="ar"?"rtl":"ltr"} style={{scrollMarginTop:100,marginTop:18}}>
-      <h1 style={{fontSize:"clamp(25px,4vw,42px)",lineHeight:1.15}}>{language==="en"?businessTitle:"Crelavo Business — "+copy.title}</h1>
-      <p className="clp-sub">{copy.intro}</p>
+      <div className="business-plan-intro"><h1>{language==="en"?businessTitle:"Crelavo Business — "+copy.title}</h1>
+      <p className="clp-sub">{copy.intro}</p></div>
       <div className="clp-toggle" role="group" aria-label={copy.title}>
         <button type="button" onClick={()=>setCycle("monthly")} aria-pressed={cycle==="monthly"}>{copy.month}</button>
         <button type="button" onClick={()=>setCycle("annual")} aria-pressed={cycle==="annual"}>{copy.year}</button>
       </div>
       <p style={{color:"var(--cyan)",margin:"12px 0 28px"}}>{copy.discount}</p>
-      <div className="clp-grid clp-4">
+      <div className="clp-grid clp-3 business-plan-grid">
         {packages.map(plan=>{
           const recommended=plan.name==="Growth";
           const price=plan[cycle];
@@ -50,7 +50,7 @@ export function BusinessPlans({locale: language,checkoutLinks}: {locale: Support
           return <article key={plan.name} className={recommended?"clp-card is-popular":"clp-card"}>
             {recommended && <span className="clp-pop" style={{textAlign:"center"}}>{copy.recommended}</span>}
             <h3>{plan.name}</h3>
-            <strong dir="ltr" style={{fontSize:21,color:"var(--cyan)"}}>{price}</strong>
+            <strong dir="ltr" style={{fontSize:"clamp(24px,3vw,32px)",color:"var(--cyan)"}}>{price}</strong>
             <p className="clp-sub">{plan.values[3]} / {copy.month} · {copy.labels[3]}</p>
             <ul>{copy.labels.map((label,i)=>i===3||plan.values[i]===0?null:
               <li key={label}><span>{label}</span><bdi>{plan.values[i]}</bdi></li>)}</ul>
@@ -59,7 +59,7 @@ export function BusinessPlans({locale: language,checkoutLinks}: {locale: Support
             </a>
           </article>;
         })}
-        <article className="clp-card">
+        <article className="clp-card business-enterprise-card">
           <h3>{agencyName}</h3>
           <strong style={{fontSize:20,color:"var(--cyan)"}}>{copy.custom}</strong>
           <p className="clp-sub" style={{flex:1,marginTop:16}}>{copy.agency}</p>
