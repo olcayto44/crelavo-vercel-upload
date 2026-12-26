@@ -7,6 +7,7 @@ import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import ffmpeg from "ffmpeg-static";
 import {SPACE_VIDEO_BACKGROUND,SPACE_VOICE_MAX_BYTES,isSpaceVideoRatio,isSpaceVideoDuration,spaceVideoDimensions,spaceVideoTimeline,spaceVideoScenes,SPACE_VIDEO_FPS,spaceVoiceFits,type SpaceVideoRatio,type SpaceVideoDuration} from "./space-design-video-plan";
+import {renderSpacePresenter,type SpacePresenterMedia} from "./space-design-presenter.server";
 const run=promisify(execFile);
 export type SpaceCurtainOptions={ratio?:SpaceVideoRatio;duration?:SpaceVideoDuration;narration?:Buffer};
 function recognizableAudio(b:Buffer){
@@ -49,8 +50,9 @@ export async function renderSpaceCurtain(original:Buffer,design:Buffer,direction
 // Internal multi-room renderer: each room has its own aligned before/after pair.
 // Encodes bounded 30fps segments serially, then joins them with a single narration track.
 export type SpaceTourPair={original:Buffer;design:Buffer};
-export async function renderSpaceTour(pairs:readonly SpaceTourPair[],options:{ratio:SpaceVideoRatio;duration:SpaceVideoDuration;narration?:Buffer}){
+export async function renderSpaceTour(pairs:readonly SpaceTourPair[],options:{ratio:SpaceVideoRatio;duration:SpaceVideoDuration;narration?:Buffer;presenter?:SpacePresenterMedia}){
  const binary=process.env.FFMPEG_PATH||ffmpeg;
+ if(options.presenter?.layout.useVideoAudio&&options.narration!==undefined)throw Error("ambiguous_presenter_audio");
  if(!binary||!isSpaceVideoRatio(options.ratio)||!isSpaceVideoDuration(options.duration))throw Error("invalid_tour_options");
  const scenes=spaceVideoScenes(options.duration,pairs.length);
  if(pairs.some(p=>[p.original,p.design].some(b=>!Buffer.isBuffer(b)||!b.length||b.length>25000000)))throw Error("invalid_tour_source");
@@ -70,6 +72,7 @@ export async function renderSpaceTour(pairs:readonly SpaceTourPair[],options:{ra
   const list=join(dir,"scenes.txt"),out=join(dir,"tour.mp4");
   await writeFile(list,scenes.map(s=>"file 'scene-"+s.index+".mp4'").join("\n")+"\n");
   await run(binary,["-nostdin","-hide_banner","-loglevel","error","-f","concat","-safe","1","-i",list,...(voice?["-f","s16le","-ar","48000","-ac","1","-i",voice]:[]),"-map","0:v:0","-c:v","copy",...(voice?["-map","1:a:0","-af","apad","-c:a","aac","-b:a","128k"]:["-an"]),"-t",String(options.duration),"-movflags","+faststart",out],{timeout:90000,maxBuffer:1048576});
-  return {bytes:await readFile(out),mime:"video/mp4",width:w,height:h,duration:options.duration,hasNarration:!!voice,scenes:scenes.map(s=>({start:s.start,end:s.end,frames:s.frames}))};
+  const raw=await readFile(out),composite=options.presenter?await renderSpacePresenter(raw,options.presenter,options):null;
+  return {bytes:composite?.bytes??raw,mime:"video/mp4",width:w,height:h,duration:options.duration,hasNarration:composite?.hasNarration??!!voice,scenes:scenes.map(s=>({start:s.start,end:s.end,frames:s.frames}))};
  }finally{await rm(dir,{recursive:true,force:true});}
 }

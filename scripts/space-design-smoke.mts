@@ -293,3 +293,23 @@ assert.match(configuratorSource,/moveScene/);assert.match(configuratorSource,/vi
 const workspaceSource=readFileSync(new URL("../src/components/SpaceDesignWorkspace.tsx",import.meta.url),"utf8");
 assert.match(workspaceSource,/setRoomEdits\(old=>\(\{\.\.\.old,\[sourceId\]/);assert.match(workspaceSource,/setDesigns\(saved\?\.designs/);
 console.log("Space Design multi-room timeline, separate saved edits, ordered delivery plan and seven-language scene copy passed");
+
+import {spacePresenterRect,spacePresenterEnd,spacePresenterFileKind,spacePresenterMediaValid,spacePresenterPositions,spacePresenterSizes,defaultSpacePresenterLayout} from "../src/lib/space-design-presenter.ts";
+import {presenterText} from "../src/lib/space-design-presenter-copy.ts";
+for(const ratio of ["16:9","9:16","1:1"] as const){
+ const {width,height}=spaceVideoDimensions(ratio);
+ for(const position of spacePresenterPositions)for(const size of spacePresenterSizes){
+  const r=spacePresenterRect(720,1280,width,height,{position,size,useVideoAudio:false});
+  assert.ok(r.x>=0&&r.y>=0&&r.x+r.width<=width&&r.y+r.height<=height);
+  assert.ok(Math.abs(r.width/r.height-720/1280)<.02);
+  assert.ok(r.width%2===0&&r.height%2===0);
+ }
+}
+assert.equal(spacePresenterEnd("image",null,10),10);assert.equal(spacePresenterEnd("video",3,10),3);assert.equal(spacePresenterEnd("video",20,10),10);
+assert.equal(spacePresenterFileKind({size:1000,type:"video/mp4"}),"video");assert.equal(spacePresenterFileKind({size:1000,type:"text/html"}),null);assert.equal(spacePresenterFileKind({size:101*1024*1024,type:"video/mp4"}),null);
+assert.ok(spacePresenterMediaValid("video",1080,1920,20));assert.ok(!spacePresenterMediaValid("video",1080,1920,121));assert.ok(!spacePresenterMediaValid("image",10000,10000,null));
+for(const lang of catalogLocales)for(const key of ["title","upload","hint","position","size","videoAudio","imageHint","clipHint","localOnly","ready","missing","playbackError"] as const)assert.ok(presenterText(lang,key));
+assert.match(configuratorSource,/<SpacePresenterInput/);assert.match(configuratorSource,/presenterPlacement/);assert.match(configuratorSource,/presenterRequested/);
+const presenterInputSource=readFileSync(new URL("../src/components/SpacePresenterInput.tsx",import.meta.url),"utf8");
+assert.match(presenterInputSource,/createObjectURL/);assert.match(presenterInputSource,/revokeObjectURL/);assert.doesNotMatch(presenterInputSource,/fetch\(/);
+console.log("Space Design localized presenter placement, input limits, private media and duration contract passed");

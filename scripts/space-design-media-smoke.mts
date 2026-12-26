@@ -10,7 +10,7 @@ import {promisify} from "node:util";
 const run=promisify(execFile);
 const tmp=await mkdtemp(join(process.cwd(),".space-design-media-test-"));
 try{
- const modules=["space-design-edit-frame.server.ts","space-design-transition.server.ts","space-design-video-quality.server.ts","space-design-delivery.ts","space-design-render.server.ts","space-design-pdf.server.ts","space-design-presentation.server.ts","space-design-video-plan.ts","space-design-product.ts","space-design-i18n.ts"];
+ const modules=["space-design-edit-frame.server.ts","space-design-transition.server.ts","space-design-video-quality.server.ts","space-design-delivery.ts","space-design-render.server.ts","space-design-pdf.server.ts","space-design-presentation.server.ts","space-design-video-plan.ts","space-design-presenter.server.ts","space-design-presenter.ts","space-design-product.ts","space-design-i18n.ts"];
  for(const name of modules){
   let source=await readFile(join(process.cwd(),"src/lib",name),"utf8");
   // Next's server-only sentinel is unnecessary in this offline Node test.
@@ -21,6 +21,8 @@ try{
  const load=(name:string)=>import(pathToFileURL(join(tmp,name)).href);
  const {prepareSpaceEditFrame,extractSpaceEditFrame,spaceEditFrame}=await load("space-design-edit-frame.server.ts");
  const {renderSpaceCurtain,renderSpaceTour}=await load("space-design-transition.server.ts");
+ const {renderSpacePresenter}=await load("space-design-presenter.server.ts");
+ const {spacePresenterRect}=await load("space-design-presenter.ts");
  const {validateSpaceAnimationVideo}=await load("space-design-video-quality.server.ts");
  const {renderSpaceImage}=await load("space-design-render.server.ts");
  const {renderSpacePresentation}=await load("space-design-presentation.server.ts");
@@ -81,9 +83,11 @@ try{
   for(let i=0;i<frames;i++)bytes.writeInt16LE(Math.round(1800*Math.sin(2*Math.PI*250*i/rate)*(i%12000<5000?1:0)),44+i*2);
   return bytes;
  }
+ let baseForPresenter:Buffer|undefined;
  for(const [id,ratio,duration,hasVoice] of [["residential","16:9",5,false],["room-kitchen","9:16",5,true],["retail","1:1",10,true]] as const){
   const sample=samples.get(id)!;
   const video=await renderSpaceCurtain(sample.original,sample.design,"left",{ratio,duration,...(hasVoice?{narration:voiceFixture(2)}:{})});
+  if(id==="residential")baseForPresenter=video.bytes;
   const info=await validateSpaceAnimationVideo(video.bytes,duration,{ratio,narration:hasVoice});
   assert.equal(info.decoded,true);assert.equal(info.hasAudio,hasVoice);
   assert.ok(Math.abs(info.duration-duration)<.1);
@@ -118,6 +122,35 @@ try{
  await assert.rejects(renderSpaceTour(Array.from({length:6},()=>samples.get("residential")!),{ratio:"16:9",duration:10}),/invalid_scene_duration/);
  await assert.rejects(renderSpaceTour([{original:samples.get("residential")!.original,design:await sharp({create:{width:200,height:400,channels:3,background:"#fff"}}).png().toBuffer()}],{ratio:"16:9",duration:5}),/mismatched_tour_geometry/);
  console.log("Space Design ordered three-room MP4, whole-video voice, decoded frame order and fail-closed scene timing passed");
+ const presenterPhoto=await sharp({create:{width:240,height:320,channels:3,background:"#e71930"}}).png().toBuffer();
+ const layout={position:"top-left",size:"small",useVideoAudio:false} as const;
+ const imageVideo=await renderSpacePresenter(baseForPresenter!,{kind:"image",bytes:presenterPhoto,layout},{ratio:"16:9",duration:5});
+ assert.equal((await validateSpaceAnimationVideo(imageVideo.bytes,5,{ratio:"16:9",narration:false})).decoded,true);
+ assert.equal(imageVideo.presenterEnd,5);
+ const rect=spacePresenterRect(240,320,1920,1080,layout);assert.deepEqual(imageVideo.rect,rect);
+ async function pixel(bytes:Buffer,time:number,x:number,y:number,id:string){
+  const file=join(tmp,id+".mp4"),frame=join(tmp,id+".rgb");await writeFile(file,bytes);
+  await run(process.env.FFMPEG_PATH||"ffmpeg",["-nostdin","-v","error","-ss",String(time),"-i",file,"-frames:v","1","-vf","crop=2:2:"+Math.floor(x/2)*2+":"+Math.floor(y/2)*2,"-pix_fmt","rgb24","-f","rawvideo",frame],{timeout:30000});
+  const rgb=await readFile(frame);return Array.from(rgb.subarray(0,3))
+ }
+ const red=await pixel(imageVideo.bytes,4.5,rect.x+rect.width/2,rect.y+rect.height/2,"presenter-image");
+ assert.ok(red[0]>180&&red[1]<80&&red[2]<100,"image presenter missing");
+ const clipPath=join(tmp,"presenter-clip.mp4");
+ // Synthetic colored test clip and non-musical tone, not a real person or customer asset.
+ await run(process.env.FFMPEG_PATH||"ffmpeg",["-nostdin","-v","error","-f","lavfi","-i","color=c=0xE71930:s=240x320:r=30:d=2","-f","lavfi","-i","sine=frequency=250:sample_rate=48000:duration=2","-vf","drawbox=x=0:y=0:w=iw:h=ih:color=0x173DE7:t=fill:enable=gte(t\\,1)","-c:v","libx264","-pix_fmt","yuv420p","-c:a","aac","-t","2",clipPath],{timeout:30000});
+ const clip=await readFile(clipPath),clipLayout={position:"bottom-right",size:"medium",useVideoAudio:true} as const;
+ const clipVideo=await renderSpacePresenter(baseForPresenter!,{kind:"video",bytes:clip,layout:clipLayout},{ratio:"16:9",duration:5});
+ const clipInfo=await validateSpaceAnimationVideo(clipVideo.bytes,5,{ratio:"16:9",narration:true});assert.equal(clipInfo.hasAudio,true);assert.ok(Math.abs(clipVideo.presenterEnd-2)<.15);
+ const c=clipVideo.rect,x=c.x+c.width/2,y=c.y+c.height/2;
+ const during=await pixel(clipVideo.bytes,.5,x,y,"presenter-during"),second=await pixel(clipVideo.bytes,1.5,x,y,"presenter-second"),after=await pixel(clipVideo.bytes,3,x,y,"presenter-after"),background=await pixel(baseForPresenter!,3,x,y,"presenter-base");
+ assert.ok(during[0]>180&&during[1]<80&&during[2]<100,"video presenter missing");assert.ok(second[2]>180&&second[0]<80,"presenter frames did not advance");assert.ok(after.reduce((n,z,i)=>n+Math.abs(z-background[i]),0)<45,"short presenter clip not removed");
+ const audioPath=join(tmp,"audio-presence.mp4");await writeFile(audioPath,clipVideo.bytes);
+ async function audioRms(time:number,id:string){const out=join(tmp,id+".pcm");await run(process.env.FFMPEG_PATH||"ffmpeg",["-nostdin","-v","error","-ss",String(time),"-i",audioPath,"-t","0.4","-map","0:a:0","-ar","48000","-ac","1","-f","s16le",out],{timeout:30000});const pcm=await readFile(out);let energy=0;for(let i=0;i+1<pcm.length;i+=2){const x=pcm.readInt16LE(i);energy+=x*x}return Math.sqrt(energy/(pcm.length/2))}
+ assert.ok(await audioRms(.5,"speaker-during")>100,"presenter sound not carried");assert.ok(await audioRms(3,"speaker-after")<20,"presenter sound did not end");
+ await assert.rejects(renderSpacePresenter(baseForPresenter!,{kind:"image",bytes:presenterPhoto,layout:{...layout,useVideoAudio:true}},{ratio:"16:9",duration:5}),/invalid_presenter_audio/);
+ await assert.rejects(renderSpacePresenter(baseForPresenter!,{kind:"video",bytes:Buffer.from("invalid video"),layout:clipLayout},{ratio:"16:9",duration:5}),/invalid_presenter_video/);
+ await assert.rejects(renderSpaceTour([samples.get("residential")!],{ratio:"16:9",duration:5,narration:voiceFixture(2),presenter:{kind:"video",bytes:clip,layout:clipLayout}}),/ambiguous_presenter_audio/);
+ console.log("Space Design photo and moving video presenter overlay, original clip sound, short clip disappearance and audio conflict checks passed");
  const photo=samples.get("room-kitchen")!.design;
  for(const [id,longEdge] of [["hd",1920],["2k",2560],["4k",3840]] as const){
   const result=await renderSpaceImage(photo,id),m=await sharp(result.bytes).metadata();
