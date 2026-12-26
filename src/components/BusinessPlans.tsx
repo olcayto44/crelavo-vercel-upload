@@ -40,7 +40,7 @@ export function BusinessPlans({locale: language,checkoutLinks}: {locale: Support
         <button type="button" onClick={()=>setCycle("monthly")} aria-pressed={cycle==="monthly"}>{copy.month}</button>
         <button type="button" onClick={()=>setCycle("annual")} aria-pressed={cycle==="annual"}>{copy.year}</button>
       </div>
-      <p style={{color:"var(--cyan)",margin:"12px 0 28px"}}>{copy.discount}</p>
+      <p aria-live="polite" style={{color:"var(--cyan)",margin:"12px 0 28px"}}>{cycle==="annual"?copy.discount:"\u00a0"}</p>
       <div className="clp-grid clp-3 business-plan-grid">
         {packages.map(plan=>{
           const recommended=plan.name==="Growth";
@@ -50,7 +50,7 @@ export function BusinessPlans({locale: language,checkoutLinks}: {locale: Support
           return <article key={plan.name} className={recommended?"clp-card is-popular":"clp-card"}>
             {recommended && <span className="clp-pop" style={{textAlign:"center"}}>{copy.recommended}</span>}
             <h3>{plan.name}</h3>
-            <strong dir="ltr" style={{fontSize:"clamp(24px,3vw,32px)",color:"var(--cyan)"}}>{price}</strong>
+            <div style={{display:"flex",flexDirection:"column",gap:4}}><strong dir="ltr" style={{fontSize:"clamp(24px,3vw,32px)",color:"var(--cyan)"}}>{price}</strong><span className="clp-sub" style={{margin:0}}>{cycle==="monthly"?copy.month:copy.year}</span></div>
             <p className="clp-sub">{plan.values[3]} / {copy.month} · {copy.labels[3]}</p>
             <ul>{copy.labels.map((label,i)=>i===3||plan.values[i]===0?null:
               <li key={label}><span>{label}</span><bdi>{plan.values[i]}</bdi></li>)}</ul>
