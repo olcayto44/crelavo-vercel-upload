@@ -229,15 +229,15 @@
     },
     {
       "locale": "nl",
-      "businessPath": null,
-      "spacePath": null,
-      "status": "requires-localized-route"
+      "businessPath": "/nl/ecommerce-creative-packages",
+      "spacePath": "/nl/virtual-staging",
+      "status": "localized-entry-in-source; workflow in English; deployment unverified"
     },
     {
       "locale": "it",
-      "businessPath": null,
-      "spacePath": null,
-      "status": "requires-localized-route"
+      "businessPath": "/it/ecommerce-creative-packages",
+      "spacePath": "/it/virtual-staging",
+      "status": "localized-entry-in-source; workflow in English; deployment unverified"
     },
     {
       "locale": "es",
@@ -247,21 +247,21 @@
     },
     {
       "locale": "el",
-      "businessPath": null,
-      "spacePath": null,
-      "status": "requires-localized-route"
+      "businessPath": "/el/ecommerce-creative-packages",
+      "spacePath": "/el/virtual-staging",
+      "status": "localized-entry-in-source; workflow in English; deployment unverified"
     },
     {
       "locale": "ro",
-      "businessPath": null,
-      "spacePath": null,
-      "status": "requires-localized-route"
+      "businessPath": "/ro/ecommerce-creative-packages",
+      "spacePath": "/ro/virtual-staging",
+      "status": "localized-entry-in-source; workflow in English; deployment unverified"
     },
     {
       "locale": "az",
-      "businessPath": null,
-      "spacePath": null,
-      "status": "requires-localized-route"
+      "businessPath": "/az/ecommerce-creative-packages",
+      "spacePath": "/az/virtual-staging",
+      "status": "localized-entry-in-source; workflow in English; deployment unverified"
     },
     {
       "locale": "ar",
