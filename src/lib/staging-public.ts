@@ -1,7 +1,7 @@
 export const stagingCopy={
   "en": [
     "AI Space Design & Virtual Staging",
-    "Explore design concepts for homes, offices, shops, restaurants, factories, gardens, service businesses and schools. Compare four furnishing budgets.",
+    "Crelavo AI Space Design is a visual planning studio for homes, offices, shops, restaurants, factories, gardens and schools. Upload a space photo, explore furnishing concepts across four budget levels, choose a target market and brand colors, and preview presentation options. Automatic AI production and commercial downloads are not yet available.",
     "Empty",
     "Furnished",
     "Open staging studio",
@@ -11,7 +11,7 @@ export const stagingCopy={
   ],
   "tr": [
     "Yapay Zekâ Mekân Tasarımı ve Sanal Dekorasyon",
-    "Ev, ofis, mağaza, restoran, fabrika, bahçe, hizmet işletmesi ve okullar için tasarım fikirlerini keşfedin. Dört bütçe sınıfını karşılaştırın.",
+    "Crelavo Yapay Zekâ Mekân Tasarımı; ev, ofis, mağaza, restoran, fabrika, bahçe ve okullar için görsel planlama stüdyosudur. Mekân fotoğrafınızı yükleyin, dört bütçe seviyesini karşılaştırın, hedef pazarı ve marka renklerini seçin, sunum seçeneklerini inceleyin. Otomatik AI üretimi ve ticari indirmeler henüz açık değildir.",
     "Boş",
     "Döşenmiş",
     "Dekorasyon stüdyosunu aç",
