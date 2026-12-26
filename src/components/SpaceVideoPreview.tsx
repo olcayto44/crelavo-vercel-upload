@@ -12,7 +12,7 @@ import type {SpaceVoiceAsset} from "./SpaceVoiceInput";
 import css from "./SpaceDesignWorkspace.module.css";
 export type SpacePreviewLayer={img:HTMLImageElement;x:number;y:number;size:number};
 export type SpaceVideoScene={id:string;label:string;base?:HTMLImageElement;after?:HTMLImageElement;layers:readonly SpacePreviewLayer[];beforeUrl?:string;afterUrl?:string};
-export type SpacePreviewFrames={scenes:readonly SpaceVideoScene[];sampleBefore:string;sampleAfter:string;sampleLabel:string};
+export type SpacePreviewFrames={scenes:readonly SpaceVideoScene[];alternatives?:readonly {id:string;label:string;image:HTMLImageElement}[];sampleBefore:string;sampleAfter:string;sampleLabel:string};
 export const spaceSceneReady=(s:SpaceVideoScene)=>s.base?!!s.after||s.layers.length>0:!!s.beforeUrl&&!!s.afterUrl;
 type Props={lang:SpaceLanguage;active:boolean;ratio:SpaceVideoRatio;duration:SpaceVideoDuration;voice:SpaceVoiceAsset|null;scenes:readonly SpaceVideoScene[];sample:boolean;presenter:{asset:SpacePresenterAsset;layout:SpacePresenterLayout}|null;presenterRequested:boolean;captionCues?:readonly SpaceCaptionCue[];speechPlan:SpaceSpeechPlan|null;speechVoice:SpeechSynthesisVoice|null;speechInvalid:boolean};
 type Images={before:HTMLImageElement;after:HTMLImageElement;layers:readonly SpacePreviewLayer[]};
