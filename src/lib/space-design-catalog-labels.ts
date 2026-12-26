@@ -2,6 +2,37 @@
 export const catalogLocales=["en","tr","de","fr","es","ar","zh"] as const;
 export type CatalogLocale=typeof catalogLocales[number];
 const labels:Record<string,readonly string[]>={
+  "Sitting room": ["Oturma odası", "Wohnzimmer / Sitzzimmer", "Petit salon", "Sala de estar", "غرفة جلوس", "起居室"],
+  "Primary bedroom": ["Ebeveyn yatak odası", "Hauptschlafzimmer", "Chambre parentale", "Dormitorio principal", "غرفة النوم الرئيسية", "主卧室"],
+  "En-suite bathroom": ["Ebeveyn banyosu", "En-suite-Badezimmer", "Salle de bain attenante", "Baño en suite", "حمام داخلي ملحق بغرفة النوم", "主卧套间浴室"],
+  "Children's bedroom": ["Çocuk odası", "Kinderzimmer", "Chambre d’enfant", "Dormitorio infantil", "غرفة نوم الأطفال", "儿童卧室"],
+  "Nursery": ["Bebek odası", "Babyzimmer", "Chambre de bébé", "Habitación de bebé", "غرفة الرضيع", "婴儿房"],
+  "Guest bedroom": ["Misafir yatak odası", "Gästezimmer", "Chambre d’amis", "Dormitorio de invitados", "غرفة نوم الضيوف", "客卧"],
+  "Guest bathroom": ["Misafir banyosu", "Gästebad", "Salle de bain des invités", "Baño de invitados", "حمام الضيوف", "客用浴室"],
+  "Dressing room": ["Giyinme odası", "Ankleidezimmer", "Dressing", "Vestidor", "غرفة تبديل الملابس", "衣帽间"],
+  "Study room": ["Çalışma odası", "Arbeitszimmer", "Salle d’étude", "Sala de estudio", "غرفة الدراسة", "书房"],
+  "Home library": ["Ev kitaplığı / kütüphane", "Hausbibliothek", "Bibliothèque privée", "Biblioteca doméstica", "مكتبة منزلية", "家庭图书室"],
+  "Laundry room": ["Çamaşır odası", "Waschküche", "Buanderie", "Lavadero", "غرفة الغسيل", "洗衣房"],
+  "Pantry": ["Kiler", "Speisekammer", "Cellier", "Despensa", "مخزن المؤن", "食品储藏室"],
+  "Hallway": ["Koridor", "Flur", "Couloir", "Pasillo", "ممر", "走廊"],
+  "Storage room": ["Depo odası", "Abstellraum", "Débarras", "Trastero", "غرفة التخزين", "储藏室"],
+  "Multipurpose room": ["Çok amaçlı oda", "Mehrzweckraum", "Pièce polyvalente", "Sala multiusos", "غرفة متعددة الاستخدامات", "多功能室"],
+  "Veranda": ["Veranda", "Veranda", "Véranda", "Porche cubierto", "شرفة مغطاة", "有顶廊台"],
+  "Sunroom": ["Kış bahçesi", "Wintergarten", "Jardin d’hiver", "Jardín de invierno", "غرفة شمسية", "阳光房"],
+  "Garage": ["Garaj", "Garage", "Garage", "Garaje", "مرآب", "车库"],
+  "Attic": ["Çatı katı", "Dachboden", "Grenier", "Ático", "علية", "阁楼"],
+  "Basement": ["Bodrum katı", "Keller", "Sous-sol", "Sótano", "قبو", "地下室"],
+  "Utility room": ["Teknik / hizmet odası", "Hauswirtschaftsraum", "Local technique", "Cuarto de servicio", "غرفة خدمات", "设备间"],
+  "Private office": ["Özel çalışma ofisi", "Einzelbüro", "Bureau individuel", "Despacho privado", "مكتب خاص", "独立办公室"],
+  "Boardroom": ["Yönetim toplantı odası", "Vorstandssaal", "Salle du conseil", "Sala de juntas", "قاعة اجتماعات الإدارة", "董事会议室"],
+  "Training room": ["Eğitim odası", "Schulungsraum", "Salle de formation", "Sala de formación", "غرفة تدريب", "培训室"],
+  "Staff kitchenette": ["Personel mutfağı", "Teeküche", "Kitchenette du personnel", "Cocina del personal", "مطبخ صغير للموظفين", "员工茶水间"],
+  "Staff restroom": ["Personel tuvaleti", "Personaltoilette", "Toilettes du personnel", "Baño del personal", "دورة مياه الموظفين", "员工洗手间"],
+  "Back office": ["Arka ofis", "Backoffice", "Arrière-bureau", "Oficina administrativa", "مكتب خلفي", "后台办公室"],
+  "Staff room": ["Personel odası", "Personalraum", "Salle du personnel", "Sala de personal", "غرفة الموظفين", "员工休息室"],
+  "Customer waiting area": ["Müşteri bekleme alanı", "Kundenwartebereich", "Zone d’attente clients", "Zona de espera de clientes", "منطقة انتظار العملاء", "客户等候区"],
+  "Restroom": ["Tuvalet / lavabo", "Toilette", "Sanitaires", "Aseo", "دورة مياه", "洗手间"],
+
   "Residential": [
     "Konut",
     "Wohnen",
@@ -475,7 +506,7 @@ const labels:Record<string,readonly string[]>={
     "浴室"
   ],
   "Home office": [
-    "Çalışma odası",
+    "Ev ofisi",
     "Homeoffice",
     "Bureau à domicile",
     "Despacho en casa",
@@ -1165,3 +1196,4 @@ const labels:Record<string,readonly string[]>={
 };
 export function hasSpaceCatalogLabel(key:string){return Object.prototype.hasOwnProperty.call(labels,key);}
 export function spaceCatalogLabel(lang:CatalogLocale,key:string){return lang==="en"?key:hasSpaceCatalogLabel(key)?labels[key][catalogLocales.indexOf(lang)-1]||key:key;}
+

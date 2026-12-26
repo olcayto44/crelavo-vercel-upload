@@ -15,7 +15,26 @@ const definitions=[
         "Home office",
         "Studio apartment",
         "Balcony",
-        "Entrance"
+        "Entrance",
+        "Sitting room",
+        "Primary bedroom",
+        "En-suite bathroom",
+        "Children's bedroom",
+        "Nursery",
+        "Guest bedroom",
+        "Guest bathroom",
+        "Dressing room",
+        "Study room",
+        "Home library",
+        "Bookshelf area",
+        "Laundry room",
+        "Pantry",
+        "Hallway",
+        "Storage room",
+        "Multipurpose room",
+        "Veranda",
+        "Sunroom",
+        "Terrace"
       ],
       "Villa": [
         "Living room",
@@ -26,7 +45,29 @@ const definitions=[
         "Home office",
         "Terrace",
         "Garden",
-        "Entrance"
+        "Entrance",
+        "Sitting room",
+        "Primary bedroom",
+        "En-suite bathroom",
+        "Children's bedroom",
+        "Nursery",
+        "Guest bedroom",
+        "Guest bathroom",
+        "Dressing room",
+        "Study room",
+        "Home library",
+        "Bookshelf area",
+        "Laundry room",
+        "Pantry",
+        "Hallway",
+        "Storage room",
+        "Multipurpose room",
+        "Veranda",
+        "Sunroom",
+        "Garage",
+        "Attic",
+        "Basement",
+        "Utility room"
       ],
       "House": [
         "Living room",
@@ -37,7 +78,29 @@ const definitions=[
         "Home office",
         "Terrace",
         "Garden",
-        "Entrance"
+        "Entrance",
+        "Sitting room",
+        "Primary bedroom",
+        "En-suite bathroom",
+        "Children's bedroom",
+        "Nursery",
+        "Guest bedroom",
+        "Guest bathroom",
+        "Dressing room",
+        "Study room",
+        "Home library",
+        "Bookshelf area",
+        "Laundry room",
+        "Pantry",
+        "Hallway",
+        "Storage room",
+        "Multipurpose room",
+        "Veranda",
+        "Sunroom",
+        "Garage",
+        "Attic",
+        "Basement",
+        "Utility room"
       ]
     }
   },
@@ -52,21 +115,39 @@ const definitions=[
         "Reception",
         "Home office",
         "Executive office",
-        "Break room"
+        "Break room",
+        "Private office",
+        "Boardroom",
+        "Training room",
+        "Staff kitchenette",
+        "Staff restroom",
+        "Storage room"
       ],
       "Co-working space": [
         "Open office",
         "Meeting room",
         "Reception",
         "Quiet work area",
-        "Break room"
+        "Break room",
+        "Private office",
+        "Boardroom",
+        "Training room",
+        "Staff kitchenette",
+        "Staff restroom",
+        "Storage room"
       ],
       "Business center": [
         "Reception",
         "Open office",
         "Executive office",
         "Meeting room",
-        "Break room"
+        "Break room",
+        "Private office",
+        "Boardroom",
+        "Training room",
+        "Staff kitchenette",
+        "Staff restroom",
+        "Storage room"
       ]
     }
   },
@@ -80,7 +161,11 @@ const definitions=[
         "Checkout area",
         "Display window",
         "Stockroom",
-        "Entrance"
+        "Entrance",
+        "Back office",
+        "Staff room",
+        "Staff restroom",
+        "Customer waiting area"
       ],
       "Clothing store": [
         "Sales floor",
@@ -88,73 +173,117 @@ const definitions=[
         "Display window",
         "Stockroom",
         "Fitting room",
-        "Entrance"
+        "Entrance",
+        "Back office",
+        "Staff room",
+        "Staff restroom",
+        "Customer waiting area"
       ],
       "Supermarket": [
         "Sales floor",
         "Checkout area",
         "Fresh produce area",
         "Stockroom",
-        "Entrance"
+        "Entrance",
+        "Back office",
+        "Staff room",
+        "Staff restroom",
+        "Customer waiting area"
       ],
       "Boutique": [
         "Sales floor",
         "Checkout area",
         "Display window",
         "Stockroom",
-        "Fitting room"
+        "Fitting room",
+        "Back office",
+        "Staff room",
+        "Staff restroom",
+        "Customer waiting area"
       ],
       "Electronics store": [
         "Sales floor",
         "Checkout area",
         "Display window",
         "Product demo area",
-        "Stockroom"
+        "Stockroom",
+        "Back office",
+        "Staff room",
+        "Staff restroom",
+        "Customer waiting area"
       ],
       "Pharmacy": [
         "Sales floor",
         "Checkout area",
         "Stockroom",
-        "Consultation area"
+        "Consultation area",
+        "Back office",
+        "Staff room",
+        "Staff restroom",
+        "Customer waiting area"
       ],
       "Cosmetics store": [
         "Sales floor",
         "Checkout area",
         "Display window",
         "Product demo area",
-        "Stockroom"
+        "Stockroom",
+        "Back office",
+        "Staff room",
+        "Staff restroom",
+        "Customer waiting area"
       ],
       "Furniture store": [
         "Showroom floor",
         "Checkout area",
         "Display window",
-        "Stockroom"
+        "Stockroom",
+        "Back office",
+        "Staff room",
+        "Staff restroom",
+        "Customer waiting area"
       ],
       "Bookstore": [
         "Sales floor",
         "Reading area",
         "Checkout area",
         "Display window",
-        "Stockroom"
+        "Stockroom",
+        "Back office",
+        "Staff room",
+        "Staff restroom",
+        "Customer waiting area"
       ],
       "Jewelry store": [
         "Sales floor",
         "Checkout area",
         "Display window",
-        "Consultation area"
+        "Consultation area",
+        "Back office",
+        "Staff room",
+        "Staff restroom",
+        "Customer waiting area"
       ],
       "Hardware store": [
         "Sales floor",
         "Checkout area",
         "Stockroom",
-        "Loading area"
+        "Loading area",
+        "Back office",
+        "Staff room",
+        "Staff restroom",
+        "Customer waiting area"
       ],
       "Shopping mall": [
         "Entrance",
         "Retail corridor",
         "Food court",
         "Reception",
-        "Common seating area"
+        "Common seating area",
+        "Back office",
+        "Staff room",
+        "Staff restroom",
+        "Customer waiting area"
       ]
     }
   },
@@ -168,14 +297,22 @@ const definitions=[
         "Service counter",
         "Commercial kitchen",
         "Outdoor seating",
-        "Entrance"
+        "Entrance",
+        "Restroom",
+        "Staff room",
+        "Storage room",
+        "Veranda"
       ],
       "Cafe": [
         "Dining area",
         "Service counter",
         "Commercial kitchen",
         "Outdoor seating",
-        "Entrance"
+        "Entrance",
+        "Restroom",
+        "Staff room",
+        "Storage room",
+        "Veranda"
       ],
       "Hotel": [
         "Lobby",
@@ -183,19 +320,35 @@ const definitions=[
         "Dining area",
         "Reception",
         "Terrace",
-        "Commercial kitchen"
+        "Commercial kitchen",
+        "Restroom",
+        "Staff room",
+        "Storage room",
+        "En-suite bathroom",
+        "Guest bathroom",
+        "Veranda"
       ],
       "Bakery": [
         "Sales floor",
         "Service counter",
         "Commercial kitchen",
-        "Stockroom"
+        "Stockroom",
+        "Restroom",
+        "Staff room",
+        "Storage room",
+        "Veranda"
       ],
       "Guesthouse": [
         "Guest room",
         "Reception",
         "Dining area",
-        "Terrace"
+        "Terrace",
+        "Restroom",
+        "Staff room",
+        "Storage room",
+        "En-suite bathroom",
+        "Guest bathroom",
+        "Veranda"
       ]
     }
   },
@@ -209,31 +362,51 @@ const definitions=[
         "Assembly area",
         "Storage area",
         "Loading area",
-        "Staff area"
+        "Staff area",
+        "Staff restroom",
+        "Staff room",
+        "Private office",
+        "Utility room"
       ],
       "Warehouse": [
         "Storage area",
         "Packing area",
         "Loading area",
-        "Staff area"
+        "Staff area",
+        "Staff restroom",
+        "Staff room",
+        "Private office",
+        "Utility room"
       ],
       "Workshop": [
         "Production floor",
         "Workstation area",
         "Storage area",
-        "Staff area"
+        "Staff area",
+        "Staff restroom",
+        "Staff room",
+        "Private office",
+        "Utility room"
       ],
       "Distribution center": [
         "Storage area",
         "Packing area",
         "Loading area",
-        "Staff area"
+        "Staff area",
+        "Staff restroom",
+        "Staff room",
+        "Private office",
+        "Utility room"
       ],
       "Auto service workshop": [
         "Workstation area",
         "Reception",
         "Storage area",
-        "Staff area"
+        "Staff area",
+        "Staff restroom",
+        "Staff room",
+        "Private office",
+        "Utility room"
       ]
     }
   },
@@ -248,19 +421,22 @@ const definitions=[
         "Terrace",
         "Outdoor seating",
         "Entrance",
-        "Play area"
+        "Play area",
+        "Veranda"
       ],
       "Courtyard": [
         "Garden",
         "Patio",
         "Outdoor seating",
-        "Entrance"
+        "Entrance",
+        "Veranda"
       ],
       "Outdoor venue": [
         "Outdoor seating",
         "Event area",
         "Entrance",
-        "Service area"
+        "Service area",
+        "Veranda"
       ],
       "Park": [
         "Garden",
@@ -272,7 +448,8 @@ const definitions=[
         "Terrace",
         "Outdoor seating",
         "Patio",
-        "Entrance"
+        "Entrance",
+        "Veranda"
       ]
     }
   },
@@ -285,49 +462,73 @@ const definitions=[
         "Reception",
         "Service area",
         "Waiting area",
-        "Styling stations"
+        "Styling stations",
+        "Restroom",
+        "Staff room",
+        "Storage room"
       ],
       "Gym": [
         "Reception",
         "Training area",
         "Waiting area",
-        "Locker room"
+        "Locker room",
+        "Restroom",
+        "Staff room",
+        "Storage room"
       ],
       "Clinic": [
         "Reception",
         "Waiting area",
         "Consultation area",
         "Treatment room",
-        "Staff area"
+        "Staff area",
+        "Restroom",
+        "Staff room",
+        "Storage room"
       ],
       "Showroom": [
         "Reception",
         "Display area",
         "Showroom floor",
-        "Consultation area"
+        "Consultation area",
+        "Restroom",
+        "Staff room",
+        "Storage room"
       ],
       "Barbershop": [
         "Reception",
         "Styling stations",
-        "Waiting area"
+        "Waiting area",
+        "Restroom",
+        "Staff room",
+        "Storage room"
       ],
       "Spa": [
         "Reception",
         "Waiting area",
         "Treatment room",
-        "Relaxation area"
+        "Relaxation area",
+        "Restroom",
+        "Staff room",
+        "Storage room"
       ],
       "Dental clinic": [
         "Reception",
         "Waiting area",
         "Treatment room",
-        "Staff area"
+        "Staff area",
+        "Restroom",
+        "Staff room",
+        "Storage room"
       ],
       "Auto showroom": [
         "Reception",
         "Showroom floor",
         "Consultation area",
-        "Display area"
+        "Display area",
+        "Restroom",
+        "Staff room",
+        "Storage room"
       ]
     }
   },
@@ -344,7 +545,10 @@ const definitions=[
         "Art room",
         "School cafeteria",
         "Reception",
-        "Staff area"
+        "Staff area",
+        "Restroom",
+        "Staff room",
+        "Storage room"
       ],
       "Kindergarten": [
         "Classroom",
@@ -352,7 +556,10 @@ const definitions=[
         "Play area",
         "Reading area",
         "Reception",
-        "Rest area"
+        "Rest area",
+        "Restroom",
+        "Staff room",
+        "Storage room"
       ],
       "University": [
         "Lecture hall",
@@ -361,21 +568,30 @@ const definitions=[
         "Library room",
         "Computer lab",
         "Science lab",
-        "Staff area"
+        "Staff area",
+        "Restroom",
+        "Staff room",
+        "Storage room"
       ],
       "Training center": [
         "Classroom",
         "Seminar room",
         "Computer lab",
         "Workshop classroom",
-        "Reception"
+        "Reception",
+        "Restroom",
+        "Staff room",
+        "Storage room"
       ],
       "Library": [
         "Reading area",
         "Bookshelf area",
         "Quiet study area",
         "Reception",
-        "Children's reading area"
+        "Children's reading area",
+        "Restroom",
+        "Staff room",
+        "Storage room"
       ]
     }
   }
@@ -398,3 +614,4 @@ export function resolveSpaceSelection(property?:string|null,area?:string|null){
 }
 export const spacePurposes=["concept","sale","rent"] as const;
 export type SpacePurpose=typeof spacePurposes[number];
+

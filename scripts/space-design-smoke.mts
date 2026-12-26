@@ -24,8 +24,19 @@ for(const group of spaceGroups){
   }
  }
 }
-assert.equal(combinations,230);
+assert.equal(combinations,446);
 assert.equal(isSpaceSelection("Supermarket","Fitting room","Modern"),false);
+for(const property of ["Apartment","Villa","House"]){
+ for(const area of ["Living room","Sitting room","Kitchen","Bathroom","En-suite bathroom","Primary bedroom","Children's bedroom","Dressing room","Home library","Study room","Home office","Veranda"]){
+  assert.ok(isSpaceSelection(property,area,"Modern"),property+": "+area);
+  assert.equal(resolveSpaceSelection(property,area).area,area);
+  for(const lang of catalogLocales)assert.ok(hasSpaceCatalogLabel(area)&&spaceCatalogLabel(lang,area));
+ }
+}
+assert.equal(isSpaceSelection("Office","Private office","Modern"),true);
+assert.equal(isSpaceSelection("Office","Staff kitchenette","Modern"),true);
+assert.equal(isSpaceSelection("Commercial unit","Back office","Modern"),true);
+assert.equal(isSpaceSelection("Factory","En-suite bathroom","Modern"),false);
 assert.equal(isSpaceSelection("School","Classroom","Modern"),true);
 assert.equal(isSpaceSelection("Kindergarten","Commercial kitchen","Modern"),false);
 assert.deepEqual(resolveSpaceSelection("School","Classroom"),{property:"School",area:"Classroom",group:"education"});
@@ -134,3 +145,27 @@ for(const id of spaceExampleIds){
  }
 }
 console.log("Space Design matched concept pairs, descriptive seven-language text and image paths passed");
+
+import {roomExampleIds,roomExample,findRoomExample,roomExampleText} from "../src/lib/space-design-room-examples.ts";
+assert.equal(roomExampleIds.length,8);
+for(const lang of catalogLocales){
+ for(const id of roomExampleIds){
+  const example=roomExample(lang,id);
+  assert.ok(example.title&&example.description&&roomExampleText(lang,"unfurnished"));
+  assert.ok(isSpaceSelection(example.property,example.area,"Modern"));
+  assert.equal(findRoomExample(lang,example.property,example.area)?.id,id);
+  assert.equal(findRoomExample(lang,"Factory",example.area),undefined);
+  const url=new URL(spaceStudioPreviewHref(lang,resolveSpaceConfiguration({property:example.property,area:example.area})),"https://example.test");
+  assert.equal(url.searchParams.get("area"),example.area);
+  for(const phase of ["before","after"] as const){
+   const data=readFileSync(new URL("../public"+example[phase],import.meta.url));
+   assert.ok(data.length>1000&&data.subarray(0,4).toString()==="RIFF"&&data.subarray(8,12).toString()==="WEBP",example[phase]);
+  }
+ }
+}
+assert.equal(findRoomExample("tr","Apartment","Nursery"),undefined);
+assert.match(spaceDesignPrompt("Apartment","Kitchen","Modern",levels[0].brief),/fixed cabinetry/);
+assert.match(spaceDesignPrompt("Apartment","En-suite bathroom","Modern",levels[0].brief),/fixed plumbing/);
+assert.match(spaceDesignPrompt("House","Veranda","Modern",levels[0].brief),/roof, columns/);
+assert.match(spaceDesignPrompt("Villa","Children's bedroom","Modern",levels[0].brief),/age-appropriate/);
+console.log("Space Design eight room-specific pairs, localized preselection and fixture-preserving prompts passed");

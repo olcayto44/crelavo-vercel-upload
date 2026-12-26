@@ -38,7 +38,27 @@ const propertyFocus:Record<string,string>={
  "Training center":"Use teaching, seminar or practical training furniture appropriate to the actual room; preserve installed equipment and exits.",
  "Library":"Use book storage, quiet reading tables and accessible circulation; preserve existing racks and fixed structures."
 };
+const bathroomFocus="Preserve fixed plumbing, vanity, toilet, bath, shower, ventilation and existing accessible circulation; use removable textiles, accessories and storage only. Visual concept, not renovation guidance.";
 const areaFocus:Record<string,string>={
+ "Kitchen":"Preserve fixed cabinetry, island, sink, plumbing, ventilation, gas and electrical connections and installed appliances; use movable dining furniture and accessories. No construction or technical advice.",
+ "Bathroom":bathroomFocus,"En-suite bathroom":bathroomFocus,"Guest bathroom":bathroomFocus,"Restroom":bathroomFocus,"Staff restroom":bathroomFocus,
+ "Living room":"Arrange seating, occasional tables, removable lighting and decor around existing architecture.",
+ "Sitting room":"Arrange conversation seating, movable tables and decor around existing architecture.",
+ "Primary bedroom":"Use proportional bed, bedside tables and movable storage while keeping doorways clear.",
+ "Bedroom":"Use proportional bed, bedside tables and movable storage while keeping doorways clear.",
+ "Guest bedroom":"Use proportional guest bed and practical movable storage; preserve circulation.",
+ "Children's bedroom":"Use age-appropriate bed, study furniture and toy storage; keep access clear; no people, no child-safety certification.",
+ "Nursery":"Use age-appropriate movable furniture and storage, preserving access; no people and no safety certification.",
+ "Dressing room":"Use clothing storage, mirrors, seating and accessories; preserve fitted cabinets, openings and circulation.",
+ "Home library":"Use book storage, reading seating and task lighting; retain fitted bookshelves and clear circulation.",
+ "Bookshelf area":"Arrange books and movable reading furniture; preserve fixed shelving and circulation.",
+ "Study room":"Use desk, chair, task lighting and movable storage; preserve fixed outlets and circulation.",
+ "Home office":"Use desk, chair, task lighting and movable storage; preserve fixed outlets and circulation.",
+ "Private office":"Use office desk, task chair, visitor seating and movable storage; preserve fixed partitioning.",
+ "Veranda":"Use weather-appropriate outdoor seating and removable decor; preserve roof, columns, railing, doors and landscape.",
+ "Sunroom":"Use movable seating, plants and decor while preserving glazing, access and fixed ventilation.",
+ "Laundry room":"Preserve plumbing, ventilation and installed appliances; arrange removable baskets and storage.",
+ "Pantry":"Preserve fitted cabinetry; arrange movable storage and accessories without blocking access.",
  "Classroom":"Arrange suitable student desks or flexible group tables, a teaching focus and movable storage; preserve the original exits and sightlines.",
  "Lecture hall":"Preserve fixed seating and levels; add only suitable movable learning furniture where visible.",
  "Play room":"Use age-appropriate movable play materials and storage; preserve existing supervision sightlines.",
@@ -65,3 +85,4 @@ export function spaceDesignPrompt(property:string,area:string,style:string,budge
 }
 
 export function spaceDesignViewPrompt(){return "The first image is the original photograph of the target camera view. The second image is an approved design reference of the same space from a different camera view. Match its visible furniture identities, finishes, colors, materials and relative placement where the target view supports them. Do not copy the reference camera angle, architecture, background, watermark or text. Additional images are movable furniture references. Preserve the target photograph geometry and safety features. Where correspondence is uncertain, prefer a conservative coherent concept rather than inventing hidden structures. Cross-view consistency is a visual goal, not a verified 3D reconstruction.";}
+

@@ -9,6 +9,7 @@ import {spaceLanguages,spaceLanguageNames,spaceTranslate,parseSpaceLanguage,type
 import {levels} from "@/lib/staging-levels";
 import css from "./SpaceDesignWorkspace.module.css";
 import {StagingDemo} from "./StagingDemo";
+import {findRoomExample,roomExampleText} from "@/lib/space-design-room-examples";
 import {spaceExample,spaceExampleText} from "@/lib/space-design-examples";
 import SpaceDeliveryConfigurator from "./SpaceDeliveryConfigurator";
 import {studioText,type SpaceStudioKey} from "@/lib/space-studio-copy";
@@ -55,6 +56,8 @@ export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?
  useEffect(()=>{const q=new URLSearchParams(location.search);setLang(parseSpaceLanguage(q.get("lang")));const selection=resolveSpaceConfiguration({property:q.get("property"),area:q.get("area"),style:q.get("style"),level:q.get("level"),purpose:q.get("purpose")});setProperty(properties.findIndex(v=>v[0]===selection.property));setRoom(getSpaceAreas(selection.property).indexOf(selection.area));setStyle(spaceStyles.indexOf(selection.style));setTier(levels.findIndex(v=>v.id===selection.level));setPurpose(selection.purpose);},[]);
  const group=spaceGroups.find(g=>g.id===getSpaceGroup(properties[property][0]))!;
  const rooms=Array.from(getSpaceAreas(properties[property][0]),pair);
+ const roomSample=findRoomExample(lang,properties[property][0],rooms[room][0]);
+ const example=roomSample??spaceExample(lang,group.id);
  const after=designs[tier],level=levels[tier];
  function setAfter(img?:HTMLImageElement){setDesigns(prev=>({...prev,[tier]:img}))}
  function resetDesigns(){
@@ -168,7 +171,7 @@ export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?
  <label>{t("Project purpose","Proje amacı")}<select disabled={busy} value={purpose} onChange={e=>setPurpose(e.target.value as SpacePurpose)}><option value="concept">{t("Personal or business design","Kişisel veya iş yeri tasarımı")}</option><option value="sale">{t("For sale","Satılık")}</option><option value="rent">{t("For rent","Kiralık")}</option></select></label>
  <label>{t("Space category","Mekân kategorisi")}<select disabled={busy} value={group.id} onChange={e=>{const next=spaceGroups.find(g=>g.id===e.target.value);if(!next||!resetDesigns())return;setProperty(properties.findIndex(v=>v[0]===next.types[0]));setRoom(0)}}>{spaceGroups.map(g=><option key={g.id} value={g.id}>{t(g.en,g.tr)}</option>)}</select></label>
  <label>{t("Space type","Mekân türü")}<select disabled={busy} value={property} onChange={e=>{const n=+e.target.value;if(!resetDesigns())return;setProperty(n);setRoom(0)}}>{properties.map((v,i)=>group.types.includes(v[0])?<option key={i} value={i}>{t(v[0],v[1])}</option>:null)}</select></label>
- <label>{t("Area","Alan")}<select disabled={busy} value={room} onChange={e=>resetDesigns()&&setRoom(+e.target.value)}>{rooms.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
+ <label>{roomExampleText(lang,"area")}<select disabled={busy} value={room} onChange={e=>resetDesigns()&&setRoom(+e.target.value)}>{rooms.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label><small className={css.muted}>{roomExampleText(lang,"one")}</small>
  </div>
  <div hidden={step!==1} className={css.stepPanel}><h2>{ui("design")}</h2>
  <label>{t("Decoration style","Dekorasyon tarzı")}<select disabled={busy} value={style} onChange={e=>resetDesigns()&&setStyle(+e.target.value)}>{styles.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
@@ -178,7 +181,7 @@ export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?
  if(items.length&&!confirm(t("Remove manual objects to switch levels?","Seviye değiştirmek için elle eklenen nesneler kaldırılsın mı?")))return;
  setItems([]);select(0);setTier(i);setSplit(50);notify("")
  }}><img src={"/space-design/"+v.id+".webp"} alt="" width={180} height={110}/><strong>{copy.budgetNames[i]}{designs[i]?" ✓":""}</strong><small>{copy.budgetDetails[i]}</small></button>)}</div>
- <small className={css.muted}>{copy.disclaimer}</small>
+ <small className={css.muted}>{copy.disclaimer} {roomExampleText(lang,"budget")}</small>
  <details><summary>{ui("advanced")}</summary><div className={css.stepPanel}> <label>{t("Target market","Hedef ülke")}<select disabled={busy} value={market} onChange={e=>{if(resetDesigns()){setMarket(e.target.value);setRegionalStyle("")}}}><option value="">{t("Any market","Tüm ülkeler")}</option>{spaceMarkets.map(m=><option key={m.id} value={m.id}>{m.name} · {m.currency}</option>)}</select></label>
  {selectedMarket&&<label>{t("Regional style (optional)","Bölgesel tarz (isteğe bağlı)")}<select disabled={busy} value={regionalStyle} onChange={e=>{if(resetDesigns())setRegionalStyle(e.target.value)}}><option value="">{t("No regional preference","Bölgesel tercih yok")}</option>{selectedMarket.styles.map(s=><option key={s} value={s}>{s}</option>)}</select></label>}
  <label>{t("Keep existing furniture","Mevcut mobilyaları koru")}<textarea rows={2} maxLength={300} disabled={busy} value={keep} onChange={e=>{if(resetDesigns())setKeep(e.target.value)}} placeholder={t("e.g. sofa, dining table","Örn. koltuk, yemek masası")}/></label>
@@ -233,7 +236,7 @@ export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?
  <button type="button" disabled={busy} aria-pressed={tier===i} onClick={()=>{if(i===tier)return;if(items.length&&!confirm(t("Remove manual objects to switch levels?","Seviye değiştirmek için elle eklenen nesneler kaldırılsın mı?")))return;setItems([]);select(0);setTier(i);setSplit(50);notify("")}}>{t(v.en,v.tr)}</button>
  {designs[i]?<canvas aria-label={t(v.en,v.tr)} style={{width:"100%",height:"auto",display:"block",marginTop:8}} ref={el=>{const img=designs[i];if(!el||!img)return;const k=Math.min(1,640/img.width);el.width=Math.round(img.width*k);el.height=Math.round(img.height*k);el.getContext("2d")?.drawImage(img,0,0,el.width,el.height)}}/>:<p>{t("Not generated yet","Henüz üretilmedi")}</p>}
  <small>{tr?v.hint:v.brief}</small></div>)}</div>}</>}
- {!base?<div><StagingDemo before={spaceExampleText(lang,"before")} after={spaceExampleText(lang,"after")} label={copy.compare} caption={ui("sample")} beforeSrc={spaceExample(lang,group.id).before} afterSrc={spaceExample(lang,group.id).after} beforeAlt={spaceExample(lang,group.id).title+" — "+spaceExampleText(lang,"before")} afterAlt={spaceExample(lang,group.id).title+" — "+spaceExampleText(lang,"after")}/></div>:<>
+ {!base?<div><StagingDemo key={example.before} before={roomSample?roomExampleText(lang,"unfurnished"):spaceExampleText(lang,"before")} after={spaceExampleText(lang,"after")} label={copy.compare} caption={roomExampleText(lang,roomSample?"sample":"fallback")} beforeSrc={example.before} afterSrc={example.after} beforeAlt={example.title+" — "+(roomSample?roomExampleText(lang,"unfurnished"):spaceExampleText(lang,"before"))} afterAlt={example.title+" — "+spaceExampleText(lang,"after")}/></div>:<>
  <div className={css.frame} dir="ltr"><canvas ref={canvas} style={{touchAction:active?"none":"auto"}} onPointerDown={e=>{if(!active)return;const r=e.currentTarget.getBoundingClientRect();drag.current={x:(e.clientX-r.left)/r.width-active.x,y:(e.clientY-r.top)/r.height-active.y};e.currentTarget.setPointerCapture(e.pointerId)}} onLostPointerCapture={()=>drag.current=null} onPointerMove={e=>{if(!drag.current||!e.currentTarget.hasPointerCapture(e.pointerId))return;const r=e.currentTarget.getBoundingClientRect(),clamp=(x:number)=>Math.min(1,Math.max(0,x));change({x:clamp((e.clientX-r.left)/r.width-drag.current.x),y:clamp((e.clientY-r.top)/r.height-drag.current.y)})}}/>
  {ready&&<><span className={css.beforeLabel} style={{opacity:split>20?1:0}}>{t("Original","Orijinal")}</span><span className={css.afterLabel} style={{opacity:split<80?1:0}}>{t("Staged","Döşenmiş")}</span>{!active&&<input className={css.curtain} type="range" min={0} max={100} value={split} aria-label={t("Compare","Karşılaştır")} onChange={e=>setSplit(+e.target.value)}/>}<button className={css.handle} aria-label={t("Compare","Karşılaştır")} style={{left:"clamp(19px,"+split+"%,calc(100% - 19px))"}} onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={e=>{
  if(!e.currentTarget.hasPointerCapture(e.pointerId))return;

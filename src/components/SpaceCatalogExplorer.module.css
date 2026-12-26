@@ -2,3 +2,5 @@
 
 
 .previewLink{display:block;text-align:center;color:#c3b4ff!important;text-decoration:underline!important;font-weight:600;font-size:14px;padding:8px 0}
+
+.fields select{color-scheme:dark}.fields select option{background:#202e46;color:#fff}
