@@ -25,13 +25,20 @@
       "az",
       "ar",
       "zh"
-    ]
+    ],
+    "comparisonCoverage": {
+      "total": 540,
+      "newThisBatch": 360,
+      "perLocale": 45,
+      "english": 45,
+      "localized": 495
+    }
   },
   "caveats": [
     "English-language Google Ads brand estimates; brand ambiguity needs local SERP validation.",
     "Null means missing, not zero.",
     "Existing path means present in repository source, not verified deployed or indexed.",
-    "No localized competitor route approved in alternative-locales.ts."
+    "All 12 comparison languages are enabled in shared comparison registry; deployment, native editorial review and actual search indexing are not yet verified."
   ],
   "markets": [
     {
@@ -314,9 +321,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/superside-alternative",
       "frenchPath": "/fr/alternatives/superside-alternative"
@@ -358,9 +370,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/design-pickle-alternative",
       "frenchPath": "/fr/alternatives/design-pickle-alternative"
@@ -402,9 +419,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/soona-alternative",
       "frenchPath": "/fr/alternatives/soona-alternative"
@@ -446,9 +468,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/penji-alternative",
       "frenchPath": "/fr/alternatives/penji-alternative"
@@ -490,9 +517,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/kimp-alternative",
       "frenchPath": "/fr/alternatives/kimp-alternative"
@@ -534,9 +566,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/manypixels-alternative",
       "frenchPath": "/fr/alternatives/manypixels-alternative"
@@ -578,9 +615,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/billo-alternative",
       "frenchPath": "/fr/alternatives/billo-alternative"
@@ -622,9 +664,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/insense-alternative",
       "frenchPath": "/fr/alternatives/insense-alternative"
@@ -666,9 +713,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/cohley-alternative",
       "frenchPath": "/fr/alternatives/cohley-alternative"
@@ -710,9 +762,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/influee-alternative",
       "frenchPath": "/fr/alternatives/influee-alternative"
@@ -754,9 +811,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/flocksy-alternative",
       "frenchPath": "/fr/alternatives/flocksy-alternative"
@@ -798,9 +860,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/nolimit-creatives-alternative",
       "frenchPath": "/fr/alternatives/nolimit-creatives-alternative"
@@ -842,9 +909,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/video-husky-alternative",
       "frenchPath": "/fr/alternatives/video-husky-alternative"
@@ -853,7 +925,7 @@
       "keyword": "creatify",
       "category": "business",
       "existingEnglishPath": "/alternatives/creatify-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/creatify-alternative",
       "monthlyVolumeByMarket": {
@@ -883,9 +955,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/creatify-alternative",
       "frenchPath": "/fr/alternatives/creatify-alternative"
@@ -894,7 +971,7 @@
       "keyword": "arcads",
       "category": "business",
       "existingEnglishPath": "/alternatives/arcads-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/arcads-alternative",
       "monthlyVolumeByMarket": {
@@ -924,9 +1001,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/arcads-alternative",
       "frenchPath": "/fr/alternatives/arcads-alternative"
@@ -935,7 +1017,7 @@
       "keyword": "topview",
       "category": "business",
       "existingEnglishPath": "/alternatives/topview-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/topview-alternative",
       "monthlyVolumeByMarket": {
@@ -965,9 +1047,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/topview-alternative",
       "frenchPath": "/fr/alternatives/topview-alternative"
@@ -976,7 +1063,7 @@
       "keyword": "adcreative ai",
       "category": "business",
       "existingEnglishPath": "/alternatives/adcreative-ai-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/adcreative-ai-alternative",
       "monthlyVolumeByMarket": {
@@ -1006,9 +1093,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/adcreative-ai-alternative",
       "frenchPath": "/fr/alternatives/adcreative-ai-alternative"
@@ -1017,7 +1109,7 @@
       "keyword": "pippit",
       "category": "business",
       "existingEnglishPath": "/alternatives/pippit-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/pippit-alternative",
       "monthlyVolumeByMarket": {
@@ -1047,9 +1139,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/pippit-alternative",
       "frenchPath": "/fr/alternatives/pippit-alternative"
@@ -1091,9 +1188,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/flair-ai-alternative",
       "frenchPath": "/fr/alternatives/flair-ai-alternative"
@@ -1102,7 +1204,7 @@
       "keyword": "photoroom",
       "category": "business",
       "existingEnglishPath": "/alternatives/photoroom-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/photoroom-alternative",
       "monthlyVolumeByMarket": {
@@ -1132,9 +1234,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/photoroom-alternative",
       "frenchPath": "/fr/alternatives/photoroom-alternative"
@@ -1143,7 +1250,7 @@
       "keyword": "reimaginehome",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/reimaginehome-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/reimaginehome-alternative",
       "monthlyVolumeByMarket": {
@@ -1173,9 +1280,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/reimaginehome-alternative",
       "frenchPath": "/fr/alternatives/reimaginehome-alternative"
@@ -1184,7 +1296,7 @@
       "keyword": "roomgpt",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/roomgpt-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/roomgpt-alternative",
       "monthlyVolumeByMarket": {
@@ -1214,9 +1326,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/roomgpt-alternative",
       "frenchPath": "/fr/alternatives/roomgpt-alternative"
@@ -1225,7 +1342,7 @@
       "keyword": "interior ai",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/interior-ai-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/interior-ai-alternative",
       "monthlyVolumeByMarket": {
@@ -1255,9 +1372,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/interior-ai-alternative",
       "frenchPath": "/fr/alternatives/interior-ai-alternative"
@@ -1266,7 +1388,7 @@
       "keyword": "virtual staging ai",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/virtual-staging-ai-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/virtual-staging-ai-alternative",
       "monthlyVolumeByMarket": {
@@ -1296,9 +1418,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/virtual-staging-ai-alternative",
       "frenchPath": "/fr/alternatives/virtual-staging-ai-alternative"
@@ -1307,7 +1434,7 @@
       "keyword": "collov ai",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/collov-ai-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/collov-ai-alternative",
       "monthlyVolumeByMarket": {
@@ -1337,9 +1464,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/collov-ai-alternative",
       "frenchPath": "/fr/alternatives/collov-ai-alternative"
@@ -1348,7 +1480,7 @@
       "keyword": "planner 5d",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/planner-5d-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/planner-5d-alternative",
       "monthlyVolumeByMarket": {
@@ -1378,9 +1510,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/planner-5d-alternative",
       "frenchPath": "/fr/alternatives/planner-5d-alternative"
@@ -1389,7 +1526,7 @@
       "keyword": "homestyler",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/homestyler-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/homestyler-alternative",
       "monthlyVolumeByMarket": {
@@ -1419,9 +1556,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/homestyler-alternative",
       "frenchPath": "/fr/alternatives/homestyler-alternative"
@@ -1430,7 +1572,7 @@
       "keyword": "foyr neo",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/foyr-neo-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/foyr-neo-alternative",
       "monthlyVolumeByMarket": {
@@ -1460,9 +1602,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/foyr-neo-alternative",
       "frenchPath": "/fr/alternatives/foyr-neo-alternative"
@@ -1471,7 +1618,7 @@
       "keyword": "coohom",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/coohom-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/coohom-alternative",
       "monthlyVolumeByMarket": {
@@ -1501,9 +1648,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/coohom-alternative",
       "frenchPath": "/fr/alternatives/coohom-alternative"
@@ -1512,7 +1664,7 @@
       "keyword": "decormatters",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/decormatters-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/decormatters-alternative",
       "monthlyVolumeByMarket": {
@@ -1542,9 +1694,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/decormatters-alternative",
       "frenchPath": "/fr/alternatives/decormatters-alternative"
@@ -1553,7 +1710,7 @@
       "keyword": "homedesigns ai",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/homedesigns-ai-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/homedesigns-ai-alternative",
       "monthlyVolumeByMarket": {
@@ -1583,9 +1740,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/homedesigns-ai-alternative",
       "frenchPath": "/fr/alternatives/homedesigns-ai-alternative"
@@ -1594,7 +1756,7 @@
       "keyword": "ai room planner",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/ai-room-planner-alternative",
-      "localizedDraft": true,
+      "localizedDraft": false,
       "localizedIndexable": true,
       "proposedPath": "/alternatives/ai-room-planner-alternative",
       "monthlyVolumeByMarket": {
@@ -1624,9 +1786,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "draft route, noindex",
-        "zh": "draft route, noindex",
-        "ar": "draft route, noindex"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/ai-room-planner-alternative",
       "frenchPath": "/fr/alternatives/ai-room-planner-alternative"
@@ -1668,9 +1835,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/sofabrain-alternative",
       "frenchPath": "/fr/alternatives/sofabrain-alternative"
@@ -1712,9 +1884,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/spacely-ai-alternative",
       "frenchPath": "/fr/alternatives/spacely-ai-alternative"
@@ -1756,9 +1933,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/mnml-ai-alternative",
       "frenchPath": "/fr/alternatives/mnml-ai-alternative"
@@ -1800,9 +1982,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/promeai-alternative",
       "frenchPath": "/fr/alternatives/promeai-alternative"
@@ -1844,9 +2031,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/apply-design-alternative",
       "frenchPath": "/fr/alternatives/apply-design-alternative"
@@ -1888,9 +2080,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/styldod-alternative",
       "frenchPath": "/fr/alternatives/styldod-alternative"
@@ -1932,9 +2129,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/boxbrownie-alternative",
       "frenchPath": "/fr/alternatives/boxbrownie-alternative"
@@ -1976,9 +2178,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/roomstage-alternative",
       "frenchPath": "/fr/alternatives/roomstage-alternative"
@@ -2020,9 +2227,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/homebyme-alternative",
       "frenchPath": "/fr/alternatives/homebyme-alternative"
@@ -2064,9 +2276,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/archivinci-alternative",
       "frenchPath": "/fr/alternatives/archivinci-alternative"
@@ -2108,9 +2325,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/ai-homedesign-alternative",
       "frenchPath": "/fr/alternatives/ai-homedesign-alternative"
@@ -2152,9 +2374,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/decor8-ai-alternative",
       "frenchPath": "/fr/alternatives/decor8-ai-alternative"
@@ -2196,9 +2423,14 @@
         "tr": "indexable in source; deployment unverified",
         "de": "indexable in source; deployment unverified",
         "fr": "indexable in source; deployment unverified",
-        "es": "not yet localized",
-        "zh": "not yet localized",
-        "ar": "not yet localized"
+        "es": "indexable in source; deployment unverified",
+        "zh": "indexable in source; deployment unverified",
+        "ar": "indexable in source; deployment unverified",
+        "nl": "indexable in source; deployment unverified",
+        "it": "indexable in source; deployment unverified",
+        "el": "indexable in source; deployment unverified",
+        "ro": "indexable in source; deployment unverified",
+        "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/paintit-ai-alternative",
       "frenchPath": "/fr/alternatives/paintit-ai-alternative"
