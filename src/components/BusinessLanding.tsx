@@ -107,11 +107,11 @@ export function BusinessLanding({locale}: {locale: BusinessLocale}) {
       <BusinessPlans locale={locale} checkoutLinks={businessCheckoutLinks()} />
       <div className="container">
         <BusinessServiceOverview locale={locale}/>
-        <section className="card" style={{marginBlock:24}}>
-          <h2>{guide[0]}</h2><p>{guide[1]}</p>
-          <h3>{guide[2]}</h3><p>{guide[3]}</p>
-          <h3>{guide[4]}</h3><p>{guide[5]}</p>
-          <h3>{guide[6]}</h3><p>{guide[7]}</p>
+        <section className="card" aria-labelledby="business-creative-guide" style={{marginBlock:32,padding:"clamp(16px, 3vw, 32px)"}}>
+          <h2 id="business-creative-guide">{guide[0]}</h2><p style={{maxWidth:"75ch",lineHeight:1.65}}>{guide[1]}</p>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,240px),1fr))",gap:16,marginBlockStart:20}}>
+            {[2,4,6].map(i=><article key={i} style={{border:"1px solid currentColor",borderRadius:12,padding:16,minWidth:0,overflowWrap:"anywhere"}}><h3 style={{marginBlockStart:0}}>{guide[i]}</h3><p style={{lineHeight:1.65,marginBlockEnd:0}}>{guide[i+1]}</p></article>)}
+          </div>
         </section><CategoryResearchGuide locale={locale} category="business"/><aside className="card" style={{marginBlock:24}}><details><summary>{label}</summary><p>{permission}</p><a className="btn secondary" href={"mailto:business@crelavo.com?subject="+encodeURIComponent("Crelavo Business opt-in · "+locale)+"&body="+encodeURIComponent(permission)}>{label}</a><p>{help}</p></details></aside>
         {manualServiceEnabled() && <a className="btn" href="/dashboard/business">Crelavo Business · {businessCopy[locale].title}</a>}
       </div>
