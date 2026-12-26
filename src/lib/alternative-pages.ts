@@ -31,8 +31,7 @@ const commonComparison = (competitor: string): AlternativeComparisonRow[] => [
   { feature: "Credit rollover", crelavo: "Unused monthly subscription credits roll over while the subscription remains active, and Team Annual credits stay available during the active 12-month period.", competitor: `${competitor} may not present a comparable credit rollover policy for ecommerce production planning.` },
   { feature: "Team Annual credit pool", crelavo: "Crelavo's Team Annual launch offer gives 174,000 credits for agency-scale ecommerce video and campaign workflows.", competitor: `${competitor} usually needs to be evaluated by its own subscription limits, seats, exports or generation quotas.` },
   { feature: "Website, app and campaign production", crelavo: "Crelavo combines video, website, app, brand and campaign production in one AI + human QA system.", competitor: `${competitor} may be stronger in its own core category, but not always as broad as an expert-reviewed production studio.` },
-  { feature: "AI + Human QA delivery", crelavo: "Credits, production requests, dashboard delivery, source handoff notes, revision context and human quality review are part of the flow.", competitor: `${competitor} is often used as a self-serve creation tool or editor.` },
-  { feature: "Internal SEO funnel", crelavo: "Alternative pages connect to tools, categories, product video, ecommerce pages, pricing and assistant workspace.", competitor: `${competitor} comparison intent usually needs a separate decision path.` }
+  { feature: "AI + Human QA delivery", crelavo: "Credits, production requests, dashboard delivery, source handoff notes, revision context and human quality review are part of the flow.", competitor: `${competitor} is often used as a self-serve creation tool or editor.` }
 ];
 
 export const alternativePages: AlternativePage[] = [
@@ -52,7 +51,7 @@ export const alternativePages: AlternativePage[] = [
     secondaryKeywords: ["Canva alternative for product videos", "AI design tool alternative", "AI campaign asset generator", "Canva alternative for ecommerce", "managed creative production platform"],
     h2Sections: [
       { title: "Why choose Crelavo instead of a template-only design workflow?", body: "A design editor is helpful when the final need is a graphic. Crelavo is built for users who need campaign output: video, copy, landing page direction, product visuals and delivery notes in one production workflow.", bullets: ["Start from a product link or campaign idea", "Connect visuals to videos, hooks and landing copy", "Use one workspace for ecommerce and growth assets"] },
-      { title: "SEO use cases for this Canva alternative", body: "Search visitors often compare Canva with broader AI production tools. This page targets users looking for a Canva alternative for ecommerce ads, AI product video and managed campaign assets.", bullets: ["Shopify product campaign assets", "Amazon product video and ad hooks", "Brand kit plus campaign production"] }
+      { title: "Ecommerce campaign use cases", body: "Compare template-based design with a campaign workflow when planning ecommerce ads, product videos and creative assets.", bullets: ["Shopify product campaign assets", "Amazon product video and ad hooks", "Brand kit plus campaign production"] }
     ],
     comparison: commonComparison("Canva"),
     faq: [
@@ -77,7 +76,7 @@ export const alternativePages: AlternativePage[] = [
     secondaryKeywords: ["Runway alternative for ecommerce", "AI video generator alternative", "AI product video workflow", "Runway alternative for ads", "managed AI video production"],
     h2Sections: [
       { title: "From AI video generation to campaign delivery", body: "Crelavo does not treat video as an isolated clip. A product video can connect to campaign strategy, hook writing, product page context, social captions and dashboard delivery.", bullets: ["Product-link-to-video paths", "Campaign-ready video briefs", "Social ad and ecommerce CTA support"] },
-      { title: "Best Runway alternative searches to target", body: "This page supports search intent around AI video production, product video generators and campaign workflows for sellers and agencies.", bullets: ["AI product ad video generator", "Runway alternative for marketing videos", "AI video production service"] }
+      { title: "Video production use cases", body: "Sellers and agencies can compare standalone video generation with campaign-oriented production workflows.", bullets: ["AI product ad video generator", "Runway alternative for marketing videos", "AI video production service"] }
     ],
     comparison: commonComparison("Runway"),
     faq: [
