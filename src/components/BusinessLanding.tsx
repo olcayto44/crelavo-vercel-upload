@@ -31,7 +31,17 @@ export function BusinessLanding({locale}: {locale: BusinessLocale}) {
     <main lang={locale} dir={locale==="ar" ? "rtl" : "ltr"}>
       <BusinessPlans locale={locale} checkoutLinks={businessCheckoutLinks()} />
       <div className="container">
-        <BusinessServiceOverview locale={locale}/><aside className="card" style={{marginBlock:24}}><p>{permission}</p><a className="btn secondary" href={"mailto:business@crelavo.com?subject="+encodeURIComponent("Crelavo Business opt-in · "+locale)+"&body="+encodeURIComponent(permission)}>{label}</a><p>{help}</p></aside>
+        <BusinessServiceOverview locale={locale}/>
+        {locale === "en" && <section className="card" style={{marginBlock:24}}>
+          <h2>Creative content for ecommerce brands</h2>
+          <p>Compare monthly product photography, product videos and advertising creative packages for your sales channels. Choose a package based on your catalog size, content requirements and available deliverables.</p>
+          <h3>Product photography and product videos</h3>
+          <p>Prepare product reference images, brand guidelines and a list of required formats. Confirm the scope, usage rights and delivery availability before ordering.</p>
+          <h3>Shopify, Amazon and online stores</h3>
+          <p>Plan product demonstrations, listing visuals and short advertising concepts around each channel's requirements. Publishing and advertising management are separate from creative delivery.</p>
+          <h3>Monthly creative packages</h3>
+          <p>Compare recurring content allowances, revision limits and monthly or annual billing options in the packages above.</p>
+        </section>}<aside className="card" style={{marginBlock:24}}><p>{permission}</p><a className="btn secondary" href={"mailto:business@crelavo.com?subject="+encodeURIComponent("Crelavo Business opt-in · "+locale)+"&body="+encodeURIComponent(permission)}>{label}</a><p>{help}</p></aside>
         {manualServiceEnabled() && <a className="btn" href="/dashboard/business">Crelavo Business · {businessCopy[locale].title}</a>}
       </div>
     </main>
