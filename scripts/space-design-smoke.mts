@@ -256,3 +256,21 @@ assert.match(spaceDesignPrompt("Apartment","Living room","Modern",levels[0].brie
 const ownerRoute=readFileSync(new URL("../src/app/api/studio/real-estate/route.ts",import.meta.url),"utf8"),productionGenerator=readFileSync(new URL("../src/lib/space-design-generate.server.ts",import.meta.url),"utf8");
 for(const route of [ownerRoute,productionGenerator]){assert.match(route,/await prepareSpaceEditFrame\(/);assert.match(route,/await extractSpaceEditFrame\(/);assert.match(route,/await reviewSpaceImages\(/)}
 console.log("Space Design derived package credit floor and shared pilot/worker geometry pipeline passed");
+
+import {spaceVideoDimensions,spaceVideoContain,spaceVideoTimeline,spaceVideoProgress,spaceVoiceFits,isSpaceVoiceFile} from "../src/lib/space-design-video-plan.ts";
+import {videoText} from "../src/lib/space-design-video-copy.ts";
+assert.deepEqual(spaceVideoDimensions("16:9"),{width:1920,height:1080});
+assert.deepEqual(spaceVideoDimensions("9:16"),{width:1080,height:1920});
+assert.deepEqual(spaceVideoDimensions("1:1"),{width:1080,height:1080});
+assert.deepEqual(spaceVideoContain(1024,1024,1920,1080),{x:420,y:0,width:1080,height:1080});
+assert.deepEqual(spaceVideoTimeline(5),{duration:5,transition:3,offset:1});
+assert.equal(spaceVideoProgress(2.5,5),.5);
+assert.equal(spaceVoiceFits(4.9,5),true);assert.equal(spaceVoiceFits(5.2,5),false);
+assert.ok(isSpaceVoiceFile({name:"voice.webm",type:"audio/webm;codecs=opus",size:5000}));
+assert.ok(!isSpaceVoiceFile({name:"voice.html",type:"text/html",size:5000}));
+for(const lang of catalogLocales)for(const key of ["preview","record","stop","recording","voiceLong","voiceLocal","localNote","play","pause","restart"] as const)assert.ok(videoText(lang,key));
+const configuratorSource=readFileSync(new URL("../src/components/SpaceDeliveryConfigurator.tsx",import.meta.url),"utf8");
+assert.match(configuratorSource,/<SpaceVoiceInput/);assert.match(configuratorSource,/<SpaceVideoPreview/);assert.match(configuratorSource,/voiceValid/);
+const localVoiceSource=readFileSync(new URL("../src/components/SpaceVoiceInput.tsx",import.meta.url),"utf8");
+assert.match(localVoiceSource,/getUserMedia/);assert.match(localVoiceSource,/getTracks\(\).*stop/);assert.doesNotMatch(localVoiceSource,/fetch\(/);
+console.log("Space Design local video ratios, narration duration, microphone cleanup and seven-language copy passed");

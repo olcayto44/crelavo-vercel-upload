@@ -7,7 +7,7 @@ import {pathToFileURL} from "node:url";
 import sharp from "sharp";
 const tmp=await mkdtemp(join(process.cwd(),".space-design-media-test-"));
 try{
- const modules=["space-design-edit-frame.server.ts","space-design-transition.server.ts","space-design-video-quality.server.ts","space-design-delivery.ts","space-design-render.server.ts","space-design-pdf.server.ts","space-design-presentation.server.ts"];
+ const modules=["space-design-edit-frame.server.ts","space-design-transition.server.ts","space-design-video-quality.server.ts","space-design-delivery.ts","space-design-render.server.ts","space-design-pdf.server.ts","space-design-presentation.server.ts","space-design-video-plan.ts","space-design-product.ts","space-design-i18n.ts"];
  for(const name of modules){
   let source=await readFile(join(process.cwd(),"src/lib",name),"utf8");
   // Next's server-only sentinel is unnecessary in this offline Node test.
@@ -21,6 +21,7 @@ try{
  const {validateSpaceAnimationVideo}=await load("space-design-video-quality.server.ts");
  const {renderSpaceImage}=await load("space-design-render.server.ts");
  const {renderSpacePresentation}=await load("space-design-presentation.server.ts");
+ const {spaceVideoDimensions,spaceVideoTimeline,spaceVideoProgress,spaceVoiceFits}=await load("space-design-video-plan.ts");
  const ids=["residential","office","retail","hospitality","industrial","outdoor","services","education","room-kitchen","room-bathroom","room-ensuite","room-child-bedroom","room-dressing-room","room-home-library","room-study-room","room-veranda"];
  const samples=new Map<string,{original:Buffer;design:Buffer}>();
  for(const id of ids){
@@ -70,15 +71,32 @@ try{
   assert.deepEqual([info.width,info.height],direction==="left"?[1920,1080]:[1080,1920]);
   console.log("Space design MP4 check passed:",direction,info.width,info.height);
  }
- for(const id of ["residential","room-kitchen","retail"]){
-  const sample=samples.get(id)!;
-  const video=await renderSpaceCurtain(sample.original,sample.design,"left");
-  const info=await validateSpaceAnimationVideo(video.bytes,5);
-  assert.equal(info.decoded,true);
-  assert.ok(Math.abs(info.duration-5)<0.1);
-  assert.equal(Math.max(info.width,info.height),1920);
-  console.log("Space Design fixture MP4 passed:",id,info.width,info.height,info.duration);
+ // Technical non-musical audio signal for encoder/decoder verification only, not a human narration.
+ function voiceFixture(seconds:number){
+  const rate=48000,frames=rate*seconds,bytes=Buffer.alloc(44+frames*2);
+  bytes.write("RIFF",0);bytes.writeUInt32LE(bytes.length-8,4);bytes.write("WAVEfmt ",8);bytes.writeUInt32LE(16,16);bytes.writeUInt16LE(1,20);bytes.writeUInt16LE(1,22);bytes.writeUInt32LE(rate,24);bytes.writeUInt32LE(rate*2,28);bytes.writeUInt16LE(2,32);bytes.writeUInt16LE(16,34);bytes.write("data",36);bytes.writeUInt32LE(frames*2,40);
+  for(let i=0;i<frames;i++)bytes.writeInt16LE(Math.round(1800*Math.sin(2*Math.PI*250*i/rate)*(i%12000<5000?1:0)),44+i*2);
+  return bytes;
  }
+ for(const [id,ratio,duration,hasVoice] of [["residential","16:9",5,false],["room-kitchen","9:16",5,true],["retail","1:1",10,true]] as const){
+  const sample=samples.get(id)!;
+  const video=await renderSpaceCurtain(sample.original,sample.design,"left",{ratio,duration,...(hasVoice?{narration:voiceFixture(2)}:{})});
+  const info=await validateSpaceAnimationVideo(video.bytes,duration,{ratio,narration:hasVoice});
+  assert.equal(info.decoded,true);assert.equal(info.hasAudio,hasVoice);
+  assert.ok(Math.abs(info.duration-duration)<.1);
+  assert.deepEqual({width:info.width,height:info.height},spaceVideoDimensions(ratio));
+  console.log("Space Design selected-ratio MP4 passed:",id,ratio,info.width,info.height,info.duration,"audio:",info.hasAudio);
+ }
+ const testPair=samples.get("residential")!;
+ await assert.rejects(renderSpaceCurtain(testPair.original,testPair.design,"left",{ratio:"16:9",duration:5,narration:voiceFixture(6)}),/narration_duration_mismatch/);
+ await assert.rejects(renderSpaceCurtain(testPair.original,testPair.design,"left",{ratio:"16:9",duration:5,narration:Buffer.from("not an audio file")}),/invalid_narration_file/);
+ for(const duration of [5,10,15,30,60]){
+  const timeline=spaceVideoTimeline(duration);
+  assert.equal(timeline.duration,duration);assert.equal(spaceVideoProgress(0,duration),0);assert.equal(spaceVideoProgress(duration,duration),1);
+  assert.equal(spaceVideoProgress(timeline.offset+timeline.transition/2,duration),.5);
+  assert.ok(spaceVoiceFits(duration-.1,duration));assert.equal(spaceVoiceFits(duration+1,duration),false);
+ }
+ console.log("Space Design timing and invalid/overlong voice rejection checks passed");
  const photo=samples.get("room-kitchen")!.design;
  for(const [id,longEdge] of [["hd",1920],["2k",2560],["4k",3840]] as const){
   const result=await renderSpaceImage(photo,id),m=await sharp(result.bytes).metadata();

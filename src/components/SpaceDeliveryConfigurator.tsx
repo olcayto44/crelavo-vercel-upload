@@ -7,14 +7,17 @@ import {spaceFlowText} from "@/lib/space-design-flow-copy";
 import {spaceCatalogLabel} from "@/lib/space-design-catalog-labels";
 import {studioText,type SpaceStudioKey} from "@/lib/space-studio-copy";
 import css from "./SpaceDesignWorkspace.module.css";
+import SpaceVoiceInput,{type SpaceVoiceAsset} from "./SpaceVoiceInput";
+import SpaceVideoPreview,{type SpacePreviewFrames} from "./SpaceVideoPreview";
+import {spaceVoiceFits} from "@/lib/space-design-video-plan";
 type Asset={url:string;name:string;type:string};
 const presenterKeys={none:"noPresenter",self:"ownPresenter",catalog:"catalogPresenter"} as const;
 const narrationKeys={none:"silent",recording:"recording",ai:"aiVoice"} as const;
-export default function SpaceDeliveryConfigurator({lang,configuration,sources=[]}:{lang:SpaceLanguage;configuration:{property:string;area:string;style:string;level:string;purpose:string};sources?:SpacePhotoPlan[]}){
+export default function SpaceDeliveryConfigurator({lang,configuration,sources=[],active,frames}:{lang:SpaceLanguage;configuration:{property:string;area:string;style:string;level:string;purpose:string};sources?:SpacePhotoPlan[];active:boolean;frames:SpacePreviewFrames}){
  const t=(key:SpaceStudioKey)=>studioText(lang,key);
  const [draft,setDraft]=useState(()=>resolveSpaceDelivery());
  const [voiceLanguage,setVoiceLanguage]=useState<SpaceLanguage|null>(null);
- const [presenterAsset,setPresenterAsset]=useState<Asset|null>(null),[voiceAsset,setVoiceAsset]=useState<Asset|null>(null);
+ const [presenterAsset,setPresenterAsset]=useState<Asset|null>(null),[voiceAsset,setVoiceAsset]=useState<SpaceVoiceAsset|null>(null);
  const [sameRoom,setSameRoom]=useState(false);
  const [permission,setPermission]=useState(false),[notice,setNotice]=useState("");
  const flow=(key:Parameters<typeof spaceFlowText>[1])=>spaceFlowText(lang,key);
@@ -24,18 +27,19 @@ export default function SpaceDeliveryConfigurator({lang,configuration,sources=[]
  useEffect(()=>{setSameRoom(false)},[sources.map(p=>p.id+":"+JSON.stringify(p.configuration)).join("|")]);
  useEffect(()=>()=>{if(presenterAsset)URL.revokeObjectURL(presenterAsset.url)},[presenterAsset]);
  useEffect(()=>()=>{if(voiceAsset)URL.revokeObjectURL(voiceAsset.url)},[voiceAsset]);
- function selectFile(file:File,kind:"presenter"|"voice"){
-  const ok=kind==="voice"?/^audio\/(mpeg|mp4|wav|x-wav|ogg|webm|aac|flac)$/.test(file.type):/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime))$/.test(file.type);
+ function selectPresenter(file:File){
+  const ok=/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime))$/.test(file.type);
   const limit=file.type.startsWith("image/")?12:100;
   if(!ok||file.size===0||file.size>limit*1024*1024){setNotice(t("invalidFile"));return;}
-  setPermission(false);setNotice("");const asset={name:file.name,type:file.type,url:URL.createObjectURL(file)};if(kind==="voice")setVoiceAsset(asset);else setPresenterAsset(asset);
+  setPermission(false);setNotice("");setPresenterAsset({name:file.name,type:file.type,url:URL.createObjectURL(file)});
  }
+ const voiceValid=choice.narration!=="recording"||(!!voiceAsset&&spaceVoiceFits(voiceAsset.duration,choice.duration));
  function save(){
-  if(!spec.valid||(needsSameRoom&&!sameRoom))return;
-  const plan={version:2,kind:"space-design-plan",configuration,sources,sameRoomConfirmed:needsSameRoom&&sameRoom,delivery:video?choice:{output:choice.output,imageFormat:choice.imageFormat,resolution:choice.resolution,views:choice.views},specification:spec,localMedia:{presenter:video&&choice.presenter==="self"&&!!presenterAsset,voice:video&&choice.narration==="recording"&&!!voiceAsset,permission:own?permission:false},notice:"Planning only. Source file names and metadata are local references; raw image/audio/video files are not embedded. No AI production order, payment or credit charge."};
+  if(!spec.valid||(needsSameRoom&&!sameRoom)||(video&&own&&(!permission||(choice.presenter==="self"&&!presenterAsset)||!voiceValid)))return;
+  const plan={version:2,kind:"space-design-plan",configuration,sources,sameRoomConfirmed:needsSameRoom&&sameRoom,delivery:video?choice:{output:choice.output,imageFormat:choice.imageFormat,resolution:choice.resolution,views:choice.views},specification:spec,localMedia:{presenter:video&&choice.presenter==="self"&&!!presenterAsset,voice:video&&choice.narration==="recording"&&!!voiceAsset,voiceDurationSeconds:video&&choice.narration==="recording"&&voiceAsset?voiceAsset.duration:null,permission:own?permission:false},notice:"Planning only. Source file names and metadata are local references; raw image/audio/video files are not embedded. No AI production order, payment or credit charge."};
   const url=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="crelavo-space-design-plan.json";a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);setNotice(t("planSaved"));
  }
- const assetField=(kind:"presenter"|"voice",asset:Asset|null)=> <div className={css.mediaField}><label>{t("selectFile")}<input type="file" accept={kind==="voice"?"audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/webm,audio/aac,audio/flac":"image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)selectFile(f,kind)}}/></label>{asset&&<div className={css.asset}><span>{asset.name}</span>{asset.type.startsWith("image/")?<img src={asset.url} alt="" width={160}/>:asset.type.startsWith("video/")?<video controls preload="metadata" src={asset.url}/>:<audio controls preload="metadata" src={asset.url}/>}<button type="button" className={css.secondary} onClick={()=>{kind==="voice"?setVoiceAsset(null):setPresenterAsset(null);setPermission(false)}}>{t("removeFile")}</button></div>}</div>;
+ const presenterField=(asset:Asset|null)=><div className={css.mediaField}><label>{t("selectFile")}<input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)selectPresenter(f)}}/></label>{asset&&<div className={css.asset}><span>{asset.name}</span>{asset.type.startsWith("image/")?<img src={asset.url} alt="" width={160}/>:<video controls preload="metadata" src={asset.url}/>}<button type="button" className={css.secondary} onClick={()=>{setPresenterAsset(null);setPermission(false)}}>{t("removeFile")}</button></div>}</div>;
  return <div className={css.delivery}>
   <h2>{t("outputTitle")}</h2>
   <div role="group" aria-label={t("outputTitle")} className={css.outputGrid}>{spaceOutputs.map((id,i)=><button type="button" className={css.outputCard} key={id} aria-pressed={choice.output===id} onClick={()=>set({output:id})}><span className={css.outputIcon} aria-hidden="true">{["▧","▦","▤","◫","⇆","▣","▶"][i]}</span><strong>{t(id)}</strong><small>{id==="video"?"1 MP4":id==="presentation"?"1 PDF":id==="alternatives"||id==="budgets"?"4 PNG / JPG":id==="views"?"2–6 PNG / JPG":"1 PNG / JPG"}</small></button>)}</div>
@@ -54,18 +58,19 @@ export default function SpaceDeliveryConfigurator({lang,configuration,sources=[]
     <label>{t("presenter")}<select value={choice.presenter} onChange={e=>{const v=spacePresenters.find(x=>x===e.target.value);if(v){set({presenter:v});setPermission(false);if(v!=="self")setPresenterAsset(null)}}}>{spacePresenters.map(v=><option value={v} key={v}>{t(presenterKeys[v])}</option>)}</select></label>
     <label>{t("narration")}<select value={choice.narration} onChange={e=>{const v=spaceNarrations.find(x=>x===e.target.value);if(v){set({narration:v});setPermission(false);if(v!=="recording")setVoiceAsset(null)}}}>{spaceNarrations.map(v=><option value={v} key={v}>{t(narrationKeys[v])}</option>)}</select></label>
    </div>
-   {choice.presenter==="self"&&assetField("presenter",presenterAsset)}
-   {choice.narration==="recording"&&assetField("voice",voiceAsset)}
+   {choice.presenter==="self"&&presenterField(presenterAsset)}
+   {choice.narration==="recording"&&<SpaceVoiceInput lang={lang} duration={choice.duration} active={active} asset={voiceAsset} onChange={asset=>{setVoiceAsset(asset);setPermission(false);setNotice("")}}/>}
    {choice.narration==="ai"&&<label>{t("script")}<textarea value={choice.script} maxLength={3000} rows={4} placeholder={t("scriptHint")} onChange={e=>set({script:e.target.value})}/></label>}
    {choice.narration!=="none"&&<label className={css.checkRow}><input type="checkbox" checked={choice.subtitles} onChange={e=>set({subtitles:e.target.checked})}/>{t("subtitles")}</label>}
    {choice.presenter!=="none"&&choice.narration!=="none"&&<label className={css.checkRow}><input type="checkbox" checked={choice.lipSync} onChange={e=>set({lipSync:e.target.checked})}/>{t("lipSync")}</label>}
    {own&&<><label className={css.checkRow}><input type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)}/>{t("permission")}</label><p className={css.muted}>{t("localFiles")}</p></>}
+   <SpaceVideoPreview lang={lang} active={active} ratio={choice.ratio} duration={choice.duration} voice={choice.narration==="recording"?voiceAsset:null} frames={frames}/>
   </section>}
   <section className={css.deliverySummary} aria-live="polite"><h3>{t("summary")}</h3><strong>{t(choice.output)} · {spec.count} {spec.format}{spec.resolution?" · "+spec.resolution:""}{video?" · "+choice.duration+" s · "+choice.ratio:""}</strong>
    {video&&<p>{spaceLanguageNames[choice.language]} · {t(presenterKeys[choice.presenter])} · {t(narrationKeys[choice.narration])}{choice.subtitles?" · "+t("subtitles"):""}{choice.lipSync?" · "+t("lipSync"):""}</p>}
    <>{sources.length===0&&<p className={css.geometryNote}>{flow("noSources")}</p>}{sources.length>0&&<><strong>{flow("sourceCount")}: {sources.length}</strong><ol className={css.batchList}>{sources.map(photo=><li key={photo.id}>{spaceCatalogLabel(lang,photo.configuration.area)} · {photo.name}</li>)}</ol><small>{flow("batchOutputs")}</small></>}</><dl><div><dt>{t("credits")}</dt><dd>{t("pending")}</dd></div><div><dt>{t("time")}</dt><dd>{t("pending")}</dd></div></dl>
    <p className={css.muted}>{t("planningNote")}</p><a href={"/ai-space-design/credits?lang="+lang} className={css.creditLink} target="_blank" rel="noopener noreferrer">{flow("newTab")}</a><button type="button" disabled>{t("disabled")}</button>
-   <button type="button" className={css.secondary} disabled={!spec.valid||(needsSameRoom&&!sameRoom)||(video&&own&&(!permission||(choice.presenter==="self"&&!presenterAsset)||(choice.narration==="recording"&&!voiceAsset)))} onClick={save}>{t("savePlan")}</button>
+   <button type="button" className={css.secondary} disabled={!spec.valid||(needsSameRoom&&!sameRoom)||(video&&own&&(!permission||(choice.presenter==="self"&&!presenterAsset)||!voiceValid))} onClick={save}>{t("savePlan")}</button>
    {notice&&<p role="status">{notice}</p>}
   </section>
  </div>
