@@ -21,7 +21,7 @@ export const stagingCopy={
   ],
   "de": [
     "KI-Raumgestaltung und virtuelles Staging",
-    "Entdecken Sie Konzepte für Wohnungen, Büros, Geschäfte, Restaurants, Fabriken, Gärten, Dienstleistungsbetriebe und Schulen. Vergleichen Sie vier Budgetstufen.",
+    "Crelavo bietet ein visuelles Planungsstudio für Wohnungen, Büros, Geschäfte, Restaurants, Fabriken, Gärten und Schulen. Laden Sie ein Raumfoto hoch, vergleichen Sie vier Budgetstufen und wählen Sie Zielmarkt und Markenfarben. Präsentationsoptionen stehen zur Vorschau bereit; automatische KI-Erstellung und kommerzielle Downloads sind noch nicht verfügbar.",
     "Leer",
     "Möbliert",
     "Studio öffnen",
@@ -31,7 +31,7 @@ export const stagingCopy={
   ],
   "fr": [
     "Aménagement IA et home staging virtuel",
-    "Explorez des concepts pour logements, bureaux, commerces, restaurants, usines, jardins, services et écoles. Comparez quatre budgets.",
+    "Crelavo propose un studio de planification visuelle pour logements, bureaux, commerces, restaurants, usines, jardins et écoles. Importez une photo, comparez quatre budgets, choisissez votre marché cible et vos couleurs de marque, puis explorez les options de présentation. La génération automatique et les téléchargements commerciaux ne sont pas encore disponibles.",
     "Vide",
     "Meublé",
     "Ouvrir le studio",
@@ -41,7 +41,7 @@ export const stagingCopy={
   ],
   "es": [
     "Diseño de espacios con IA y decoración virtual",
-    "Explora conceptos para viviendas, oficinas, tiendas, restaurantes, fábricas, jardines, servicios y escuelas. Compara cuatro presupuestos.",
+    "Crelavo ofrece un estudio de planificación visual para viviendas, oficinas, tiendas, restaurantes, fábricas, jardines y escuelas. Sube una foto, compara cuatro niveles de presupuesto, selecciona el mercado objetivo y los colores de marca, y explora las opciones de presentación. La generación automática y las descargas comerciales aún no están disponibles.",
     "Vacío",
     "Amueblado",
     "Abrir el estudio",
@@ -51,7 +51,7 @@ export const stagingCopy={
   ],
   "zh": [
     "AI 空间设计与虚拟布置",
-    "探索住宅、办公室、商店、餐厅、工厂、花园、服务场所和学校的设计方案，对比四种预算档次。",
+    "Crelavo 是面向住宅、办公室、商店、餐厅、工厂、花园和学校的视觉规划工作室。上传空间照片，对比四种预算档次，选择目标市场和品牌颜色，并预览演示选项。自动 AI 生成和商业下载尚未开放。",
     "空房",
     "布置后",
     "打开工作室",
@@ -61,7 +61,7 @@ export const stagingCopy={
   ],
   "ar": [
     "تصميم المساحات بالذكاء الاصطناعي والتأثيث الافتراضي",
-    "استكشف تصاميم المنازل والمكاتب والمتاجر والمطاعم والمصانع والحدائق ومراكز الخدمات والمدارس وقارن أربع فئات للميزانية.",
+    "يوفر Crelavo استوديو للتخطيط البصري للمنازل والمكاتب والمتاجر والمطاعم والمصانع والحدائق والمدارس. ارفع صورة للمكان وقارن أربع فئات للميزانية واختر السوق المستهدف وألوان العلامة التجارية واستعرض خيارات العرض التقديمي. التوليد التلقائي والتنزيلات التجارية غير متاحة بعد.",
     "فارغ",
     "مفروش",
     "افتح الاستوديو",
