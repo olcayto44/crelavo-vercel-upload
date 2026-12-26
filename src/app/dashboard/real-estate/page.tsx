@@ -2,7 +2,8 @@
 import {useEffect,useRef,useState} from "react";
 import {spaceMarkets,marketDesignPrompt} from "@/lib/space-design-markets";
 import {spaceDesignPrompt} from "@/lib/space-design-prompt";
-import {spaceGroups,spaceStyles,getSpaceAreas,getSpaceGroup,resolveSpaceSelection,type SpacePurpose} from "@/lib/space-design-options";
+import {spaceGroups,spaceStyles,getSpaceAreas,getSpaceGroup,type SpacePurpose} from "@/lib/space-design-options";
+import {resolveSpaceConfiguration} from "@/lib/space-design-public-config";
 import {spaceCatalogLabel,hasSpaceCatalogLabel} from "@/lib/space-design-catalog-labels";
 import {spaceLanguages,spaceLanguageNames,spaceTranslate,parseSpaceLanguage,type SpaceLanguage} from "@/lib/space-design-i18n";
 import {levels} from "@/lib/staging-levels";
@@ -42,7 +43,7 @@ export default function Room(){
  const paletteValid=!palette||/^#[0-9a-f]{6}(,#[0-9a-f]{6}){0,4}$/i.test(palette);
  const canvas=useRef<HTMLCanvasElement>(null),drag=useRef<{x:number;y:number}|null>(null);
  const t=(en:string,tu:string)=>hasSpaceCatalogLabel(en)?spaceCatalogLabel(lang,en):spaceTranslate(lang,en,tu);
- useEffect(()=>{const q=new URLSearchParams(location.search);setLang(parseSpaceLanguage(q.get("lang")));const selection=resolveSpaceSelection(q.get("property"),q.get("area"));setProperty(properties.findIndex(v=>v[0]===selection.property));setRoom(getSpaceAreas(selection.property).indexOf(selection.area));},[]);
+ useEffect(()=>{const q=new URLSearchParams(location.search);setLang(parseSpaceLanguage(q.get("lang")));const selection=resolveSpaceConfiguration({property:q.get("property"),area:q.get("area"),style:q.get("style"),level:q.get("level"),purpose:q.get("purpose")});setProperty(properties.findIndex(v=>v[0]===selection.property));setRoom(getSpaceAreas(selection.property).indexOf(selection.area));setStyle(spaceStyles.indexOf(selection.style));setTier(levels.findIndex(v=>v.id===selection.level));setPurpose(selection.purpose);},[]);
  const group=spaceGroups.find(g=>g.id===getSpaceGroup(properties[property][0]))!;
  const rooms=Array.from(getSpaceAreas(properties[property][0]),pair);
  const after=designs[tier],level=levels[tier];

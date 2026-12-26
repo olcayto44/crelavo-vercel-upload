@@ -71,3 +71,26 @@ assert.equal(draft(5)?.enabled,false);
 assert.equal(draft(5)?.verified,false);
 assert.equal(previewSpaceTariff({providerMicroUsd:-1,computeMicroUsd:0,storageMicroUsd:0,reviewMicroUsd:0,retryMicroUsd:0},scenario),null);
 console.log("Space design public rate and disabled draft tariff checks passed");
+
+
+import {resolveSpaceConfiguration,spaceStudioHref} from "../src/lib/space-design-public-config.ts";
+import {spacePageCopy} from "../src/lib/space-design-page-copy.ts";
+import {readFileSync} from "node:fs";
+const choice=resolveSpaceConfiguration({property:"School",area:"Classroom",style:"Natural",level:"luxury",purpose:"rent"});
+assert.deepEqual(choice,{property:"School",area:"Classroom",group:"education",style:"Natural",level:"luxury",purpose:"rent"});
+const target=new URL(spaceStudioHref("tr",choice),"https://example.test");
+assert.equal(target.pathname,"/dashboard/real-estate");
+assert.deepEqual(Object.fromEntries(target.searchParams),{lang:"tr",property:"School",area:"Classroom",style:"Natural",level:"luxury",purpose:"rent"});
+assert.deepEqual(resolveSpaceConfiguration({property:"Factory",area:"Bedroom",style:"???",level:"???",purpose:"???"}),{...resolveSpaceSelection("Factory"),style:"Modern",level:"standard",purpose:"concept"});
+for(const locale of catalogLocales){
+ const copy=spacePageCopy[locale];
+ assert.equal(copy.budgetNames.length,4);
+ assert.equal(copy.budgetDetails.length,4);
+ assert.equal(copy.qa.length,3);
+ assert.ok(copy.loginNote&&copy.gate&&copy.continue);
+}
+for(const id of [...spaceGroups.map(g=>g.id),...levels.map(l=>l.id)]){
+ const data=readFileSync(new URL("../public/space-design/"+id+".webp",import.meta.url));
+ assert.ok(data.length>1000 && data.subarray(0,4).toString()==="RIFF" && data.subarray(8,12).toString()==="WEBP",id);
+}
+console.log("Space Design public selection and 12 optimized concept images passed");

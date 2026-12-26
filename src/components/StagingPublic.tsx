@@ -1,6 +1,8 @@
 import {Header} from "./Header";
 import {StagingDemo} from "./StagingDemo";
 import {SpaceCatalogExplorer} from "./SpaceCatalogExplorer";
+import {spacePageCopy} from "@/lib/space-design-page-copy";
+import css from "./StagingPublic.module.css";
 import {stagingCopy,stagingTags,stagingLanguages,stagingPath,type StagingLocale} from "@/lib/staging-public";
 import {supportedLanguages} from "@/lib/i18n";
 export function stagingMeta(lang:StagingLocale){
@@ -9,19 +11,17 @@ export function stagingMeta(lang:StagingLocale){
  return {title:seoTitle,description,alternates:{canonical,languages:stagingLanguages},openGraph:{title,description,url:canonical,type:"website" as const,siteName:"Crelavo",locale:stagingTags[lang].replace("-","_"),images:[{url:"https://www.crelavo.com/staging-sample.webp",alt:title}]},twitter:{card:"summary_large_image" as const,title,description,images:["https://www.crelavo.com/staging-sample.webp"]}}
 }
 export function StagingPublic({lang}:{lang:StagingLocale}){
- const [title,desc,before,after,open,label,help,tiers]=stagingCopy[lang];
- const canonical=stagingLanguages[stagingTags[lang]];
+ const [title,desc,before,after,,label,help]=stagingCopy[lang];
+ const copy=spacePageCopy[lang],canonical=stagingLanguages[stagingTags[lang]];
  const structured={"@context":"https://schema.org","@type":"WebPage","@id":canonical+"#webpage",url:canonical,name:title,description:desc,inLanguage:stagingTags[lang],isPartOf:{"@type":"WebSite",name:"Crelavo",url:"https://www.crelavo.com"},about:{"@type":"Thing",name:title,description:help},primaryImageOfPage:{"@type":"ImageObject",url:"https://www.crelavo.com/staging-sample.webp"}};
- return <><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structured).replace(/</g,"\\u003c")}}/><Header languageOverride={lang}/><main lang={lang} dir={lang==="ar"?"rtl":"ltr"} style={{width:"min(94%,1000px)",margin:"40px auto 80px",lineHeight:1.55}}>
- <nav style={{display:"flex",flexWrap:"wrap",gap:14}}>{supportedLanguages.map(l=><a key={l.code} lang={l.code} href={stagingPath(l.code)} aria-current={lang===l.code?"page":undefined} style={{textDecoration:lang===l.code?"underline":"none"}}>{l.label}</a>)}</nav>
- <h1 style={{fontSize:"clamp(30px,5vw,58px)",lineHeight:1.1,marginBlock:24}}>{title}</h1><p>{desc}</p>
- {(lang==="en"||lang==="tr")&&<p style={{fontSize:22,fontWeight:600}}>{lang==="tr"?"Tek mekân. Dört bütçe. Farklı tasarım olasılıkları.":"One space. Four budgets. Explore the possibilities."}</p>}
- <StagingDemo before={before} after={after} label={label}/>
- <SpaceCatalogExplorer lang={lang}/>
- {(lang==="en"||lang==="tr")&&<section style={{marginBlock:32}}><h2>{lang==="tr"?"Dört bütçe yaklaşımı":"Four furnishing approaches"}</h2><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,180px),1fr))",gap:12}}>{(lang==="tr"?[["Ekonomik","Temel ve işlevsel"],["Orta sınıf","Konfor ve uyum"],["Lüks","Premium görünüm"],["Ultra lüks","Seçkin tasarım detayları"]]:[["Economy","Essential and functional"],["Mid-range","Comfort and coordination"],["Luxury","Premium appearance"],["Ultra luxury","Distinctive designer details"]]).map(([heading,body])=><article key={heading} style={{border:"1px solid currentColor",borderRadius:14,padding:16}}><h3>{heading}</h3><p>{body}</p></article>)}</div><p>{lang==="tr"?"Dört seviyeli AI üretimi yönetici testindedir. Görsel konseptler kesin maliyet veya ölçülü yerleşim planı değildir.":"Four-tier AI generation is in internal testing. Visual concepts are not cost quotations or measured layout plans."}</p></section>}
- {lang==="en"&&<section><h2>What is AI space design?</h2><p>AI space design visualizes furnishing and layout concepts from a photograph of an existing space. It covers residential interiors, virtual staging, offices, retail stores, hospitality venues, gardens, industrial spaces, service businesses and educational facilities. Concepts are not measured architectural or engineering plans.</p><h2>Compare four furnishing budgets</h2><p>Economy, mid-range, luxury and ultra luxury represent different furnishing concepts, not verified purchase prices. Style and budget are separate choices.</p><h2>Can I download AI designs?</h2><p>Automatic AI generation is currently in internal testing. Commercial image and video delivery is not yet available.</p><p><a href="/blog/ai-space-design-virtual-staging-guide">Read the AI space design and virtual staging guide</a>.</p></section>}
- {lang==="tr"&&<section><h2>Yapay zekâ mekân tasarımı nedir?</h2><p>Mevcut bir mekânın fotoğrafından mobilya ve yerleşim fikirleri oluşturmayı amaçlayan görsel tasarım yöntemidir. Ev, oda, ofis, mağaza, restoran, bahçe, endüstriyel alanlar, hizmet işletmeleri ve eğitim mekânlarını kapsar. Görseller ölçülü mimari veya mühendislik projesi değildir.</p><h2>Dört dekorasyon bütçesi nasıl karşılaştırılır?</h2><p>Ekonomik, orta sınıf, lüks ve ultra lüks seçenekleri farklı görsel konseptleri ifade eder; kesin satın alma fiyatları değildir.</p><h2>Görseller indirilebilir mi?</h2><p>Otomatik AI üretimi yönetici testindedir. Ticari görsel ve video teslimatı henüz açık değildir.</p><p><a href="/blog/ai-space-design-virtual-staging-guide">İngilizce mekân tasarımı rehberini okuyun.</a></p></section>}
- <h2 style={{fontSize:"clamp(18px,3vw,26px)"}}>{tiers}</h2><p style={{maxWidth:"70ch",marginBlock:18}}>{help}</p>
- <a className="btn" href={"/dashboard/real-estate?lang="+lang}>{open}</a>
+ return <><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structured).replace(/</g,"\\u003c")}}/><Header languageOverride={lang} hideLanguageLinks/><main className={css.page} lang={lang} dir={lang==="ar"?"rtl":"ltr"}>
+  <nav aria-label={lang==="tr"?"Dil seçenekleri":"Language"} className={css.languages}>{supportedLanguages.map(l=><a key={l.code} lang={l.code} href={stagingPath(l.code)} aria-current={lang===l.code?"page":undefined}>{l.label}</a>)}</nav>
+  <section className={css.hero}>
+   <div className={css.heroText}><h1>{title}</h1><p>{desc}</p><a className={css.heroAction} href="#space-config">{copy.explore}<span aria-hidden="true">↓</span></a><p className={css.status}>{label}</p></div>
+   <div className={css.heroImage}><StagingDemo before={before} after={after} label={copy.compare} caption={copy.demo}/></div>
+  </section>
+  <SpaceCatalogExplorer lang={lang}/>
+  <section className={css.faq}><h2>{copy.faq}</h2><div className={css.questions}>{copy.qa.map(([question,answer])=><details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>
+  {(lang==="en"||lang==="tr")&&<a className={css.guide} href="/blog/ai-space-design-virtual-staging-guide">{lang==="tr"?"Mekân tasarımı rehberini okuyun (İngilizce)":"Read the space design and virtual staging guide"} →</a>}</section>
  </main></>
 }

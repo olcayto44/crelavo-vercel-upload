@@ -1,4 +1,5 @@
 import {businessPath} from "@/lib/business-locales";
+import {stagingPath} from "@/lib/staging-public";
 import {isSupportedLanguage} from "@/lib/i18n";
 import Link from "next/link";
 import { SiteBrandLogo } from "@/components/SiteBrandLogo";
@@ -125,7 +126,7 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hid
           </div>
         ) : tr ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{label(item.label)}</Link> : <LocalizedNavLink href={item.href} key={`${item.href}-${item.label}`} label={item.label} languageOverride={languageOverride} />)}
         <Link href={languageOverride && isSupportedLanguage(languageOverride) ? businessPath(languageOverride) : "/business"}>Business</Link>
-        <Link href={languageOverride==="tr"?"/tr/ai-mekan-tasarimi":"/ai-space-design"}>{languageOverride==="tr"?"AI Mekân Tasarımı":"AI Space Design"}</Link>
+        <Link href={languageOverride && isSupportedLanguage(languageOverride)?stagingPath(languageOverride):"/ai-space-design"}>{languageOverride==="tr"?"AI Mekân Tasarımı":"AI Space Design"}</Link>
       </nav>
       <div className="nav-session-bar" aria-label="Account and credits">
         {!hideLanguageLinks&&<div className="header-language-links" aria-label="Language pages">
@@ -137,3 +138,4 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hid
     </header>
   );
 }
+
