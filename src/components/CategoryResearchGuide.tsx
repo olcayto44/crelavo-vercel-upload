@@ -139,7 +139,7 @@ export function CategoryResearchGuide({locale,category}:{locale:Locale;category:
  const c=copy[locale], [question,answer]=c[category];
  const links=names[category].map(([id,name])=>({slug:id+"-alternative",name})).filter(x=>locale==="en"||getLocalComparison(locale,x.slug)?.approved);
  return <section className="card" lang={locale} dir={locale==="ar"?"rtl":"ltr"} style={{marginBlock:24,padding:24}}>
- <h2>{question}</h2><p>{answer}</p>
+ <details><summary style={{cursor:"pointer",fontWeight:650,fontSize:18,lineHeight:1.5}}>{question}</summary><p style={{marginBlock:"16px 0",lineHeight:1.7}}>{answer}</p></details>
  {links.length>0&&<><h3>{c.related}</h3><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,200px),1fr))",gap:10}}>{links.map(x=><a key={x.slug} href={comparisonPath(locale,x.slug)} hrefLang={locale} style={{padding:"10px 14px",border:"1px solid #354461",borderRadius:10,color:"#e3e9ff",textDecoration:"none"}}>{x.name} / Crelavo →</a>)}</div></>}
  </section>;
 }
