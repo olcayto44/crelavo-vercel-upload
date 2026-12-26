@@ -1,3 +1,4 @@
+import {expansionLocales,expansionPath} from "./category-expansion-copy";
 export const stagingCopy={
   "en": [
     "AI Space Design & Virtual Staging",
@@ -74,4 +75,4 @@ export type StagingLocale=keyof typeof stagingCopy;
 export const stagingLocales=Object.keys(stagingCopy) as StagingLocale[];
 export const stagingPath=(locale:StagingLocale)=>locale==="en"?"/ai-space-design":locale==="tr"?"/tr/ai-mekan-tasarimi":"/"+locale+"/virtual-staging";
 export const stagingTags={en:"en-US",tr:"tr-TR",de:"de-DE",fr:"fr-FR",es:"es",ar:"ar",zh:"zh-Hans"} as const;
-export const stagingLanguages:Record<string,string>=Object.fromEntries([...stagingLocales.map(code=>[stagingTags[code],"https://www.crelavo.com"+stagingPath(code)]),["x-default","https://www.crelavo.com/ai-space-design"]]);
+export const stagingLanguages:Record<string,string>=Object.fromEntries([...stagingLocales.map(code=>[stagingTags[code],"https://www.crelavo.com"+stagingPath(code)]),...expansionLocales.map(l=>[l,"https://www.crelavo.com"+expansionPath(l,"space")]),["x-default","https://www.crelavo.com/ai-space-design"]]);
