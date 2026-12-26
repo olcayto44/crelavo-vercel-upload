@@ -2,12 +2,12 @@ import { ProductionPageCards } from "@/components/ProductionSeoPage";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Header } from "@/components/Header";
-import { alternativeHubKeywords, alternativePages } from "@/lib/alternative-pages";
+import { alternativeHubKeywords, alternativePages } from "@/lib/all-alternative-pages";
 import { getConfiguredSiteContentConfig } from "@/lib/site-content-loader";
 
 export const metadata: Metadata = {
-  title: "AI Tool Alternatives for Video, Website, Ecommerce and Campaigns | Crelavo",
-  description: "Compare Crelavo with popular AI tools and discover alternatives for AI product videos, ecommerce campaigns, website production, ad creative, social assets and AI + human QA delivery.",
+  title: "AI Tool Alternatives for Business, Space Design and Video | Crelavo",
+  description: "Compare creative services, AI space design, virtual staging, ecommerce content and video tools. Explore workflow differences and current product limitations.",
   keywords: alternativeHubKeywords,
   alternates: { canonical: "/alternatives" },
   openGraph: {
@@ -34,7 +34,7 @@ export default async function AlternativesPage() {
       <main className="container section">
         <section className="production-hero-card admin-overview-hero">
           <span className="badge">AI tool alternatives</span>
-          <h1>Crelavo alternatives for AI video, ecommerce campaigns, websites and creative production</h1>
+          <h1>Compare tools for Business, AI Space Design and creative production</h1>
           <p className="section-lead">
             Compare Crelavo with popular AI tools and find the right path for product videos, Shopify/Amazon/Trendyol campaigns, website production, app concepts, ad creative, social assets and AI + human QA delivery.
           </p>
@@ -93,7 +93,7 @@ export default async function AlternativesPage() {
               <span className="badge">{page.category}</span>
               <h2>{page.title}</h2>
               <p>{page.summary}</p>
-              <p><strong>Main keyword:</strong> {page.primaryKeyword}</p>
+  
             </Link>
           ))}
         </section>
