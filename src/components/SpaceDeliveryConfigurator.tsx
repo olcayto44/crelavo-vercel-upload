@@ -14,6 +14,9 @@ import {spaceVideoMinimumDuration,spaceVideoScenes,spaceVoiceFits} from "@/lib/s
 import SpacePresenterInput,{releaseSpacePresenter,type SpacePresenterAsset} from "./SpacePresenterInput";
 import {defaultSpacePresenterLayout,type SpacePresenterLayout} from "@/lib/space-design-presenter";
 import {presenterText} from "@/lib/space-design-presenter-copy";
+import SpaceNarrationInput,{useSpaceLocalVoices} from "./SpaceNarrationInput";
+import {buildSpaceSpeechPlan,suggestSpaceSpeech} from "@/lib/space-design-narration";
+import {narrationText} from "@/lib/space-design-narration-copy";
 const presenterKeys={none:"noPresenter",self:"ownPresenter",catalog:"catalogPresenter"} as const;
 const narrationKeys={none:"silent",recording:"recording",ai:"aiVoice"} as const;
 export default function SpaceDeliveryConfigurator({lang,configuration,sources=[],active,frames}:{lang:SpaceLanguage;configuration:{property:string;area:string;style:string;level:string;purpose:string};sources?:SpacePhotoPlan[];active:boolean;frames:SpacePreviewFrames}){
@@ -22,6 +25,7 @@ export default function SpaceDeliveryConfigurator({lang,configuration,sources=[]
  const [voiceLanguage,setVoiceLanguage]=useState<SpaceLanguage|null>(null);
  const [presenterAsset,setPresenterAsset]=useState<SpacePresenterAsset|null>(null),[voiceAsset,setVoiceAsset]=useState<SpaceVoiceAsset|null>(null);
  const [sameRoom,setSameRoom]=useState(false);
+ const [speechEdits,setSpeechEdits]=useState<Record<string,string>>({}),[deviceVoiceId,setDeviceVoiceId]=useState("");
  const [presenterLayout,setPresenterLayout]=useState<SpacePresenterLayout>(defaultSpacePresenterLayout);
  const [sampleTour,setSampleTour]=useState(true),[sceneOrder,setSceneOrder]=useState<string[]>([]);
  const [permission,setPermission]=useState(false),[notice,setNotice]=useState("");
@@ -46,10 +50,25 @@ export default function SpaceDeliveryConfigurator({lang,configuration,sources=[]
  const presenterAudio=choice.presenter==="self"&&presenterAsset?.kind==="video"&&audioAllowed&&presenterLayout.useVideoAudio;
  const previewPresenter=useMemo(()=>choice.presenter==="self"&&presenterAsset&&permission?{asset:presenterAsset,layout:{...presenterLayout,useVideoAudio:presenterAudio}}:null,[choice.presenter,presenterAsset,permission,presenterLayout,presenterAudio]);
  function changePresenter(asset:SpacePresenterAsset|null){setPresenterAsset(asset);setPresenterLayout(old=>({...old,useVideoAudio:false}));setPermission(false);setNotice("")}
+ const automatic=choice.narration==="ai",captionEnabled=choice.subtitles&&(choice.narration!=="none"||presenterAudio),speechEnabled=automatic||captionEnabled;
+ const speechKey=(id:string)=>(automatic?"ai:":"manual:")+choice.language+":"+id;
+ const speechPlan=useMemo(()=>{
+  if(!video||!validTiming||!speechEnabled)return null;
+  return buildSpaceSpeechPlan(choice.language,choice.duration,ordered.map((scene,i)=>{
+   const source=sources.find(p=>p.id===scene.id);
+   const area=source?.configuration.area??(scene.id==="demo-living"?"Living room":scene.id==="demo-kitchen"?"Kitchen":scene.id==="demo-bathroom"?"Bathroom":scene.id==="current"?configuration.area:"");
+   const label=area?spaceCatalogLabel(choice.language,area):scene.label;
+   return {id:scene.id,label,text:speechEdits[speechKey(scene.id)]??(automatic?suggestSpaceSpeech(choice.language,area?label:"",sceneTimes[i].duration):"")};
+  }));
+ },[video,validTiming,speechEnabled,automatic,choice.language,choice.duration,ordered,sources,configuration.area,speechEdits]);
+ const localVoices=useSpaceLocalVoices(choice.language,video&&automatic&&active),localVoice=localVoices.find(v=>v.voiceURI===deviceVoiceId)??localVoices[0]??null;
+ const speechValid=!speechEnabled||!!speechPlan?.valid;
+ const narrationLabel=automatic?narrationText(lang,"aiVoice"):t(narrationKeys[choice.narration]);
+ function resetSpeech(){setSpeechEdits(old=>{const next={...old};for(const scene of ordered)delete next[speechKey(scene.id)];return next});setNotice("")}
  const voiceValid=choice.narration!=="recording"||(!!voiceAsset&&spaceVoiceFits(voiceAsset.duration,choice.duration));
  function save(){
-  if(!spec.valid||(video&&!validTiming)||(needsSameRoom&&!sameRoom)||(video&&own&&(!permission||(choice.presenter==="self"&&!presenterAsset)||!voiceValid)))return;
-  const plan={version:2,kind:"space-design-plan",configuration,sources,sameRoomConfirmed:needsSameRoom&&sameRoom,delivery:video?{...choice,lipSync:choice.presenter==="catalog"&&choice.lipSync}:{output:choice.output,imageFormat:choice.imageFormat,resolution:choice.resolution,views:choice.views},specification:spec,videoScenes:video&&!sample?ordered.map((s,i)=>({sourceId:s.id,label:s.label,start:sceneTimes[i]?.start,end:sceneTimes[i]?.end,designReady:spaceSceneReady(s)})):undefined,localMedia:{presenter:video&&choice.presenter==="self"&&!!presenterAsset,presenterPlacement:video&&choice.presenter==="self"&&presenterAsset?{kind:presenterAsset.kind,width:presenterAsset.width,height:presenterAsset.height,duration:presenterAsset.duration,position:presenterLayout.position,size:presenterLayout.size,useVideoAudio:presenterAudio}:null,voice:video&&choice.narration==="recording"&&!!voiceAsset,voiceDurationSeconds:video&&choice.narration==="recording"&&voiceAsset?voiceAsset.duration:null,permission:own?permission:false},notice:"Planning only. Source file names and metadata are local references; raw image/audio/video files are not embedded. No AI production order, payment or credit charge."};
+  if(!spec.valid||(video&&(!validTiming||!speechValid))||(needsSameRoom&&!sameRoom)||(video&&own&&(!permission||(choice.presenter==="self"&&!presenterAsset)||!voiceValid)))return;
+  const plan={version:2,kind:"space-design-plan",configuration,sources,sameRoomConfirmed:needsSameRoom&&sameRoom,delivery:video?{...choice,script:automatic?speechPlan?.script??"":"",subtitles:captionEnabled,lipSync:choice.presenter==="catalog"&&choice.lipSync}:{output:choice.output,imageFormat:choice.imageFormat,resolution:choice.resolution,views:choice.views},specification:spec,narrationPlan:video&&speechPlan?{language:speechPlan.language,segments:speechPlan.segments,captions:captionEnabled?speechPlan.cues:[],timing:"estimated",provider:automatic?"elevenlabs":"manual",deviceVoice:automatic?localVoice?.name??null:null}:undefined,aiPresenterPlan:video&&choice.presenter==="catalog"?{provider:"heygen",dispatchEnabled:false,avatarId:null,voiceId:null,language:choice.language}:undefined,videoScenes:video&&!sample?ordered.map((s,i)=>({sourceId:s.id,label:s.label,start:sceneTimes[i]?.start,end:sceneTimes[i]?.end,designReady:spaceSceneReady(s)})):undefined,localMedia:{presenter:video&&choice.presenter==="self"&&!!presenterAsset,presenterPlacement:video&&choice.presenter==="self"&&presenterAsset?{kind:presenterAsset.kind,width:presenterAsset.width,height:presenterAsset.height,duration:presenterAsset.duration,position:presenterLayout.position,size:presenterLayout.size,useVideoAudio:presenterAudio}:null,voice:video&&choice.narration==="recording"&&!!voiceAsset,voiceDurationSeconds:video&&choice.narration==="recording"&&voiceAsset?voiceAsset.duration:null,permission:own?permission:false},notice:"Planning only. Source file names and metadata are local references; raw image/audio/video files are not embedded. No AI production order, payment or credit charge."};
   const url=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="crelavo-space-design-plan.json";a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);setNotice(t("planSaved"));
  }
  return <div className={css.delivery}>
@@ -68,26 +87,26 @@ export default function SpaceDeliveryConfigurator({lang,configuration,sources=[]
     <label>{t("ratio")}<select value={choice.ratio} onChange={e=>{const v=spaceVideoRatios.find(x=>x===e.target.value);if(v)set({ratio:v})}}>{spaceVideoRatios.map(v=><option key={v}>{v}</option>)}</select></label>
     <label>{t("narrationLanguage")}<select value={choice.language} onChange={e=>{const v=spaceLanguages.find(x=>x===e.target.value);if(v)setVoiceLanguage(v)}}>{spaceLanguages.map(v=><option value={v} key={v}>{spaceLanguageNames[v]}</option>)}</select></label>
     <label>{t("presenter")}<select value={choice.presenter} onChange={e=>{const v=spacePresenters.find(x=>x===e.target.value);if(v){set({presenter:v});setPermission(false);if(v!=="self")changePresenter(null)}}}>{spacePresenters.map(v=><option value={v} key={v}>{t(presenterKeys[v])}</option>)}</select></label>
-    <label>{t("narration")}<select value={choice.narration} onChange={e=>{const v=spaceNarrations.find(x=>x===e.target.value);if(v){set({narration:v});setPermission(false);if(v!=="recording")setVoiceAsset(null);if(v!=="none")setPresenterLayout(old=>({...old,useVideoAudio:false}))}}}>{spaceNarrations.map(v=><option value={v} key={v}>{t(narrationKeys[v])}</option>)}</select></label>
+    <label>{t("narration")}<select value={choice.narration} onChange={e=>{const v=spaceNarrations.find(x=>x===e.target.value);if(v){set({narration:v});setPermission(false);if(v!=="recording")setVoiceAsset(null);if(v!=="none")setPresenterLayout(old=>({...old,useVideoAudio:false}))}}}>{spaceNarrations.map(v=><option value={v} key={v}>{v==="ai"?narrationText(lang,"aiVoice"):t(narrationKeys[v])}</option>)}</select></label>
    </div>
    {choice.presenter==="self"&&<SpacePresenterInput lang={lang} asset={presenterAsset} layout={presenterLayout} onAsset={changePresenter} onLayout={setPresenterLayout} active={active} audioAllowed={audioAllowed}/>}
    {choice.narration==="recording"&&<SpaceVoiceInput lang={lang} duration={choice.duration} active={active} asset={voiceAsset} onChange={asset=>{setVoiceAsset(asset);setPermission(false);setNotice("")}}/>}
-   {choice.narration==="ai"&&<label>{t("script")}<textarea value={choice.script} maxLength={3000} rows={4} placeholder={t("scriptHint")} onChange={e=>set({script:e.target.value})}/></label>}
-   {choice.narration!=="none"&&<label className={css.checkRow}><input type="checkbox" checked={choice.subtitles} onChange={e=>set({subtitles:e.target.checked})}/>{t("subtitles")}</label>}
-   {choice.presenter==="catalog"&&choice.narration!=="none"&&<label className={css.checkRow}><input type="checkbox" checked={choice.lipSync} onChange={e=>set({lipSync:e.target.checked})}/>{t("lipSync")}</label>}
+   {(choice.narration!=="none"||presenterAudio)&&<label className={css.checkRow}><input type="checkbox" checked={captionEnabled} onChange={e=>set({subtitles:e.target.checked})}/>{t("subtitles")}</label>}
+   {choice.presenter==="catalog"&&<p className={css.geometryNote}>{narrationText(lang,"presenterPending")}</p>}
+   {speechEnabled&&speechPlan&&<SpaceNarrationInput lang={lang} plan={speechPlan} automatic={automatic} voices={localVoices} voice={localVoice} onVoice={setDeviceVoiceId} onEdit={(id,text)=>{setSpeechEdits(old=>({...old,[speechKey(id)]:text}));setNotice("")}} onReset={resetSpeech} captionEnabled={captionEnabled} rawTexts={Object.fromEntries(speechPlan.segments.map(s=>[s.id,speechEdits[speechKey(s.id)]??s.text]))}/>}
    {own&&<><label className={css.checkRow}><input type="checkbox" checked={permission} onChange={e=>setPermission(e.target.checked)}/>{t("permission")}</label><p className={css.muted}>{t("localFiles")}</p></>}
    <section className={css.sceneList} aria-label={v("scenes")}><div className={css.videoPreviewHead}><strong>{v("scenes")}</strong><span>{ordered.length}</span></div>
     {sample?<label><select aria-label={v("scenes")} value={sampleTour?"tour":"single"} onChange={e=>{setSampleTour(e.target.value==="tour");setSceneOrder([])}}><option value="tour">{v("sampleTour")}</option><option value="single">{v("sampleSingle")}</option></select></label>:<small>{v("sceneOrder")}</small>}
     {!validTiming&&<p role="alert" className={css.geometryNote}>{v("sceneMinimum")} ({minDuration} s)</p>}
     <ol>{ordered.map((s,i)=><li key={s.id}><span>{i+1}</span><div><strong>{s.label}</strong><small>{v(spaceSceneReady(s)?"sceneReady":"sceneMissing")}{sceneTimes[i]?" · "+sceneTimes[i].duration.toFixed(1)+" s":""}</small></div><button type="button" className={css.secondary} disabled={i===0} aria-label={v("moveUp")+": "+s.label} onClick={()=>moveScene(i,-1)}>↑</button><button type="button" className={css.secondary} disabled={i===ordered.length-1} aria-label={v("moveDown")+": "+s.label} onClick={()=>moveScene(i,1)}>↓</button></li>)}</ol>
    </section>
-   <SpaceVideoPreview lang={lang} active={active} ratio={choice.ratio} duration={choice.duration} voice={choice.narration==="recording"?voiceAsset:null} scenes={ordered} sample={sample} presenter={previewPresenter} presenterRequested={choice.presenter==="self"}/>
+   <SpaceVideoPreview lang={lang} active={active} ratio={choice.ratio} duration={choice.duration} voice={choice.narration==="recording"?voiceAsset:null} scenes={ordered} sample={sample} presenter={previewPresenter} presenterRequested={choice.presenter==="self"} captionCues={captionEnabled&&speechPlan?.valid?speechPlan.cues:undefined} speechPlan={automatic&&speechPlan?.valid?speechPlan:null} speechVoice={automatic?localVoice:null} speechInvalid={speechEnabled&&!speechValid}/>
   </section>}
   <section className={css.deliverySummary} aria-live="polite"><h3>{t("summary")}</h3><strong>{t(choice.output)} · {spec.count} {spec.format}{spec.resolution?" · "+spec.resolution:""}{video?" · "+choice.duration+" s · "+choice.ratio:""}</strong>
-   {video&&<p>{spaceLanguageNames[choice.language]} · {t(presenterKeys[choice.presenter])} · {presenterAudio?presenterText(lang,"videoAudio"):t(narrationKeys[choice.narration])}{choice.subtitles?" · "+t("subtitles"):""}{choice.presenter==="catalog"&&choice.lipSync?" · "+t("lipSync"):""}</p>}
+   {video&&<p>{spaceLanguageNames[choice.language]} · {t(presenterKeys[choice.presenter])} · {presenterAudio?presenterText(lang,"videoAudio"):narrationLabel}{captionEnabled?" · "+t("subtitles"):""}</p>}
    <>{sources.length===0&&<p className={css.geometryNote}>{flow("noSources")}</p>}{sources.length>0&&<><strong>{flow("sourceCount")}: {sources.length}</strong><ol className={css.batchList}>{sources.map(photo=><li key={photo.id}>{spaceCatalogLabel(lang,photo.configuration.area)} · {photo.name}</li>)}</ol><small>{flow("batchOutputs")}</small></>}</><dl><div><dt>{t("credits")}</dt><dd>{t("pending")}</dd></div><div><dt>{t("time")}</dt><dd>{t("pending")}</dd></div></dl>
    <p className={css.muted}>{t("planningNote")}</p><a href={"/ai-space-design/credits?lang="+lang} className={css.creditLink} target="_blank" rel="noopener noreferrer">{flow("newTab")}</a><button type="button" disabled>{t("disabled")}</button>
-   <button type="button" className={css.secondary} disabled={!spec.valid||(video&&!validTiming)||(needsSameRoom&&!sameRoom)||(video&&own&&(!permission||(choice.presenter==="self"&&!presenterAsset)||!voiceValid))} onClick={save}>{t("savePlan")}</button>
+   <button type="button" className={css.secondary} disabled={!spec.valid||(video&&(!validTiming||!speechValid))||(needsSameRoom&&!sameRoom)||(video&&own&&(!permission||(choice.presenter==="self"&&!presenterAsset)||!voiceValid))} onClick={save}>{t("savePlan")}</button>
    {notice&&<p role="status">{notice}</p>}
   </section>
  </div>

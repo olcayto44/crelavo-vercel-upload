@@ -22,7 +22,7 @@ export function resolveSpaceDelivery(input:Inputs={}){
  const language:SpaceLanguage=spaceLanguages.find(v=>v===input.language)??"en";
  const presenter=spacePresenters.find(v=>v===input.presenter)??"none";
  const narration=spaceNarrations.find(v=>v===input.narration)??"none";
- return {output,imageFormat,resolution,views,duration,ratio,language,presenter,narration,subtitles:narration!=="none"&&input.subtitles===true,lipSync:presenter!=="none"&&narration!=="none"&&input.lipSync===true,script:narration==="ai"?(input.script??"").slice(0,3000):""};
+ return {output,imageFormat,resolution,views,duration,ratio,language,presenter,narration,subtitles:(narration!=="none"||presenter==="self")&&input.subtitles===true,lipSync:presenter!=="none"&&narration!=="none"&&input.lipSync===true,script:narration==="ai"?(input.script??"").slice(0,3000):""};
 }
 export type SpaceDelivery=ReturnType<typeof resolveSpaceDelivery>;
 export function spaceDeliverySpec(choice:SpaceDelivery){
@@ -31,3 +31,4 @@ export function spaceDeliverySpec(choice:SpaceDelivery){
  const count=choice.output==="alternatives"||choice.output==="budgets"?4:choice.output==="views"?choice.views:1;
  return {count,format:choice.imageFormat,resolution:choice.resolution,duration:null,ratio:null,...spaceCommercialPlanning};
 }
+

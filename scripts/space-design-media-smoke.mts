@@ -10,7 +10,7 @@ import {promisify} from "node:util";
 const run=promisify(execFile);
 const tmp=await mkdtemp(join(process.cwd(),".space-design-media-test-"));
 try{
- const modules=["space-design-edit-frame.server.ts","space-design-transition.server.ts","space-design-video-quality.server.ts","space-design-delivery.ts","space-design-render.server.ts","space-design-pdf.server.ts","space-design-presentation.server.ts","space-design-video-plan.ts","space-design-presenter.server.ts","space-design-presenter.ts","space-design-product.ts","space-design-i18n.ts"];
+ const modules=["space-design-narration.server.ts","space-design-narration.ts","space-design-edit-frame.server.ts","space-design-transition.server.ts","space-design-video-quality.server.ts","space-design-delivery.ts","space-design-render.server.ts","space-design-pdf.server.ts","space-design-presentation.server.ts","space-design-video-plan.ts","space-design-presenter.server.ts","space-design-presenter.ts","space-design-product.ts","space-design-i18n.ts"];
  for(const name of modules){
   let source=await readFile(join(process.cwd(),"src/lib",name),"utf8");
   // Next's server-only sentinel is unnecessary in this offline Node test.
@@ -21,6 +21,8 @@ try{
  const load=(name:string)=>import(pathToFileURL(join(tmp,name)).href);
  const {prepareSpaceEditFrame,extractSpaceEditFrame,spaceEditFrame}=await load("space-design-edit-frame.server.ts");
  const {renderSpaceCurtain,renderSpaceTour}=await load("space-design-transition.server.ts");
+ const {assembleSpaceNarration}=await load("space-design-narration.server.ts");
+ const {buildSpaceSpeechPlan}=await load("space-design-narration.ts");
  const {renderSpacePresenter}=await load("space-design-presenter.server.ts");
  const {spacePresenterRect}=await load("space-design-presenter.ts");
  const {validateSpaceAnimationVideo}=await load("space-design-video-quality.server.ts");
@@ -106,10 +108,20 @@ try{
  console.log("Space Design timing and invalid/overlong voice rejection checks passed");
  // Actual three-room tour; verify duration, audio and the frame of each ordered room.
  const tourIds=["room-bathroom","residential","room-kitchen"];
- const tour=await renderSpaceTour(tourIds.map(id=>samples.get(id)!),{ratio:"16:9",duration:10,narration:voiceFixture(2)});
+ const narration=buildSpaceSpeechPlan("tr",10,[{id:"a",label:"Banyo",text:"Banyo."},{id:"b",label:"Salon",text:"Salon."},{id:"c",label:"Mutfak",text:"Mutfak."}]);
+ const assembled=await assembleSpaceNarration(narration,[voiceFixture(1),voiceFixture(2),voiceFixture(1)]);
+ assert.equal(assembled.wav.length,44+10*96000);assert.deepEqual(assembled.durations,[1,2,1]);assert.equal(assembled.cues[1].start,narration.segments[1].start);assert.equal(assembled.cues[1].end,narration.segments[1].start+2);
+ assert.equal(assembled.wav.subarray(44+96000,44+Math.round(narration.segments[1].start*48000)*2).some(b=>b!==0),false);
+ await assert.rejects(assembleSpaceNarration(narration,[voiceFixture(4),voiceFixture(2),voiceFixture(1)]),/scene_speech_duration_mismatch/);
+ await assert.rejects(assembleSpaceNarration(narration,[Buffer.from("invalid media"),voiceFixture(2),voiceFixture(1)]),/invalid_scene_speech/);
+ const tour=await renderSpaceTour(tourIds.map(id=>samples.get(id)!),{ratio:"16:9",duration:10,narration:assembled.wav,captions:{language:"tr",cues:assembled.cues}});
+ assert.equal(tour.subtitles?.srt,assembled.srt);assert.equal(tour.subtitles?.vtt,assembled.vtt);
  const tourInfo=await validateSpaceAnimationVideo(tour.bytes,10,{ratio:"16:9",narration:true});
  assert.equal(tourInfo.decoded,true);assert.equal(tourInfo.hasAudio,true);assert.equal(tour.scenes.reduce((n,s)=>n+s.frames,0),300);
  const tourPath=join(tmp,"tour.mp4");await writeFile(tourPath,tour.bytes);
+ const extracted=await run(process.env.FFMPEG_PATH||"ffmpeg",["-nostdin","-v","error","-i",tourPath,"-map","0:s:0","-f","srt","pipe:1"],{timeout:30000});
+ assert.match(extracted.stdout,/Banyo\./);assert.match(extracted.stdout,/Salon\./);assert.match(extracted.stdout,/Mutfak\./);
+ console.log("Space Design per-scene audio assembly, exact silence padding, subtitle mux and extraction passed");
  const expectedFrames=await Promise.all(tourIds.map(async id=>sharp(await sharp(samples.get(id)!.design).resize(1920,1080,{fit:"contain",background:"#101827"}).png().toBuffer()).resize(24,24,{fit:"fill"}).removeAlpha().raw().toBuffer()));
  // Compare extracted room images against reference thumbnails; test chronological sequence, not only metadata.
  for(let i=0;i<tour.scenes.length;i++){

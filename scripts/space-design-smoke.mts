@@ -313,3 +313,21 @@ assert.match(configuratorSource,/<SpacePresenterInput/);assert.match(configurato
 const presenterInputSource=readFileSync(new URL("../src/components/SpacePresenterInput.tsx",import.meta.url),"utf8");
 assert.match(presenterInputSource,/createObjectURL/);assert.match(presenterInputSource,/revokeObjectURL/);assert.doesNotMatch(presenterInputSource,/fetch\(/);
 console.log("Space Design localized presenter placement, input limits, private media and duration contract passed");
+
+import {buildSpaceSpeechPlan,suggestSpaceSpeech,buildSpaceCaptionCues,validateSpaceCaptionCues,encodeSpaceCaptions,matchesSpaceLocalVoice,spaceSpeechLocales,spaceCaptionAt} from "../src/lib/space-design-narration.ts";
+import {narrationText} from "../src/lib/space-design-narration-copy.ts";
+for(const lang of catalogLocales){
+ const plan=buildSpaceSpeechPlan(lang,15,[1,2,3].map(i=>({id:String(i),label:String(i),text:suggestSpaceSpeech(lang,"",5)})));
+ assert.ok(plan.valid,lang);assert.equal(plan.segments.length,3);assert.equal(plan.segments[2].start,10);
+ assert.ok(encodeSpaceCaptions(plan.cues,15,"srt").startsWith("1\n00:00:00,000 --> "));
+ assert.ok(encodeSpaceCaptions(plan.cues,15,"vtt").startsWith("WEBVTT\n\n"));
+ assert.ok(matchesSpaceLocalVoice({lang:spaceSpeechLocales[lang],localService:true},lang));
+ assert.ok(!matchesSpaceLocalVoice({lang:spaceSpeechLocales[lang],localService:false},lang));
+ const actual=buildSpaceCaptionCues(plan.segments,lang,[1,2,3]);assert.equal(actual.at(-1)?.end,13);
+ assert.ok(spaceCaptionAt(actual,5.5));assert.equal(spaceCaptionAt(actual,4),"");
+ assert.ok(narrationText(lang,"aiVoice"));assert.ok(narrationText(lang,"noVoice"));
+ assert.throws(()=>validateSpaceCaptionCues([{sceneId:"1",start:9,end:16,text:"test"}],15),/invalid_caption_cues/);
+}
+const tooLong=buildSpaceSpeechPlan("en",5,[{id:"1",label:"1",text:"word ".repeat(48)}]);assert.equal(tooLong.valid,false);
+const sixPlan=buildSpaceSpeechPlan("tr",30,Array.from({length:6},(_,i)=>({id:String(i),label:"Salon",text:"Salon."})));assert.ok(sixPlan.valid);assert.equal(sixPlan.segments.length,6);
+console.log("Space Design seven-language narration, duration guards, actual scene-aligned captions and local-only voices passed");
