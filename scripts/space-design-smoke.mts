@@ -169,3 +169,41 @@ assert.match(spaceDesignPrompt("Apartment","En-suite bathroom","Modern",levels[0
 assert.match(spaceDesignPrompt("House","Veranda","Modern",levels[0].brief),/roof, columns/);
 assert.match(spaceDesignPrompt("Villa","Children's bedroom","Modern",levels[0].brief),/age-appropriate/);
 console.log("Space Design eight room-specific pairs, localized preselection and fixture-preserving prompts passed");
+
+import {spaceCreditDrafts,spaceCreditPackPolicy,resolveSpaceCreditPack,spaceCreditPreviewHref,spaceContactHref,illustrativeImageCount} from "../src/lib/space-design-credit-packs.ts";
+import {spaceBatchDelivery,validateSpaceSource,SPACE_SOURCE_LIMIT,type SpacePhotoPlan} from "../src/lib/space-design-photo-plan.ts";
+import {spaceCreditText} from "../src/lib/space-design-credit-copy.ts";
+import {spaceFlowText} from "../src/lib/space-design-flow-copy.ts";
+assert.equal(SPACE_SOURCE_LIMIT,6);
+assert.deepEqual(spaceCreditDrafts.map(p=>[p.usd,p.credits]),[[19,1500],[49,4500],[99,10000]]);
+assert.equal(spaceCreditPackPolicy.checkoutEnabled,false);
+assert.equal(spaceCreditPackPolicy.wallet,"space-design");
+assert.equal(spaceCreditPackPolicy.provider,"whop");
+assert.equal(resolveSpaceCreditPack("unknown").id,"starter");
+assert.deepEqual(spaceCreditDrafts.map(p=>illustrativeImageCount(p.id)),[15,45,100]);
+assert.equal(illustrativeImageCount("starter",0),null);
+for(const lang of catalogLocales){
+ assert.match(spaceContactHref(lang),/^\/ai-space-design\/contact\?lang=/);
+ assert.ok(spaceCreditPreviewHref(lang,"professional").includes("pack=professional"));
+ assert.ok(spaceCreditText(lang,"previewNote")&&spaceCreditText(lang,"notTariff")&&spaceFlowText(lang,"originalGuard"));
+}
+assert.ok(validateSpaceSource({type:"image/jpeg",size:100},1800,1200));
+assert.equal(validateSpaceSource({type:"image/svg+xml",size:100},1800,1200),false);
+assert.equal(validateSpaceSource({type:"image/jpeg",size:100},8000,1000),false);
+assert.equal(validateSpaceSource({type:"image/jpeg",size:100},5000,5000),false);
+assert.equal(validateSpaceSource({type:"image/jpeg",size:100},1500,1000,47_000_000),false);
+const roomA=resolveSpaceConfiguration({property:"Apartment",area:"Kitchen",style:"Modern",level:"economy"});
+const roomB=resolveSpaceConfiguration({property:"Apartment",area:"Dressing room",style:"Natural",level:"luxury"});
+const photo=(id:string,configuration:ReturnType<typeof resolveSpaceConfiguration>):SpacePhotoPlan=>({id,name:id+".jpg",width:1800,height:1200,configuration});
+const photos=[photo("A",roomA),photo("B",roomB),photo("C",roomA)];
+assert.equal(spaceBatchDelivery(resolveSpaceDelivery({output:"single"}),photos).count,3);
+assert.equal(spaceBatchDelivery(resolveSpaceDelivery({output:"alternatives"}),photos).count,12);
+assert.equal(spaceBatchDelivery(resolveSpaceDelivery({output:"comparison"}),photos).count,3);
+assert.equal(spaceBatchDelivery(resolveSpaceDelivery({output:"presentation"}),photos).count,1);
+assert.equal(spaceBatchDelivery(resolveSpaceDelivery({output:"video"}),photos).count,1);
+assert.equal(spaceBatchDelivery(resolveSpaceDelivery({output:"views",views:3}),photos).valid,false);
+assert.equal(spaceBatchDelivery(resolveSpaceDelivery({output:"views",views:2}),[photos[0],photos[2]]).valid,true);
+assert.equal(spaceBatchDelivery(resolveSpaceDelivery({output:"views",views:2}),[photos[0]]).valid,false);
+assert.match(spaceDesignPrompt("Apartment","Kitchen","Modern",levels[0].brief),/Never crop, outpaint, rotate, mirror, zoom, shift/);
+assert.match(spaceDesignPrompt("Apartment","Kitchen","Modern",levels[0].brief),/Do not replace the source photograph/);
+console.log("Space Design multi-photo plan, strict origin, package proposal and purchase gate checks passed");

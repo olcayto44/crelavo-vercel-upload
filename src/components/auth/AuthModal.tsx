@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
+import { SiteBrandLogo } from "@/components/SiteBrandLogo";
 import { requestMagicLink } from "@/lib/crelavo/authSession";
 import { supabaseBrowser } from "@/lib/supabase";
 import { postAuthPath } from "@/lib/crelavo/redirects";
@@ -36,7 +37,7 @@ export function AuthModal() {
     <section className="crelavo-auth-card">
       <button type="button" className="crelavo-auth-close" onClick={closeAuth} aria-label="Close">×</button>
       {sent ? <div><h2>{isPaidEntry ? "E-postanı kontrol et" : (tr?"E-postanı kontrol et":"Check your email")}</h2><p>{isPaidEntry ? <>Giriş bağlantısını <strong>{email}</strong> adresine gönderdik.</> : tr ? <>Giriş bağlantısını <strong>{email}</strong> adresine gönderdik. Şifre veya kart gerekmez.</> : <>We sent a sign-in link to <strong>{email}</strong>. No password or card is required.</>}</p></div> : <>
-        <span className="crelavo-auth-eyebrow">Crelavo</span>
+        <div style={{marginBottom:8}}><SiteBrandLogo compact /></div>
         <h2>{isPaidEntry ? "Ödemen alındı, stüdyoya gir." : isJoinRegister ? "Start Crelavo Pro" : isRegister ? (tr?"Ücretsiz hesabını oluştur":"Create your free account") : (tr?"Tekrar hoş geldin":"Welcome back")}</h2>
         <p>{isPaidEntry ? "Google veya ödeme sırasında kullandığın aynı e-posta ile giriş yap." : isJoinRegister ? "24-hour preview. Card required. No charge until the preview ends." : isRegister ? (tr?"Stüdyoyu incele ve panelini aç. Kart gerekmez.":"Browse the studio and open your dashboard. No card required.") : (tr?"Google veya e-posta bağlantısıyla giriş yap.":"Sign in with Google or an email link.")}</p>
         {isJoinRegister ? <a className="crelavo-auth-buy" href="https://whop.com/checkout/ch_MTZtuBJl2OuZtL8/">Start Pro · $9.99/mo</a> : null}<div className="crelavo-auth-divider"><span>{isPaidEntry ? "VEYA GOOGLE İLE" : isJoinRegister ? "OR BROWSE FREE" : (tr?"Veya ücretsiz incele":"Or browse free")}</span></div><button type="button" className="crelavo-auth-google" onClick={() => void onGoogle()} disabled={busy}><span>G</span> {isPaidEntry ? "Google ile giriş yap" : (tr?"Google ile devam et":"Continue with Google")}</button>

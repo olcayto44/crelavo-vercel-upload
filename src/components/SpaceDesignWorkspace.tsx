@@ -1,4 +1,7 @@
 "use client";
+import {SiteBrandLogo} from "@/components/SiteBrandLogo";
+import {spaceFlowText} from "@/lib/space-design-flow-copy";
+import {validateSpaceSource,SPACE_SOURCE_LIMIT,SPACE_SOURCE_FILE_BYTES,type SpacePhotoPlan} from "@/lib/space-design-photo-plan";
 import {useEffect,useRef,useState} from "react";
 import {spaceMarkets,marketDesignPrompt} from "@/lib/space-design-markets";
 import {spaceDesignPrompt} from "@/lib/space-design-prompt";
@@ -21,9 +24,13 @@ import {supabaseBrowser} from "@/lib/supabase";
 const pair=(v:string)=>[v,spaceCatalogLabel("tr",v)];
 const properties=spaceGroups.flatMap(g=>Array.from(g.types,pair));
 const styles=spaceStyles.map(pair);
+type Source=SpacePhotoPlan&{image:HTMLImageElement;url:string};
 type Layer={img:HTMLImageElement;x:number;y:number;size:number;kind?:"logo"|"furniture"};
 export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?:boolean}){
  const [step,setStep]=useState(0);
+ const [sources,setSources]=useState<Source[]>([]),[sourceId,setSourceId]=useState<string|null>(null);
+ const urls=useRef(new Set<string>());
+ useEffect(()=>()=>{for(const url of urls.current)URL.revokeObjectURL(url);urls.current.clear()},[]);
  const [projectToken,setProjectToken]=useState("");
  const [paidView,setPaidView]=useState<{id:string;token:string}|null>(null);
  const [paidPending,setPaidPending]=useState(false);
@@ -39,7 +46,7 @@ export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?
  const [property,setProperty]=useState(0),[pilot,setPilot]=useState(false);
  useEffect(()=>{if(localPreview)return;fetch("/api/studio/real-estate",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>setPilot(d?.available===true)).catch(()=>{})},[localPreview]);
  const [lang,setLang]=useState<SpaceLanguage>("en");const tr=lang==="tr";
- const ui=(key:SpaceStudioKey)=>studioText(lang,key);const copy=spacePageCopy[lang];
+ const ui=(key:SpaceStudioKey)=>studioText(lang,key);const flow=(key:Parameters<typeof spaceFlowText>[1])=>spaceFlowText(lang,key);const copy=spacePageCopy[lang];
  const [market,setMarket]=useState(""),[regionalStyle,setRegionalStyle]=useState("");
  const selectedMarket=spaceMarkets.find(v=>v.id===market);
  const [purpose,setPurpose]=useState<SpacePurpose>("concept"),[room,setRoom]=useState(0),[style,setStyle]=useState(0);
@@ -59,6 +66,45 @@ export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?
  const roomSample=findRoomExample(lang,properties[property][0],rooms[room][0]);
  const example=roomSample??spaceExample(lang,group.id);
  const after=designs[tier],level=levels[tier];
+ const configuration=resolveSpaceConfiguration({property:properties[property][0],area:rooms[room][0],style:styles[style][0],level:level.id,purpose});
+ const preferences={keep,replace,brandColors,market,regionalStyle};
+ const sourcePlans:SpacePhotoPlan[]=sources.map(({image,url,...photo})=>photo.id===sourceId?{...photo,configuration,preferences}:photo);
+ function applySource(photo:Source){
+  const c=photo.configuration;
+  setProperty(properties.findIndex(v=>v[0]===c.property));setRoom(getSpaceAreas(c.property).indexOf(c.area));setStyle(spaceStyles.indexOf(c.style));setTier(levels.findIndex(v=>v.id===c.level));setPurpose(c.purpose);
+  setKeep(photo.preferences?.keep??"");setReplace(photo.preferences?.replace??"");setBrandColors(photo.preferences?.brandColors??"");setMarket(photo.preferences?.market??"");setRegionalStyle(photo.preferences?.regionalStyle??"");
+  setDesignView(undefined);setReferences([]);setCompareAll(false);setBase(photo.image);setSourceId(photo.id);setPaidView(null);notify("");
+ }
+ function switchSource(photo:Source){
+  if(busy||photo.id===sourceId||!resetDesigns())return;
+  setSources(old=>old.map(v=>v.id===sourceId?{...v,configuration,preferences}:v));applySource(photo);
+ }
+ function removeSource(){
+  if(busy||!sourceId||!resetDesigns())return;
+  const removed=sources.find(v=>v.id===sourceId);if(removed){URL.revokeObjectURL(removed.url);urls.current.delete(removed.url)}
+  const rest=sources.filter(v=>v.id!==sourceId);setSources(rest);
+  if(rest[0])applySource(rest[0]);else{setSourceId(null);setBase(undefined);setDesignView(undefined);setReferences([]);setCompareAll(false);notify("")}
+ }
+ async function addSources(files:File[]){
+  if(busy||!files.length)return;
+  setBusy(true);notify("");let pixels=sources.reduce((n,p)=>n+p.width*p.height,0),rejected=false;
+  const added:Source[]=[];
+  try{
+   for(const file of files){
+    if(sources.length+added.length>=SPACE_SOURCE_LIMIT||!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<1||file.size>SPACE_SOURCE_FILE_BYTES){rejected=true;continue}
+    const url=URL.createObjectURL(file);
+    try{
+     const image=new Image();image.src=url;await image.decode();
+     if(!validateSpaceSource(file,image.naturalWidth,image.naturalHeight,pixels))throw Error("invalid_source");
+     pixels+=image.naturalWidth*image.naturalHeight;urls.current.add(url);
+     added.push({id:crypto.randomUUID(),name:file.name,width:image.naturalWidth,height:image.naturalHeight,image,url,configuration,preferences:{keep:"",replace:"",brandColors:"",market:"",regionalStyle:""}});
+    }catch{URL.revokeObjectURL(url);rejected=true}
+   }
+   if(added.length){setSources(old=>[...old.map(v=>v.id===sourceId?{...v,configuration,preferences}:v),...added]);if(!sourceId)applySource(added[0]);}
+   if(rejected)notify(flow("sourceError"));
+  }finally{setBusy(false)}
+ }
+
  function setAfter(img?:HTMLImageElement){setDesigns(prev=>({...prev,[tier]:img}))}
  function resetDesigns(){
   if((items.length||Object.values(designs).some(Boolean))&&!confirm(t("This clears all previews. Save your work first. Continue?","Tüm önizlemeler silinecek. Önce çalışmalarınızı indirin. Devam edilsin mi?")))return false;
@@ -160,20 +206,25 @@ export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?
  function upload(label:string,kind:string){return <label>{label}<input type="file" disabled={busy||((kind==="layer"||kind==="logo")&&items.length>=6)} accept="image/png,image/webp,image/jpeg" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void load(file,kind)}}/></label>}
  return <main className={css.app} lang={lang} dir={lang==="ar"?"rtl":"ltr"}>
  <div className={css.shell}>
- <header className={css.top}><a href={stagingPath(lang)} className={css.brand}>CRELAVO <span>/ {ui("backSite")}</span></a><div className={css.topLinks}><a href={stagingPath(lang)+"#space-packages"}>{ui("packages")}</a><select aria-label="Language" value={lang} onChange={e=>{const next=parseSpaceLanguage(e.target.value);setLang(next);const url=new URL(location.href);url.searchParams.set("lang",next);history.replaceState(null,"",url)}}>{spaceLanguages.map(v=><option key={v} value={v}>{spaceLanguageNames[v]}</option>)}</select></div></header>
+ <header className={css.top}><a href={stagingPath(lang)} className={css.brand}><SiteBrandLogo compact/><span className={css.brandSection}>{ui("backSite")}</span></a><div className={css.topLinks}><a href={"/ai-space-design/credits?lang="+lang} target="_blank" rel="noopener noreferrer">{flow("newTab")}</a><select aria-label="Language" value={lang} onChange={e=>{const next=parseSpaceLanguage(e.target.value);setLang(next);const url=new URL(location.href);url.searchParams.set("lang",next);history.replaceState(null,"",url)}}>{spaceLanguages.map(v=><option key={v} value={v}>{spaceLanguageNames[v]}</option>)}</select></div></header>
  <h1>{ui("workspace")}</h1><p className={css.intro}>{localPreview?ui("localNotice"):pilot?t("Owner preview · Check all architectural details before sharing.","Yönetici önizlemesi · Paylaşmadan önce tüm mimari detayları kontrol edin."):ui("localNotice")}</p>
  {!localPreview&&projectToken&&<details className={css.projects}><summary>{ui("saved")}</summary><SpaceDesignProjects key={projectToken} token={projectToken} language={lang} onSelect={(projectId,viewId)=>void openProjectPhoto(projectId,viewId)}/></details>}
  <nav className={css.steps} aria-label={ui("workspace")}>{(["space","design","delivery"] as const).map((key,n)=><button type="button" key={key} aria-current={step===n?"step":undefined} onClick={()=>setStep(n)}><span>{n+1}</span>{ui(key)}</button>)}</nav>
  <div className={css.grid+(step===2?" "+css.deliveryGrid:"")}>
  <div className={css.formPanel}>
  <div hidden={step!==0} className={css.stepPanel}><h2>{ui("space")}</h2>
- {upload(ui("upload"),"base")}
+ {localPreview?<div className={css.sourceUpload}>
+ <label>{flow("uploadPhotos")}<input aria-label={flow("uploadPhotos")} type="file" multiple accept="image/png,image/jpeg,image/webp" disabled={busy||sources.length>=SPACE_SOURCE_LIMIT} onChange={e=>{const files=Array.from(e.target.files??[]);e.target.value="";void addSources(files)}}/></label>
+ <small>{flow("uploadHint")}</small>
+ {sources.length>0&&<><strong>{flow("sourceCount")} · {sources.length}/{SPACE_SOURCE_LIMIT}</strong><small>{flow("selectPhoto")}</small><div className={css.sourceGrid}>{sources.map(photo=>{const c=photo.id===sourceId?configuration:photo.configuration;return <button key={photo.id} type="button" aria-pressed={photo.id===sourceId} disabled={busy} onClick={()=>switchSource(photo)}><img src={photo.url} alt="" width={96} height={65}/><span><strong>{spaceCatalogLabel(lang,c.area)}</strong><small>{copy.budgetNames[levels.findIndex(v=>v.id===c.level)]}</small><small title={photo.name}>{photo.name}</small></span></button>})}</div><button type="button" className={css.secondary} disabled={busy} onClick={removeSource}>{flow("removePhoto")}</button></>}
+ <p className={css.geometryNote}>{flow("originalGuard")}</p>
+ </div>:upload(ui("upload"),"base")}
  <label>{t("Project purpose","Proje amacı")}<select disabled={busy} value={purpose} onChange={e=>setPurpose(e.target.value as SpacePurpose)}><option value="concept">{t("Personal or business design","Kişisel veya iş yeri tasarımı")}</option><option value="sale">{t("For sale","Satılık")}</option><option value="rent">{t("For rent","Kiralık")}</option></select></label>
  <label>{t("Space category","Mekân kategorisi")}<select disabled={busy} value={group.id} onChange={e=>{const next=spaceGroups.find(g=>g.id===e.target.value);if(!next||!resetDesigns())return;setProperty(properties.findIndex(v=>v[0]===next.types[0]));setRoom(0)}}>{spaceGroups.map(g=><option key={g.id} value={g.id}>{t(g.en,g.tr)}</option>)}</select></label>
  <label>{t("Space type","Mekân türü")}<select disabled={busy} value={property} onChange={e=>{const n=+e.target.value;if(!resetDesigns())return;setProperty(n);setRoom(0)}}>{properties.map((v,i)=>group.types.includes(v[0])?<option key={i} value={i}>{t(v[0],v[1])}</option>:null)}</select></label>
- <label>{roomExampleText(lang,"area")}<select disabled={busy} value={room} onChange={e=>resetDesigns()&&setRoom(+e.target.value)}>{rooms.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label><small className={css.muted}>{roomExampleText(lang,"one")}</small>
+ <label>{roomExampleText(lang,"area")}<select disabled={busy} value={room} onChange={e=>resetDesigns()&&setRoom(+e.target.value)}>{rooms.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label><small className={css.muted}>{localPreview?flow("selectPhoto"):roomExampleText(lang,"one")}</small>
  </div>
- <div hidden={step!==1} className={css.stepPanel}><h2>{ui("design")}</h2>
+ <div hidden={step!==1} className={css.stepPanel}><h2>{ui("design")}</h2>{localPreview&&sources.length>1&&<label>{flow("sourceCount")}<select disabled={busy} value={sourceId??""} onChange={e=>{const photo=sources.find(v=>v.id===e.target.value);if(photo)switchSource(photo)}}>{sources.map(p=><option key={p.id} value={p.id}>{spaceCatalogLabel(lang,p.id===sourceId?configuration.area:p.configuration.area)} · {p.name}</option>)}</select></label>
  <label>{t("Decoration style","Dekorasyon tarzı")}<select disabled={busy} value={style} onChange={e=>resetDesigns()&&setStyle(+e.target.value)}>{styles.map((v,i)=><option key={i} value={i}>{t(v[0],v[1])}</option>)}</select></label>
  <strong>{copy.budgets}</strong>
  <div className={css.levels}>{levels.map((v,i)=><button key={v.id} type="button" disabled={busy} aria-pressed={tier===i} onClick={()=>{
@@ -182,7 +233,7 @@ export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?
  setItems([]);select(0);setTier(i);setSplit(50);notify("")
  }}><img src={"/space-design/"+v.id+".webp"} alt="" width={180} height={110}/><strong>{copy.budgetNames[i]}{designs[i]?" ✓":""}</strong><small>{copy.budgetDetails[i]}</small></button>)}</div>
  <small className={css.muted}>{copy.disclaimer} {roomExampleText(lang,"budget")}</small>
- <details><summary>{ui("advanced")}</summary><div className={css.stepPanel}> <label>{t("Target market","Hedef ülke")}<select disabled={busy} value={market} onChange={e=>{if(resetDesigns()){setMarket(e.target.value);setRegionalStyle("")}}}><option value="">{t("Any market","Tüm ülkeler")}</option>{spaceMarkets.map(m=><option key={m.id} value={m.id}>{m.name} · {m.currency}</option>)}</select></label>
+ <details><summary>{ui("advanced")}</summary>{localPreview&&<small>{flow("switchNotice")}</small>}<div className={css.stepPanel}> <label>{t("Target market","Hedef ülke")}<select disabled={busy} value={market} onChange={e=>{if(resetDesigns()){setMarket(e.target.value);setRegionalStyle("")}}}><option value="">{t("Any market","Tüm ülkeler")}</option>{spaceMarkets.map(m=><option key={m.id} value={m.id}>{m.name} · {m.currency}</option>)}</select></label>
  {selectedMarket&&<label>{t("Regional style (optional)","Bölgesel tarz (isteğe bağlı)")}<select disabled={busy} value={regionalStyle} onChange={e=>{if(resetDesigns())setRegionalStyle(e.target.value)}}><option value="">{t("No regional preference","Bölgesel tercih yok")}</option>{selectedMarket.styles.map(s=><option key={s} value={s}>{s}</option>)}</select></label>}
  <label>{t("Keep existing furniture","Mevcut mobilyaları koru")}<textarea rows={2} maxLength={300} disabled={busy} value={keep} onChange={e=>{if(resetDesigns())setKeep(e.target.value)}} placeholder={t("e.g. sofa, dining table","Örn. koltuk, yemek masası")}/></label>
  <label>{t("Replace movable items","Değiştirilecek taşınabilir eşyalar")}<textarea rows={2} maxLength={300} disabled={busy} value={replace} onChange={e=>{if(resetDesigns())setReplace(e.target.value)}}/></label>
@@ -205,7 +256,7 @@ export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?
  <button onClick={()=>{setItems(items.filter((_,i)=>i!==index));select(0)}}>{t("Remove object","Nesneyi kaldır")}</button></>}</>}
 </div></details>}
  </div>
- <div hidden={step!==2}><SpaceDeliveryConfigurator lang={lang} configuration={{property:properties[property][0],area:rooms[room][0],style:styles[style][0],level:level.id,purpose}}/></div>
+ <div hidden={step!==2}><SpaceDeliveryConfigurator lang={lang} configuration={configuration} sources={localPreview?sourcePlans:undefined}/></div>
  <div className={css.status} role="status">{busy?t("Loading…","Yükleniyor…"):error}</div>
  <div className={css.controls}>{step>0&&<button type="button" className={css.secondary} onClick={()=>setStep(n=>n-1)}>{ui("previous")}</button>}{step<2&&<button type="button" onClick={()=>setStep(n=>n+1)}>{ui("next")} →</button>}</div>
  </div>
@@ -230,7 +281,7 @@ export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?
  notify(t("Order recorded. Check your project history.","Sipariş kaydedildi. Proje geçmişini kontrol edin."));
  }catch{notify(t("Order unconfirmed. Retry the same selection.","Sipariş doğrulanamadı. Aynı seçimle tekrar deneyin."));}finally{setPaidPending(false)}
  }}>{t("Check price and generate","Kredi fiyatını kontrol et ve üret")}</button>}
- {base&&<><button type="button" aria-expanded={compareAll} onClick={()=>setCompareAll(v=>!v)}>{compareAll?t("Hide all levels","Tüm sınıfları gizle"):t("Compare all four levels","Dört sınıfı karşılaştır")}</button>
+ {base&&<><p className={css.sourceCaption}>{ready?ui("preview"):flow("sourceOriginal")}</p>{!ready&&<small>{flow("sourceNotice")}</small>}<button type="button" aria-expanded={compareAll} onClick={()=>setCompareAll(v=>!v)}>{compareAll?t("Hide all levels","Tüm sınıfları gizle"):t("Compare all four levels","Dört sınıfı karşılaştır")}</button>
  {compareAll&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,220px),1fr))",gap:12,margin:"12px 0"}}>
  {levels.map((v,i)=><div key={v.id} style={{border:"1px solid currentColor",borderRadius:8,padding:8,minWidth:0}}>
  <button type="button" disabled={busy} aria-pressed={tier===i} onClick={()=>{if(i===tier)return;if(items.length&&!confirm(t("Remove manual objects to switch levels?","Seviye değiştirmek için elle eklenen nesneler kaldırılsın mı?")))return;setItems([]);select(0);setTier(i);setSplit(50);notify("")}}>{t(v.en,v.tr)}</button>

@@ -14,6 +14,7 @@ type HeaderProps = {
   navLinks?: PublicNavLink[];
   languageOverride?: string;
   hideLanguageLinks?: boolean;
+  spaceDesignMode?: boolean;
 };
 
 const canonicalNavLabels: Record<string, string> = {
@@ -67,7 +68,7 @@ const trRoutes: Record<string,string> = {
   "/etsy-sellers":"/tr/etsy-saticilari","/pricing":"/tr/pricing","/ai-video-generator":"/tr/yapay-zeka-video-uretici"
 };
 
-export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hideLanguageLinks = false }: HeaderProps) {
+export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hideLanguageLinks = false, spaceDesignMode = false }: HeaderProps) {
   const tr = languageOverride === "tr";
   const label = (value:string) => tr ? trLabels[value] || value : value;
   const route = (value:string) => tr ? trRoutes[value] || value : value;
@@ -132,10 +133,11 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hid
         {!hideLanguageLinks&&<div className="header-language-links" aria-label="Language pages">
           <LanguagePageLinks />
         </div>}
-        <HeaderCreditPill />
-        <AuthHeaderControls />
+        {!spaceDesignMode&&<HeaderCreditPill />}
+        <AuthHeaderControls hideProJoin={spaceDesignMode} />
       </div>
     </header>
   );
 }
+
 

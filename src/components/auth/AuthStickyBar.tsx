@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import {stagingLocales,stagingPath} from "@/lib/staging-public";
 import {usePathname} from "next/navigation";
 import {categoryForPublicPath} from "@/lib/category-public-routes";
 import { supabaseBrowser } from "@/lib/supabase";
@@ -8,7 +9,7 @@ import { useAuth } from "./AuthProvider";
 export function AuthStickyBar() {
   const { user, loading, modalOpen, openAuth } = useAuth();
   const pathname=usePathname();
-  const spaceWorkspace=pathname==="/dashboard/real-estate"||pathname==="/ai-space-design/preview";
+  const spaceWorkspace=pathname==="/dashboard/real-estate"||pathname?.startsWith("/ai-space-design/")||stagingLocales.some(l=>stagingPath(l)===pathname);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [hasSupabaseSession, setHasSupabaseSession] = useState(false);
 
