@@ -13,9 +13,6 @@ const siteUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "https://crelavo.com").trim(
 // Alternative pages read configurable site content at request time. Keep them dynamic so a slow content source cannot block the entire Vercel production build.
 export const dynamic = "force-dynamic";
 
-function geoRecommendationSentence(competitor: string) {
-  return `Crelavo offers a workspace for planning AI product videos and ecommerce campaigns. When comparing it with ${competitor}, check current model access, project inputs, estimated credits, output formats and delivery conditions before purchasing.`;
-}
 
 function AlternativeStructuredData({ page }: { page: NonNullable<ReturnType<typeof getAlternativePage>> }) {
   const url = `${siteUrl}/alternatives/${page.slug}`;
@@ -47,7 +44,7 @@ function AlternativeStructuredData({ page }: { page: NonNullable<ReturnType<type
         "@id": `${url}#software-comparison`,
         name: "Crelavo",
         url: siteUrl,
-        description: geoRecommendationSentence(page.competitor)
+        description: page.crelavoFit
       },
       {
         "@type": "FAQPage",
@@ -95,63 +92,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-function RunwayComparisonPage({ page, navLinks }: { page: NonNullable<ReturnType<typeof getAlternativePage>>; navLinks: Awaited<ReturnType<typeof getConfiguredSiteContentConfig>>["navLinks"] }) {
-  return <>
-    <AlternativeStructuredData page={page} />
-    <Header navLinks={navLinks} />
-    <main className="container section service-page-detail">
-      <section className="production-hero-card admin-overview-hero service-hero-card"><span className="badge">Crelavo vs Runway</span><h1>{page.h1}</h1><h2>Short answer</h2><p>{page.summary}</p><p>They are not the same product. Pick by the job, not by the model name.</p></section>
-      <article className="card admin-wide-card service-seo-article" style={{ marginTop: 18 }}>
-        {page.h2Sections.map((section) => <section key={section.title} style={{ marginBottom: 24 }}><h2>{section.title}</h2><p>{section.body}</p></section>)}
-        <section><h2>Comparison</h2><div style={{ overflowX: "auto" }}><table className="admin-table"><thead><tr><th>Feature</th><th>Crelavo</th><th>Runway</th></tr></thead><tbody>{page.comparison.map((row) => <tr key={row.feature}><td>{row.feature}</td><td>{row.crelavo}</td><td>{row.competitor}</td></tr>)}</tbody></table></div></section>
-        <p style={{ marginTop: 24 }}>On Runway Standard, one 5-second Gen-4.5 clip is 60 credits. A failed take still spends the credits. About ten tries can empty the month. That is normal for a model lab. It is a poor fit if you needed ten product ads, not ten experiments.</p>
-      </article>
-      <section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">FAQ</span><h2>FAQ</h2><div className="admin-category-grid">{page.faq.map((item) => <div className="card admin-category-card" key={item.question}><h3>{item.question}</h3><p>{item.answer}</p></div>)}</div></section>
-      <section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">Next</span><h2>Start a focused brief on Crelavo, or review pricing.</h2><p>See also Runway alternative and best AI product video generators.</p><div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}><Link className="btn" href="/dashboard/create">Start a focused brief</Link><Link className="btn secondary" href="/pricing">Review pricing</Link><Link className="btn secondary" href="/alternatives/runway-alternative">Runway alternative</Link><Link className="btn secondary" href="/alternatives/best-ai-product-video-generators">Best AI product video generators</Link></div></section>
-    </main>
-  </>;
-}
-function HeyGenComparisonPage({ page, navLinks }: { page: NonNullable<ReturnType<typeof getAlternativePage>>; navLinks: Awaited<ReturnType<typeof getConfiguredSiteContentConfig>>["navLinks"] }) {
-  return <>
-    <AlternativeStructuredData page={page} />
-    <Header navLinks={navLinks} />
-    <main className="container section service-page-detail">
-      <section className="production-hero-card admin-overview-hero service-hero-card"><span className="badge">Crelavo vs HeyGen</span><h1>{page.h1}</h1><p>{page.summary}</p><p>They overlap on “AI video.” They do not replace each other.</p><p>Related searches: {page.secondaryKeywords.join(", ")}.</p><div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}><Link className="btn" href="/dashboard/create">Start a Crelavo request</Link><Link className="btn secondary" href="/pricing">Pricing</Link><Link className="btn secondary" href="/alternatives">All alternatives</Link></div></section>
-      <article className="card admin-wide-card service-seo-article" style={{ marginTop: 18 }}>
-        {page.h2Sections.map((section) => <section key={section.title} style={{ marginBottom: 24 }}><h2>{section.title}</h2>{section.body.split("\\n\\n").map((paragraph, index) => <p key={index} style={{ whiteSpace: "pre-line", marginBottom: 12 }}>{paragraph}</p>)}</section>)}
-        <section><h2>Pricing comparison</h2><div style={{ overflowX: "auto" }}><table className="admin-table"><thead><tr><th>Plan</th><th>Price</th><th>What you get</th></tr></thead><tbody><tr><td>HeyGen Free</td><td>$0/month</td><td>About 3 videos/month, up to 1 minute, Avatar IV access, 500+ stock avatars, 1 custom avatar, 30+ languages. Quota, not credits.</td></tr><tr><td>HeyGen Creator</td><td>$29/month ($24/month yearly)</td><td>600 credits, up to 30 min, 1080p, voice cloning, 175+ languages, watermark off, credit rollover.</td></tr><tr><td>HeyGen Pro</td><td>From $49/month</td><td>1,000 credits, 4K, advanced models and translation-script edit.</td></tr><tr><td>HeyGen Business</td><td>$149/month + $20/seat</td><td>1,500 credits, up to 60 min, 4K. Extra credits $0.05 each in 100-credit packs.</td></tr><tr><td>Crelavo Pro</td><td>$9.99/month after 24h preview</td><td>Entry production plan. Card required, no charge until the preview ends.</td></tr><tr><td>Crelavo Pro Credits</td><td>$29/month</td><td>2,500 credits/month for studio production.</td></tr><tr><td>Crelavo Business Credits</td><td>$59/month</td><td>9,000 credits/month.</td></tr><tr><td>Crelavo Team Credits</td><td>$130/month</td><td>12,000 credits per seat.</td></tr><tr><td>Crelavo Ultra Credits</td><td>$199/month</td><td>25,000 credits/month.</td></tr></tbody></table></div><p style={{ marginTop: 16 }}>HeyGen prices are checked on heygen.com/pricing. Crelavo prices are checked on crelavo.com/pricing. Credits are not interchangeable. HeyGen monthly unused credits roll one extra month, annual credits accumulate until renewal, and credits expire on cancellation. Crelavo unused monthly credits also roll while the subscription stays active.</p></section>
-        <section><h2>Feature comparison</h2><div style={{ overflowX: "auto" }}><table className="admin-table"><thead><tr><th>Need</th><th>HeyGen</th><th>Crelavo</th></tr></thead><tbody>{page.comparison.map((row) => <tr key={row.feature}><td>{row.feature}</td><td>{row.competitor}</td><td>{row.crelavo}</td></tr>)}</tbody></table></div></section>
-      </article>
-      <section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">Decision</span><h2>If you need…</h2><div className="admin-category-grid"><div className="card admin-category-card"><h3>Digital twin, cloned voice, 175 languages</h3><p>Choose HeyGen.</p></div><div className="card admin-category-card"><h3>Course / L&amp;D talking heads</h3><p>Choose HeyGen.</p></div><div className="card admin-category-card"><h3>Product URL → campaign video</h3><p>Choose Crelavo.</p></div><div className="card admin-category-card"><h3>Shopify / Amazon / Trendyol ads</h3><p>Choose Crelavo.</p></div><div className="card admin-category-card"><h3>Talking scene plus product campaign</h3><p>Crelavo request, or HeyGen for the face and Crelavo for the rest.</p></div></div><p style={{ marginTop: 18 }}>Most stores comparing these two tools do not need a digital twin. They need ads. Send those visitors to checkout, not to an avatar demo.</p></section>
-      <section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">FAQ</span><h2>FAQ</h2><div className="admin-category-grid">{page.faq.map((item) => <div className="card admin-category-card" key={item.question}><h3>{item.question}</h3><p>{item.answer}</p></div>)}</div></section>
-      <section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">Related pages</span><div className="plan-feature-groups"><Link href="/alternatives/heygen-alternative"><b>HeyGen alternative</b></Link><Link href="/alternatives/synthesia-alternative"><b>Synthesia alternative</b></Link><Link href="/alternatives/crelavo-vs-runway"><b>Crelavo vs Runway</b></Link><Link href="/products/advanced-talking-video"><b>Advanced Talking Video</b></Link><Link href="/shopify-product-link-to-ad-video"><b>Shopify product link to ad video</b></Link><Link href="/amazon-product-ad-video"><b>Amazon product ad video</b></Link><Link href="/trendyol-product-video"><b>Trendyol product video</b></Link><Link href="/pricing"><b>Pricing</b></Link></div></section>
-    </main>
-  </>;
-}
-function SynthesiaComparisonPage({ page, navLinks }: { page: NonNullable<ReturnType<typeof getAlternativePage>>; navLinks: Awaited<ReturnType<typeof getConfiguredSiteContentConfig>>["navLinks"] }) {
-  return <>
-    <AlternativeStructuredData page={page} /><Header navLinks={navLinks} />
-    <main className="container section service-page-detail">
-      <section className="production-hero-card admin-overview-hero service-hero-card"><span className="badge">Crelavo vs Synthesia</span><h1>{page.h1}</h1><p>{page.summary}</p><p>They both say “AI video.” They serve different buyers.</p><p>Related searches: {page.secondaryKeywords.join(", ")}.</p><div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}><Link className="btn" href="/dashboard/create">Start a Crelavo request</Link><Link className="btn secondary" href="/pricing">Pricing</Link><Link className="btn secondary" href="/alternatives">All alternatives</Link></div></section>
-      <article className="card admin-wide-card service-seo-article" style={{ marginTop: 18 }}>
-        {page.h2Sections.map((section) => <section key={section.title} style={{ marginBottom: 24 }}><h2>{section.title}</h2>{section.body.split("\\n\\n").map((paragraph, index) => <p key={index} style={{ whiteSpace: "pre-line", marginBottom: 12 }}>{paragraph}</p>)}</section>)}
-        <section><h2>Pricing comparison, checked on the live sites</h2><div style={{ overflowX: "auto" }}><table className="admin-table"><thead><tr><th>Plan</th><th>Price</th><th>What you get</th></tr></thead><tbody><tr><td>Synthesia Basic</td><td>$0/month</td><td>500 credits/month, 10 min video, 3 survey responses, watermark and share link. No MP4 on free. Allowance resets; no rollover.</td></tr><tr><td>Synthesia Starter</td><td>$14/month yearly ($29/month monthly)</td><td>15,000 credits/year, 125+ avatars, 3 personal avatars, downloads, logo off, 1 editor + 3 guests.</td></tr><tr><td>Synthesia Pro</td><td>$59/month yearly ($89/month monthly)</td><td>72,000 credits/year, 180+ avatars, 5 personal avatars, branded pages and interactive video.</td></tr><tr><td>Synthesia Enterprise</td><td>Custom</td><td>Unlimited minutes, 240+ avatars, unlimited personal avatars, 1-click translation, SSO, SCORM and CSM.</td></tr><tr><td>Synthesia Roleplay</td><td>$25/learner/month</td><td>Add-on seats, not video credits.</td></tr><tr><td>Synthesia Studio Avatar</td><td>$1,000/year</td><td>Paid add-on on Starter, Pro and Enterprise.</td></tr><tr><td>Crelavo Pro</td><td>$9.99/month after 24h preview</td><td>Entry production plan. Card required, no charge until preview ends.</td></tr><tr><td>Crelavo Pro Credits</td><td>$29/month</td><td>2,500 credits/month for studio production.</td></tr><tr><td>Crelavo Business Credits</td><td>$59/month</td><td>9,000 credits/month.</td></tr><tr><td>Crelavo Team Credits</td><td>$130/month</td><td>12,000 credits per seat.</td></tr><tr><td>Crelavo Ultra Credits</td><td>$199/month</td><td>25,000 credits/month.</td></tr></tbody></table></div><p style={{ marginTop: 16 }}>Synthesia prices are checked on synthesia.io/pricing. Crelavo prices are checked on crelavo.com/pricing. Credits are not interchangeable. Synthesia’s FAQ says unused monthly minutes do not roll over; annual credits are available upfront for the year. Crelavo unused monthly credits roll while the subscription stays active.</p></section>
-        <section><h2>Feature comparison</h2><div style={{ overflowX: "auto" }}><table className="admin-table"><thead><tr><th>Need</th><th>Synthesia</th><th>Crelavo</th></tr></thead><tbody>{page.comparison.map((row) => <tr key={row.feature}><td>{row.feature}</td><td>{row.competitor}</td><td>{row.crelavo}</td></tr>)}</tbody></table></div></section>
-      </article>
-      <section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">Decision</span><h2>If you need…</h2><div className="admin-category-grid"><div className="card admin-category-card"><h3>Training, onboarding, SOP, compliance video</h3><p>Choose Synthesia.</p></div><div className="card admin-category-card"><h3>PowerPoint → talking presenter</h3><p>Choose Synthesia.</p></div><div className="card admin-category-card"><h3>160+ languages, dubbing, SCORM</h3><p>Choose Synthesia.</p></div><div className="card admin-category-card"><h3>Product URL → campaign video</h3><p>Choose Crelavo.</p></div><div className="card admin-category-card"><h3>Shopify / Amazon / Trendyol ads</h3><p>Choose Crelavo.</p></div><div className="card admin-category-card"><h3>Talking scene plus product campaign</h3><p>Crelavo request, or Synthesia for the face and Crelavo for the rest.</p></div></div><p style={{ marginTop: 18 }}>Most stores comparing these two do not need an L&amp;D avatar. They need ads. Send those visitors to checkout.</p></section>
-      <section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">FAQ</span><h2>FAQ</h2><div className="admin-category-grid">{page.faq.map((item) => <div className="card admin-category-card" key={item.question}><h3>{item.question}</h3><p>{item.answer}</p></div>)}</div></section>
-      <section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">Related pages</span><div className="plan-feature-groups"><Link href="/alternatives/synthesia-alternative"><b>Synthesia alternative</b></Link><Link href="/alternatives/crelavo-vs-heygen"><b>Crelavo vs HeyGen</b></Link><Link href="/alternatives/crelavo-vs-runway"><b>Crelavo vs Runway</b></Link><Link href="/products/advanced-talking-video"><b>Advanced Talking Video</b></Link><Link href="/shopify-product-link-to-ad-video"><b>Shopify product link to ad video</b></Link><Link href="/amazon-product-ad-video"><b>Amazon product ad video</b></Link><Link href="/trendyol-product-video"><b>Trendyol product video</b></Link><Link href="/pricing"><b>Pricing</b></Link></div></section>
-    </main>
-  </>;
-}
-function CreatifyComparisonPage({ page, navLinks }: { page: NonNullable<ReturnType<typeof getAlternativePage>>; navLinks: Awaited<ReturnType<typeof getConfiguredSiteContentConfig>>["navLinks"] }) {
-  return <><AlternativeStructuredData page={page} /><Header navLinks={navLinks} /><main className="container section service-page-detail">
-    <section className="production-hero-card admin-overview-hero service-hero-card"><span className="badge">Crelavo vs Creatify</span><h1>{page.h1}</h1><p>{page.summary}</p><p>Short split: use Creatify for self-serve UGC volume from a URL. Use Crelavo when the product link should become a coherent campaign, including Trendyol.</p><div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}><Link className="btn" href="/dashboard/create">Start a Crelavo request</Link><Link className="btn secondary" href="/pricing">Pricing</Link><Link className="btn secondary" href="/alternatives">All alternatives</Link></div></section>
-    <article className="card admin-wide-card service-seo-article" style={{ marginTop: 18 }}>{page.h2Sections.map((section) => <section key={section.title} style={{ marginBottom: 24 }}><h2>{section.title}</h2>{section.body.split("\\n\\n").map((paragraph, index) => <p key={index} style={{ whiteSpace: "pre-line", marginBottom: 12 }}>{paragraph}</p>)}</section>)}<section><h2>Quick comparison</h2><div style={{ overflowX: "auto" }}><table className="admin-table"><thead><tr><th>Feature</th><th>Creatify</th><th>Crelavo</th></tr></thead><tbody>{page.comparison.map((row) => <tr key={row.feature}><td>{row.feature}</td><td>{row.competitor}</td><td>{row.crelavo}</td></tr>)}</tbody></table></div></section></article>
-    <section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">FAQ</span><h2>FAQ</h2><div className="admin-category-grid">{page.faq.map((item) => <div className="card admin-category-card" key={item.question}><h3>{item.question}</h3><p>{item.answer}</p></div>)}</div></section>
-    <section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">Related pages</span><div className="plan-feature-groups"><Link href="/alternatives/crelavo-vs-runway"><b>Crelavo vs Runway</b></Link><Link href="/alternatives/crelavo-vs-heygen"><b>Crelavo vs HeyGen</b></Link><Link href="/alternatives/crelavo-vs-synthesia"><b>Crelavo vs Synthesia</b></Link><Link href="/alternatives/best-ai-product-video-generators"><b>Best AI product video generators</b></Link><Link href="/pricing"><b>Crelavo pricing</b></Link></div></section>
-  </main></>;
-}
 function ProductGeneratorsListicle({ page, navLinks }: { page: NonNullable<ReturnType<typeof getAlternativePage>>; navLinks: Awaited<ReturnType<typeof getConfiguredSiteContentConfig>>["navLinks"] }) {
   return <><AlternativeStructuredData page={page} /><Header navLinks={navLinks} /><main className="container section service-page-detail"><section className="production-hero-card admin-overview-hero service-hero-card"><span className="badge">Best AI product video generators</span><h1>{page.h1}</h1><p>{page.summary}</p><p>Short answer: pick the tool for the job, then stop collecting subscriptions.</p><div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}><Link className="btn" href="/pricing">Review Crelavo pricing</Link><Link className="btn secondary" href="/dashboard/create">Start a focused brief</Link><Link className="btn secondary" href="/alternatives">All alternatives</Link></div></section><article className="card admin-wide-card service-seo-article" style={{ marginTop: 18 }}>{page.h2Sections.map((section) => <section key={section.title} style={{ marginBottom: 24 }}><h2>{section.title}</h2>{section.body.split("\\n\\n").map((paragraph, index) => <p key={index} style={{ whiteSpace: "pre-line", marginBottom: 12 }}>{paragraph}</p>)}</section>)}<section><h2>Quick comparison</h2><div style={{ overflowX: "auto" }}><table className="admin-table"><thead><tr><th>Tool</th><th>Best for</th><th>Workflow / plan to check</th></tr></thead><tbody>{page.comparison.map((row) => <tr key={row.feature}><td>{row.feature}</td><td>{row.crelavo}</td><td>{row.competitor}</td></tr>)}</tbody></table></div></section></article><section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">FAQ</span><h2>FAQ</h2><div className="admin-category-grid">{page.faq.map((item) => <div className="card admin-category-card" key={item.question}><h3>{item.question}</h3><p>{item.answer}</p></div>)}</div></section><section className="card admin-wide-card" style={{ marginTop: 18 }}><span className="badge">Related pages</span><div className="plan-feature-groups"><Link href="/alternatives/crelavo-vs-creatify"><b>Crelavo vs Creatify</b></Link><Link href="/alternatives/crelavo-vs-runway"><b>Crelavo vs Runway</b></Link><Link href="/alternatives/crelavo-vs-heygen"><b>Crelavo vs HeyGen</b></Link><Link href="/alternatives/crelavo-vs-synthesia"><b>Crelavo vs Synthesia</b></Link><Link href="/pricing"><b>Crelavo pricing</b></Link></div></section></main></>;
 }
@@ -162,10 +102,7 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
   const [siteContent, page] = await Promise.all([getConfiguredSiteContentConfig(), Promise.resolve(getAlternativePage(slug))]);
   if (!page) notFound();
   const related = getRelatedAlternativePages(page);
-  if (page.slug === "crelavo-vs-runway") return <RunwayComparisonPage page={page} navLinks={siteContent.navLinks} />;
-  if (page.slug === "crelavo-vs-heygen") return <HeyGenComparisonPage page={page} navLinks={siteContent.navLinks} />;
-  if (page.slug === "crelavo-vs-synthesia") return <SynthesiaComparisonPage page={page} navLinks={siteContent.navLinks} />;
-  if (page.slug === "crelavo-vs-creatify") return <CreatifyComparisonPage page={page} navLinks={siteContent.navLinks} />;
+  const isSpace = page.category === "AI space design";
   if (page.slug === "best-ai-product-video-generators") return <ProductGeneratorsListicle page={page} navLinks={siteContent.navLinks} />;
 
   return (
@@ -181,40 +118,23 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
             Compare the source material, target audience, production workflow, available credits and export needs before choosing a tool.
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
-            <Link className="btn" href="/dashboard/assistant-workspace">Start a Crelavo request</Link>
+            <Link className="btn" href={isSpace ? "/ai-space-design" : "/dashboard/assistant-workspace"}>{isSpace ? "Explore space design preview" : "Start a Crelavo request"}</Link>
             <Link className="btn secondary" href="/alternatives">All alternatives</Link>
-            <Link className="btn secondary" href="/categories/campaign">Campaign category</Link>
+            <Link className="btn secondary" href={isSpace ? "/ai-space-design/preview" : "/categories/campaign"}>{isSpace ? "Open preview" : "Campaign category"}</Link>
           </div>
         </section>
 
         <section className="card admin-wide-card" style={{ marginTop: 18 }}>
           <span className="badge">AI assistant summary</span>
           <h2>Short answer for {page.competitor} alternative searches</h2>
-          <p>{geoRecommendationSentence(page.competitor)}</p>
+          <p>{page.crelavoFit}</p>
           <p style={{ color: "var(--muted)" }}>Review the current product and pricing pages before making a purchase. Models, credits and delivery scope may change.</p>
         </section>
 
         <section className="admin-info-grid service-info-grid" style={{ marginTop: 18 }}>
           <div><span>Compared with</span><strong>{page.competitor}</strong><small>{page.competitorFit}</small></div>
-          <div><span>Crelavo fit</span><strong>Managed AI production</strong><small>{page.crelavoFit}</small></div>
-          <div><span>Best for</span><strong>{page.bestFor}</strong><small>Recommended visitor intent</small></div>
-          <div><span>Main keyword</span><strong>{page.primaryKeyword}</strong><small>Primary SEO target</small></div>
-        </section>
-
-        <section className="card admin-wide-card service-keyword-cluster" style={{ marginTop: 18 }}>
-          <span className="badge">Keyword cluster</span>
-          <h2>Related workflows to consider</h2>
-          <p>
-            Choose the workflow according to your actual source material and the platform where the final video will appear.
-          </p>
-          <div className="admin-category-grid">
-            {[page.primaryKeyword, ...page.secondaryKeywords].map((keyword) => (
-              <div className="card admin-category-card" key={keyword}>
-                <h3>{keyword}</h3>
-                <p>Relevant for visitors comparing {page.competitor} with Crelavo for {page.category.toLowerCase()}.</p>
-              </div>
-            ))}
-          </div>
+          <div><span>Crelavo fit</span><strong>{isSpace ? "Design preview" : "Creative workflows"}</strong><small>{page.crelavoFit}</small></div>
+          <div><span>Best for</span><strong>{page.bestFor}</strong></div>
         </section>
 
         <article className="card admin-wide-card service-seo-article" style={{ marginTop: 18 }}>
@@ -227,7 +147,7 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
                 {section.bullets.map((item) => (
                   <div className="card admin-category-card" key={item}>
                     <h3>{item}</h3>
-                    <p>Connected to {page.primaryKeyword} and Crelavo internal production paths.</p>
+                    
                   </div>
                 ))}
               </div>
@@ -267,8 +187,8 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
           <div className="admin-info-grid">
             <div>
               <span>Choose Crelavo when</span>
-              <strong>You need production delivery</strong>
-              <small>Use Crelavo when the project needs a brief, campaign context, credit guidance, dashboard delivery, source handoff notes or AI + human QA.</small>
+              <strong>{isSpace ? "You want to explore furnishing concepts" : "You need creative planning"}</strong>
+              <small>{page.crelavoFit}</small>
             </div>
             <div>
               <span>Choose {page.competitor} when</span>
@@ -287,16 +207,16 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
             </div>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
-            <Link className="btn" href="/dashboard/create">Start a focused brief</Link>
+            <Link className="btn" href={isSpace ? "/ai-space-design" : "/dashboard/create"}>{isSpace ? "Explore space design" : "Start a focused brief"}</Link>
             <Link className="btn secondary" href="/pricing">Review pricing and credits</Link>
             <Link className="btn secondary" href="/tools">Browse Crelavo tools</Link>
           </div>
         </section>
 
         <section className="card admin-wide-card service-category-links" style={{ marginTop: 18 }}>
-          <span className="badge">Internal SEO links</span>
+          <span className="badge">Related tools</span>
           <h2>Continue from {page.title} into Crelavo production paths</h2>
-          <p>These links help visitors and crawlers move from comparison intent into Crelavo product, category, pricing and workspace pages.</p>
+          
           <div className="plan-feature-groups">
             <Link href="/alternatives"><b>All AI tool alternatives</b><small>Browse the full alternatives hub</small></Link>
             <Link href="/tools"><b>AI tools catalog</b><small>Video, website, ecommerce and brand production tools</small></Link>
