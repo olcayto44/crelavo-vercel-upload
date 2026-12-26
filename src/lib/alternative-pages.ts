@@ -36,6 +36,70 @@ const commonComparison = (competitor: string): AlternativeComparisonRow[] => [
 
 export const alternativePages: AlternativePage[] = [
 {
+  "slug": "photoroom-alternative",
+  "competitor": "Photoroom",
+  "category": "AI creative tools",
+  "title": "Photoroom alternative",
+  "metaTitle": "Photoroom vs Crelavo: Features and Alternatives",
+  "metaDescription": "Compare Photoroom and Crelavo for product photo editing and photo-based advertising videos, output requirements and costs.",
+  "h1": "Photoroom vs Crelavo: Features and Alternatives",
+  "summary": "Photoroom supports product photo editing and photo-based advertising videos. Crelavo offers ecommerce campaign planning and creative workflows. Compare the required output, model availability and revision costs.",
+  "bestFor": "product photo editing and photo-based advertising videos",
+  "competitorFit": "product photo editing and photo-based advertising videos",
+  "crelavoFit": "Consider Crelavo for ecommerce creative briefs; verify available production workflows.",
+  "primaryKeyword": "Photoroom alternative",
+  "secondaryKeywords": [
+    "Photoroom",
+    "photoroom.com",
+    "Photoroom pricing",
+    "Photoroom vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "What is Photoroom?",
+      "body": "Official product documentation at https://www.photoroom.com/tools/video-generator describes product photo editing and photo-based advertising videos.",
+      "bullets": [
+        "Compare packaging fidelity, background replacement and product animation."
+      ]
+    },
+    {
+      "title": "Evaluate your campaign",
+      "body": "Compare packaging fidelity, background replacement and product animation.",
+      "bullets": [
+        "Check commercial terms",
+        "Review the final output",
+        "Compare total cost"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow",
+      "competitor": "product photo editing and photo-based advertising videos",
+      "crelavo": "Check current Studio workflow availability."
+    },
+    {
+      "feature": "Cost",
+      "competitor": "Check official plan terms.",
+      "crelavo": "Check pricing and production quote."
+    }
+  ],
+  "faq": [
+    {
+      "question": "What is Photoroom used for?",
+      "answer": "product photo editing and photo-based advertising videos."
+    },
+    {
+      "question": "How do I compare Photoroom and Crelavo?",
+      "answer": "Compare packaging fidelity, background replacement and product animation."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
+{
   "slug": "elevenlabs-alternative",
   "competitor": "ElevenLabs",
   "category": "Creative tools",
@@ -781,31 +845,70 @@ export const alternativePages: AlternativePage[] = [
     ],
     relatedSlugs: ["synthesia-alternative", "runway-alternative", "veed-alternative"]
   },
-  {
-    slug: "pictory-alternative",
-    competitor: "Pictory",
-    category: "AI video and content repurposing",
-    title: "Pictory alternative",
-    metaTitle: "Pictory Alternative for Product Videos and AI Campaign Assets | Crelavo",
-    metaDescription: "Use Crelavo as a Pictory alternative for ecommerce product videos, campaign briefs, ad hooks, landing copy, social assets and AI + human QA delivery.",
-    h1: "Pictory alternative for product videos, ecommerce campaigns and AI production workflows",
-    summary: "Crelavo is a Pictory alternative for users who want video creation connected to product pages, ecommerce campaigns, hooks, captions and production delivery.",
-    bestFor: "marketers and sellers who need campaign-ready product videos rather than only content repurposing",
-    competitorFit: "Pictory is often used for turning scripts, articles or long content into videos.",
-    crelavoFit: "Crelavo is better when the request starts from a product, ecommerce campaign, landing page need or broader creative package.",
-    primaryKeyword: "Pictory alternative",
-    secondaryKeywords: ["Pictory alternative for product videos", "AI video maker alternative", "AI ad video generator", "content to campaign workflow"],
-    h2Sections: [
-      { title: "Product campaign workflow instead of only content repurposing", body: "Crelavo helps turn product context into campaign assets. That makes it useful for sellers and agencies who need video, hooks, landing copy and delivery notes.", bullets: ["Product URL to brief", "Video plus ad copy", "Internal links to ecommerce tools"] },
-      { title: "Pictory alternative SEO coverage", body: "This page targets users comparing AI video tools for marketing, ecommerce and product ads.", bullets: ["AI product video maker", "Pictory alternative for ads", "AI campaign video workflow"] }
-    ],
-    comparison: commonComparison("Pictory"),
-    faq: [
-      { question: "What makes Crelavo different from Pictory?", answer: "Crelavo focuses on managed production workflows across video, ecommerce campaigns, websites, apps, visuals and delivery paths." },
-      { question: "Can Crelavo support social video campaigns?", answer: "Yes. Campaign requests can connect video, captions, hooks, CTA direction and ecommerce landing pages." }
-    ],
-    relatedSlugs: ["invideo-alternative", "veed-alternative", "product-video-generator-alternative"]
-  },
+{
+  "slug": "pictory-alternative",
+  "competitor": "Pictory",
+  "category": "AI creative tools",
+  "title": "Pictory alternative",
+  "metaTitle": "Pictory vs Crelavo: Features and Alternatives",
+  "metaDescription": "Compare Pictory and Crelavo for product URL and script based video with narration and captions, output requirements and costs.",
+  "h1": "Pictory vs Crelavo: Features and Alternatives",
+  "summary": "Pictory supports product URL and script based video with narration and captions. Crelavo offers ecommerce campaign planning and creative workflows. Compare the required output, model availability and revision costs.",
+  "bestFor": "product URL and script based video with narration and captions",
+  "competitorFit": "product URL and script based video with narration and captions",
+  "crelavoFit": "Consider Crelavo for ecommerce creative briefs; verify available production workflows.",
+  "primaryKeyword": "Pictory alternative",
+  "secondaryKeywords": [
+    "Pictory",
+    "pictory.ai",
+    "Pictory pricing",
+    "Pictory vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "What is Pictory?",
+      "body": "Official product documentation at https://pictory.ai/product-video-maker describes product URL and script based video with narration and captions.",
+      "bullets": [
+        "Compare script accuracy, scene replacement and voiceover revisions."
+      ]
+    },
+    {
+      "title": "Evaluate your campaign",
+      "body": "Compare script accuracy, scene replacement and voiceover revisions.",
+      "bullets": [
+        "Check commercial terms",
+        "Review the final output",
+        "Compare total cost"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow",
+      "competitor": "product URL and script based video with narration and captions",
+      "crelavo": "Check current Studio workflow availability."
+    },
+    {
+      "feature": "Cost",
+      "competitor": "Check official plan terms.",
+      "crelavo": "Check pricing and production quote."
+    }
+  ],
+  "faq": [
+    {
+      "question": "What is Pictory used for?",
+      "answer": "product URL and script based video with narration and captions."
+    },
+    {
+      "question": "How do I compare Pictory and Crelavo?",
+      "answer": "Compare script accuracy, scene replacement and voiceover revisions."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
   {
     slug: "invideo-alternative",
     competitor: "InVideo",
@@ -981,31 +1084,70 @@ export const alternativePages: AlternativePage[] = [
     ],
     relatedSlugs: ["product-video-generator-alternative", "adcreative-ai-alternative", "durable-ai-alternative"]
   },
-  {
-    slug: "veed-alternative",
-    competitor: "VEED",
-    category: "Online video editing",
-    title: "VEED alternative",
-    metaTitle: "VEED Alternative for AI Product Videos and Campaigns | Crelavo",
-    metaDescription: "Compare Crelavo as a VEED alternative for AI product videos, ecommerce campaigns, social ads, captions, landing copy and AI + human QA delivery.",
-    h1: "VEED alternative for AI product videos, ecommerce campaigns and managed creative workflows",
-    summary: "Crelavo is a VEED alternative for users who want video creation connected to product pages, campaign hooks, ecommerce assets, websites, apps and delivery paths.",
-    bestFor: "teams that need video output as part of a broader campaign package",
-    competitorFit: "VEED is widely used for online video editing, captions, recording and social video workflows.",
-    crelavoFit: "Crelavo is better when video is part of an ecommerce or launch production request with product context and delivery assets.",
-    primaryKeyword: "VEED alternative",
-    secondaryKeywords: ["VEED alternative for product videos", "online video editor alternative", "AI video campaign tool", "AI product video editor alternative"],
-    h2Sections: [
-      { title: "Video editing versus production workflow", body: "Crelavo is not only an editing surface. It is a request and delivery workflow for teams that need product videos, hooks, social assets and campaign pages.", bullets: ["Product video workflow", "Campaign copy support", "Delivery and revision context"] },
-      { title: "VEED alternative keyword coverage", body: "This page supports comparison searches around online video editors, AI video tools and product ad workflows.", bullets: ["AI video editor alternative", "product video maker", "social ad video workflow"] }
-    ],
-    comparison: commonComparison("VEED"),
-    faq: [
-      { question: "Is Crelavo a direct VEED editor replacement?", answer: "Crelavo is broader than an editor. It focuses on AI production requests, ecommerce campaigns and delivery workflows." },
-      { question: "Can Crelavo help with captions and social assets?", answer: "Yes, Crelavo can include social hooks, captions and campaign direction as part of a production request." }
-    ],
-    relatedSlugs: ["kapwing-alternative", "invideo-alternative", "pictory-alternative"]
-  },
+{
+  "slug": "veed-alternative",
+  "competitor": "VEED",
+  "category": "AI creative tools",
+  "title": "VEED alternative",
+  "metaTitle": "VEED vs Crelavo: Features and Alternatives",
+  "metaDescription": "Compare VEED and Crelavo for script and image based video generation, editing and captions, output requirements and costs.",
+  "h1": "VEED vs Crelavo: Features and Alternatives",
+  "summary": "VEED supports script and image based video generation, editing and captions. Crelavo offers ecommerce campaign planning and creative workflows. Compare the required output, model availability and revision costs.",
+  "bestFor": "script and image based video generation, editing and captions",
+  "competitorFit": "script and image based video generation, editing and captions",
+  "crelavoFit": "Consider Crelavo for ecommerce creative briefs; verify available production workflows.",
+  "primaryKeyword": "VEED alternative",
+  "secondaryKeywords": [
+    "VEED",
+    "veed.io",
+    "VEED pricing",
+    "VEED vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "What is VEED?",
+      "body": "Official product documentation at https://www.veed.io/tools/ai-video describes script and image based video generation, editing and captions.",
+      "bullets": [
+        "Compare caption correction, timeline editing and export limits."
+      ]
+    },
+    {
+      "title": "Evaluate your campaign",
+      "body": "Compare caption correction, timeline editing and export limits.",
+      "bullets": [
+        "Check commercial terms",
+        "Review the final output",
+        "Compare total cost"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow",
+      "competitor": "script and image based video generation, editing and captions",
+      "crelavo": "Check current Studio workflow availability."
+    },
+    {
+      "feature": "Cost",
+      "competitor": "Check official plan terms.",
+      "crelavo": "Check pricing and production quote."
+    }
+  ],
+  "faq": [
+    {
+      "question": "What is VEED used for?",
+      "answer": "script and image based video generation, editing and captions."
+    },
+    {
+      "question": "How do I compare VEED and Crelavo?",
+      "answer": "Compare caption correction, timeline editing and export limits."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
   {
     slug: "kapwing-alternative",
     competitor: "Kapwing",
