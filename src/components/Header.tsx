@@ -137,9 +137,12 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hid
         <Link href={extraLang?expansionPath(extraLang,"space"):languageOverride && isSupportedLanguage(languageOverride)?stagingPath(languageOverride):"/ai-space-design"}>{spaceLang?spaceHeaderText(spaceLang,"space"):languageOverride==="tr"?"AI Mekân Tasarımı":"AI Space Design"}</Link>
       </nav>
       <div className="nav-session-bar" aria-label="Account and credits">
-        {categoryMode ? <SpaceLandingLanguage lang={extraLang||spaceLang||"en"} category={businessMode?"business":"space"}/> : !hideLanguageLinks&&<div className="header-language-links" aria-label="Language pages">
-          <LanguagePageLinks />
-        </div>}
+        {categoryMode ? <SpaceLandingLanguage lang={extraLang||spaceLang||"en"} category={businessMode?"business":"space"}/> : !hideLanguageLinks&&<details style={{position:"relative",flexShrink:0}}>
+          <summary aria-label={tr?"Dil seçenekleri":"Language options"} style={{cursor:"pointer",whiteSpace:"nowrap",padding:"8px 12px",border:"1px solid #475569",borderRadius:10}}>{languageOverride?.toUpperCase()||"EN"} ▾</summary>
+          <div aria-label="Language pages" style={{position:"absolute",insetInlineEnd:0,top:"calc(100% + 8px)",zIndex:100,minWidth:132,maxHeight:"60vh",overflowY:"auto",display:"flex",flexDirection:"column",gap:12,padding:14,background:"#141f34",border:"1px solid #475569",borderRadius:12,boxShadow:"0 12px 30px #0005"}}>
+            <LanguagePageLinks />
+          </div>
+        </details>}
         {!categoryMode&&<HeaderCreditPill />}
         <AuthHeaderControls hideProJoin={categoryMode} spaceLanguage={spaceLang} />
       </div>
