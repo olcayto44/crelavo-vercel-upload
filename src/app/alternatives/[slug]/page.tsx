@@ -1,4 +1,4 @@
-import {comparisonAlternates,comparisonPath} from "@/lib/localized-category-comparisons";
+import {comparisonAlternates} from "@/lib/localized-category-comparisons";
 import { ProductionSeoPage } from "@/components/ProductionSeoPage";
 import { getProductionSeoPage, productionSeoPages } from "@/lib/production-seo-pages";
 import { productionMetadata } from "@/lib/production-seo";
@@ -124,7 +124,7 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
             <Link className="btn" href={isSpace ? "/ai-space-design" : isBusiness ? "/ecommerce-creative-packages" : "/dashboard/assistant-workspace"}>{isSpace ? "Explore space design preview" : isBusiness ? "Compare Business packages" : "Start a Crelavo request"}</Link>
             <Link className="btn secondary" href="/alternatives">All alternatives</Link>
-            {comparisonAlternates(page.slug)&&<Link className="btn secondary" href={comparisonPath("tr",page.slug)} hrefLang="tr" lang="tr">Türkçe karşılaştırma</Link>}
+            {Object.entries(comparisonAlternates(page.slug)??{}).filter(([locale])=>locale!=="en"&&locale!=="x-default").map(([locale,path])=><Link key={locale} className="btn secondary" href={path} hrefLang={locale} lang={locale}>{({tr:"Türkçe",de:"Deutsch",fr:"Français",es:"Español",zh:"中文",ar:"العربية"} as Record<string,string>)[locale]??locale}</Link>)}
             <Link className="btn secondary" href={isSpace ? "/ai-space-design/preview" : "/categories/campaign"}>{isSpace ? "Open preview" : "Campaign category"}</Link>
           </div>
         </section>
