@@ -1,7 +1,11 @@
+import {esZhArComparisonCopy} from "./category-comparisons-es-zh-ar-full";
+import {nlItElComparisonCopy} from "./category-comparisons-nl-it-el";
+import {roAzComparisonCopy} from "./category-comparisons-ro-az";
+import {expansionComparisonUi} from "./category-comparison-ui-expansion";
 import {deFrComparisonCopy} from "./category-comparisons-de-fr";
 import {getLocalizedAlternative} from "./alternative-locales";
 import {getAlternativePage,categoryComparisonSources} from "./all-alternative-pages";
-export const comparisonLocales=["tr","de","fr","es","zh","ar"] as const;
+export const comparisonLocales=["tr","de","fr","es","zh","ar","nl","it","el","ro","az"] as const;
 export type ComparisonLocale=typeof comparisonLocales[number];
 export const targetComparisonSlugs=["superside-alternative","design-pickle-alternative","soona-alternative","penji-alternative","kimp-alternative","manypixels-alternative","billo-alternative","insense-alternative","cohley-alternative","influee-alternative","flocksy-alternative","nolimit-creatives-alternative","video-husky-alternative","creatify-alternative","arcads-alternative","topview-alternative","adcreative-ai-alternative","pippit-alternative","flair-ai-alternative","photoroom-alternative","reimaginehome-alternative","roomgpt-alternative","interior-ai-alternative","virtual-staging-ai-alternative","collov-ai-alternative","planner-5d-alternative","homestyler-alternative","foyr-neo-alternative","coohom-alternative","decormatters-alternative","homedesigns-ai-alternative","ai-room-planner-alternative","sofabrain-alternative","spacely-ai-alternative","mnml-ai-alternative","promeai-alternative","apply-design-alternative","styldod-alternative","boxbrownie-alternative","roomstage-alternative","homebyme-alternative","archivinci-alternative","ai-homedesign-alternative","decor8-ai-alternative","paintit-ai-alternative"] as const;
 const targetSet=new Set<string>(targetComparisonSlugs);
@@ -190,6 +194,7 @@ const turkeyExtra={
   "ai-room-planner-alternative": "Oda yenileme fikrini değerlendirmek için bir referans fotoğraf kullanın. Oluşturulan mobilya düzeninin gerçek ölçülerle uyumunu ayrıca kontrol edin."
 } as Record<string,string>;
 export const comparisonUi={
+ ...expansionComparisonUi,
   "tr": {
     "vs": "alternatifi: Crelavo ile karşılaştırma",
     "desc": "karşılaştırması: kullanım alanı, çalışma akışı ve karar vermeden önce kontrol edilmesi gerekenler.",
@@ -322,7 +327,7 @@ export function getLocalComparison(locale:ComparisonLocale,slug:string){
  if(!targetSet.has(slug))return undefined;
  const english=getAlternativePage(slug);if(!english)return undefined;
  const old=getLocalizedAlternative(locale,slug), fresh=locale==="tr"?turkeyNew[slug]:undefined;
- const regional=locale==="de"||locale==="fr"?deFrComparisonCopy[slug]?.[locale]:undefined;
+ const regional=locale==="de"||locale==="fr"?deFrComparisonCopy[slug]?.[locale]:locale==="es"||locale==="zh"||locale==="ar"?esZhArComparisonCopy[slug]?.[locale]:locale==="nl"||locale==="it"||locale==="el"?nlItElComparisonCopy[slug]?.[locale]:locale==="ro"||locale==="az"?roAzComparisonCopy[slug]?.[locale]:undefined;
  if(!old&&!fresh&&!regional)return undefined;
  const focus=fresh?.focus||regional?.focus||old?.focus;
  if(!focus)return undefined;
