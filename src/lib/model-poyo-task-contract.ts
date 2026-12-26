@@ -1,13 +1,13 @@
-// PoYo MAGI-2 catalog contract observed 2026-11-28.
+// PoYo MAGI-2 catalog contract observed 2026-12-26.
 // Pure request preparation only. No network dispatch, credit reservation or settlement.
 import {z} from "zod";
+import {publicProviderRates,publicRateObservedAt,estimateMagiListPrice} from "./provider-public-rates";
 import {buildMagiPayload,type MagiRequest} from "./model-production-contract";
 const origin="https://api.poyo.ai";
 const taskId=z.string().regex(/^[A-Za-z0-9_-]{1,200}$/);
-export const poyoMagiRate={creditsPerSecond:16,observedAt:"2026-11-28",commercialApproval:"unverified",accountEntitlement:"unverified",productionEnabled:false} as const;
+export const poyoMagiRate={creditsPerSecond:publicProviderRates.poyoMagi.providerCreditsPerSecond,observedAt:publicRateObservedAt,commercialApproval:"unverified",accountEntitlement:"unverified",productionEnabled:false} as const;
 export function estimatePoyoMagi(seconds:number){
- if(!Number.isInteger(seconds)||seconds<4||seconds>30)return null;
- return {providerCredits:seconds*poyoMagiRate.creditsPerSecond,estimatedMicroUsd:seconds*80000,approved:false as const};
+ return estimateMagiListPrice(seconds);
 }
 export function preparePoyoMagi(input:MagiRequest,approvedMediaOrigin:string){
  // First/last frames have a provider-specific maximum of two.

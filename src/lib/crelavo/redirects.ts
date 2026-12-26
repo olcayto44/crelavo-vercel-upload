@@ -11,6 +11,7 @@ export function safeReturnTo(returnTo?: string | null): string | null {
 }
 
 const STUDIO_AUTH_RETURN_PATHS = new Set([
+  "/dashboard/real-estate",
   "/dashboard/studio-v2",
   "/dashboard/studio-elements",
   "/dashboard/studio-video-editor",
@@ -30,3 +31,4 @@ export function postAuthPath(opts: { isNew: boolean; returnTo?: string | null })
 
 export const SIGNUP_DESTINATION = "/dashboard/assistant-workspace";
 export { BLOCKED };
+
