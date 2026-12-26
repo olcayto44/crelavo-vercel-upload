@@ -115,6 +115,7 @@ export default function SpaceDeliveryConfigurator({lang,configuration,sources=[]
      
     </article>)}
    </div>}
+   {!!frames.alternatives?.length&&<section aria-label={t("budgets")}><h3>{t("budgets")} · {frames.alternatives.length}</h3><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,180px),1fr))",gap:12}}>{frames.alternatives.map(item=><article key={item.id}><strong>{item.label}</strong><canvas aria-label={item.label} style={{width:"100%",height:"auto"}} ref={el=>{if(!el)return;const img=item.image,k=Math.min(1,640/img.naturalWidth);el.width=Math.max(1,Math.round(img.naturalWidth*k));el.height=Math.max(1,Math.round(img.naturalHeight*k));el.getContext("2d")?.drawImage(img,0,0,el.width,el.height)}}/></article>)}</div></section>}
    <p className={css.muted}>{resultLabels[lang][6]}</p>
   </section>
   <section className={css.deliverySummary} aria-live="polite"><h3>{t("summary")}</h3><strong>{t(choice.output)} · {spec.count} {spec.format}{spec.resolution?" · "+spec.resolution:""}{video?" · "+choice.duration+" s · "+choice.ratio:""}</strong>
