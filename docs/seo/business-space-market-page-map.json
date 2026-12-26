@@ -280,7 +280,7 @@
     {
       "keyword": "superside",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/superside-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/superside-alternative",
@@ -305,12 +305,15 @@
         "HK": "50",
         "CN": "30",
         "MX": "210"
-      }
+      },
+      "sourceUrl": "https://www.superside.com/about-us",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "design pickle",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/design-pickle-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/design-pickle-alternative",
@@ -335,12 +338,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "260"
-      }
+      },
+      "sourceUrl": "https://designpickle.com/how-design-pickle-works",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "soona",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/soona-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/soona-alternative",
@@ -365,12 +371,15 @@
         "HK": "20",
         "CN": "10",
         "MX": "880"
-      }
+      },
+      "sourceUrl": "https://soona.co/faqs",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "penji",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/penji-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/penji-alternative",
@@ -395,12 +404,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "50"
-      }
+      },
+      "sourceUrl": "https://penji.co/",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "kimp",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/kimp-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/kimp-alternative",
@@ -425,12 +437,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "40"
-      }
+      },
+      "sourceUrl": "https://www.kimp.io/pricing/",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "manypixels",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/manypixels-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/manypixels-alternative",
@@ -455,12 +470,15 @@
         "HK": "20",
         "CN": "10",
         "MX": "50"
-      }
+      },
+      "sourceUrl": "https://www.manypixels.co/help/how-manypixels-works",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "billo",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/billo-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/billo-alternative",
@@ -485,12 +503,15 @@
         "HK": "50",
         "CN": "50",
         "MX": "390"
-      }
+      },
+      "sourceUrl": "https://help.billo.app/en/articles/10368596-how-does-billo-work",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "insense",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/insense-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/insense-alternative",
@@ -515,12 +536,15 @@
         "HK": "110",
         "CN": "50",
         "MX": "320"
-      }
+      },
+      "sourceUrl": "https://insense.pro/contact-us",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "cohley",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/cohley-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/cohley-alternative",
@@ -545,12 +569,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "320"
-      }
+      },
+      "sourceUrl": "https://www.cohley.com/faq",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "influee",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/influee-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/influee-alternative",
@@ -575,12 +602,15 @@
         "HK": "1900",
         "CN": "260",
         "MX": "1600"
-      }
+      },
+      "sourceUrl": "https://influee.co/",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "flocksy",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/flocksy-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/flocksy-alternative",
@@ -605,12 +635,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "40"
-      }
+      },
+      "sourceUrl": "https://help.flocksy.com/what-can-i-request-an-overview-of-creative-services",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "nolimit creatives",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/nolimit-creatives-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/nolimit-creatives-alternative",
@@ -635,12 +668,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "10"
-      }
+      },
+      "sourceUrl": "https://help.nlc.com/en/articles/10560484-understanding-our-subscription-plans",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "video husky",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/video-husky-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/video-husky-alternative",
@@ -665,7 +701,10 @@
         "HK": "10",
         "CN": "10",
         "MX": "10"
-      }
+      },
+      "sourceUrl": "https://www.videohusky.com/",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "creatify",
@@ -820,7 +859,7 @@
     {
       "keyword": "flair ai",
       "category": "business",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/flair-ai-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/flair-ai-alternative",
@@ -845,7 +884,10 @@
         "HK": "70",
         "CN": "70",
         "MX": "170"
-      }
+      },
+      "sourceUrl": "https://flair.ai/",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "photoroom",
@@ -1240,7 +1282,7 @@
     {
       "keyword": "sofabrain",
       "category": "space-design",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/sofabrain-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/sofabrain-alternative",
@@ -1265,12 +1307,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "10"
-      }
+      },
+      "sourceUrl": "https://sofabrain.com/en/",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "spacely ai",
       "category": "space-design",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/spacely-ai-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/spacely-ai-alternative",
@@ -1295,12 +1340,15 @@
         "HK": "50",
         "CN": "20",
         "MX": "70"
-      }
+      },
+      "sourceUrl": "https://www.spacely.ai/use-cases",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "mnml ai",
       "category": "space-design",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/mnml-ai-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/mnml-ai-alternative",
@@ -1325,12 +1373,15 @@
         "HK": "30",
         "CN": "10",
         "MX": "320"
-      }
+      },
+      "sourceUrl": "https://mnml.ai/press/mnml-launches-design-assistant",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "promeai",
       "category": "space-design",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/promeai-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/promeai-alternative",
@@ -1355,12 +1406,15 @@
         "HK": "260",
         "CN": "140",
         "MX": "2400"
-      }
+      },
+      "sourceUrl": "https://www.promeai.pro/architecture-sketch-transformation",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "apply design",
       "category": "space-design",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/apply-design-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/apply-design-alternative",
@@ -1385,12 +1439,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "10"
-      }
+      },
+      "sourceUrl": "https://www.applydesign.io/",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "styldod",
       "category": "space-design",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/styldod-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/styldod-alternative",
@@ -1415,12 +1472,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "10"
-      }
+      },
+      "sourceUrl": "https://www.styldod.com/virtual-staging",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "boxbrownie",
       "category": "space-design",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/boxbrownie-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/boxbrownie-alternative",
@@ -1445,12 +1505,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "70"
-      }
+      },
+      "sourceUrl": "https://www.boxbrownie.com/gallery/virtual-staging",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "roomstage",
       "category": "space-design",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/roomstage-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/roomstage-alternative",
@@ -1475,12 +1538,15 @@
         "HK": "10",
         "CN": "0",
         "MX": "10"
-      }
+      },
+      "sourceUrl": "https://www.roomstage.ai/features/instant-staging",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "homebyme",
       "category": "space-design",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/homebyme-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/homebyme-alternative",
@@ -1505,12 +1571,15 @@
         "HK": "210",
         "CN": "50",
         "MX": "4400"
-      }
+      },
+      "sourceUrl": "https://home.by.me/en/",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "archivinci",
       "category": "space-design",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/archivinci-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/archivinci-alternative",
@@ -1535,12 +1604,15 @@
         "HK": "20",
         "CN": "10",
         "MX": "390"
-      }
+      },
+      "sourceUrl": "https://www.archivinci.com/about",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "ai homedesign",
       "category": "space-design",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/ai-homedesign-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/ai-homedesign-alternative",
@@ -1565,12 +1637,15 @@
         "HK": "50",
         "CN": "20",
         "MX": "110"
-      }
+      },
+      "sourceUrl": "https://aihomedesign.com/virtual-staging",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "decor8 ai",
       "category": "space-design",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/decor8-ai-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/decor8-ai-alternative",
@@ -1595,12 +1670,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "10"
-      }
+      },
+      "sourceUrl": "https://prod-app.decor8.ai/",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     },
     {
       "keyword": "paintit ai",
       "category": "space-design",
-      "existingEnglishPath": null,
+      "existingEnglishPath": "/alternatives/paintit-ai-alternative",
       "localizedDraft": false,
       "localizedIndexable": false,
       "proposedPath": "/alternatives/paintit-ai-alternative",
@@ -1625,7 +1703,10 @@
         "HK": "10",
         "CN": "10",
         "MX": "40"
-      }
+      },
+      "sourceUrl": "https://paintit.ai/for-business/ai-for-interior-designers/",
+      "sourceReviewed": "2026-12-27",
+      "pageStatus": "implemented in shared comparison registry; deployment unverified"
     }
   ]
 }
