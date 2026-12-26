@@ -15,7 +15,7 @@ export function SpaceCatalogExplorer({lang}:{lang:CatalogLocale}){
  const category=spaceGroups.find(g=>g.id===choice.group)??spaceGroups[0],prefix=useId();
  const selectSpace=(property:string,area?:string)=>setChoice(prev=>({...prev,...resolveSpaceSelection(property,area)}));
  const roomSample=findRoomExample(lang,choice.property,choice.area);
- const currentLevel=levels.findIndex(v=>v.id===choice.level);
+ const currentLevel=Math.max(0,levels.findIndex(v=>v.id===choice.level));
  return <section id="space-config" className={css.explorer} aria-labelledby={prefix+"-heading"}>
   <div className={css.sectionHeading}><h2 id={prefix+"-heading"}>{label("Choose your space")}</h2><p>{copy.categories}</p></div>
   <div role="group" aria-label={label("Space category")} className={css.categories}>
@@ -34,7 +34,7 @@ export function SpaceCatalogExplorer({lang}:{lang:CatalogLocale}){
    <div className={css.sectionHeading}><h2 id={prefix+"-budgets"}>{copy.budgets}</h2><p>{copy.budgetIntro}</p></div>
    <div className={css.budgetGrid} role="group" aria-labelledby={prefix+"-budgets"}>
     {levels.map((level,i)=><button type="button" key={level.id} className={css.budget} aria-pressed={level.id===choice.level} onClick={()=>setChoice(p=>({...p,level:level.id}))}>
-     <div className={css.budgetPhoto}><img src={"/space-design/"+level.id+".webp"} alt="" width={764} height={508} loading="lazy"/><span className={css.check} aria-hidden="true">✓</span></div>
+     <div className={css.budgetPhoto}><img src={"/space-design/"+level.id+".webp"} alt={copy.budgetNames[i]} decoding="async" width={764} height={508} loading="lazy"/><span className={css.check} aria-hidden="true">✓</span></div>
      <div className={css.categoryText}><strong>{copy.budgetNames[i]}</strong><small>{copy.budgetDetails[i]}</small></div>
     </button>)}
    </div>
@@ -42,7 +42,7 @@ export function SpaceCatalogExplorer({lang}:{lang:CatalogLocale}){
   </div>
   <div className={css.summary}>
    <div className={css.summaryPhoto}><img src={roomSample?.after??("/space-design/"+category.id+".webp")} alt="" width={438} height={438} loading="lazy"/></div>
-   <div className={css.summaryText} aria-live="polite"><small>{copy.selection}</small><strong>{label(choice.property)} · {label(choice.area)}</strong><p>{label(choice.style)} · {copy.budgetNames[currentLevel]} · {label(purposeLabels[choice.purpose])}</p><small>{roomExampleText(lang,roomSample?"sample":"fallback")}</small></div>
+   <div className={css.summaryText} aria-live="polite"><small>{copy.selection}</small><strong>{label(choice.property)} · {label(choice.area)}</strong><p>{label(choice.style)} · {copy.budgetNames[currentLevel]} · {label(purposeLabels[choice.purpose])}</p><small>{roomExampleText(lang,roomSample?"sample":"fallback")}</small><small>{copy.budgetDetails[currentLevel]}</small></div>
    <div className={css.action}><a className={css.primary} href={spaceStudioPreviewHref(lang,choice)}>{studioText(lang,"previewLink")} <span aria-hidden="true">→</span></a><a className={css.previewLink} href={spaceStudioHref(lang,choice)}>{copy.continue}</a><small>{copy.loginNote}</small></div>
   </div>
  </section>
