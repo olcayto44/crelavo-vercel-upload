@@ -36,6 +36,80 @@ const commonComparison = (competitor: string): AlternativeComparisonRow[] => [
 
 export const alternativePages: AlternativePage[] = [
 {
+  "slug": "pippit-alternative",
+  "competitor": "Pippit",
+  "category": "Ecommerce video",
+  "title": "Pippit alternative",
+  "metaTitle": "Pippit vs Crelavo: Ecommerce Video & UGC Alternatives",
+  "metaDescription": "Compare Pippit and Crelavo for product-link videos, ecommerce advertising, captions and campaign planning.",
+  "h1": "Pippit vs Crelavo: Ecommerce Video Features and Alternatives",
+  "summary": "Pippit supports product-link and image-based marketing videos with editing and publishing options. Crelavo offers ecommerce campaign planning and related creative workflows. Compare product fidelity, export requirements and total costs.",
+  "bestFor": "Shopify and marketplace sellers evaluating product video workflows",
+  "competitorFit": "Product-link videos, avatars, captions and editing.",
+  "crelavoFit": "Campaign briefs and related creative requests; confirm Studio availability.",
+  "primaryKeyword": "Pippit alternative",
+  "secondaryKeywords": [
+    "Pippit",
+    "pippit.ai",
+    "Pippit AI",
+    "Pippit pricing",
+    "shoppable UGC",
+    "ecommerce video creator"
+  ],
+  "h2Sections": [
+    {
+      "title": "Product links and marketplace videos",
+      "body": "Pippit documents product URL and image inputs, editable scripts and captions, and export options at https://www.pippit.ai/tools/product-video-maker.",
+      "bullets": [
+        "Check product details against the original listing",
+        "Review captions and voiceover",
+        "Confirm platform export requirements"
+      ]
+    },
+    {
+      "title": "Compare Shopify campaign workflows",
+      "body": "Pippit describes Shopify video workflows at https://www.pippit.ai/create/product-video-shopify. Compare the same product brief in both platforms and review available outputs before ordering.",
+      "bullets": [
+        "Product accuracy",
+        "Revision costs",
+        "Commercial rights"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Product input",
+      "competitor": "Product URLs and uploaded media.",
+      "crelavo": "Check product campaign brief and available input options."
+    },
+    {
+      "feature": "Editing",
+      "competitor": "Script, captions, avatars and video editing.",
+      "crelavo": "Check available Studio editing workflows."
+    },
+    {
+      "feature": "Pricing",
+      "competitor": "Check official plan terms.",
+      "crelavo": "Check current production quote."
+    }
+  ],
+  "faq": [
+    {
+      "question": "What is Pippit used for?",
+      "answer": "Creating and editing ecommerce marketing videos from product references."
+    },
+    {
+      "question": "How should I compare Pippit and Crelavo?",
+      "answer": "Use the same product brief and compare accuracy, revisions, export options and total cost."
+    }
+  ],
+  "relatedSlugs": [
+    "creatify-alternative",
+    "topview-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
+{
   "slug": "photoroom-alternative",
   "competitor": "Photoroom",
   "category": "AI creative tools",
