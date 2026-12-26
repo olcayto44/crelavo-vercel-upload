@@ -9,7 +9,8 @@ import {SpaceCatalogExplorer} from "./SpaceCatalogExplorer";
 import {spacePageCopy} from "@/lib/space-design-page-copy";
 import css from "./StagingPublic.module.css";
 import {stagingCopy,stagingTags,stagingLanguages,stagingPath,type StagingLocale} from "@/lib/staging-public";
-import {supportedLanguages} from "@/lib/i18n";
+import {SpaceLandingLanguage} from "./SpaceLandingLanguage";
+import {resolveSpaceConfiguration,spaceStudioPreviewHref} from "@/lib/space-design-public-config";
 export function stagingMeta(lang:StagingLocale){
  const [title,description]=stagingCopy[lang],canonical=stagingLanguages[stagingTags[lang]];
  const seoTitles:Record<StagingLocale,string>={en:"AI Space & Interior Design for Homes and Businesses",tr:"Yapay Zekâ Mekân, Ev ve İş Yeri Tasarımı",de:"KI-Raumgestaltung für Zuhause und Gewerbe",fr:"Aménagement intérieur IA pour maisons et commerces",es:"Diseño de interiores con IA para casas y negocios",ar:"تصميم المنازل والأعمال بالذكاء الاصطناعي",zh:"AI 室内与商业空间设计"};
@@ -21,9 +22,9 @@ export function StagingPublic({lang}:{lang:StagingLocale}){
  const copy=spacePageCopy[lang],canonical=stagingLanguages[stagingTags[lang]];
  const structured={"@context":"https://schema.org","@type":"WebPage","@id":canonical+"#webpage",url:canonical,name:title,description:desc,inLanguage:stagingTags[lang],isPartOf:{"@type":"WebSite",name:"Crelavo",url:"https://www.crelavo.com"},about:{"@type":"Thing",name:title,description:help},primaryImageOfPage:{"@type":"ImageObject",url:"https://www.crelavo.com/space-design/residential.webp",caption:spaceExample(lang,"residential").title},hasPart:[...spaceExampleIds.map(id=>({anchor:"space-"+id,example:spaceExample(lang,id)})),...roomExampleIds.map(id=>({anchor:"room-example-"+id,example:roomExample(lang,id)}))].map(({anchor,example})=>{return {"@type":"WebPageElement","@id":canonical+"#"+anchor,name:example.title,description:example.description,image:(["before","after"] as const).map(phase=>({"@type":"ImageObject",contentUrl:"https://www.crelavo.com"+example[phase],caption:example.title+" — "+(anchor.startsWith("room-example-")&&phase==="before"?roomExampleText(lang,"unfurnished"):spaceExampleText(lang,phase))}))}})};
  return <><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structured).replace(/</g,"\\u003c")}}/><Header languageOverride={lang} hideLanguageLinks spaceDesignMode/><main className={css.page} lang={lang} dir={lang==="ar"?"rtl":"ltr"}>
-  <nav aria-label={lang==="tr"?"Dil seçenekleri":"Language"} className={css.languages}>{supportedLanguages.map(l=><a key={l.code} lang={l.code} href={stagingPath(l.code)} aria-current={lang===l.code?"page":undefined}>{l.label}</a>)}</nav>
+  <SpaceLandingLanguage lang={lang}/>
   <section className={css.hero}>
-   <div className={css.heroText}><h1>{title}</h1><p>{desc}</p><a className={css.heroAction} href="#space-config">{copy.explore}<span aria-hidden="true">↓</span></a><p className={css.status}>{label}</p><a className={css.guide} href="#room-examples">{roomExampleText(lang,"title")} →</a><a className={css.guide} href="#space-packages">{studioText(lang,"packages")} →</a></div>
+   <div className={css.heroText}><h1>{title}</h1><p>{desc}</p><div className={css.heroActions}><a className={css.heroAction} href={spaceStudioPreviewHref(lang,resolveSpaceConfiguration())}>{studioText(lang,"previewLink")} <span aria-hidden="true">→</span></a><a className={css.secondaryAction} href="#space-config">{copy.explore} <span aria-hidden="true">↓</span></a></div><p className={css.status}>{label}</p><div className={css.heroLinks}><a className={css.guide} href="#room-examples">{roomExampleText(lang,"title")} →</a><a className={css.guide} href="#space-packages">{studioText(lang,"packages")} →</a></div></div>
    <div className={css.heroImage}><StagingDemo before={before} after={after} label={copy.compare} caption={copy.demo} beforeSrc={spaceExample(lang,"residential").before} afterSrc={spaceExample(lang,"residential").after} beforeAlt={spaceExample(lang,"residential").title+" — "+spaceExampleText(lang,"before")} afterAlt={spaceExample(lang,"residential").title+" — "+spaceExampleText(lang,"after")}/></div>
   </section>
   <SpaceCatalogExplorer lang={lang}/>

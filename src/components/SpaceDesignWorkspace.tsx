@@ -1,5 +1,6 @@
 "use client";
 import {SiteBrandLogo} from "@/components/SiteBrandLogo";
+import {spaceCreditText} from "@/lib/space-design-credit-copy";
 import {spaceFlowText} from "@/lib/space-design-flow-copy";
 import {validateSpaceSource,SPACE_SOURCE_LIMIT,SPACE_SOURCE_FILE_BYTES,type SpacePhotoPlan} from "@/lib/space-design-photo-plan";
 import {useEffect,useRef,useState} from "react";
@@ -26,7 +27,7 @@ const properties=spaceGroups.flatMap(g=>Array.from(g.types,pair));
 const styles=spaceStyles.map(pair);
 type Source=SpacePhotoPlan&{image:HTMLImageElement;url:string};
 type Layer={img:HTMLImageElement;x:number;y:number;size:number;kind?:"logo"|"furniture"};
-export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?:boolean}){
+export default function SpaceDesignWorkspace({localPreview=false,initialLang="en",initialConfiguration=resolveSpaceConfiguration()}:{localPreview?:boolean;initialLang?:SpaceLanguage;initialConfiguration?:ReturnType<typeof resolveSpaceConfiguration>}){
  const [step,setStep]=useState(0);
  const [sources,setSources]=useState<Source[]>([]),[sourceId,setSourceId]=useState<string|null>(null);
  const urls=useRef(new Set<string>());
@@ -43,14 +44,14 @@ export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?
   auth.getSession().then(({data})=>{if(active&&!changed)setProjectToken(data.session?.access_token||"")}).catch(()=>{});
   return()=>{active=false;subscription.unsubscribe()};
  },[localPreview]);
- const [property,setProperty]=useState(0),[pilot,setPilot]=useState(false);
+ const [property,setProperty]=useState(()=>properties.findIndex(v=>v[0]===initialConfiguration.property)),[pilot,setPilot]=useState(false);
  useEffect(()=>{if(localPreview)return;fetch("/api/studio/real-estate",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>setPilot(d?.available===true)).catch(()=>{})},[localPreview]);
- const [lang,setLang]=useState<SpaceLanguage>("en");const tr=lang==="tr";
+ const [lang,setLang]=useState<SpaceLanguage>(initialLang);const tr=lang==="tr";
  const ui=(key:SpaceStudioKey)=>studioText(lang,key);const flow=(key:Parameters<typeof spaceFlowText>[1])=>spaceFlowText(lang,key);const copy=spacePageCopy[lang];
  const [market,setMarket]=useState(""),[regionalStyle,setRegionalStyle]=useState("");
  const selectedMarket=spaceMarkets.find(v=>v.id===market);
- const [purpose,setPurpose]=useState<SpacePurpose>("concept"),[room,setRoom]=useState(0),[style,setStyle]=useState(0);
- const [base,setBase]=useState<HTMLImageElement>(),[tier,setTier]=useState(1),[designs,setDesigns]=useState<Record<number,HTMLImageElement|undefined>>({}),[items,setItems]=useState<Layer[]>([]),[index,select]=useState(0),[split,setSplit]=useState(50);
+ const [purpose,setPurpose]=useState<SpacePurpose>(initialConfiguration.purpose),[room,setRoom]=useState(()=>getSpaceAreas(initialConfiguration.property).indexOf(initialConfiguration.area)),[style,setStyle]=useState(()=>spaceStyles.indexOf(initialConfiguration.style));
+ const [base,setBase]=useState<HTMLImageElement>(),[tier,setTier]=useState(()=>levels.findIndex(v=>v.id===initialConfiguration.level)),[designs,setDesigns]=useState<Record<number,HTMLImageElement|undefined>>({}),[items,setItems]=useState<Layer[]>([]),[index,select]=useState(0),[split,setSplit]=useState(50);
  const [busy,setBusy]=useState(false),[error,notify]=useState("");
  const [compareAll,setCompareAll]=useState(false);
  const [designView,setDesignView]=useState<{blob:Blob;preview:string;tier:number}>();
@@ -60,7 +61,7 @@ export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?
  const paletteValid=!palette||/^#[0-9a-f]{6}(,#[0-9a-f]{6}){0,4}$/i.test(palette);
  const canvas=useRef<HTMLCanvasElement>(null),drag=useRef<{x:number;y:number}|null>(null);
  const t=(en:string,tu:string)=>hasSpaceCatalogLabel(en)?spaceCatalogLabel(lang,en):spaceTranslate(lang,en,tu);
- useEffect(()=>{const q=new URLSearchParams(location.search);setLang(parseSpaceLanguage(q.get("lang")));const selection=resolveSpaceConfiguration({property:q.get("property"),area:q.get("area"),style:q.get("style"),level:q.get("level"),purpose:q.get("purpose")});setProperty(properties.findIndex(v=>v[0]===selection.property));setRoom(getSpaceAreas(selection.property).indexOf(selection.area));setStyle(spaceStyles.indexOf(selection.style));setTier(levels.findIndex(v=>v.id===selection.level));setPurpose(selection.purpose);},[]);
+
  const group=spaceGroups.find(g=>g.id===getSpaceGroup(properties[property][0]))!;
  const rooms=Array.from(getSpaceAreas(properties[property][0]),pair);
  const roomSample=findRoomExample(lang,properties[property][0],rooms[room][0]);
@@ -208,7 +209,7 @@ export default function SpaceDesignWorkspace({localPreview=false}:{localPreview?
  function upload(label:string,kind:string){return <label>{label}<input type="file" disabled={busy||((kind==="layer"||kind==="logo")&&items.length>=6)} accept="image/png,image/webp,image/jpeg" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void load(file,kind)}}/></label>}
  return <main className={css.app} lang={lang} dir={lang==="ar"?"rtl":"ltr"}>
  <div className={css.shell}>
- <header className={css.top}><a href={stagingPath(lang)} className={css.brand}><SiteBrandLogo compact/><span className={css.brandSection}>{ui("backSite")}</span></a><div className={css.topLinks}><a href={"/ai-space-design/credits?lang="+lang} target="_blank" rel="noopener noreferrer">{flow("newTab")}</a><select aria-label="Language" value={lang} onChange={e=>{const next=parseSpaceLanguage(e.target.value);setLang(next);const url=new URL(location.href);url.searchParams.set("lang",next);history.replaceState(null,"",url)}}>{spaceLanguages.map(v=><option key={v} value={v}>{spaceLanguageNames[v]}</option>)}</select></div></header>
+ <header className={css.top}><a href={stagingPath(lang)} className={css.brand}><SiteBrandLogo compact/><span className={css.brandSection}>{ui("backSite")}</span></a><div className={css.topLinks}><a href={"/ai-space-design/credits?lang="+lang} target="_blank" rel="noopener noreferrer">{flow("newTab")}</a><select aria-label={spaceCreditText(lang,"language")} value={lang} onChange={e=>{const next=parseSpaceLanguage(e.target.value);setLang(next);const url=new URL(location.href);url.searchParams.set("lang",next);history.replaceState(null,"",url)}}>{spaceLanguages.map(v=><option key={v} value={v}>{spaceLanguageNames[v]}</option>)}</select></div></header>
  <h1>{ui("workspace")}</h1><p className={css.intro}>{localPreview?ui("localNotice"):pilot?t("Owner preview · Check all architectural details before sharing.","Yönetici önizlemesi · Paylaşmadan önce tüm mimari detayları kontrol edin."):ui("localNotice")}</p>
  {!localPreview&&projectToken&&<details className={css.projects}><summary>{ui("saved")}</summary><SpaceDesignProjects key={projectToken} token={projectToken} language={lang} onSelect={(projectId,viewId)=>void openProjectPhoto(projectId,viewId)}/></details>}
  <nav className={css.steps} aria-label={ui("workspace")}>{(["space","design","delivery"] as const).map((key,n)=><button type="button" key={key} aria-current={step===n?"step":undefined} onClick={()=>setStep(n)}><span>{n+1}</span>{ui(key)}</button>)}</nav>

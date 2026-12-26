@@ -1,2 +1,9 @@
 import SpaceDesignWorkspace from "@/components/SpaceDesignWorkspace";
-export default function Room(){return <SpaceDesignWorkspace/>}
+import {parseSpaceLanguage} from "@/lib/space-design-i18n";
+import {resolveSpaceConfiguration} from "@/lib/space-design-public-config";
+export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
+ const q=await searchParams;
+ const value=(name:string)=>typeof q[name]==="string"?q[name] as string:null;
+ const config=resolveSpaceConfiguration({property:value("property"),area:value("area"),style:value("style"),level:value("level"),purpose:value("purpose")});
+ return <SpaceDesignWorkspace initialLang={parseSpaceLanguage(value("lang"))} initialConfiguration={config}/>;
+}

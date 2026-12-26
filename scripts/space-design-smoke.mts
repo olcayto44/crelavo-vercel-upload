@@ -170,12 +170,27 @@ assert.match(spaceDesignPrompt("House","Veranda","Modern",levels[0].brief),/roof
 assert.match(spaceDesignPrompt("Villa","Children's bedroom","Modern",levels[0].brief),/age-appropriate/);
 console.log("Space Design eight room-specific pairs, localized preselection and fixture-preserving prompts passed");
 
-import {spaceCreditDrafts,spaceCreditPackPolicy,resolveSpaceCreditPack,spaceCreditPreviewHref,spaceContactHref,illustrativeImageCount} from "../src/lib/space-design-credit-packs.ts";
+import {spaceCreditDrafts,spaceCreditPackPolicy,resolveSpaceCreditPack,spaceCreditPreviewHref,spaceContactHref,illustrativeImageCount,spaceSubscriptionQuote,resolveSpaceBillingPeriod,spaceMoney,SPACE_ANNUAL_DISCOUNT} from "../src/lib/space-design-credit-packs.ts";
 import {spaceBatchDelivery,validateSpaceSource,SPACE_SOURCE_LIMIT,type SpacePhotoPlan} from "../src/lib/space-design-photo-plan.ts";
 import {spaceCreditText} from "../src/lib/space-design-credit-copy.ts";
 import {spaceFlowText} from "../src/lib/space-design-flow-copy.ts";
 assert.equal(SPACE_SOURCE_LIMIT,6);
 assert.deepEqual(spaceCreditDrafts.map(p=>[p.usd,p.credits]),[[19,1500],[49,4500],[99,10000]]);
+assert.equal(SPACE_ANNUAL_DISCOUNT,25);
+assert.equal(spaceCreditPackPolicy.billingMode,"subscription");
+assert.equal(spaceCreditPackPolicy.monthlyAutoRenew,true);
+assert.equal(spaceCreditPackPolicy.annualAutoRenew,false);
+assert.equal(spaceCreditPackPolicy.annualCreditGrant,"monthly");
+assert.equal(resolveSpaceBillingPeriod("invalid"),"monthly");
+assert.deepEqual(spaceCreditDrafts.map(p=>spaceSubscriptionQuote(p.id,"annual").totalCents),[17100,44100,89100]);
+assert.deepEqual(spaceCreditDrafts.map(p=>spaceSubscriptionQuote(p.id,"annual").monthlyEquivalentCents),[1425,3675,7425]);
+assert.deepEqual(spaceCreditDrafts.map(p=>spaceSubscriptionQuote(p.id,"annual").termCredits),[18000,54000,120000]);
+for(const p of spaceCreditDrafts){
+ const monthly=spaceSubscriptionQuote(p.id,"monthly"),annual=spaceSubscriptionQuote(p.id,"annual");
+ assert.equal(monthly.totalCents,p.usd*100);assert.equal(monthly.termCredits,p.credits);assert.equal(monthly.autoRenew,true);assert.equal(annual.autoRenew,false);
+ assert.equal(annual.totalCents,monthly.totalCents*9);assert.equal(annual.savingsCents,monthly.totalCents*3);assert.equal(annual.monthlyCredits,monthly.monthlyCredits);
+ assert.equal(annual.checkoutEnabled,false);assert.equal(monthly.checkoutEnabled,false);
+}
 assert.equal(spaceCreditPackPolicy.checkoutEnabled,false);
 assert.equal(spaceCreditPackPolicy.wallet,"space-design");
 assert.equal(spaceCreditPackPolicy.provider,"whop");
@@ -185,6 +200,10 @@ assert.equal(illustrativeImageCount("starter",0),null);
 for(const lang of catalogLocales){
  assert.match(spaceContactHref(lang),/^\/ai-space-design\/contact\?lang=/);
  assert.ok(spaceCreditPreviewHref(lang,"professional").includes("pack=professional"));
+ const annualLink=new URL(spaceCreditPreviewHref(lang,"professional","annual"),"https://example.test");
+ assert.equal(annualLink.searchParams.get("lang"),lang);assert.equal(annualLink.searchParams.get("billing"),"annual");
+ for(const key of ["monthly","annual","discount","billedMonthly","billedAnnual","monthlyCredits","annualGrant","termCredits","creditTerms","language"] as const)assert.ok(spaceCreditText(lang,key));
+ assert.ok(spaceMoney(lang,1425));assert.ok(spaceFlowText(lang,"noSources"));
  assert.ok(spaceCreditText(lang,"previewNote")&&spaceCreditText(lang,"notTariff")&&spaceFlowText(lang,"originalGuard"));
 }
 assert.ok(validateSpaceSource({type:"image/jpeg",size:100},1800,1200));
