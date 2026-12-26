@@ -36,6 +36,136 @@ const commonComparison = (competitor: string): AlternativeComparisonRow[] => [
 
 export const alternativePages: AlternativePage[] = [
 {
+  "slug": "arcads-alternative",
+  "competitor": "Arcads",
+  "category": "AI video production",
+  "title": "Arcads alternative",
+  "metaTitle": "Arcads vs Crelavo: AI Video Features and Alternatives",
+  "metaDescription": "Compare Arcads and Crelavo for script-driven AI actor and UGC-style advertising, production requirements and pricing considerations.",
+  "h1": "Arcads vs Crelavo: Features and Alternatives",
+  "summary": "Arcads offers script-driven AI actor and UGC-style advertising. Crelavo provides ecommerce creative planning and related production workflows. Compare the actual deliverables, model availability, review process and cost before ordering.",
+  "bestFor": "Teams comparing script-driven AI actor and UGC-style advertising",
+  "competitorFit": "script-driven AI actor and UGC-style advertising",
+  "crelavoFit": "Consider Crelavo for ecommerce campaign briefs and creative requests; confirm current production availability.",
+  "primaryKeyword": "Arcads alternative",
+  "secondaryKeywords": [
+    "Arcads",
+    "arcads.ai",
+    "Arcads pricing",
+    "Arcads vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "What is Arcads?",
+      "body": "The official product documentation at https://www.arcads.ai/features/ai-ugc-video describes script-driven AI actor and UGC-style advertising.",
+      "bullets": [
+        "Compare actor direction, product depiction and ad variants. Do not present synthetic actors as real customers."
+      ]
+    },
+    {
+      "title": "Compare production requirements",
+      "body": "Compare actor direction, product depiction and ad variants. Do not present synthetic actors as real customers.",
+      "bullets": [
+        "Verify commercial rights",
+        "Check export options",
+        "Compare revision costs"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Documented workflow",
+      "competitor": "script-driven AI actor and UGC-style advertising",
+      "crelavo": "Check the corresponding Studio workflow and current model availability."
+    },
+    {
+      "feature": "Pricing",
+      "competitor": "Consult arcads.ai for current plan terms.",
+      "crelavo": "Check current pricing and production quote."
+    }
+  ],
+  "faq": [
+    {
+      "question": "What is Arcads used for?",
+      "answer": "script-driven AI actor and UGC-style advertising."
+    },
+    {
+      "question": "How should I compare Arcads and Crelavo?",
+      "answer": "Compare actor direction, product depiction and ad variants. Do not present synthetic actors as real customers."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
+
+{
+  "slug": "creatify-alternative",
+  "competitor": "Creatify",
+  "category": "AI video production",
+  "title": "Creatify alternative",
+  "metaTitle": "Creatify vs Crelavo: AI Video Features and Alternatives",
+  "metaDescription": "Compare Creatify and Crelavo for product URL to video advertising, production requirements and pricing considerations.",
+  "h1": "Creatify vs Crelavo: Features and Alternatives",
+  "summary": "Creatify offers product URL to video advertising. Crelavo provides ecommerce creative planning and related production workflows. Compare the actual deliverables, model availability, review process and cost before ordering.",
+  "bestFor": "Teams comparing product URL to video advertising",
+  "competitorFit": "product URL to video advertising",
+  "crelavoFit": "Consider Crelavo for ecommerce campaign briefs and creative requests; confirm current production availability.",
+  "primaryKeyword": "Creatify alternative",
+  "secondaryKeywords": [
+    "Creatify",
+    "creatify.ai",
+    "Creatify pricing",
+    "Creatify vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "What is Creatify?",
+      "body": "The official product documentation at https://creatify.ai/features/url-to-video describes product URL to video advertising.",
+      "bullets": [
+        "Compare product detail accuracy, editable scripts and ad variations."
+      ]
+    },
+    {
+      "title": "Compare production requirements",
+      "body": "Compare product detail accuracy, editable scripts and ad variations.",
+      "bullets": [
+        "Verify commercial rights",
+        "Check export options",
+        "Compare revision costs"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Documented workflow",
+      "competitor": "product URL to video advertising",
+      "crelavo": "Check the corresponding Studio workflow and current model availability."
+    },
+    {
+      "feature": "Pricing",
+      "competitor": "Consult creatify.ai for current plan terms.",
+      "crelavo": "Check current pricing and production quote."
+    }
+  ],
+  "faq": [
+    {
+      "question": "What is Creatify used for?",
+      "answer": "product URL to video advertising."
+    },
+    {
+      "question": "How should I compare Creatify and Crelavo?",
+      "answer": "Compare product detail accuracy, editable scripts and ad variations."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
+
+{
   "slug": "topview-alternative",
   "competitor": "Topview",
   "category": "AI video production",
@@ -354,56 +484,134 @@ export const alternativePages: AlternativePage[] = [
     ],
     relatedSlugs: ["adcreative-ai-alternative", "product-video-generator-alternative", "wix-ai-alternative"]
   },
-  {
-    slug: "runway-alternative",
-    competitor: "Runway",
-    category: "AI video generation",
-    title: "Runway alternative",
-    metaTitle: "Runway Alternative for Product Videos and Campaign Production | Crelavo",
-    metaDescription: "Explore Crelavo as a Runway alternative for ecommerce product videos, AI ad campaigns, social clips, landing pages and AI + human QA creative delivery.",
-    h1: "Runway alternative for ecommerce product videos and AI campaign production",
-    summary: "Crelavo is a Runway alternative for teams that want AI video connected to product pages, campaign briefs, landing copy, website/app assets and delivery workflows.",
-    bestFor: "teams that need AI video as part of an ecommerce or marketing production funnel",
-    competitorFit: "Runway is known for advanced generative video creation and creative experimentation.",
-    crelavoFit: "Crelavo is better when video must connect to ecommerce pages, social ads, product hooks, campaign assets and production delivery.",
-    primaryKeyword: "Runway alternative",
-    secondaryKeywords: ["Runway alternative for ecommerce", "AI video generator alternative", "AI product video workflow", "Runway alternative for ads", "managed AI video production"],
-    h2Sections: [
-      { title: "From AI video generation to campaign delivery", body: "Crelavo does not treat video as an isolated clip. A product video can connect to campaign strategy, hook writing, product page context, social captions and dashboard delivery.", bullets: ["Product-link-to-video paths", "Campaign-ready video briefs", "Social ad and ecommerce CTA support"] },
-      { title: "Video production use cases", body: "Sellers and agencies can compare standalone video generation with campaign-oriented production workflows.", bullets: ["AI product ad video generator", "Runway alternative for marketing videos", "AI video production service"] }
-    ],
-    comparison: commonComparison("Runway"),
-    faq: [
-      { question: "Is Crelavo better than Runway for ecommerce campaigns?", answer: "Crelavo is more focused on ecommerce and campaign production paths. Runway is strong for generative video experimentation." },
-      { question: "Can Crelavo help with product video briefs?", answer: "Yes. Crelavo can route product link, campaign angle, hooks, captions and delivery expectations into one production request." }
-    ],
-    relatedSlugs: ["heygen-alternative", "pictory-alternative", "product-video-generator-alternative"]
-  },
-  {
-    slug: "synthesia-alternative",
-    competitor: "Synthesia",
-    category: "Avatar and business video",
-    title: "Synthesia alternative",
-    metaTitle: "Synthesia Alternative for AI Videos, Campaigns and Ecommerce | Crelavo",
-    metaDescription: "Compare Crelavo as a Synthesia alternative for AI videos, ecommerce campaigns, product ads, website/app assets and managed creative production.",
-    h1: "Synthesia alternative for AI videos, product campaigns and broader creative production",
-    summary: "Crelavo is a Synthesia alternative for users who want AI video plus ecommerce campaign pages, product ad workflows, website/app assets and AI + human QA delivery in one system.",
-    bestFor: "businesses that need more than presenter videos and want broader campaign output",
-    competitorFit: "Synthesia is known for AI avatar and presenter-style business videos.",
-    crelavoFit: "Crelavo is better when the project needs product video, ecommerce campaigns, website/app production, brand files and creative delivery paths.",
-    primaryKeyword: "Synthesia alternative",
-    secondaryKeywords: ["Synthesia alternative for product videos", "AI avatar video alternative", "business video generator alternative", "AI campaign production studio"],
-    h2Sections: [
-      { title: "Beyond avatar videos", body: "Presenter videos can be useful, but many teams also need product ads, ecommerce landing pages, hooks, campaign visuals and delivery files. Crelavo connects those needs in one production path.", bullets: ["Product video plus campaign copy", "Avatar and non-avatar video workflows", "Brand and website production support"] },
-      { title: "Who should consider this Synthesia alternative?", body: "Crelavo is useful for ecommerce sellers, agencies, founders and teams that want a complete AI production request instead of only a talking-head video.", bullets: ["Ecommerce product demos", "Social ad variants", "Landing page and campaign asset packages"] }
-    ],
-    comparison: commonComparison("Synthesia"),
-    faq: [
-      { question: "Does Crelavo only create avatar videos?", answer: "No. Crelavo covers broader production categories, including product videos, campaign assets, websites, apps, brand kits and visual packages." },
-      { question: "Why compare Crelavo with Synthesia?", answer: "Many users searching for Synthesia alternatives want AI business video. Crelavo expands that intent into broader campaign and ecommerce production." }
-    ],
-    relatedSlugs: ["heygen-alternative", "runway-alternative", "invideo-alternative"]
-  },
+{
+  "slug": "runway-alternative",
+  "competitor": "Runway",
+  "category": "AI video production",
+  "title": "Runway alternative",
+  "metaTitle": "Runway vs Crelavo: AI Video Features and Alternatives",
+  "metaDescription": "Compare Runway and Crelavo for text-to-video and image-to-video, production requirements and pricing considerations.",
+  "h1": "Runway vs Crelavo: Features and Alternatives",
+  "summary": "Runway offers text-to-video and image-to-video. Crelavo provides ecommerce creative planning and related production workflows. Compare the actual deliverables, model availability, review process and cost before ordering.",
+  "bestFor": "Teams comparing text-to-video and image-to-video",
+  "competitorFit": "text-to-video and image-to-video",
+  "crelavoFit": "Consider Crelavo for ecommerce campaign briefs and creative requests; confirm current production availability.",
+  "primaryKeyword": "Runway alternative",
+  "secondaryKeywords": [
+    "Runway",
+    "runwayml.com",
+    "Runway pricing",
+    "Runway vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "What is Runway?",
+      "body": "The official product documentation at https://help.runwayml.com/hc/en-us/articles/37425232841875-Getting-Started-with-Generative-Video describes text-to-video and image-to-video.",
+      "bullets": [
+        "Compare motion control, reference fidelity and multi-shot workflows."
+      ]
+    },
+    {
+      "title": "Compare production requirements",
+      "body": "Compare motion control, reference fidelity and multi-shot workflows.",
+      "bullets": [
+        "Verify commercial rights",
+        "Check export options",
+        "Compare revision costs"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Documented workflow",
+      "competitor": "text-to-video and image-to-video",
+      "crelavo": "Check the corresponding Studio workflow and current model availability."
+    },
+    {
+      "feature": "Pricing",
+      "competitor": "Consult runwayml.com for current plan terms.",
+      "crelavo": "Check current pricing and production quote."
+    }
+  ],
+  "faq": [
+    {
+      "question": "What is Runway used for?",
+      "answer": "text-to-video and image-to-video."
+    },
+    {
+      "question": "How should I compare Runway and Crelavo?",
+      "answer": "Compare motion control, reference fidelity and multi-shot workflows."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
+{
+  "slug": "synthesia-alternative",
+  "competitor": "Synthesia",
+  "category": "AI video production",
+  "title": "Synthesia alternative",
+  "metaTitle": "Synthesia vs Crelavo: AI Video Features and Alternatives",
+  "metaDescription": "Compare Synthesia and Crelavo for stock and custom avatars for training and communications, production requirements and pricing considerations.",
+  "h1": "Synthesia vs Crelavo: Features and Alternatives",
+  "summary": "Synthesia offers stock and custom avatars for training and communications. Crelavo provides ecommerce creative planning and related production workflows. Compare the actual deliverables, model availability, review process and cost before ordering.",
+  "bestFor": "Teams comparing stock and custom avatars for training and communications",
+  "competitorFit": "stock and custom avatars for training and communications",
+  "crelavoFit": "Consider Crelavo for ecommerce campaign briefs and creative requests; confirm current production availability.",
+  "primaryKeyword": "Synthesia alternative",
+  "secondaryKeywords": [
+    "Synthesia",
+    "synthesia.io",
+    "Synthesia pricing",
+    "Synthesia vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "What is Synthesia?",
+      "body": "The official product documentation at https://www.synthesia.io/features/avatars describes stock and custom avatars for training and communications.",
+      "bullets": [
+        "Compare presenter consistency, consent requirements and script revisions."
+      ]
+    },
+    {
+      "title": "Compare production requirements",
+      "body": "Compare presenter consistency, consent requirements and script revisions.",
+      "bullets": [
+        "Verify commercial rights",
+        "Check export options",
+        "Compare revision costs"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Documented workflow",
+      "competitor": "stock and custom avatars for training and communications",
+      "crelavo": "Check the corresponding Studio workflow and current model availability."
+    },
+    {
+      "feature": "Pricing",
+      "competitor": "Consult synthesia.io for current plan terms.",
+      "crelavo": "Check current pricing and production quote."
+    }
+  ],
+  "faq": [
+    {
+      "question": "What is Synthesia used for?",
+      "answer": "stock and custom avatars for training and communications."
+    },
+    {
+      "question": "How should I compare Synthesia and Crelavo?",
+      "answer": "Compare presenter consistency, consent requirements and script revisions."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
   {
     slug: "heygen-alternative",
     competitor: "HeyGen",
