@@ -17,6 +17,7 @@ import {presenterText} from "@/lib/space-design-presenter-copy";
 import SpaceNarrationInput,{useSpaceLocalVoices} from "./SpaceNarrationInput";
 import {buildSpaceSpeechPlan,suggestSpaceSpeech} from "@/lib/space-design-narration";
 import {narrationText} from "@/lib/space-design-narration-copy";
+const resultLabels:Record<SpaceLanguage,string[]>={en:["Project results","Prepared scenes","Upload your own photos to see results.","Original","Design image","Raw image preview; overlays not included.","Paid files are not available in this preview."],tr:["Proje sonuçları","Hazırlanan sahneler","Sonuçları görmek için kendi fotoğraflarınızı yükleyin.","Orijinal","Tasarım görseli","Ham görsel önizlemesi; katmanlar dahil değildir.","Ücretli dosyalar bu önizlemede kullanılamaz."],de:["Projektergebnisse","Vorbereitete Szenen","Eigene Fotos hochladen.","Original","Entwurf","Bildvorschau ohne Ebenen.","Kostenpflichtige Dateien sind hier nicht verfügbar."],fr:["Résultats du projet","Scènes préparées","Ajoutez vos photos.","Original","Image du projet","Aperçu sans calques.","Fichiers payants indisponibles ici."],es:["Resultados del proyecto","Escenas preparadas","Sube tus fotos.","Original","Diseño","Vista sin capas.","Archivos de pago no disponibles aquí."],ar:["نتائج المشروع","المشاهد الجاهزة","حمّل صورك الخاصة.","الأصل","التصميم","معاينة دون طبقات.","الملفات المدفوعة غير متاحة هنا."],zh:["项目结果","已准备场景","上传自己的照片。","原图","设计图","预览不含图层。","此预览不提供付费文件。"]};
 const presenterKeys={none:"noPresenter",self:"ownPresenter",catalog:"catalogPresenter"} as const;
 const narrationKeys={none:"silent",recording:"recording",ai:"aiVoice"} as const;
 export default function SpaceDeliveryConfigurator({lang,configuration,sources=[],active,frames}:{lang:SpaceLanguage;configuration:{property:string;area:string;style:string;level:string;purpose:string};sources?:SpacePhotoPlan[];active:boolean;frames:SpacePreviewFrames}){
@@ -102,6 +103,20 @@ export default function SpaceDeliveryConfigurator({lang,configuration,sources=[]
    </section>
    <SpaceVideoPreview lang={lang} active={active} ratio={choice.ratio} duration={choice.duration} voice={choice.narration==="recording"?voiceAsset:null} scenes={ordered} sample={sample} presenter={previewPresenter} presenterRequested={choice.presenter==="self"} captionCues={captionEnabled&&speechPlan?.valid?speechPlan.cues:undefined} speechPlan={automatic&&speechPlan?.valid?speechPlan:null} speechVoice={automatic?localVoice:null} speechInvalid={speechEnabled&&!speechValid}/>
   </section>}
+  <section className={css.deliverySummary} aria-label={resultLabels[lang][0]}>
+   <h3>{resultLabels[lang][0]}</h3>
+   <p>{resultLabels[lang][1]} · {frames.scenes.filter(spaceSceneReady).length}/{frames.scenes.length}</p>
+   {sample?<p className={css.muted}>{resultLabels[lang][2]}</p>:<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,240px),1fr))",gap:12}}>
+    {ordered.map(scene=><article key={scene.id} style={{minWidth:0,border:"1px solid currentColor",borderRadius:8,padding:10}}>
+     <strong>{scene.label}</strong>
+     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
+      {[scene.base,scene.after].map((img,i)=><div key={i}><small>{resultLabels[lang][3+i]}</small>{img?<canvas aria-label={resultLabels[lang][3+i]} style={{width:"100%",height:"auto"}} ref={el=>{if(!el)return;const k=Math.min(1,480/img.naturalWidth);el.width=Math.max(1,Math.round(img.naturalWidth*k));el.height=Math.max(1,Math.round(img.naturalHeight*k));el.getContext("2d")?.drawImage(img,0,0,el.width,el.height)}}/>:<p>{v("sceneMissing")}</p>}</div>)}
+     </div>
+     <small>{resultLabels[lang][5]}</small>
+    </article>)}
+   </div>}
+   <p className={css.muted}>{resultLabels[lang][6]}</p>
+  </section>
   <section className={css.deliverySummary} aria-live="polite"><h3>{t("summary")}</h3><strong>{t(choice.output)} · {spec.count} {spec.format}{spec.resolution?" · "+spec.resolution:""}{video?" · "+choice.duration+" s · "+choice.ratio:""}</strong>
    {video&&<p>{spaceLanguageNames[choice.language]} · {t(presenterKeys[choice.presenter])} · {presenterAudio?presenterText(lang,"videoAudio"):narrationLabel}{captionEnabled?" · "+t("subtitles"):""}</p>}
    <>{sources.length===0&&<p className={css.geometryNote}>{flow("noSources")}</p>}{sources.length>0&&<><strong>{flow("sourceCount")}: {sources.length}</strong><ol className={css.batchList}>{sources.map(photo=><li key={photo.id}>{spaceCatalogLabel(lang,photo.configuration.area)} · {photo.name}</li>)}</ol><small>{flow("batchOutputs")}</small></>}</><dl><div><dt>{t("credits")}</dt><dd>{t("pending")}</dd></div><div><dt>{t("time")}</dt><dd>{t("pending")}</dd></div></dl>
