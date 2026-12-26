@@ -80,8 +80,8 @@ export const businessCopy = {
     "faq": "常见问题"
   },
   "en": {
-    "title": "Product photography, video ads and monthly content packages",
-    "description": "Compare a coordinated creative brief for your products, rather than purchasing an AI tool. Choose the images, short videos and designs you want to request.",
+    "title": "Monthly Product Photography & Video Ads for E-Commerce Brands | Crelavo",
+    "description": "Compare monthly and annual ecommerce creative packages for product photography, short video ads and brand assets. Review deliverables, pricing and availability before ordering.",
     "faq": "Frequently asked questions",
     "questions": [
       [
