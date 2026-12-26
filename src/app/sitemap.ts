@@ -1,3 +1,4 @@
+import {expansionLocales,expansionPath} from "@/lib/category-expansion-copy";
 import {roomExampleIds,roomExample} from "@/lib/space-design-room-examples";
 import {spaceExampleIds,spaceExample} from "@/lib/space-design-examples";
 import {stagingLocales,stagingLanguages,stagingPath} from "@/lib/staging-public";
@@ -176,7 +177,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const modelRoutes:MetadataRoute.Sitemap=modelLocales.flatMap(locale=>[undefined,...publicModels.map(m=>m.id)].map(id=>({url:baseUrl+modelPath(locale,id),changeFrequency:"monthly" as const,priority:.75,alternates:{languages:Object.fromEntries(Object.entries(modelAlternates(id)).map(([tag,path])=>[tag,baseUrl+path]))}})));
   const languages = Object.fromEntries(Object.entries(businessLanguageLinks).map(([key,path])=>[key,baseUrl+path]));
   const businessRoutes = businessLocales.map(locale=>({url:baseUrl+businessPath(locale),alternates:{languages},priority:0.85}));
-  return [...["restaurant-cafe","retail-store","office","virtual-staging","apartment","villa","living-room","bedroom","kitchen","clothing-store","supermarket","showroom","beauty-salon","hotel","factory","warehouse","school","clinic","garden","terrace"].map(sector=>({url:baseUrl+"/ai-space-design/"+sector,priority:.7,changeFrequency:"monthly" as const})),...stagingLocales.map(l=>({url:baseUrl+stagingPath(l),alternates:{languages:stagingLanguages},images:[...spaceExampleIds.map(id=>spaceExample(l,id)),...roomExampleIds.map(id=>roomExample(l,id))].flatMap(example=>[baseUrl+example.before,baseUrl+example.after]),priority:.8})),...businessRoutes,...eligible.map((route) => ({
+  return [...["restaurant-cafe","retail-store","office","virtual-staging","apartment","villa","living-room","bedroom","kitchen","clothing-store","supermarket","showroom","beauty-salon","hotel","factory","warehouse","school","clinic","garden","terrace"].map(sector=>({url:baseUrl+"/ai-space-design/"+sector,priority:.7,changeFrequency:"monthly" as const})),...stagingLocales.map(l=>({url:baseUrl+stagingPath(l),alternates:{languages:stagingLanguages},images:[...spaceExampleIds.map(id=>spaceExample(l,id)),...roomExampleIds.map(id=>roomExample(l,id))].flatMap(example=>[baseUrl+example.before,baseUrl+example.after]),priority:.8})),...businessRoutes,...expansionLocales.flatMap(locale=>(["business","space"] as const).map(category=>({url:baseUrl+expansionPath(locale,category),priority:.75,changeFrequency:"monthly" as const}))),...eligible.map((route) => ({
       url: `${baseUrl}${route.path}`,
       ...(route.lastModified?{lastModified:route.lastModified}:{}),
       changeFrequency: route.changeFrequency,
