@@ -791,7 +791,7 @@ export const alternativePages: AlternativePage[] = [
     secondaryKeywords: ["AI production studio alternative", "managed AI production studio", "AI video website campaign studio", "ecommerce production studio alternative"],
     h2Sections: [
       { title: "What users expect from a production studio", body: "Visitors searching this phrase usually need more than a generator. They want campaign outputs, source files, page direction, revision support and a clean delivery path.", bullets: ["Product videos and ad assets", "Website and landing page production", "Source ZIP and README delivery"] },
-      { title: "Why Crelavo fits this search intent", body: "Crelavo covers the broader workflow: request intake, campaign direction, production package selection, delivery notes and admin-supported handoff. That makes it a stronger fit than a narrow editor or single-purpose generator.", bullets: ["Campaign category routing", "Admin-assisted delivery flow", "Video, website and app outputs"] }
+      { title: "When to consider Crelavo", body: "Crelavo covers the broader workflow: request intake, campaign direction, production package selection, delivery notes and admin-supported handoff. Consider this workflow when a project requires several types of creative deliverables rather than a single editing task.", bullets: ["Campaign category routing", "Admin-assisted delivery flow", "Video, website and app outputs"] }
     ],
     comparison: commonComparison("AI production studio tools"),
     faq: [
