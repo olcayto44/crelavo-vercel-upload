@@ -110,9 +110,9 @@ export default function SpaceDeliveryConfigurator({lang,configuration,sources=[]
     {ordered.map(scene=><article key={scene.id} style={{minWidth:0,border:"1px solid currentColor",borderRadius:8,padding:10}}>
      <strong>{scene.label}</strong>
      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
-      {[scene.base,scene.after].map((img,i)=><div key={i}><small>{resultLabels[lang][3+i]}</small>{img?<canvas aria-label={resultLabels[lang][3+i]} style={{width:"100%",height:"auto"}} ref={el=>{if(!el)return;const k=Math.min(1,480/img.naturalWidth);el.width=Math.max(1,Math.round(img.naturalWidth*k));el.height=Math.max(1,Math.round(img.naturalHeight*k));el.getContext("2d")?.drawImage(img,0,0,el.width,el.height)}}/>:<p>{v("sceneMissing")}</p>}</div>)}
+      {[scene.base,scene.after??(scene.layers.length?scene.base:undefined)].map((img,i)=><div key={i}><small>{resultLabels[lang][3+i]}</small>{img?<canvas aria-label={resultLabels[lang][3+i]} style={{width:"100%",height:"auto"}} ref={el=>{if(!el)return;const k=Math.min(1,480/img.naturalWidth);el.width=Math.max(1,Math.round(img.naturalWidth*k));el.height=Math.max(1,Math.round(img.naturalHeight*k));const ctx=el.getContext("2d");if(!ctx)return;ctx.drawImage(img,0,0,el.width,el.height);if(i===1){for(const layer of scene.layers){const w=Math.min(layer.size*el.width,el.height*layer.img.naturalWidth/layer.img.naturalHeight),h=w*layer.img.naturalHeight/layer.img.naturalWidth;ctx.drawImage(layer.img,layer.x*el.width-w/2,layer.y*el.height-h/2,w,h)}}}}/>:<p>{v("sceneMissing")}</p>}</div>)}
      </div>
-     <small>{resultLabels[lang][5]}</small>
+     
     </article>)}
    </div>}
    <p className={css.muted}>{resultLabels[lang][6]}</p>
