@@ -36,6 +36,377 @@ const commonComparison = (competitor: string): AlternativeComparisonRow[] => [
 
 export const alternativePages: AlternativePage[] = [
 {
+  "slug": "reimaginehome-alternative",
+  "competitor": "REimagineHome",
+  "category": "AI space design",
+  "title": "REimagineHome alternative",
+  "metaTitle": "REimagineHome vs Crelavo: AI Space Design & Virtual Staging",
+  "metaDescription": "Compare REimagineHome and Crelavo for property staging and redesign, design previews and property presentation.",
+  "h1": "REimagineHome vs Crelavo: Space Design and Alternatives",
+  "summary": "REimagineHome focuses on property staging and redesign. Crelavo currently offers a space design preview for residential and commercial spaces with four furnishing budget levels. Automated paid generation and commercial downloads are not yet available.",
+  "bestFor": "property staging and redesign",
+  "competitorFit": "property staging and redesign",
+  "crelavoFit": "Explore residential and commercial design concepts in the space design preview.",
+  "primaryKeyword": "REimagineHome alternative",
+  "secondaryKeywords": [
+    "REimagineHome",
+    "reimaginehome.ai",
+    "REimagineHome pricing",
+    "REimagineHome vs Crelavo",
+    "AI virtual staging"
+  ],
+  "h2Sections": [
+    {
+      "title": "Compare design workflows",
+      "body": "Compare fixed architectural details and furniture placement for listing photos.",
+      "bullets": [
+        "Use the same authorized photo",
+        "Review fixed features and scale",
+        "Label virtual staging in property listings"
+      ]
+    },
+    {
+      "title": "Explore four furnishing levels",
+      "body": "Crelavo's preview lets users configure furnishing concepts for different budgets and property types. These are illustrative concepts, not construction plans or verified furnishing quotations.",
+      "bullets": [
+        "Residential spaces",
+        "Commercial spaces",
+        "Budget-level concepts"
+      ]
+    },
+    {
+      "title": "Current availability",
+      "body": "Check https://www.reimaginehome.ai/ for current features and plan terms. Crelavo's space design preview is at /ai-space-design; paid automated production is not yet available.",
+      "bullets": []
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Design focus",
+      "competitor": "property staging and redesign",
+      "crelavo": "Residential and commercial design concept preview."
+    },
+    {
+      "feature": "Commercial output",
+      "competitor": "Check current plan and usage terms.",
+      "crelavo": "Automated paid generation and commercial downloads not yet available."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How do I compare REimagineHome and Crelavo?",
+      "answer": "Compare fixed architectural details and furniture placement for listing photos."
+    },
+    {
+      "question": "Can I use a concept as a construction plan?",
+      "answer": "No. Verify measurements, feasibility and safety with qualified professionals."
+    }
+  ],
+  "relatedSlugs": [
+    "roomgpt-alternative",
+    "interior-ai-alternative",
+    "virtual-staging-ai-alternative",
+    "collov-ai-alternative"
+  ]
+},
+{
+  "slug": "roomgpt-alternative",
+  "competitor": "RoomGPT",
+  "category": "AI space design",
+  "title": "RoomGPT alternative",
+  "metaTitle": "RoomGPT vs Crelavo: AI Space Design & Virtual Staging",
+  "metaDescription": "Compare RoomGPT and Crelavo for room photo restyling, design previews and property presentation.",
+  "h1": "RoomGPT vs Crelavo: Space Design and Alternatives",
+  "summary": "RoomGPT focuses on room photo restyling. Crelavo currently offers a space design preview for residential and commercial spaces with four furnishing budget levels. Automated paid generation and commercial downloads are not yet available.",
+  "bestFor": "room photo restyling",
+  "competitorFit": "room photo restyling",
+  "crelavoFit": "Explore residential and commercial design concepts in the space design preview.",
+  "primaryKeyword": "RoomGPT alternative",
+  "secondaryKeywords": [
+    "RoomGPT",
+    "roomgpt.io",
+    "RoomGPT pricing",
+    "RoomGPT vs Crelavo",
+    "AI virtual staging"
+  ],
+  "h2Sections": [
+    {
+      "title": "Compare design workflows",
+      "body": "Compare design inspiration across styles using the same room photo.",
+      "bullets": [
+        "Use the same authorized photo",
+        "Review fixed features and scale",
+        "Label virtual staging in property listings"
+      ]
+    },
+    {
+      "title": "Explore four furnishing levels",
+      "body": "Crelavo's preview lets users configure furnishing concepts for different budgets and property types. These are illustrative concepts, not construction plans or verified furnishing quotations.",
+      "bullets": [
+        "Residential spaces",
+        "Commercial spaces",
+        "Budget-level concepts"
+      ]
+    },
+    {
+      "title": "Current availability",
+      "body": "Check https://www.roomgpt.io/ for current features and plan terms. Crelavo's space design preview is at /ai-space-design; paid automated production is not yet available.",
+      "bullets": []
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Design focus",
+      "competitor": "room photo restyling",
+      "crelavo": "Residential and commercial design concept preview."
+    },
+    {
+      "feature": "Commercial output",
+      "competitor": "Check current plan and usage terms.",
+      "crelavo": "Automated paid generation and commercial downloads not yet available."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How do I compare RoomGPT and Crelavo?",
+      "answer": "Compare design inspiration across styles using the same room photo."
+    },
+    {
+      "question": "Can I use a concept as a construction plan?",
+      "answer": "No. Verify measurements, feasibility and safety with qualified professionals."
+    }
+  ],
+  "relatedSlugs": [
+    "reimaginehome-alternative",
+    "interior-ai-alternative",
+    "virtual-staging-ai-alternative",
+    "collov-ai-alternative"
+  ]
+},
+{
+  "slug": "interior-ai-alternative",
+  "competitor": "Interior AI",
+  "category": "AI space design",
+  "title": "Interior AI alternative",
+  "metaTitle": "Interior AI vs Crelavo: AI Space Design & Virtual Staging",
+  "metaDescription": "Compare Interior AI and Crelavo for interior photo redesign and virtual staging, design previews and property presentation.",
+  "h1": "Interior AI vs Crelavo: Space Design and Alternatives",
+  "summary": "Interior AI focuses on interior photo redesign and virtual staging. Crelavo currently offers a space design preview for residential and commercial spaces with four furnishing budget levels. Automated paid generation and commercial downloads are not yet available.",
+  "bestFor": "interior photo redesign and virtual staging",
+  "competitorFit": "interior photo redesign and virtual staging",
+  "crelavoFit": "Explore residential and commercial design concepts in the space design preview.",
+  "primaryKeyword": "Interior AI alternative",
+  "secondaryKeywords": [
+    "Interior AI",
+    "interiorai.com",
+    "Interior AI pricing",
+    "Interior AI vs Crelavo",
+    "AI virtual staging"
+  ],
+  "h2Sections": [
+    {
+      "title": "Compare design workflows",
+      "body": "Distinguish decorative changes from alterations to permanent building features.",
+      "bullets": [
+        "Use the same authorized photo",
+        "Review fixed features and scale",
+        "Label virtual staging in property listings"
+      ]
+    },
+    {
+      "title": "Explore four furnishing levels",
+      "body": "Crelavo's preview lets users configure furnishing concepts for different budgets and property types. These are illustrative concepts, not construction plans or verified furnishing quotations.",
+      "bullets": [
+        "Residential spaces",
+        "Commercial spaces",
+        "Budget-level concepts"
+      ]
+    },
+    {
+      "title": "Current availability",
+      "body": "Check https://interiorai.com/ for current features and plan terms. Crelavo's space design preview is at /ai-space-design; paid automated production is not yet available.",
+      "bullets": []
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Design focus",
+      "competitor": "interior photo redesign and virtual staging",
+      "crelavo": "Residential and commercial design concept preview."
+    },
+    {
+      "feature": "Commercial output",
+      "competitor": "Check current plan and usage terms.",
+      "crelavo": "Automated paid generation and commercial downloads not yet available."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How do I compare Interior AI and Crelavo?",
+      "answer": "Distinguish decorative changes from alterations to permanent building features."
+    },
+    {
+      "question": "Can I use a concept as a construction plan?",
+      "answer": "No. Verify measurements, feasibility and safety with qualified professionals."
+    }
+  ],
+  "relatedSlugs": [
+    "reimaginehome-alternative",
+    "roomgpt-alternative",
+    "virtual-staging-ai-alternative",
+    "collov-ai-alternative"
+  ]
+},
+{
+  "slug": "virtual-staging-ai-alternative",
+  "competitor": "Virtual Staging AI",
+  "category": "AI space design",
+  "title": "Virtual Staging AI alternative",
+  "metaTitle": "Virtual Staging AI vs Crelavo: AI Space Design & Virtual Staging",
+  "metaDescription": "Compare Virtual Staging AI and Crelavo for virtual furnishing of property photos, design previews and property presentation.",
+  "h1": "Virtual Staging AI vs Crelavo: Space Design and Alternatives",
+  "summary": "Virtual Staging AI focuses on virtual furnishing of property photos. Crelavo currently offers a space design preview for residential and commercial spaces with four furnishing budget levels. Automated paid generation and commercial downloads are not yet available.",
+  "bestFor": "virtual furnishing of property photos",
+  "competitorFit": "virtual furnishing of property photos",
+  "crelavoFit": "Explore residential and commercial design concepts in the space design preview.",
+  "primaryKeyword": "Virtual Staging AI alternative",
+  "secondaryKeywords": [
+    "Virtual Staging AI",
+    "virtualstagingai.app",
+    "Virtual Staging AI pricing",
+    "Virtual Staging AI vs Crelavo",
+    "AI virtual staging"
+  ],
+  "h2Sections": [
+    {
+      "title": "Compare design workflows",
+      "body": "Review furniture scale, original room geometry and disclosure for property listings.",
+      "bullets": [
+        "Use the same authorized photo",
+        "Review fixed features and scale",
+        "Label virtual staging in property listings"
+      ]
+    },
+    {
+      "title": "Explore four furnishing levels",
+      "body": "Crelavo's preview lets users configure furnishing concepts for different budgets and property types. These are illustrative concepts, not construction plans or verified furnishing quotations.",
+      "bullets": [
+        "Residential spaces",
+        "Commercial spaces",
+        "Budget-level concepts"
+      ]
+    },
+    {
+      "title": "Current availability",
+      "body": "Check https://www.virtualstagingai.app/ for current features and plan terms. Crelavo's space design preview is at /ai-space-design; paid automated production is not yet available.",
+      "bullets": []
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Design focus",
+      "competitor": "virtual furnishing of property photos",
+      "crelavo": "Residential and commercial design concept preview."
+    },
+    {
+      "feature": "Commercial output",
+      "competitor": "Check current plan and usage terms.",
+      "crelavo": "Automated paid generation and commercial downloads not yet available."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How do I compare Virtual Staging AI and Crelavo?",
+      "answer": "Review furniture scale, original room geometry and disclosure for property listings."
+    },
+    {
+      "question": "Can I use a concept as a construction plan?",
+      "answer": "No. Verify measurements, feasibility and safety with qualified professionals."
+    }
+  ],
+  "relatedSlugs": [
+    "reimaginehome-alternative",
+    "roomgpt-alternative",
+    "interior-ai-alternative",
+    "collov-ai-alternative"
+  ]
+},
+{
+  "slug": "collov-ai-alternative",
+  "competitor": "Collov AI",
+  "category": "AI space design",
+  "title": "Collov AI alternative",
+  "metaTitle": "Collov AI vs Crelavo: AI Space Design & Virtual Staging",
+  "metaDescription": "Compare Collov AI and Crelavo for virtual staging, furniture removal and material visualization, design previews and property presentation.",
+  "h1": "Collov AI vs Crelavo: Space Design and Alternatives",
+  "summary": "Collov AI focuses on virtual staging, furniture removal and material visualization. Crelavo currently offers a space design preview for residential and commercial spaces with four furnishing budget levels. Automated paid generation and commercial downloads are not yet available.",
+  "bestFor": "virtual staging, furniture removal and material visualization",
+  "competitorFit": "virtual staging, furniture removal and material visualization",
+  "crelavoFit": "Explore residential and commercial design concepts in the space design preview.",
+  "primaryKeyword": "Collov AI alternative",
+  "secondaryKeywords": [
+    "Collov AI",
+    "collov.ai",
+    "Collov AI pricing",
+    "Collov AI vs Crelavo",
+    "AI virtual staging"
+  ],
+  "h2Sections": [
+    {
+      "title": "Compare design workflows",
+      "body": "Compare decluttering and finish changes against the original property photo.",
+      "bullets": [
+        "Use the same authorized photo",
+        "Review fixed features and scale",
+        "Label virtual staging in property listings"
+      ]
+    },
+    {
+      "title": "Explore four furnishing levels",
+      "body": "Crelavo's preview lets users configure furnishing concepts for different budgets and property types. These are illustrative concepts, not construction plans or verified furnishing quotations.",
+      "bullets": [
+        "Residential spaces",
+        "Commercial spaces",
+        "Budget-level concepts"
+      ]
+    },
+    {
+      "title": "Current availability",
+      "body": "Check https://collov.ai/ for current features and plan terms. Crelavo's space design preview is at /ai-space-design; paid automated production is not yet available.",
+      "bullets": []
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Design focus",
+      "competitor": "virtual staging, furniture removal and material visualization",
+      "crelavo": "Residential and commercial design concept preview."
+    },
+    {
+      "feature": "Commercial output",
+      "competitor": "Check current plan and usage terms.",
+      "crelavo": "Automated paid generation and commercial downloads not yet available."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How do I compare Collov AI and Crelavo?",
+      "answer": "Compare decluttering and finish changes against the original property photo."
+    },
+    {
+      "question": "Can I use a concept as a construction plan?",
+      "answer": "No. Verify measurements, feasibility and safety with qualified professionals."
+    }
+  ],
+  "relatedSlugs": [
+    "reimaginehome-alternative",
+    "roomgpt-alternative",
+    "interior-ai-alternative",
+    "virtual-staging-ai-alternative"
+  ]
+},
+
+{
   "slug": "pippit-alternative",
   "competitor": "Pippit",
   "category": "Ecommerce video",
