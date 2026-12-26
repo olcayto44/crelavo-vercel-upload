@@ -6,6 +6,8 @@ import { SiteBrandLogo } from "@/components/SiteBrandLogo";
 import { HeaderCreditPill } from "@/components/HeaderCreditPill";
 import { LocalizedNavLink } from "@/components/LocalizedNavLink";
 import { AuthHeaderControls } from "@/components/auth/AuthHeaderControls";
+import { SpaceLandingLanguage } from "@/components/SpaceLandingLanguage";
+import {spaceHeaderText} from "@/lib/space-design-header-copy";
 import { LanguagePageLinks } from "@/components/LanguagePageLinks";
 import { footerGroups } from "@/lib/site-content";
 import { defaultPublicNavLinks, type PublicNavLink } from "@/lib/site-content-config";
@@ -70,6 +72,7 @@ const trRoutes: Record<string,string> = {
 
 export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hideLanguageLinks = false, spaceDesignMode = false }: HeaderProps) {
   const tr = languageOverride === "tr";
+  const spaceLang = spaceDesignMode && languageOverride && isSupportedLanguage(languageOverride) ? languageOverride : undefined;
   const label = (value:string) => tr ? trLabels[value] || value : value;
   const route = (value:string) => tr ? trRoutes[value] || value : value;
   const activeNavLinks = navLinks
@@ -92,7 +95,7 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hid
       </Link>
       <nav className="nav-links primary-nav-links">
         <div className="tools-mega-wrap create-mega-wrap">
-          {tr ? <Link className="tools-mega-trigger" href="/categories">Oluştur</Link> : <LocalizedNavLink className="tools-mega-trigger" href="/categories" label="Create" languageOverride={languageOverride} />}
+          {spaceLang ? <Link className="tools-mega-trigger" href="/categories">{spaceHeaderText(spaceLang,"create")}</Link> : tr ? <Link className="tools-mega-trigger" href="/categories">Oluştur</Link> : <LocalizedNavLink className="tools-mega-trigger" href="/categories" label="Create" languageOverride={languageOverride} />}
           <div className="tools-mega-menu create-mega-menu">
             {createGroups.map((group) => (
               <div className="tools-mega-group" key={group.title}>
@@ -114,7 +117,7 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hid
         </div>
         {activeNavLinks.map((item) => item.label === "Tools" ? (
           <div className="tools-mega-wrap" key={`${item.href}-${item.label}`}>
-            {tr ? <Link className="tools-mega-trigger" href="/tools">Araçlar</Link> : <LocalizedNavLink className="tools-mega-trigger" href="/tools" label="Tools" languageOverride={languageOverride} />}
+            {spaceLang ? <Link className="tools-mega-trigger" href="/tools">{spaceHeaderText(spaceLang,"tools")}</Link> : tr ? <Link className="tools-mega-trigger" href="/tools">Araçlar</Link> : <LocalizedNavLink className="tools-mega-trigger" href="/tools" label="Tools" languageOverride={languageOverride} />}
             <div className="tools-mega-menu">
               <div className="tools-mega-group"><strong>{label("Studio tools")}</strong><Link href="/studio">Crelavo Studio</Link><Link href={["tr","de","fr","zh"].includes(languageOverride||"")?"/"+languageOverride+"/models":"/models"}>{tr?"Yapay zekâ modelleri":"AI Models"}</Link><Link href={route("/tools/video-editor")}>{label("Video Editor")}</Link><Link href={route("/tools/image-editor")}>{label("Image Editor")}</Link><Link href={route("/tools/media-library")}>{label("Media Library")}</Link></div>
               {footerGroups.slice(0, 3).map((group) => (
@@ -125,16 +128,16 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hid
               ))}
             </div>
           </div>
-        ) : spaceDesignMode && item.label === "Pricing" ? <a href="#space-packages" key={`${item.href}-space-pricing`}>{({en:"Pricing",tr:"Fiyatlar",de:"Preise",fr:"Tarifs",es:"Precios",ar:"الأسعار",zh:"价格"} as Record<string,string>)[languageOverride||"en"]||"Pricing"}</a> : tr ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{label(item.label)}</Link> : <LocalizedNavLink href={item.href} key={`${item.href}-${item.label}`} label={item.label} languageOverride={languageOverride} />)}
+        ) : spaceDesignMode && item.label === "Pricing" ? <a href="#space-packages" key={`${item.href}-space-pricing`}>{spaceHeaderText(spaceLang||"en","pricing")}</a> : spaceLang && (item.label==="Assistant"||item.label==="Dashboard") ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{spaceHeaderText(spaceLang,item.label==="Assistant"?"assistant":"dashboard")}</Link> : tr ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{label(item.label)}</Link> : <LocalizedNavLink href={item.href} key={`${item.href}-${item.label}`} label={item.label} languageOverride={languageOverride} />)}
         <Link href={languageOverride && isSupportedLanguage(languageOverride) ? businessPath(languageOverride) : "/business"}>Business</Link>
-        <Link href={languageOverride && isSupportedLanguage(languageOverride)?stagingPath(languageOverride):"/ai-space-design"}>{languageOverride==="tr"?"AI Mekân Tasarımı":"AI Space Design"}</Link>
+        <Link href={languageOverride && isSupportedLanguage(languageOverride)?stagingPath(languageOverride):"/ai-space-design"}>{spaceLang?spaceHeaderText(spaceLang,"space"):languageOverride==="tr"?"AI Mekân Tasarımı":"AI Space Design"}</Link>
       </nav>
       <div className="nav-session-bar" aria-label="Account and credits">
-        {!hideLanguageLinks&&<div className="header-language-links" aria-label="Language pages">
+        {spaceLang ? <SpaceLandingLanguage lang={spaceLang}/> : !hideLanguageLinks&&<div className="header-language-links" aria-label="Language pages">
           <LanguagePageLinks />
         </div>}
         {!spaceDesignMode&&<HeaderCreditPill />}
-        <AuthHeaderControls hideProJoin={spaceDesignMode} />
+        <AuthHeaderControls hideProJoin={spaceDesignMode} spaceLanguage={spaceLang} />
       </div>
     </header>
   );

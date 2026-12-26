@@ -226,3 +226,14 @@ assert.equal(spaceBatchDelivery(resolveSpaceDelivery({output:"views",views:2}),[
 assert.match(spaceDesignPrompt("Apartment","Kitchen","Modern",levels[0].brief),/Never crop, outpaint, rotate, mirror, zoom, shift/);
 assert.match(spaceDesignPrompt("Apartment","Kitchen","Modern",levels[0].brief),/Do not replace the source photograph/);
 console.log("Space Design multi-photo plan, strict origin, package proposal and purchase gate checks passed");
+
+import {spaceHeaderText} from "../src/lib/space-design-header-copy.ts";
+for(const lang of catalogLocales){
+ for(const key of ["create","tools","pricing","assistant","dashboard","space","signIn","account","signOut","menu","openMenu","closeMenu","close","spaceCredits"] as const)assert.ok(spaceHeaderText(lang,key),lang+" "+key);
+}
+const headerSource=readFileSync(new URL("../src/components/Header.tsx",import.meta.url),"utf8"),mobileSource=readFileSync(new URL("../src/components/MobileSiteHeader.tsx",import.meta.url),"utf8"),landingSource=readFileSync(new URL("../src/components/StagingPublic.tsx",import.meta.url),"utf8");
+assert.match(headerSource,/<div className="nav-session-bar"[^>]*>\s*\{spaceLang \? <SpaceLandingLanguage/);
+assert.match(mobileSource,/<div className=\{styles.actions\}>\{spaceLocale&&<SpaceLandingLanguage/);
+assert.doesNotMatch(landingSource,/<SpaceLandingLanguage/);
+assert.match(spaceDesignPrompt("Apartment","Living room","Modern",levels[0].brief),/existing curtains, blinds and their mounting hardware/);
+console.log("Space Design header-only language placement, seven-language header copy and existing curtain retention passed");

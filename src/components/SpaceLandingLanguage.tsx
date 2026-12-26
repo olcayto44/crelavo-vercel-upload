@@ -2,10 +2,19 @@
 import {spaceLanguages,spaceLanguageNames,type SpaceLanguage} from "@/lib/space-design-i18n";
 import {spaceCreditText} from "@/lib/space-design-credit-copy";
 import {stagingPath} from "@/lib/staging-public";
-import css from "./StagingPublic.module.css";
-export function SpaceLandingLanguage({lang}:{lang:SpaceLanguage}){
- return <nav className={css.languages} aria-label={spaceCreditText(lang,"language")}>
-  <select className={css.languageSelect} aria-label={spaceCreditText(lang,"language")} value={lang} onChange={e=>{const next=spaceLanguages.find(l=>l===e.target.value);if(next)location.assign(stagingPath(next)+(location.hash?"#"+location.hash.slice(1).split("#")[0]:""))}}>{spaceLanguages.map(l=><option value={l} key={l} lang={l}>{spaceLanguageNames[l]}</option>)}</select>
-  <noscript>{spaceLanguages.map(l=><a key={l} lang={l} href={stagingPath(l)} aria-current={lang===l?"page":undefined}>{spaceLanguageNames[l]}</a>)}</noscript>
- </nav>
+import styles from "./SpaceLandingLanguage.module.css";
+
+export function SpaceLandingLanguage({lang,compact=false}:{lang:SpaceLanguage;compact?:boolean}){
+ const switchLanguage=(value:string)=>{
+  const next=spaceLanguages.find(l=>l===value);
+  if(!next||next===lang)return;
+  try{localStorage.setItem("clipora_language",next);window.dispatchEvent(new CustomEvent("clipora-language-change",{detail:next}));}catch{}
+  const hash=location.hash?("#"+location.hash.slice(1).split("#")[0]):"";
+  location.assign(stagingPath(next)+hash);
+ };
+ return <div className={styles.control} data-space-language={compact?"mobile":"desktop"}>
+  <span aria-hidden="true" className={styles.globe}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 3.5 6 3.5 9s-1 6-3.5 9c-2.5-3-3.5-6-3.5-9s1-6 3.5-9Z"/></svg></span>
+  <select className={styles.select} aria-label={spaceCreditText(lang,"language")} value={lang} onChange={e=>switchLanguage(e.target.value)}>{spaceLanguages.map(l=><option value={l} key={l} lang={l}>{spaceLanguageNames[l]}</option>)}</select>
+  <noscript><div className={styles.fallback}>{spaceLanguages.map(l=><a key={l} lang={l} hrefLang={l} href={stagingPath(l)} aria-current={lang===l?"page":undefined}>{spaceLanguageNames[l]}</a>)}</div></noscript>
+ </div>
 }
