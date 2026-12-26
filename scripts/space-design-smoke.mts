@@ -237,3 +237,11 @@ assert.match(mobileSource,/<div className=\{styles.actions\}>\{spaceLocale&&<Spa
 assert.doesNotMatch(landingSource,/<SpaceLandingLanguage/);
 assert.match(spaceDesignPrompt("Apartment","Living room","Modern",levels[0].brief),/existing curtains, blinds and their mounting hardware/);
 console.log("Space Design header-only language placement, seven-language header copy and existing curtain retention passed");
+
+import {spacePilotEvidence,pilotEvidenceHeaders,parsePilotEvidence} from "../src/lib/space-design-pilot-evidence.ts";
+assert.deepEqual(parsePilotEvidence(new Headers(pilotEvidenceHeaders(spacePilotEvidence(25000,1050,true)))),{generationMicroUsd:25000,reviewMicroUsd:1050,totalMicroUsd:26050,geometry:"approved",verified:false});
+assert.equal(spacePilotEvidence(25000,null,false).totalMicroUsd,null);
+assert.equal(spacePilotEvidence(-1,1050,false).generationMicroUsd,null);
+assert.equal(parsePilotEvidence(new Headers()),null);
+assert.equal(spacePilotEvidence(1,1,false).geometry,"rejected");
+console.log("Owner test cost estimate completeness, unknown amounts and failed geometry states passed");

@@ -1,5 +1,6 @@
 "use client";
 import {SiteBrandLogo} from "@/components/SiteBrandLogo";
+import {parsePilotEvidence,type SpacePilotEvidence} from "@/lib/space-design-pilot-evidence";
 import {spaceCreditText} from "@/lib/space-design-credit-copy";
 import {spaceFlowText} from "@/lib/space-design-flow-copy";
 import {validateSpaceSource,SPACE_SOURCE_LIMIT,SPACE_SOURCE_FILE_BYTES,type SpacePhotoPlan} from "@/lib/space-design-photo-plan";
@@ -22,6 +23,7 @@ import {stagingPath} from "@/lib/staging-public";
 import SpaceDesignProjects from "@/components/SpaceDesignProjects";
 import {supabaseBrowser} from "@/lib/supabase";
 
+const pilotCopy:Record<SpaceLanguage,string[]>={"en":["Last owner test · estimated provider list-price usage (not an invoice)","Image edit","Visual review","Combined estimate","Geometry review","Approved","Rejected","Unverified","Unknown"],"tr":["Son yönetici testi · tahmini sağlayıcı liste fiyatı (fatura değildir)","Görsel düzenleme","Görsel kalite kontrolü","Toplam tahmin","Mimari tutarlılık","Onaylandı","Reddedildi","Doğrulanmadı","Bilinmiyor"],"de":["Letzter Administratortest · geschätzte Listenpreise (keine Rechnung)","Bildbearbeitung","Bildprüfung","Gesamtschätzung","Geometrieprüfung","Bestanden","Abgelehnt","Nicht verifiziert","Unbekannt"],"fr":["Dernier test administrateur · estimation au tarif public (pas une facture)","Retouche","Contrôle visuel","Estimation totale","Contrôle géométrique","Validé","Refusé","Non vérifié","Inconnu"],"es":["Última prueba de administrador · estimación a tarifa pública (no es una factura)","Edición de imagen","Revisión visual","Estimación total","Revisión geométrica","Aprobado","Rechazado","Sin verificar","Desconocido"],"ar":["آخر اختبار للمسؤول · تقدير بسعر المزود المعلن (ليس فاتورة)","تعديل الصورة","المراجعة البصرية","إجمالي التقدير","فحص الهندسة","مقبول","مرفوض","غير متحقق","غير معروف"],"zh":["上次管理员测试 · 按公开价格估算（非账单）","图像编辑","视觉审核","合计估算","几何审核","已通过","已拒绝","未验证","未知"]};
 const pair=(v:string)=>[v,spaceCatalogLabel("tr",v)];
 const properties=spaceGroups.flatMap(g=>Array.from(g.types,pair));
 const styles=spaceStyles.map(pair);
@@ -53,6 +55,7 @@ export default function SpaceDesignWorkspace({localPreview=false,initialLang="en
  const [purpose,setPurpose]=useState<SpacePurpose>(initialConfiguration.purpose),[room,setRoom]=useState(()=>getSpaceAreas(initialConfiguration.property).indexOf(initialConfiguration.area)),[style,setStyle]=useState(()=>spaceStyles.indexOf(initialConfiguration.style));
  const [base,setBase]=useState<HTMLImageElement>(),[tier,setTier]=useState(()=>levels.findIndex(v=>v.id===initialConfiguration.level)),[designs,setDesigns]=useState<Record<number,HTMLImageElement|undefined>>({}),[items,setItems]=useState<Layer[]>([]),[index,select]=useState(0),[split,setSplit]=useState(50);
  const [busy,setBusy]=useState(false),[error,notify]=useState("");
+ const [pilotEvidence,setPilotEvidence]=useState<SpacePilotEvidence|null>(null);
  const [compareAll,setCompareAll]=useState(false);
  const [designView,setDesignView]=useState<{blob:Blob;preview:string;tier:number}>();
  const [references,setReferences]=useState<{blob:Blob;preview:string}[]>([]);
@@ -164,7 +167,7 @@ export default function SpaceDesignWorkspace({localPreview=false,initialLang="en
  async function furnish(){
   if(localPreview||!base||busy||!pilot)return;
   if(!confirm(t("Owner test: send this original photo and selected reference images to OpenAI for one paid edit, billed to the project. This replaces the preview and objects. Confirm you have permission to use the photo.","Yönetici testi. Orijinal fotoğraf ve seçili referanslar tek ücretli düzenleme için OpenAI’a gönderilecek. Maliyet projeye aittir. Önizleme ve nesneler değişecek. Fotoğrafı kullanma izniniz varsa onaylayın.")))return;
-  setBusy(true);notify("");
+  setBusy(true);notify("");setPilotEvidence(null);
   try{
    const c=document.createElement("canvas"),k=Math.min(1,1800/Math.max(base.width,base.height));c.width=Math.round(base.width*k);c.height=Math.round(base.height*k);
    c.getContext("2d")!.drawImage(base,0,0,c.width,c.height);
@@ -175,6 +178,7 @@ export default function SpaceDesignWorkspace({localPreview=false,initialLang="en
    if(designView?.tier===tier)payload.append("designView",designView.blob,"design-view.jpg");
    const params=new URLSearchParams({property:properties[property][0],room:rooms[room][0],style:styles[style][0],level:level.id,market,regionalStyle});
    const r=await fetch("/api/studio/real-estate?"+params,{method:"POST",headers:{"x-stage-confirm":"one-paid-edit","x-space-keep":encodeURIComponent(keep),"x-space-replace":encodeURIComponent(replace),"x-space-colors":palette},body:references.length||designView?.tier===tier?payload:body});
+   setPilotEvidence(parsePilotEvidence(r.headers));
    if(!r.ok)throw Error();
    const url=URL.createObjectURL(await r.blob());
    try{const img=new Image();img.src=url;await img.decode();setAfter(img);setItems([]);select(0);setSplit(50)}finally{URL.revokeObjectURL(url)}
@@ -261,6 +265,7 @@ export default function SpaceDesignWorkspace({localPreview=false,initialLang="en
  </div>
  <div hidden={step!==2}><SpaceDeliveryConfigurator lang={lang} configuration={configuration} sources={sourcePlans}/></div>
  <div className={css.status} role="status">{busy?t("Loading…","Yükleniyor…"):error}</div>
+ {pilot&&!localPreview&&pilotEvidence&&<section className={css.pilotEvidence} aria-live="polite"><strong>{pilotCopy[lang][0]}</strong><dl>{([["generationMicroUsd",1],["reviewMicroUsd",2],["totalMicroUsd",3]] as const).map(([key,label])=><div key={key}><dt>{pilotCopy[lang][label]}</dt><dd>{pilotEvidence[key]===null?pilotCopy[lang][8]:new Intl.NumberFormat(lang,{style:"currency",currency:"USD",minimumFractionDigits:4,maximumFractionDigits:6}).format(pilotEvidence[key]!/1000000)}</dd></div>)}<div><dt>{pilotCopy[lang][4]}</dt><dd>{pilotCopy[lang][pilotEvidence.geometry==="approved"?5:pilotEvidence.geometry==="rejected"?6:7]}</dd></div></dl></section>}
  <div className={css.controls}>{step>0&&<button type="button" className={css.secondary} onClick={()=>setStep(n=>n-1)}>{ui("previous")}</button>}{step<2&&<button type="button" onClick={()=>setStep(n=>n+1)}>{ui("next")} →</button>}</div>
  </div>
  <section className={css.previewPanel}><div className={css.previewHeading}><h2>{ui("sampleTitle")}</h2><span>{ui("preview")}</span></div>

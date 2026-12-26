@@ -3,7 +3,8 @@ import {spaceDesignPrompt,spaceDesignViewPrompt} from "@/lib/space-design-prompt
 import {spaceMarkets,marketDesignPrompt} from "@/lib/space-design-markets";
 import {isSpaceSelection} from "@/lib/space-design-options";
 import {levels} from "@/lib/staging-levels";
-import {publicProviderRates} from "@/lib/provider-public-rates";
+import {publicProviderRates,estimateImageUsage} from "@/lib/provider-public-rates";
+import {spacePilotEvidence,pilotEvidenceHeaders} from "@/lib/space-design-pilot-evidence";
 import {requireAdminPermission} from "@/lib/admin-guard";
 import {optionalProviderEnv} from "@/lib/providers/env";
 import {rateLimit} from "@/lib/security";
@@ -33,6 +34,9 @@ export async function POST(req:Request){
  let preferences;try{preferences={keep:decodeURIComponent(keep),replace:decodeURIComponent(replace),brandColors};}catch{return reply(400)}
  if(preferences.keep.length>300||preferences.replace.length>300|| (brandColors&&!/^#[0-9a-f]{6}(,#[0-9a-f]{6}){0,4}$/i.test(brandColors)))return reply(400);
  if(!rateLimit({key:"owner-staging",limit:3,windowMs:60000}).allowed)return reply(429);
+ let imageCost:number|null=null,reviewCost:number|null=null,geometryApproved:boolean|null=null,providerStarted=false;
+ function evidence(){return spacePilotEvidence(imageCost,reviewCost,geometryApproved)}
+ function pilotReply(status:number){return Response.json({available:false},{status,headers:{"Cache-Control":"private,no-store",...pilotEvidenceHeaders(evidence())}})}
  try{
   const multipart=req.headers.get("content-type")?.startsWith("multipart/form-data;");
   const payload= multipart?await req.formData():null;
@@ -60,22 +64,27 @@ export async function POST(req:Request){
   }
   form.set("model",publicProviderRates.image.model);form.set("quality","medium");form.set("output_format","png");form.set("size",w+"x"+h);
   form.set("prompt",spaceDesignPrompt(property,room,style,level.brief,preferences)+" "+regional+(view instanceof Blob?" "+spaceDesignViewPrompt():refs.length?" First image is the original space. Subsequent images are movable furnishing references only. Preserve the first image architecture; do not copy reference backgrounds or text.":""));
+  providerStarted=true;
   const r=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+optionalProviderEnv("openai")},body:form,signal:AbortSignal.timeout(100000),redirect:"error"});
-  if(!r.ok)return reply(502);
-  const b=(await r.json()).data?.[0]?.b64_json;
-  if(typeof b!=="string"||b.length>32000000)return reply(502);
+  if(!r.ok)return pilotReply(502);
+  const response=await r.json();
+  imageCost=estimateImageUsage(response.usage)?.estimatedMicroUsd??null;
+  const b=response.data?.[0]?.b64_json;
+  if(typeof b!=="string"||b.length>32000000)return pilotReply(502);
   const output=sharp(Buffer.from(b,"base64"),{limitInputPixels:2000000}),meta=await output.metadata();
-  if(meta.width!==w||meta.height!==h)return reply(502);
+  if(meta.width!==w||meta.height!==h)return pilotReply(502);
   // Only a permanently watermarked preview leaves this owner-test endpoint.
   // Clean commercial output must use a separate settled-credit delivery path.
   const clean=await output.extract({left:Math.floor((w-width)/2),top:Math.floor((h-height)/2),width,height}).png().toBuffer();
   const quality=await reviewSpaceImages(raw,clean);
-  if(!quality.approved)return reply(422);
+  reviewCost=quality.costEstimate?.estimatedMicroUsd??null;
+  geometryApproved=quality.approved;
+  if(!quality.approved)return pilotReply(422);
   const preview=await sharp(clean).resize({width:480,height:480,fit:"inside",withoutEnlargement:true}).png().toBuffer();
   const pm=await sharp(preview).metadata(),pw=pm.width!,ph=pm.height!;
   const marks=Array.from({length:5},(_,i)=>'<text x="50%" y="'+(15+i*19)+'%" text-anchor="middle" fill="white" stroke="#333" stroke-width="0.7" font-size="'+Math.max(12,Math.floor(pw/17))+'" font-weight="bold" opacity="0.72">CRELAVO PREVIEW</text>').join("");
   const overlay=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="'+pw+'" height="'+ph+'">'+marks+'</svg>');
   const jpg=await sharp(preview).composite([{input:overlay}]).jpeg({quality:75}).toBuffer();
-  return new Response(new Uint8Array(jpg),{headers:{"Content-Type":"image/jpeg","Cache-Control":"private,no-store"}});
- }catch{return reply(502)}
+  return new Response(new Uint8Array(jpg),{headers:{"Content-Type":"image/jpeg","Cache-Control":"private,no-store",...pilotEvidenceHeaders(evidence())}});
+ }catch{return providerStarted?pilotReply(502):reply(502)}
 }
