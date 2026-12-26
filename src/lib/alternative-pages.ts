@@ -36,6 +36,143 @@ const commonComparison = (competitor: string): AlternativeComparisonRow[] => [
 
 export const alternativePages: AlternativePage[] = [
 {
+  "slug": "topview-alternative",
+  "competitor": "Topview",
+  "category": "AI video production",
+  "title": "Topview alternative",
+  "metaTitle": "Topview vs Crelavo: AI Video Tools Compared",
+  "metaDescription": "Compare Topview and Crelavo for product-focused marketing videos, creative workflows, pricing and output requirements.",
+  "h1": "Topview vs Crelavo: Features and Alternatives",
+  "summary": "Topview is an option for product-focused marketing videos. Crelavo offers product campaign planning and creative workflows. Compare available models, output formats, review steps and costs before choosing.",
+  "bestFor": "Teams evaluating product-focused marketing videos",
+  "competitorFit": "product-focused marketing videos",
+  "crelavoFit": "Consider Crelavo for product campaign briefs and related creative requests; check current availability.",
+  "primaryKeyword": "Topview alternative",
+  "secondaryKeywords": [
+    "Topview",
+    "topview.ai",
+    "Topview pricing",
+    "Topview vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "Compare the production workflow",
+      "body": "For a product campaign, compare how each workflow accepts product references, preserves packaging and supports revisions.",
+      "bullets": [
+        "Use authorized product references",
+        "Review output quality",
+        "Confirm commercial terms"
+      ]
+    },
+    {
+      "title": "Check current plans and limits",
+      "body": "Consult https://topview.ai/ for current product documentation and plan details. Compare the actual production quote in Crelavo before ordering.",
+      "bullets": [
+        "Generation quotas",
+        "Export options",
+        "Revision costs"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow focus",
+      "competitor": "product-focused marketing videos",
+      "crelavo": "Product campaign planning and related creative workflows."
+    },
+    {
+      "feature": "Pricing",
+      "competitor": "Check the official website for current terms.",
+      "crelavo": "Check the current pricing page and production quote."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How do I compare Topview and Crelavo?",
+      "answer": "For a product campaign, compare how each workflow accepts product references, preserves packaging and supports revisions."
+    },
+    {
+      "question": "Does Crelavo offer an alternative to Topview?",
+      "answer": "Check the required deliverables and available Studio workflows before choosing; feature parity is not assumed."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "higgsfield-alternative",
+    "openart-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
+{
+  "slug": "pollo-ai-alternative",
+  "competitor": "Pollo AI",
+  "category": "AI video production",
+  "title": "Pollo AI alternative",
+  "metaTitle": "Pollo AI vs Crelavo: AI Video Tools Compared",
+  "metaDescription": "Compare Pollo AI and Crelavo for AI image and video generation, creative workflows, pricing and output requirements.",
+  "h1": "Pollo AI vs Crelavo: Features and Alternatives",
+  "summary": "Pollo AI is an option for AI image and video generation. Crelavo offers product campaign planning and creative workflows. Compare available models, output formats, review steps and costs before choosing.",
+  "bestFor": "Teams evaluating AI image and video generation",
+  "competitorFit": "AI image and video generation",
+  "crelavoFit": "Consider Crelavo for product campaign briefs and related creative requests; check current availability.",
+  "primaryKeyword": "Pollo AI alternative",
+  "secondaryKeywords": [
+    "Pollo AI",
+    "pollo.ai",
+    "Pollo AI pricing",
+    "Pollo AI vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "Compare the production workflow",
+      "body": "For image-to-video work, compare the selected model, reference fidelity, clip duration, resolution and total generation cost.",
+      "bullets": [
+        "Use authorized product references",
+        "Review output quality",
+        "Confirm commercial terms"
+      ]
+    },
+    {
+      "title": "Check current plans and limits",
+      "body": "Consult https://pollo.ai/ for current product documentation and plan details. Compare the actual production quote in Crelavo before ordering.",
+      "bullets": [
+        "Generation quotas",
+        "Export options",
+        "Revision costs"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow focus",
+      "competitor": "AI image and video generation",
+      "crelavo": "Product campaign planning and related creative workflows."
+    },
+    {
+      "feature": "Pricing",
+      "competitor": "Check the official website for current terms.",
+      "crelavo": "Check the current pricing page and production quote."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How do I compare Pollo AI and Crelavo?",
+      "answer": "For image-to-video work, compare the selected model, reference fidelity, clip duration, resolution and total generation cost."
+    },
+    {
+      "question": "Does Crelavo offer an alternative to Pollo AI?",
+      "answer": "Check the required deliverables and available Studio workflows before choosing; feature parity is not assumed."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "higgsfield-alternative",
+    "openart-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
+
+{
   "slug": "higgsfield-alternative",
   "competitor": "Higgsfield",
   "category": "AI creative production",
