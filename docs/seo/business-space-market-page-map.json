@@ -312,12 +312,14 @@
       "turkishPath": "/tr/alternatives/superside-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/superside-alternative",
+      "frenchPath": "/fr/alternatives/superside-alternative"
     },
     {
       "keyword": "design pickle",
@@ -354,12 +356,14 @@
       "turkishPath": "/tr/alternatives/design-pickle-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/design-pickle-alternative",
+      "frenchPath": "/fr/alternatives/design-pickle-alternative"
     },
     {
       "keyword": "soona",
@@ -396,12 +400,14 @@
       "turkishPath": "/tr/alternatives/soona-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/soona-alternative",
+      "frenchPath": "/fr/alternatives/soona-alternative"
     },
     {
       "keyword": "penji",
@@ -438,12 +444,14 @@
       "turkishPath": "/tr/alternatives/penji-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/penji-alternative",
+      "frenchPath": "/fr/alternatives/penji-alternative"
     },
     {
       "keyword": "kimp",
@@ -480,12 +488,14 @@
       "turkishPath": "/tr/alternatives/kimp-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/kimp-alternative",
+      "frenchPath": "/fr/alternatives/kimp-alternative"
     },
     {
       "keyword": "manypixels",
@@ -522,12 +532,14 @@
       "turkishPath": "/tr/alternatives/manypixels-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/manypixels-alternative",
+      "frenchPath": "/fr/alternatives/manypixels-alternative"
     },
     {
       "keyword": "billo",
@@ -564,12 +576,14 @@
       "turkishPath": "/tr/alternatives/billo-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/billo-alternative",
+      "frenchPath": "/fr/alternatives/billo-alternative"
     },
     {
       "keyword": "insense",
@@ -606,12 +620,14 @@
       "turkishPath": "/tr/alternatives/insense-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/insense-alternative",
+      "frenchPath": "/fr/alternatives/insense-alternative"
     },
     {
       "keyword": "cohley",
@@ -648,12 +664,14 @@
       "turkishPath": "/tr/alternatives/cohley-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/cohley-alternative",
+      "frenchPath": "/fr/alternatives/cohley-alternative"
     },
     {
       "keyword": "influee",
@@ -690,12 +708,14 @@
       "turkishPath": "/tr/alternatives/influee-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/influee-alternative",
+      "frenchPath": "/fr/alternatives/influee-alternative"
     },
     {
       "keyword": "flocksy",
@@ -732,12 +752,14 @@
       "turkishPath": "/tr/alternatives/flocksy-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/flocksy-alternative",
+      "frenchPath": "/fr/alternatives/flocksy-alternative"
     },
     {
       "keyword": "nolimit creatives",
@@ -774,12 +796,14 @@
       "turkishPath": "/tr/alternatives/nolimit-creatives-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/nolimit-creatives-alternative",
+      "frenchPath": "/fr/alternatives/nolimit-creatives-alternative"
     },
     {
       "keyword": "video husky",
@@ -816,12 +840,14 @@
       "turkishPath": "/tr/alternatives/video-husky-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/video-husky-alternative",
+      "frenchPath": "/fr/alternatives/video-husky-alternative"
     },
     {
       "keyword": "creatify",
@@ -855,12 +881,14 @@
       "turkishPath": "/tr/alternatives/creatify-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/creatify-alternative",
+      "frenchPath": "/fr/alternatives/creatify-alternative"
     },
     {
       "keyword": "arcads",
@@ -894,12 +922,14 @@
       "turkishPath": "/tr/alternatives/arcads-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/arcads-alternative",
+      "frenchPath": "/fr/alternatives/arcads-alternative"
     },
     {
       "keyword": "topview",
@@ -933,12 +963,14 @@
       "turkishPath": "/tr/alternatives/topview-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/topview-alternative",
+      "frenchPath": "/fr/alternatives/topview-alternative"
     },
     {
       "keyword": "adcreative ai",
@@ -972,12 +1004,14 @@
       "turkishPath": "/tr/alternatives/adcreative-ai-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/adcreative-ai-alternative",
+      "frenchPath": "/fr/alternatives/adcreative-ai-alternative"
     },
     {
       "keyword": "pippit",
@@ -1011,12 +1045,14 @@
       "turkishPath": "/tr/alternatives/pippit-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/pippit-alternative",
+      "frenchPath": "/fr/alternatives/pippit-alternative"
     },
     {
       "keyword": "flair ai",
@@ -1053,12 +1089,14 @@
       "turkishPath": "/tr/alternatives/flair-ai-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/flair-ai-alternative",
+      "frenchPath": "/fr/alternatives/flair-ai-alternative"
     },
     {
       "keyword": "photoroom",
@@ -1092,12 +1130,14 @@
       "turkishPath": "/tr/alternatives/photoroom-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/photoroom-alternative",
+      "frenchPath": "/fr/alternatives/photoroom-alternative"
     },
     {
       "keyword": "reimaginehome",
@@ -1131,12 +1171,14 @@
       "turkishPath": "/tr/alternatives/reimaginehome-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/reimaginehome-alternative",
+      "frenchPath": "/fr/alternatives/reimaginehome-alternative"
     },
     {
       "keyword": "roomgpt",
@@ -1170,12 +1212,14 @@
       "turkishPath": "/tr/alternatives/roomgpt-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/roomgpt-alternative",
+      "frenchPath": "/fr/alternatives/roomgpt-alternative"
     },
     {
       "keyword": "interior ai",
@@ -1209,12 +1253,14 @@
       "turkishPath": "/tr/alternatives/interior-ai-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/interior-ai-alternative",
+      "frenchPath": "/fr/alternatives/interior-ai-alternative"
     },
     {
       "keyword": "virtual staging ai",
@@ -1248,12 +1294,14 @@
       "turkishPath": "/tr/alternatives/virtual-staging-ai-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/virtual-staging-ai-alternative",
+      "frenchPath": "/fr/alternatives/virtual-staging-ai-alternative"
     },
     {
       "keyword": "collov ai",
@@ -1287,12 +1335,14 @@
       "turkishPath": "/tr/alternatives/collov-ai-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/collov-ai-alternative",
+      "frenchPath": "/fr/alternatives/collov-ai-alternative"
     },
     {
       "keyword": "planner 5d",
@@ -1326,12 +1376,14 @@
       "turkishPath": "/tr/alternatives/planner-5d-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/planner-5d-alternative",
+      "frenchPath": "/fr/alternatives/planner-5d-alternative"
     },
     {
       "keyword": "homestyler",
@@ -1365,12 +1417,14 @@
       "turkishPath": "/tr/alternatives/homestyler-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/homestyler-alternative",
+      "frenchPath": "/fr/alternatives/homestyler-alternative"
     },
     {
       "keyword": "foyr neo",
@@ -1404,12 +1458,14 @@
       "turkishPath": "/tr/alternatives/foyr-neo-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/foyr-neo-alternative",
+      "frenchPath": "/fr/alternatives/foyr-neo-alternative"
     },
     {
       "keyword": "coohom",
@@ -1443,12 +1499,14 @@
       "turkishPath": "/tr/alternatives/coohom-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/coohom-alternative",
+      "frenchPath": "/fr/alternatives/coohom-alternative"
     },
     {
       "keyword": "decormatters",
@@ -1482,12 +1540,14 @@
       "turkishPath": "/tr/alternatives/decormatters-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/decormatters-alternative",
+      "frenchPath": "/fr/alternatives/decormatters-alternative"
     },
     {
       "keyword": "homedesigns ai",
@@ -1521,12 +1581,14 @@
       "turkishPath": "/tr/alternatives/homedesigns-ai-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/homedesigns-ai-alternative",
+      "frenchPath": "/fr/alternatives/homedesigns-ai-alternative"
     },
     {
       "keyword": "ai room planner",
@@ -1560,12 +1622,14 @@
       "turkishPath": "/tr/alternatives/ai-room-planner-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "draft route, noindex",
-        "fr": "draft route, noindex",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "draft route, noindex",
         "zh": "draft route, noindex",
         "ar": "draft route, noindex"
-      }
+      },
+      "germanPath": "/de/alternatives/ai-room-planner-alternative",
+      "frenchPath": "/fr/alternatives/ai-room-planner-alternative"
     },
     {
       "keyword": "sofabrain",
@@ -1602,12 +1666,14 @@
       "turkishPath": "/tr/alternatives/sofabrain-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/sofabrain-alternative",
+      "frenchPath": "/fr/alternatives/sofabrain-alternative"
     },
     {
       "keyword": "spacely ai",
@@ -1644,12 +1710,14 @@
       "turkishPath": "/tr/alternatives/spacely-ai-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/spacely-ai-alternative",
+      "frenchPath": "/fr/alternatives/spacely-ai-alternative"
     },
     {
       "keyword": "mnml ai",
@@ -1686,12 +1754,14 @@
       "turkishPath": "/tr/alternatives/mnml-ai-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/mnml-ai-alternative",
+      "frenchPath": "/fr/alternatives/mnml-ai-alternative"
     },
     {
       "keyword": "promeai",
@@ -1728,12 +1798,14 @@
       "turkishPath": "/tr/alternatives/promeai-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/promeai-alternative",
+      "frenchPath": "/fr/alternatives/promeai-alternative"
     },
     {
       "keyword": "apply design",
@@ -1770,12 +1842,14 @@
       "turkishPath": "/tr/alternatives/apply-design-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/apply-design-alternative",
+      "frenchPath": "/fr/alternatives/apply-design-alternative"
     },
     {
       "keyword": "styldod",
@@ -1812,12 +1886,14 @@
       "turkishPath": "/tr/alternatives/styldod-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/styldod-alternative",
+      "frenchPath": "/fr/alternatives/styldod-alternative"
     },
     {
       "keyword": "boxbrownie",
@@ -1854,12 +1930,14 @@
       "turkishPath": "/tr/alternatives/boxbrownie-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/boxbrownie-alternative",
+      "frenchPath": "/fr/alternatives/boxbrownie-alternative"
     },
     {
       "keyword": "roomstage",
@@ -1896,12 +1974,14 @@
       "turkishPath": "/tr/alternatives/roomstage-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/roomstage-alternative",
+      "frenchPath": "/fr/alternatives/roomstage-alternative"
     },
     {
       "keyword": "homebyme",
@@ -1938,12 +2018,14 @@
       "turkishPath": "/tr/alternatives/homebyme-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/homebyme-alternative",
+      "frenchPath": "/fr/alternatives/homebyme-alternative"
     },
     {
       "keyword": "archivinci",
@@ -1980,12 +2062,14 @@
       "turkishPath": "/tr/alternatives/archivinci-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/archivinci-alternative",
+      "frenchPath": "/fr/alternatives/archivinci-alternative"
     },
     {
       "keyword": "ai homedesign",
@@ -2022,12 +2106,14 @@
       "turkishPath": "/tr/alternatives/ai-homedesign-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/ai-homedesign-alternative",
+      "frenchPath": "/fr/alternatives/ai-homedesign-alternative"
     },
     {
       "keyword": "decor8 ai",
@@ -2064,12 +2150,14 @@
       "turkishPath": "/tr/alternatives/decor8-ai-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/decor8-ai-alternative",
+      "frenchPath": "/fr/alternatives/decor8-ai-alternative"
     },
     {
       "keyword": "paintit ai",
@@ -2106,12 +2194,14 @@
       "turkishPath": "/tr/alternatives/paintit-ai-alternative",
       "localizedSourceStatus": {
         "tr": "indexable in source; deployment unverified",
-        "de": "not yet localized",
-        "fr": "not yet localized",
+        "de": "indexable in source; deployment unverified",
+        "fr": "indexable in source; deployment unverified",
         "es": "not yet localized",
         "zh": "not yet localized",
         "ar": "not yet localized"
-      }
+      },
+      "germanPath": "/de/alternatives/paintit-ai-alternative",
+      "frenchPath": "/fr/alternatives/paintit-ai-alternative"
     }
   ]
 }
