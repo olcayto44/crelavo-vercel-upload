@@ -1,3 +1,4 @@
+import {CategoryResearchGuide} from "./CategoryResearchGuide";
 import {businessCheckoutLinks} from "@/lib/business-checkout";
 import type { Metadata } from "next";
 import { Header } from "./Header";
@@ -111,7 +112,7 @@ export function BusinessLanding({locale}: {locale: BusinessLocale}) {
           <h3>{guide[2]}</h3><p>{guide[3]}</p>
           <h3>{guide[4]}</h3><p>{guide[5]}</p>
           <h3>{guide[6]}</h3><p>{guide[7]}</p>
-        </section>{locale==="en"&&<section className="card" style={{marginBlock:24}}><h2>Compare ecommerce creative services</h2><p>Compare subscription design, creator-made UGC and AI product content against your campaign brief.</p><ul>{[["superside","Superside"],["soona","soona"],["billo","Billo"],["flair-ai","Flair.ai"]].map(([slug,name])=><li key={slug}><a href={"/alternatives/"+slug+"-alternative"}>{name} vs Crelavo</a></li>)}</ul><a href="/alternatives">All tool and service comparisons</a></section>}<aside className="card" style={{marginBlock:24}}><p>{permission}</p><a className="btn secondary" href={"mailto:business@crelavo.com?subject="+encodeURIComponent("Crelavo Business opt-in · "+locale)+"&body="+encodeURIComponent(permission)}>{label}</a><p>{help}</p></aside>
+        </section><CategoryResearchGuide locale={locale} category="business"/><aside className="card" style={{marginBlock:24}}><p>{permission}</p><a className="btn secondary" href={"mailto:business@crelavo.com?subject="+encodeURIComponent("Crelavo Business opt-in · "+locale)+"&body="+encodeURIComponent(permission)}>{label}</a><p>{help}</p></aside>
         {manualServiceEnabled() && <a className="btn" href="/dashboard/business">Crelavo Business · {businessCopy[locale].title}</a>}
       </div>
     </main>
