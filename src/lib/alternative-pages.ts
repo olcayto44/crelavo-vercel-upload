@@ -36,6 +36,150 @@ const commonComparison = (competitor: string): AlternativeComparisonRow[] => [
 
 export const alternativePages: AlternativePage[] = [
 {
+  "slug": "elevenlabs-alternative",
+  "competitor": "ElevenLabs",
+  "category": "Creative tools",
+  "title": "ElevenLabs alternative",
+  "metaTitle": "ElevenLabs vs Crelavo: Features and Alternatives",
+  "metaDescription": "Compare ElevenLabs and Crelavo for synthetic speech, narration and voice workflows, output requirements and pricing considerations.",
+  "h1": "ElevenLabs vs Crelavo: Features and Alternatives",
+  "summary": "Compare ElevenLabs for synthetic speech, narration and voice workflows with Crelavo's campaign planning and creative workflows. Check current availability and output requirements.",
+  "bestFor": "Teams evaluating synthetic speech, narration and voice workflows",
+  "competitorFit": "synthetic speech, narration and voice workflows",
+  "crelavoFit": "Campaign planning and related creative workflows; confirm availability.",
+  "primaryKeyword": "ElevenLabs alternative",
+  "secondaryKeywords": [
+    "ElevenLabs",
+    "elevenlabs.io",
+    "ElevenLabs pricing",
+    "ElevenLabs vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "Compare your workflow",
+      "body": "Evaluate synthetic speech, narration and voice workflows against your actual creative brief. Consult https://elevenlabs.io/ for current features and terms.",
+      "bullets": [
+        "Review output quality",
+        "Confirm usage rights",
+        "Check total cost"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow focus",
+      "competitor": "synthetic speech, narration and voice workflows",
+      "crelavo": "Check available Studio workflows."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How should I compare ElevenLabs and Crelavo?",
+      "answer": "Compare output requirements, current features and total cost."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
+{
+  "slug": "capcut-alternative",
+  "competitor": "CapCut",
+  "category": "Creative tools",
+  "title": "CapCut alternative",
+  "metaTitle": "CapCut vs Crelavo: Features and Alternatives",
+  "metaDescription": "Compare CapCut and Crelavo for video editing, captions and AI-assisted clip creation, output requirements and pricing considerations.",
+  "h1": "CapCut vs Crelavo: Features and Alternatives",
+  "summary": "Compare CapCut for video editing, captions and AI-assisted clip creation with Crelavo's campaign planning and creative workflows. Check current availability and output requirements.",
+  "bestFor": "Teams evaluating video editing, captions and AI-assisted clip creation",
+  "competitorFit": "video editing, captions and AI-assisted clip creation",
+  "crelavoFit": "Campaign planning and related creative workflows; confirm availability.",
+  "primaryKeyword": "CapCut alternative",
+  "secondaryKeywords": [
+    "CapCut",
+    "capcut.com",
+    "CapCut pricing",
+    "CapCut vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "Compare your workflow",
+      "body": "Evaluate video editing, captions and AI-assisted clip creation against your actual creative brief. Consult https://capcut.com/ for current features and terms.",
+      "bullets": [
+        "Review output quality",
+        "Confirm usage rights",
+        "Check total cost"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow focus",
+      "competitor": "video editing, captions and AI-assisted clip creation",
+      "crelavo": "Check available Studio workflows."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How should I compare CapCut and Crelavo?",
+      "answer": "Compare output requirements, current features and total cost."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
+{
+  "slug": "kling-alternative",
+  "competitor": "Kling AI",
+  "category": "Creative tools",
+  "title": "Kling AI alternative",
+  "metaTitle": "Kling AI vs Crelavo: Features and Alternatives",
+  "metaDescription": "Compare Kling AI and Crelavo for text and image to video with camera direction and reference assets, output requirements and pricing considerations.",
+  "h1": "Kling AI vs Crelavo: Features and Alternatives",
+  "summary": "Compare Kling AI for text and image to video with camera direction and reference assets with Crelavo's campaign planning and creative workflows. Check current availability and output requirements.",
+  "bestFor": "Teams evaluating text and image to video with camera direction and reference assets",
+  "competitorFit": "text and image to video with camera direction and reference assets",
+  "crelavoFit": "Campaign planning and related creative workflows; confirm availability.",
+  "primaryKeyword": "Kling AI alternative",
+  "secondaryKeywords": [
+    "Kling AI",
+    "kling.ai",
+    "Kling AI pricing",
+    "Kling AI vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "Compare your workflow",
+      "body": "Evaluate text and image to video with camera direction and reference assets against your actual creative brief. Consult https://kling.ai/ for current features and terms.",
+      "bullets": [
+        "Review output quality",
+        "Confirm usage rights",
+        "Check total cost"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Workflow focus",
+      "competitor": "text and image to video with camera direction and reference assets",
+      "crelavo": "Check available Studio workflows."
+    }
+  ],
+  "faq": [
+    {
+      "question": "How should I compare Kling AI and Crelavo?",
+      "answer": "Compare output requirements, current features and total cost."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
+{
   "slug": "arcads-alternative",
   "competitor": "Arcads",
   "category": "AI video production",
@@ -464,9 +608,9 @@ export const alternativePages: AlternativePage[] = [
     competitor: "Canva",
     category: "Design and creative production",
     title: "Canva alternative",
-    metaTitle: "Canva Alternative for AI Product Videos and Campaign Assets | Crelavo",
+    metaTitle: "Canva vs Crelavo: Features and Alternatives",
     metaDescription: "Compare Crelavo as a Canva alternative for ecommerce product videos, AI campaign assets, websites, apps, brand kits and AI + human QA creative delivery.",
-    h1: "Canva alternative for AI product videos, ecommerce campaigns and AI + human QA creative delivery",
+    h1: "Canva vs Crelavo: Features and Alternatives",
     summary: "Crelavo is a Canva alternative for teams that need more than design templates: product videos, ecommerce campaign assets, websites, app concepts, brand kits and production delivery can start from one request.",
     bestFor: "ecommerce sellers, agencies and founders who want campaign production instead of only template-based design",
     competitorFit: "Canva is useful for fast design templates, social graphics, presentations and brand visuals.",
@@ -667,9 +811,9 @@ export const alternativePages: AlternativePage[] = [
     competitor: "InVideo",
     category: "AI video editing and creation",
     title: "InVideo alternative",
-    metaTitle: "InVideo Alternative for Ecommerce Product Videos | Crelavo",
+    metaTitle: "Invideo vs Crelavo: Features and Alternatives",
     metaDescription: "Compare Crelavo as an InVideo alternative for AI product videos, ecommerce ad campaigns, creative assets, landing pages and AI + human QA delivery.",
-    h1: "InVideo alternative for ecommerce product videos and campaign-ready creative assets",
+    h1: "Invideo vs Crelavo: Features and Alternatives",
     summary: "Crelavo is an InVideo alternative for teams that need product video generation connected to ecommerce campaign planning, website/app production, captions, hooks and delivery.",
     bestFor: "sellers, creators and agencies that want AI video plus campaign output",
     competitorFit: "InVideo is useful for self-serve video creation, editing and template-led marketing content.",
@@ -692,9 +836,9 @@ export const alternativePages: AlternativePage[] = [
     competitor: "AdCreative.ai",
     category: "AI ad creative",
     title: "AdCreative.ai alternative",
-    metaTitle: "AdCreative.ai Alternative for Product Videos and Campaign Assets | Crelavo",
+    metaTitle: "AdCreative.ai vs Crelavo: Features and Alternatives",
     metaDescription: "Crelavo is an AdCreative.ai alternative for AI product videos, ecommerce campaign assets, ad hooks, landing pages, websites and AI + human QA delivery.",
-    h1: "AdCreative.ai alternative for product videos, ecommerce campaigns and creative production",
+    h1: "AdCreative.ai vs Crelavo: Features and Alternatives",
     summary: "Crelavo is an AdCreative.ai alternative for teams that want ad creative connected to product videos, ecommerce pages, hooks, landing copy, website/app assets and delivery workflows.",
     bestFor: "teams that need ad creative plus production assets, not only static ad variations",
     competitorFit: "AdCreative.ai is associated with AI ad creatives, ad copy and performance-focused design variations.",
