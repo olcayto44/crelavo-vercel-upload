@@ -1,0 +1,2576 @@
+{
+  "date": "2026-12-27",
+  "source": "Google Ads via Supermetrics",
+  "language": "en",
+  "notes": "Brand query estimates; bid micros currency unverified; not actual CPC or organic difficulty.",
+  "markets": [
+    {
+      "location": "NL",
+      "rows": [
+        {
+          "keyword": "superside",
+          "avg_monthly_searches": "210",
+          "competition": "MEDIUM",
+          "low_bid_micros": "272623611",
+          "high_bid_micros": "1383581908"
+        },
+        {
+          "keyword": "design pickle",
+          "avg_monthly_searches": "20",
+          "competition": "MEDIUM",
+          "low_bid_micros": "69211386",
+          "high_bid_micros": "1032497999"
+        },
+        {
+          "keyword": "soona",
+          "avg_monthly_searches": "30",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "penji",
+          "avg_monthly_searches": "30",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "kimp",
+          "avg_monthly_searches": "30",
+          "competition": "LOW",
+          "low_bid_micros": "456761524",
+          "high_bid_micros": "6917442131"
+        },
+        {
+          "keyword": "manypixels",
+          "avg_monthly_searches": "30",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "billo",
+          "avg_monthly_searches": "210",
+          "competition": "LOW",
+          "low_bid_micros": "59628359",
+          "high_bid_micros": "357744501"
+        },
+        {
+          "keyword": "insense",
+          "avg_monthly_searches": "720",
+          "competition": "LOW",
+          "low_bid_micros": "3097493",
+          "high_bid_micros": "248400640"
+        },
+        {
+          "keyword": "cohley",
+          "avg_monthly_searches": "50",
+          "competition": "LOW",
+          "low_bid_micros": "50485177",
+          "high_bid_micros": "363736707"
+        },
+        {
+          "keyword": "influee",
+          "avg_monthly_searches": "1600",
+          "competition": "LOW",
+          "low_bid_micros": "34072433",
+          "high_bid_micros": "290017537"
+        },
+        {
+          "keyword": "flocksy",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "nolimit creatives",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "video husky",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "creatify",
+          "avg_monthly_searches": "480",
+          "competition": "MEDIUM",
+          "low_bid_micros": "103249799",
+          "high_bid_micros": "408512118"
+        },
+        {
+          "keyword": "arcads",
+          "avg_monthly_searches": "880",
+          "competition": "MEDIUM",
+          "low_bid_micros": "54524670",
+          "high_bid_micros": "432457967"
+        },
+        {
+          "keyword": "topview",
+          "avg_monthly_searches": "320",
+          "competition": "LOW",
+          "low_bid_micros": "49395375",
+          "high_bid_micros": "363466966"
+        },
+        {
+          "keyword": "adcreative ai",
+          "avg_monthly_searches": "320",
+          "competition": "MEDIUM",
+          "low_bid_micros": "170823696",
+          "high_bid_micros": "829345758"
+        },
+        {
+          "keyword": "pippit",
+          "avg_monthly_searches": "480",
+          "competition": "LOW",
+          "low_bid_micros": "42689817",
+          "high_bid_micros": "230002764"
+        },
+        {
+          "keyword": "flair ai",
+          "avg_monthly_searches": "210",
+          "competition": "MEDIUM",
+          "low_bid_micros": "65498265",
+          "high_bid_micros": "330527028"
+        },
+        {
+          "keyword": "photoroom",
+          "avg_monthly_searches": "5400",
+          "competition": "LOW",
+          "low_bid_micros": "17552465",
+          "high_bid_micros": "141783761"
+        },
+        {
+          "keyword": "reimaginehome",
+          "avg_monthly_searches": "90",
+          "competition": "MEDIUM",
+          "low_bid_micros": "18613357",
+          "high_bid_micros": "100134288"
+        },
+        {
+          "keyword": "roomgpt",
+          "avg_monthly_searches": "880",
+          "competition": "MEDIUM",
+          "low_bid_micros": "3207300",
+          "high_bid_micros": "62738192"
+        },
+        {
+          "keyword": "interior ai",
+          "avg_monthly_searches": "320",
+          "competition": "MEDIUM",
+          "low_bid_micros": "29380298",
+          "high_bid_micros": "93306895"
+        },
+        {
+          "keyword": "virtual staging ai",
+          "avg_monthly_searches": "30",
+          "competition": "MEDIUM",
+          "low_bid_micros": "13433057",
+          "high_bid_micros": "85209014"
+        },
+        {
+          "keyword": "collov ai",
+          "avg_monthly_searches": "40",
+          "competition": "MEDIUM",
+          "low_bid_micros": "20097263",
+          "high_bid_micros": "101916638"
+        },
+        {
+          "keyword": "planner 5d",
+          "avg_monthly_searches": "4400",
+          "competition": "LOW",
+          "low_bid_micros": "787021",
+          "high_bid_micros": "97640806"
+        },
+        {
+          "keyword": "homestyler",
+          "avg_monthly_searches": "1600",
+          "competition": "LOW",
+          "low_bid_micros": "8844997",
+          "high_bid_micros": "123222028"
+        },
+        {
+          "keyword": "foyr neo",
+          "avg_monthly_searches": "50",
+          "competition": "MEDIUM",
+          "low_bid_micros": "58057672",
+          "high_bid_micros": "192918534"
+        },
+        {
+          "keyword": "coohom",
+          "avg_monthly_searches": "590",
+          "competition": "LOW",
+          "low_bid_micros": "12906224",
+          "high_bid_micros": "105198123"
+        },
+        {
+          "keyword": "decormatters",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": "17180353",
+          "high_bid_micros": "46151679"
+        },
+        {
+          "keyword": "homedesigns ai",
+          "avg_monthly_searches": "30",
+          "competition": "MEDIUM",
+          "low_bid_micros": "32853828",
+          "high_bid_micros": "141911429"
+        },
+        {
+          "keyword": "ai room planner",
+          "avg_monthly_searches": "110",
+          "competition": "MEDIUM",
+          "low_bid_micros": "7371932",
+          "high_bid_micros": "79531410"
+        },
+        {
+          "keyword": "sofabrain",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "spacely ai",
+          "avg_monthly_searches": "110",
+          "competition": "LOW",
+          "low_bid_micros": "21265380",
+          "high_bid_micros": "132806087"
+        },
+        {
+          "keyword": "mnml ai",
+          "avg_monthly_searches": "90",
+          "competition": "MEDIUM",
+          "low_bid_micros": "21238328",
+          "high_bid_micros": "179644378"
+        },
+        {
+          "keyword": "promeai",
+          "avg_monthly_searches": "480",
+          "competition": "LOW",
+          "low_bid_micros": "29236574",
+          "high_bid_micros": "104441560"
+        },
+        {
+          "keyword": "apply design",
+          "avg_monthly_searches": "20",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "styldod",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "boxbrownie",
+          "avg_monthly_searches": "390",
+          "competition": "HIGH",
+          "low_bid_micros": "63405753",
+          "high_bid_micros": "225234947"
+        },
+        {
+          "keyword": "roomstage",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "homebyme",
+          "avg_monthly_searches": "1600",
+          "competition": "LOW",
+          "low_bid_micros": "53351391",
+          "high_bid_micros": "167027924"
+        },
+        {
+          "keyword": "archivinci",
+          "avg_monthly_searches": "90",
+          "competition": "MEDIUM",
+          "low_bid_micros": "46983201",
+          "high_bid_micros": "168734023"
+        },
+        {
+          "keyword": "ai homedesign",
+          "avg_monthly_searches": "210",
+          "competition": "MEDIUM",
+          "low_bid_micros": "22621514",
+          "high_bid_micros": "104282297"
+        },
+        {
+          "keyword": "decor8 ai",
+          "avg_monthly_searches": "20",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "paintit ai",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "location": "IT",
+      "rows": [
+        {
+          "keyword": "superside",
+          "avg_monthly_searches": "170",
+          "competition": "LOW",
+          "low_bid_micros": "943072625",
+          "high_bid_micros": "1386275489"
+        },
+        {
+          "keyword": "design pickle",
+          "avg_monthly_searches": "20",
+          "competition": "MEDIUM",
+          "low_bid_micros": "100152305",
+          "high_bid_micros": "1032497999"
+        },
+        {
+          "keyword": "soona",
+          "avg_monthly_searches": "30",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "penji",
+          "avg_monthly_searches": "30",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "kimp",
+          "avg_monthly_searches": "30",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "manypixels",
+          "avg_monthly_searches": "50",
+          "competition": "LOW",
+          "low_bid_micros": "32381563",
+          "high_bid_micros": "63543643"
+        },
+        {
+          "keyword": "billo",
+          "avg_monthly_searches": "4400",
+          "competition": "MEDIUM",
+          "low_bid_micros": "4435714",
+          "high_bid_micros": "203653622"
+        },
+        {
+          "keyword": "insense",
+          "avg_monthly_searches": "320",
+          "competition": "MEDIUM",
+          "low_bid_micros": "30292871",
+          "high_bid_micros": "432416770"
+        },
+        {
+          "keyword": "cohley",
+          "avg_monthly_searches": "110",
+          "competition": "LOW",
+          "low_bid_micros": "19251596",
+          "high_bid_micros": "106370680"
+        },
+        {
+          "keyword": "influee",
+          "avg_monthly_searches": "1600",
+          "competition": "LOW",
+          "low_bid_micros": "14454971",
+          "high_bid_micros": "220132600"
+        },
+        {
+          "keyword": "flocksy",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "nolimit creatives",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "video husky",
+          "avg_monthly_searches": "40",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "creatify",
+          "avg_monthly_searches": "720",
+          "competition": "MEDIUM",
+          "low_bid_micros": "103249799",
+          "high_bid_micros": "317977479"
+        },
+        {
+          "keyword": "arcads",
+          "avg_monthly_searches": "1000",
+          "competition": "MEDIUM",
+          "low_bid_micros": "5162489",
+          "high_bid_micros": "342316710"
+        },
+        {
+          "keyword": "topview",
+          "avg_monthly_searches": "720",
+          "competition": "LOW",
+          "low_bid_micros": "26102840",
+          "high_bid_micros": "146324532"
+        },
+        {
+          "keyword": "adcreative ai",
+          "avg_monthly_searches": "320",
+          "competition": "MEDIUM",
+          "low_bid_micros": "119595482",
+          "high_bid_micros": "1400517870"
+        },
+        {
+          "keyword": "pippit",
+          "avg_monthly_searches": "3600",
+          "competition": "LOW",
+          "low_bid_micros": "26405620",
+          "high_bid_micros": "127854691"
+        },
+        {
+          "keyword": "flair ai",
+          "avg_monthly_searches": "260",
+          "competition": "MEDIUM",
+          "low_bid_micros": "31607758",
+          "high_bid_micros": "189139075"
+        },
+        {
+          "keyword": "photoroom",
+          "avg_monthly_searches": "22200",
+          "competition": "LOW",
+          "low_bid_micros": "11100902",
+          "high_bid_micros": "58699421"
+        },
+        {
+          "keyword": "reimaginehome",
+          "avg_monthly_searches": "210",
+          "competition": "MEDIUM",
+          "low_bid_micros": "14212386",
+          "high_bid_micros": "66261075"
+        },
+        {
+          "keyword": "roomgpt",
+          "avg_monthly_searches": "1900",
+          "competition": "MEDIUM",
+          "low_bid_micros": "2626520",
+          "high_bid_micros": "51373693"
+        },
+        {
+          "keyword": "interior ai",
+          "avg_monthly_searches": "590",
+          "competition": "HIGH",
+          "low_bid_micros": "20679541",
+          "high_bid_micros": "76442486"
+        },
+        {
+          "keyword": "virtual staging ai",
+          "avg_monthly_searches": "170",
+          "competition": "HIGH",
+          "low_bid_micros": "13240134",
+          "high_bid_micros": "87262962"
+        },
+        {
+          "keyword": "collov ai",
+          "avg_monthly_searches": "390",
+          "competition": "MEDIUM",
+          "low_bid_micros": "10171137",
+          "high_bid_micros": "75529809"
+        },
+        {
+          "keyword": "planner 5d",
+          "avg_monthly_searches": "22200",
+          "competition": "LOW",
+          "low_bid_micros": "4706074",
+          "high_bid_micros": "540532526"
+        },
+        {
+          "keyword": "homestyler",
+          "avg_monthly_searches": "27100",
+          "competition": "LOW",
+          "low_bid_micros": "26463233",
+          "high_bid_micros": "306652215"
+        },
+        {
+          "keyword": "foyr neo",
+          "avg_monthly_searches": "110",
+          "competition": "MEDIUM",
+          "low_bid_micros": "28310888",
+          "high_bid_micros": "104471503"
+        },
+        {
+          "keyword": "coohom",
+          "avg_monthly_searches": "2400",
+          "competition": "LOW",
+          "low_bid_micros": "12906224",
+          "high_bid_micros": "25150980"
+        },
+        {
+          "keyword": "decormatters",
+          "avg_monthly_searches": "20",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "homedesigns ai",
+          "avg_monthly_searches": "40",
+          "competition": "HIGH",
+          "low_bid_micros": "22569270",
+          "high_bid_micros": "100495146"
+        },
+        {
+          "keyword": "ai room planner",
+          "avg_monthly_searches": "110",
+          "competition": "MEDIUM",
+          "low_bid_micros": "8851708",
+          "high_bid_micros": "44213113"
+        },
+        {
+          "keyword": "sofabrain",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "spacely ai",
+          "avg_monthly_searches": "210",
+          "competition": "MEDIUM",
+          "low_bid_micros": "13734030",
+          "high_bid_micros": "77788399"
+        },
+        {
+          "keyword": "mnml ai",
+          "avg_monthly_searches": "320",
+          "competition": "MEDIUM",
+          "low_bid_micros": "30423792",
+          "high_bid_micros": "103306019"
+        },
+        {
+          "keyword": "promeai",
+          "avg_monthly_searches": "1900",
+          "competition": "MEDIUM",
+          "low_bid_micros": "25778532",
+          "high_bid_micros": "86450076"
+        },
+        {
+          "keyword": "apply design",
+          "avg_monthly_searches": "30",
+          "competition": "MEDIUM",
+          "low_bid_micros": "17804653",
+          "high_bid_micros": "147316659"
+        },
+        {
+          "keyword": "styldod",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "boxbrownie",
+          "avg_monthly_searches": "30",
+          "competition": "LOW",
+          "low_bid_micros": "23060739",
+          "high_bid_micros": "158793494"
+        },
+        {
+          "keyword": "roomstage",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "homebyme",
+          "avg_monthly_searches": "5400",
+          "competition": "LOW",
+          "low_bid_micros": "6838595",
+          "high_bid_micros": "52121479"
+        },
+        {
+          "keyword": "archivinci",
+          "avg_monthly_searches": "590",
+          "competition": "MEDIUM",
+          "low_bid_micros": "24641958",
+          "high_bid_micros": "98085451"
+        },
+        {
+          "keyword": "ai homedesign",
+          "avg_monthly_searches": "390",
+          "competition": "MEDIUM",
+          "low_bid_micros": "9279007",
+          "high_bid_micros": "45000599"
+        },
+        {
+          "keyword": "decor8 ai",
+          "avg_monthly_searches": "20",
+          "competition": "MEDIUM",
+          "low_bid_micros": "16067682",
+          "high_bid_micros": "59704351"
+        },
+        {
+          "keyword": "paintit ai",
+          "avg_monthly_searches": "20",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "location": "ES",
+      "rows": [
+        {
+          "keyword": "superside",
+          "avg_monthly_searches": "390",
+          "competition": "LOW",
+          "low_bid_micros": "682147216",
+          "high_bid_micros": "1385252490"
+        },
+        {
+          "keyword": "design pickle",
+          "avg_monthly_searches": "40",
+          "competition": "MEDIUM",
+          "low_bid_micros": "175313514",
+          "high_bid_micros": "1032497999"
+        },
+        {
+          "keyword": "soona",
+          "avg_monthly_searches": "50",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "penji",
+          "avg_monthly_searches": "70",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "kimp",
+          "avg_monthly_searches": "40",
+          "competition": "LOW",
+          "low_bid_micros": "403509665",
+          "high_bid_micros": "4354209678"
+        },
+        {
+          "keyword": "manypixels",
+          "avg_monthly_searches": "50",
+          "competition": "LOW",
+          "low_bid_micros": "32312799",
+          "high_bid_micros": "79622735"
+        },
+        {
+          "keyword": "billo",
+          "avg_monthly_searches": "480",
+          "competition": "LOW",
+          "low_bid_micros": "44643200",
+          "high_bid_micros": "378933683"
+        },
+        {
+          "keyword": "insense",
+          "avg_monthly_searches": "590",
+          "competition": "MEDIUM",
+          "low_bid_micros": "13554323",
+          "high_bid_micros": "239549757"
+        },
+        {
+          "keyword": "cohley",
+          "avg_monthly_searches": "260",
+          "competition": "LOW",
+          "low_bid_micros": "29746164",
+          "high_bid_micros": "160104921"
+        },
+        {
+          "keyword": "influee",
+          "avg_monthly_searches": "1900",
+          "competition": "LOW",
+          "low_bid_micros": "25812449",
+          "high_bid_micros": "209314396"
+        },
+        {
+          "keyword": "flocksy",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "nolimit creatives",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "video husky",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "creatify",
+          "avg_monthly_searches": "1300",
+          "competition": "MEDIUM",
+          "low_bid_micros": "103249799",
+          "high_bid_micros": "369297328"
+        },
+        {
+          "keyword": "arcads",
+          "avg_monthly_searches": "1300",
+          "competition": "MEDIUM",
+          "low_bid_micros": "35076899",
+          "high_bid_micros": "268241534"
+        },
+        {
+          "keyword": "topview",
+          "avg_monthly_searches": "1300",
+          "competition": "MEDIUM",
+          "low_bid_micros": "17552465",
+          "high_bid_micros": "152438262"
+        },
+        {
+          "keyword": "adcreative ai",
+          "avg_monthly_searches": "390",
+          "competition": "MEDIUM",
+          "low_bid_micros": "154804232",
+          "high_bid_micros": "5856039143"
+        },
+        {
+          "keyword": "pippit",
+          "avg_monthly_searches": "4400",
+          "competition": "LOW",
+          "low_bid_micros": "24707315",
+          "high_bid_micros": "135159047"
+        },
+        {
+          "keyword": "flair ai",
+          "avg_monthly_searches": "210",
+          "competition": "MEDIUM",
+          "low_bid_micros": "39681892",
+          "high_bid_micros": "192075138"
+        },
+        {
+          "keyword": "photoroom",
+          "avg_monthly_searches": "18100",
+          "competition": "LOW",
+          "low_bid_micros": "10290029",
+          "high_bid_micros": "71582053"
+        },
+        {
+          "keyword": "reimaginehome",
+          "avg_monthly_searches": "210",
+          "competition": "MEDIUM",
+          "low_bid_micros": "12668079",
+          "high_bid_micros": "64366441"
+        },
+        {
+          "keyword": "roomgpt",
+          "avg_monthly_searches": "1600",
+          "competition": "MEDIUM",
+          "low_bid_micros": "2845306",
+          "high_bid_micros": "44288278"
+        },
+        {
+          "keyword": "interior ai",
+          "avg_monthly_searches": "880",
+          "competition": "MEDIUM",
+          "low_bid_micros": "14511552",
+          "high_bid_micros": "58038003"
+        },
+        {
+          "keyword": "virtual staging ai",
+          "avg_monthly_searches": "90",
+          "competition": "HIGH",
+          "low_bid_micros": "17565268",
+          "high_bid_micros": "123575968"
+        },
+        {
+          "keyword": "collov ai",
+          "avg_monthly_searches": "320",
+          "competition": "MEDIUM",
+          "low_bid_micros": "14062777",
+          "high_bid_micros": "106682442"
+        },
+        {
+          "keyword": "planner 5d",
+          "avg_monthly_searches": "18100",
+          "competition": "LOW",
+          "low_bid_micros": "15853232",
+          "high_bid_micros": "613051108"
+        },
+        {
+          "keyword": "homestyler",
+          "avg_monthly_searches": "6600",
+          "competition": "LOW",
+          "low_bid_micros": "3613742",
+          "high_bid_micros": "79823349"
+        },
+        {
+          "keyword": "foyr neo",
+          "avg_monthly_searches": "110",
+          "competition": "MEDIUM",
+          "low_bid_micros": "31266982",
+          "high_bid_micros": "99252742"
+        },
+        {
+          "keyword": "coohom",
+          "avg_monthly_searches": "1900",
+          "competition": "LOW",
+          "low_bid_micros": "12906224",
+          "high_bid_micros": "23684729"
+        },
+        {
+          "keyword": "decormatters",
+          "avg_monthly_searches": "40",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "homedesigns ai",
+          "avg_monthly_searches": "70",
+          "competition": "HIGH",
+          "low_bid_micros": "19553085",
+          "high_bid_micros": "109059666"
+        },
+        {
+          "keyword": "ai room planner",
+          "avg_monthly_searches": "210",
+          "competition": "HIGH",
+          "low_bid_micros": "17036216",
+          "high_bid_micros": "62140685"
+        },
+        {
+          "keyword": "sofabrain",
+          "avg_monthly_searches": "20",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "spacely ai",
+          "avg_monthly_searches": "210",
+          "competition": "MEDIUM",
+          "low_bid_micros": "17036216",
+          "high_bid_micros": "68422196"
+        },
+        {
+          "keyword": "mnml ai",
+          "avg_monthly_searches": "110",
+          "competition": "MEDIUM",
+          "low_bid_micros": "28801893",
+          "high_bid_micros": "161194000"
+        },
+        {
+          "keyword": "promeai",
+          "avg_monthly_searches": "1900",
+          "competition": "LOW",
+          "low_bid_micros": "18316927",
+          "high_bid_micros": "77393417"
+        },
+        {
+          "keyword": "apply design",
+          "avg_monthly_searches": "20",
+          "competition": "MEDIUM",
+          "low_bid_micros": "12667459",
+          "high_bid_micros": "94548010"
+        },
+        {
+          "keyword": "styldod",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "boxbrownie",
+          "avg_monthly_searches": "70",
+          "competition": "LOW",
+          "low_bid_micros": "52112187",
+          "high_bid_micros": "5755185151"
+        },
+        {
+          "keyword": "roomstage",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "homebyme",
+          "avg_monthly_searches": "22200",
+          "competition": "LOW",
+          "low_bid_micros": "8259983",
+          "high_bid_micros": "47923136"
+        },
+        {
+          "keyword": "archivinci",
+          "avg_monthly_searches": "320",
+          "competition": "MEDIUM",
+          "low_bid_micros": "24159317",
+          "high_bid_micros": "98223496"
+        },
+        {
+          "keyword": "ai homedesign",
+          "avg_monthly_searches": "210",
+          "competition": "MEDIUM",
+          "low_bid_micros": "9699441",
+          "high_bid_micros": "44001399"
+        },
+        {
+          "keyword": "decor8 ai",
+          "avg_monthly_searches": "30",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "paintit ai",
+          "avg_monthly_searches": "20",
+          "competition": "MEDIUM",
+          "low_bid_micros": "7815441",
+          "high_bid_micros": "50220496"
+        }
+      ],
+      "error": null
+    },
+    {
+      "location": "GR",
+      "rows": [
+        {
+          "keyword": "superside",
+          "avg_monthly_searches": "50",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "design pickle",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "soona",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "penji",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "kimp",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "manypixels",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "billo",
+          "avg_monthly_searches": "70",
+          "competition": "LOW",
+          "low_bid_micros": "100849242",
+          "high_bid_micros": "1374368929"
+        },
+        {
+          "keyword": "insense",
+          "avg_monthly_searches": "140",
+          "competition": "LOW",
+          "low_bid_micros": "82049208",
+          "high_bid_micros": "1548746999"
+        },
+        {
+          "keyword": "cohley",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "influee",
+          "avg_monthly_searches": "590",
+          "competition": "LOW",
+          "low_bid_micros": "86438048",
+          "high_bid_micros": "1548746999"
+        },
+        {
+          "keyword": "flocksy",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "nolimit creatives",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "video husky",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "creatify",
+          "avg_monthly_searches": "110",
+          "competition": "MEDIUM",
+          "low_bid_micros": "88402220",
+          "high_bid_micros": "549361365"
+        },
+        {
+          "keyword": "arcads",
+          "avg_monthly_searches": "170",
+          "competition": "MEDIUM",
+          "low_bid_micros": "41749005",
+          "high_bid_micros": "601645618"
+        },
+        {
+          "keyword": "topview",
+          "avg_monthly_searches": "110",
+          "competition": "LOW",
+          "low_bid_micros": "40440726",
+          "high_bid_micros": "342187492"
+        },
+        {
+          "keyword": "adcreative ai",
+          "avg_monthly_searches": "50",
+          "competition": "MEDIUM",
+          "low_bid_micros": "202143336",
+          "high_bid_micros": "3467527654"
+        },
+        {
+          "keyword": "pippit",
+          "avg_monthly_searches": "170",
+          "competition": "MEDIUM",
+          "low_bid_micros": "26029068",
+          "high_bid_micros": "523326464"
+        },
+        {
+          "keyword": "flair ai",
+          "avg_monthly_searches": "70",
+          "competition": "MEDIUM",
+          "low_bid_micros": "29782301",
+          "high_bid_micros": "88341716"
+        },
+        {
+          "keyword": "photoroom",
+          "avg_monthly_searches": "2900",
+          "competition": "LOW",
+          "low_bid_micros": "7743734",
+          "high_bid_micros": "53171065"
+        },
+        {
+          "keyword": "reimaginehome",
+          "avg_monthly_searches": "90",
+          "competition": "MEDIUM",
+          "low_bid_micros": "10642163",
+          "high_bid_micros": "58461533"
+        },
+        {
+          "keyword": "roomgpt",
+          "avg_monthly_searches": "320",
+          "competition": "MEDIUM",
+          "low_bid_micros": "6895021",
+          "high_bid_micros": "34851402"
+        },
+        {
+          "keyword": "interior ai",
+          "avg_monthly_searches": "170",
+          "competition": "HIGH",
+          "low_bid_micros": "16533235",
+          "high_bid_micros": "81061624"
+        },
+        {
+          "keyword": "virtual staging ai",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": "11550400",
+          "high_bid_micros": "47994482"
+        },
+        {
+          "keyword": "collov ai",
+          "avg_monthly_searches": "20",
+          "competition": "MEDIUM",
+          "low_bid_micros": "8082239",
+          "high_bid_micros": "123899759"
+        },
+        {
+          "keyword": "planner 5d",
+          "avg_monthly_searches": "1900",
+          "competition": "MEDIUM",
+          "low_bid_micros": "2435249",
+          "high_bid_micros": "65712560"
+        },
+        {
+          "keyword": "homestyler",
+          "avg_monthly_searches": "1600",
+          "competition": "LOW",
+          "low_bid_micros": "3752304",
+          "high_bid_micros": "36653678"
+        },
+        {
+          "keyword": "foyr neo",
+          "avg_monthly_searches": "30",
+          "competition": "LOW",
+          "low_bid_micros": "20330298",
+          "high_bid_micros": "82268459"
+        },
+        {
+          "keyword": "coohom",
+          "avg_monthly_searches": "880",
+          "competition": "LOW",
+          "low_bid_micros": "12906224",
+          "high_bid_micros": "25296200"
+        },
+        {
+          "keyword": "decormatters",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "homedesigns ai",
+          "avg_monthly_searches": "20",
+          "competition": "HIGH",
+          "low_bid_micros": "22577633",
+          "high_bid_micros": "152276263"
+        },
+        {
+          "keyword": "ai room planner",
+          "avg_monthly_searches": "70",
+          "competition": "MEDIUM",
+          "low_bid_micros": "6194987",
+          "high_bid_micros": "31139158"
+        },
+        {
+          "keyword": "sofabrain",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "spacely ai",
+          "avg_monthly_searches": "70",
+          "competition": "MEDIUM",
+          "low_bid_micros": "11076019",
+          "high_bid_micros": "37107048"
+        },
+        {
+          "keyword": "mnml ai",
+          "avg_monthly_searches": "140",
+          "competition": "MEDIUM",
+          "low_bid_micros": "20513670",
+          "high_bid_micros": "105916071"
+        },
+        {
+          "keyword": "promeai",
+          "avg_monthly_searches": "140",
+          "competition": "MEDIUM",
+          "low_bid_micros": "17732327",
+          "high_bid_micros": "74521472"
+        },
+        {
+          "keyword": "apply design",
+          "avg_monthly_searches": "10",
+          "competition": "HIGH",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "styldod",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "boxbrownie",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "roomstage",
+          "avg_monthly_searches": "20",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "homebyme",
+          "avg_monthly_searches": "590",
+          "competition": "LOW",
+          "low_bid_micros": "10053639",
+          "high_bid_micros": "46941076"
+        },
+        {
+          "keyword": "archivinci",
+          "avg_monthly_searches": "110",
+          "competition": "LOW",
+          "low_bid_micros": "24134950",
+          "high_bid_micros": "117883549"
+        },
+        {
+          "keyword": "ai homedesign",
+          "avg_monthly_searches": "210",
+          "competition": "HIGH",
+          "low_bid_micros": "6432049",
+          "high_bid_micros": "37837076"
+        },
+        {
+          "keyword": "decor8 ai",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "paintit ai",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "location": "RO",
+      "rows": [
+        {
+          "keyword": "superside",
+          "avg_monthly_searches": "70",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "design pickle",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "soona",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "penji",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "kimp",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "manypixels",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "billo",
+          "avg_monthly_searches": "110",
+          "competition": "LOW",
+          "low_bid_micros": "36097678",
+          "high_bid_micros": "1813064010"
+        },
+        {
+          "keyword": "insense",
+          "avg_monthly_searches": "110",
+          "competition": "MEDIUM",
+          "low_bid_micros": "17888182",
+          "high_bid_micros": "428606491"
+        },
+        {
+          "keyword": "cohley",
+          "avg_monthly_searches": "30",
+          "competition": "MEDIUM",
+          "low_bid_micros": "22800808",
+          "high_bid_micros": "220540437"
+        },
+        {
+          "keyword": "influee",
+          "avg_monthly_searches": "1300",
+          "competition": "LOW",
+          "low_bid_micros": "63193214",
+          "high_bid_micros": "642993291"
+        },
+        {
+          "keyword": "flocksy",
+          "avg_monthly_searches": "10",
+          "competition": "HIGH",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "nolimit creatives",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "video husky",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "creatify",
+          "avg_monthly_searches": "260",
+          "competition": "MEDIUM",
+          "low_bid_micros": "103249799",
+          "high_bid_micros": "506871956"
+        },
+        {
+          "keyword": "arcads",
+          "avg_monthly_searches": "390",
+          "competition": "MEDIUM",
+          "low_bid_micros": "30151780",
+          "high_bid_micros": "375459276"
+        },
+        {
+          "keyword": "topview",
+          "avg_monthly_searches": "110",
+          "competition": "MEDIUM",
+          "low_bid_micros": "28354150",
+          "high_bid_micros": "329444970"
+        },
+        {
+          "keyword": "adcreative ai",
+          "avg_monthly_searches": "90",
+          "competition": "MEDIUM",
+          "low_bid_micros": "53639097",
+          "high_bid_micros": "2116239082"
+        },
+        {
+          "keyword": "pippit",
+          "avg_monthly_searches": "320",
+          "competition": "MEDIUM",
+          "low_bid_micros": "12180740",
+          "high_bid_micros": "108223549"
+        },
+        {
+          "keyword": "flair ai",
+          "avg_monthly_searches": "40",
+          "competition": "MEDIUM",
+          "low_bid_micros": "59591448",
+          "high_bid_micros": "434613100"
+        },
+        {
+          "keyword": "photoroom",
+          "avg_monthly_searches": "2900",
+          "competition": "LOW",
+          "low_bid_micros": "6312021",
+          "high_bid_micros": "44167579"
+        },
+        {
+          "keyword": "reimaginehome",
+          "avg_monthly_searches": "140",
+          "competition": "MEDIUM",
+          "low_bid_micros": "14011410",
+          "high_bid_micros": "72948306"
+        },
+        {
+          "keyword": "roomgpt",
+          "avg_monthly_searches": "260",
+          "competition": "MEDIUM",
+          "low_bid_micros": "11438219",
+          "high_bid_micros": "42543305"
+        },
+        {
+          "keyword": "interior ai",
+          "avg_monthly_searches": "110",
+          "competition": "HIGH",
+          "low_bid_micros": "16253583",
+          "high_bid_micros": "61289029"
+        },
+        {
+          "keyword": "virtual staging ai",
+          "avg_monthly_searches": "20",
+          "competition": "HIGH",
+          "low_bid_micros": "3690251",
+          "high_bid_micros": "86224166"
+        },
+        {
+          "keyword": "collov ai",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "planner 5d",
+          "avg_monthly_searches": "2900",
+          "competition": "MEDIUM",
+          "low_bid_micros": "1527993",
+          "high_bid_micros": "28664002"
+        },
+        {
+          "keyword": "homestyler",
+          "avg_monthly_searches": "2900",
+          "competition": "MEDIUM",
+          "low_bid_micros": "13414988",
+          "high_bid_micros": "293287871"
+        },
+        {
+          "keyword": "foyr neo",
+          "avg_monthly_searches": "30",
+          "competition": "MEDIUM",
+          "low_bid_micros": "17142925",
+          "high_bid_micros": "105812718"
+        },
+        {
+          "keyword": "coohom",
+          "avg_monthly_searches": "1300",
+          "competition": "MEDIUM",
+          "low_bid_micros": "12906224",
+          "high_bid_micros": "27241323"
+        },
+        {
+          "keyword": "decormatters",
+          "avg_monthly_searches": "10",
+          "competition": "HIGH",
+          "low_bid_micros": "16156735",
+          "high_bid_micros": "30512535"
+        },
+        {
+          "keyword": "homedesigns ai",
+          "avg_monthly_searches": "20",
+          "competition": "HIGH",
+          "low_bid_micros": "19201158",
+          "high_bid_micros": "75603117"
+        },
+        {
+          "keyword": "ai room planner",
+          "avg_monthly_searches": "110",
+          "competition": "HIGH",
+          "low_bid_micros": "12215019",
+          "high_bid_micros": "47398524"
+        },
+        {
+          "keyword": "sofabrain",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "spacely ai",
+          "avg_monthly_searches": "50",
+          "competition": "MEDIUM",
+          "low_bid_micros": "24655329",
+          "high_bid_micros": "74598754"
+        },
+        {
+          "keyword": "mnml ai",
+          "avg_monthly_searches": "110",
+          "competition": "MEDIUM",
+          "low_bid_micros": "16710773",
+          "high_bid_micros": "132496596"
+        },
+        {
+          "keyword": "promeai",
+          "avg_monthly_searches": "140",
+          "competition": "MEDIUM",
+          "low_bid_micros": "19869701",
+          "high_bid_micros": "86376046"
+        },
+        {
+          "keyword": "apply design",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "styldod",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "boxbrownie",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "roomstage",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "homebyme",
+          "avg_monthly_searches": "880",
+          "competition": "LOW",
+          "low_bid_micros": "6943497",
+          "high_bid_micros": "38643509"
+        },
+        {
+          "keyword": "archivinci",
+          "avg_monthly_searches": "70",
+          "competition": "MEDIUM",
+          "low_bid_micros": "22100000",
+          "high_bid_micros": "80550176"
+        },
+        {
+          "keyword": "ai homedesign",
+          "avg_monthly_searches": "170",
+          "competition": "HIGH",
+          "low_bid_micros": "7724840",
+          "high_bid_micros": "48236035"
+        },
+        {
+          "keyword": "decor8 ai",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": "10246613",
+          "high_bid_micros": "47765887"
+        },
+        {
+          "keyword": "paintit ai",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "location": "AZ",
+      "rows": [
+        {
+          "keyword": "superside",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "design pickle",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "soona",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "penji",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "kimp",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "manypixels",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "billo",
+          "avg_monthly_searches": "20",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "insense",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "cohley",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "influee",
+          "avg_monthly_searches": "720",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "flocksy",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "nolimit creatives",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "video husky",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "creatify",
+          "avg_monthly_searches": "40",
+          "competition": "MEDIUM",
+          "low_bid_micros": "20922229",
+          "high_bid_micros": "154874699"
+        },
+        {
+          "keyword": "arcads",
+          "avg_monthly_searches": "70",
+          "competition": "LOW",
+          "low_bid_micros": "31784108",
+          "high_bid_micros": "345516266"
+        },
+        {
+          "keyword": "topview",
+          "avg_monthly_searches": "110",
+          "competition": "MEDIUM",
+          "low_bid_micros": "4498284",
+          "high_bid_micros": "217765960"
+        },
+        {
+          "keyword": "adcreative ai",
+          "avg_monthly_searches": "20",
+          "competition": "MEDIUM",
+          "low_bid_micros": "23263160",
+          "high_bid_micros": "153282381"
+        },
+        {
+          "keyword": "pippit",
+          "avg_monthly_searches": "90",
+          "competition": "LOW",
+          "low_bid_micros": "13487676",
+          "high_bid_micros": "134091651"
+        },
+        {
+          "keyword": "flair ai",
+          "avg_monthly_searches": "40",
+          "competition": "MEDIUM",
+          "low_bid_micros": "15791024",
+          "high_bid_micros": "81609364"
+        },
+        {
+          "keyword": "photoroom",
+          "avg_monthly_searches": "2400",
+          "competition": "LOW",
+          "low_bid_micros": "3442967",
+          "high_bid_micros": "34751714"
+        },
+        {
+          "keyword": "reimaginehome",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": "5162489",
+          "high_bid_micros": "31409157"
+        },
+        {
+          "keyword": "roomgpt",
+          "avg_monthly_searches": "90",
+          "competition": "MEDIUM",
+          "low_bid_micros": "5047882",
+          "high_bid_micros": "30923779"
+        },
+        {
+          "keyword": "interior ai",
+          "avg_monthly_searches": "110",
+          "competition": "HIGH",
+          "low_bid_micros": "4880205",
+          "high_bid_micros": "44266080"
+        },
+        {
+          "keyword": "virtual staging ai",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "collov ai",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "planner 5d",
+          "avg_monthly_searches": "880",
+          "competition": "LOW",
+          "low_bid_micros": "2112336",
+          "high_bid_micros": "18016986"
+        },
+        {
+          "keyword": "homestyler",
+          "avg_monthly_searches": "390",
+          "competition": "LOW",
+          "low_bid_micros": "3136315",
+          "high_bid_micros": "29563773"
+        },
+        {
+          "keyword": "foyr neo",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "coohom",
+          "avg_monthly_searches": "140",
+          "competition": "LOW",
+          "low_bid_micros": "12906224",
+          "high_bid_micros": "23446945"
+        },
+        {
+          "keyword": "decormatters",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "homedesigns ai",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": "9808730",
+          "high_bid_micros": "40968797"
+        },
+        {
+          "keyword": "ai room planner",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "sofabrain",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "spacely ai",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": "7500736",
+          "high_bid_micros": "27384944"
+        },
+        {
+          "keyword": "mnml ai",
+          "avg_monthly_searches": "50",
+          "competition": "MEDIUM",
+          "low_bid_micros": "11048915",
+          "high_bid_micros": "49855714"
+        },
+        {
+          "keyword": "promeai",
+          "avg_monthly_searches": "50",
+          "competition": "MEDIUM",
+          "low_bid_micros": "7613124",
+          "high_bid_micros": "41521803"
+        },
+        {
+          "keyword": "apply design",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "styldod",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "boxbrownie",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "roomstage",
+          "avg_monthly_searches": "0",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "homebyme",
+          "avg_monthly_searches": "140",
+          "competition": "LOW",
+          "low_bid_micros": "1075759",
+          "high_bid_micros": "25296200"
+        },
+        {
+          "keyword": "archivinci",
+          "avg_monthly_searches": "40",
+          "competition": "MEDIUM",
+          "low_bid_micros": "8048941",
+          "high_bid_micros": "51778948"
+        },
+        {
+          "keyword": "ai homedesign",
+          "avg_monthly_searches": "20",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "decor8 ai",
+          "avg_monthly_searches": "10",
+          "competition": "HIGH",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "paintit ai",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "location": "CA",
+      "rows": [
+        {
+          "keyword": "superside",
+          "avg_monthly_searches": "720",
+          "competition": "MEDIUM",
+          "low_bid_micros": "221429882",
+          "high_bid_micros": "732881277"
+        },
+        {
+          "keyword": "design pickle",
+          "avg_monthly_searches": "210",
+          "competition": "MEDIUM",
+          "low_bid_micros": "405539918",
+          "high_bid_micros": "1032497999"
+        },
+        {
+          "keyword": "soona",
+          "avg_monthly_searches": "140",
+          "competition": "LOW",
+          "low_bid_micros": "161664510",
+          "high_bid_micros": "1405552846"
+        },
+        {
+          "keyword": "penji",
+          "avg_monthly_searches": "170",
+          "competition": "LOW",
+          "low_bid_micros": "221340468",
+          "high_bid_micros": "863313652"
+        },
+        {
+          "keyword": "kimp",
+          "avg_monthly_searches": "170",
+          "competition": "LOW",
+          "low_bid_micros": "378563016",
+          "high_bid_micros": "5705545539"
+        },
+        {
+          "keyword": "manypixels",
+          "avg_monthly_searches": "70",
+          "competition": "MEDIUM",
+          "low_bid_micros": "222254693",
+          "high_bid_micros": "464624099"
+        },
+        {
+          "keyword": "billo",
+          "avg_monthly_searches": "1300",
+          "competition": "MEDIUM",
+          "low_bid_micros": "90721262",
+          "high_bid_micros": "632584060"
+        },
+        {
+          "keyword": "insense",
+          "avg_monthly_searches": "2400",
+          "competition": "LOW",
+          "low_bid_micros": "23337552",
+          "high_bid_micros": "514598345"
+        },
+        {
+          "keyword": "cohley",
+          "avg_monthly_searches": "1600",
+          "competition": "LOW",
+          "low_bid_micros": "46055192",
+          "high_bid_micros": "421959372"
+        },
+        {
+          "keyword": "influee",
+          "avg_monthly_searches": "6600",
+          "competition": "LOW",
+          "low_bid_micros": "72419512",
+          "high_bid_micros": "537256101"
+        },
+        {
+          "keyword": "flocksy",
+          "avg_monthly_searches": "50",
+          "competition": "MEDIUM",
+          "low_bid_micros": "247781502",
+          "high_bid_micros": "1496454280"
+        },
+        {
+          "keyword": "nolimit creatives",
+          "avg_monthly_searches": "40",
+          "competition": "MEDIUM",
+          "low_bid_micros": "261538248",
+          "high_bid_micros": "1214133499"
+        },
+        {
+          "keyword": "video husky",
+          "avg_monthly_searches": "20",
+          "competition": "MEDIUM",
+          "low_bid_micros": "228071219",
+          "high_bid_micros": "717850171"
+        },
+        {
+          "keyword": "creatify",
+          "avg_monthly_searches": "1000",
+          "competition": "MEDIUM",
+          "low_bid_micros": "154874699",
+          "high_bid_micros": "649458278"
+        },
+        {
+          "keyword": "arcads",
+          "avg_monthly_searches": "1900",
+          "competition": "MEDIUM",
+          "low_bid_micros": "57790565",
+          "high_bid_micros": "518313995"
+        },
+        {
+          "keyword": "topview",
+          "avg_monthly_searches": "720",
+          "competition": "LOW",
+          "low_bid_micros": "35693559",
+          "high_bid_micros": "298459447"
+        },
+        {
+          "keyword": "adcreative ai",
+          "avg_monthly_searches": "480",
+          "competition": "MEDIUM",
+          "low_bid_micros": "224859376",
+          "high_bid_micros": "2212382198"
+        },
+        {
+          "keyword": "pippit",
+          "avg_monthly_searches": "720",
+          "competition": "LOW",
+          "low_bid_micros": "63309060",
+          "high_bid_micros": "426384710"
+        },
+        {
+          "keyword": "flair ai",
+          "avg_monthly_searches": "320",
+          "competition": "MEDIUM",
+          "low_bid_micros": "114843255",
+          "high_bid_micros": "2348932949"
+        },
+        {
+          "keyword": "photoroom",
+          "avg_monthly_searches": "6600",
+          "competition": "LOW",
+          "low_bid_micros": "31532334",
+          "high_bid_micros": "163865176"
+        },
+        {
+          "keyword": "reimaginehome",
+          "avg_monthly_searches": "210",
+          "competition": "MEDIUM",
+          "low_bid_micros": "37556753",
+          "high_bid_micros": "184018711"
+        },
+        {
+          "keyword": "roomgpt",
+          "avg_monthly_searches": "1000",
+          "competition": "MEDIUM",
+          "low_bid_micros": "20187865",
+          "high_bid_micros": "149658365"
+        },
+        {
+          "keyword": "interior ai",
+          "avg_monthly_searches": "320",
+          "competition": "HIGH",
+          "low_bid_micros": "38660183",
+          "high_bid_micros": "236255417"
+        },
+        {
+          "keyword": "virtual staging ai",
+          "avg_monthly_searches": "480",
+          "competition": "HIGH",
+          "low_bid_micros": "69918906",
+          "high_bid_micros": "460142645"
+        },
+        {
+          "keyword": "collov ai",
+          "avg_monthly_searches": "320",
+          "competition": "MEDIUM",
+          "low_bid_micros": "84430149",
+          "high_bid_micros": "1372189841"
+        },
+        {
+          "keyword": "planner 5d",
+          "avg_monthly_searches": "8100",
+          "competition": "LOW",
+          "low_bid_micros": "21916628",
+          "high_bid_micros": "71060487"
+        },
+        {
+          "keyword": "homestyler",
+          "avg_monthly_searches": "4400",
+          "competition": "LOW",
+          "low_bid_micros": "12379238",
+          "high_bid_micros": "99949316"
+        },
+        {
+          "keyword": "foyr neo",
+          "avg_monthly_searches": "170",
+          "competition": "MEDIUM",
+          "low_bid_micros": "73277570",
+          "high_bid_micros": "455553192"
+        },
+        {
+          "keyword": "coohom",
+          "avg_monthly_searches": "1300",
+          "competition": "MEDIUM",
+          "low_bid_micros": "12906224",
+          "high_bid_micros": "210399499"
+        },
+        {
+          "keyword": "decormatters",
+          "avg_monthly_searches": "30",
+          "competition": "MEDIUM",
+          "low_bid_micros": "17439562",
+          "high_bid_micros": "194062955"
+        },
+        {
+          "keyword": "homedesigns ai",
+          "avg_monthly_searches": "40",
+          "competition": "MEDIUM",
+          "low_bid_micros": "48262260",
+          "high_bid_micros": "276904244"
+        },
+        {
+          "keyword": "ai room planner",
+          "avg_monthly_searches": "260",
+          "competition": "MEDIUM",
+          "low_bid_micros": "27795207",
+          "high_bid_micros": "324167666"
+        },
+        {
+          "keyword": "sofabrain",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": "31052428",
+          "high_bid_micros": "75242052"
+        },
+        {
+          "keyword": "spacely ai",
+          "avg_monthly_searches": "210",
+          "competition": "MEDIUM",
+          "low_bid_micros": "32880569",
+          "high_bid_micros": "184830099"
+        },
+        {
+          "keyword": "mnml ai",
+          "avg_monthly_searches": "110",
+          "competition": "MEDIUM",
+          "low_bid_micros": "79890048",
+          "high_bid_micros": "279992033"
+        },
+        {
+          "keyword": "promeai",
+          "avg_monthly_searches": "590",
+          "competition": "LOW",
+          "low_bid_micros": "37050261",
+          "high_bid_micros": "165915304"
+        },
+        {
+          "keyword": "apply design",
+          "avg_monthly_searches": "260",
+          "competition": "MEDIUM",
+          "low_bid_micros": "56505672",
+          "high_bid_micros": "347583740"
+        },
+        {
+          "keyword": "styldod",
+          "avg_monthly_searches": "30",
+          "competition": "MEDIUM",
+          "low_bid_micros": "61747665",
+          "high_bid_micros": "335352304"
+        },
+        {
+          "keyword": "boxbrownie",
+          "avg_monthly_searches": "590",
+          "competition": "LOW",
+          "low_bid_micros": "140260465",
+          "high_bid_micros": "3311545703"
+        },
+        {
+          "keyword": "roomstage",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "homebyme",
+          "avg_monthly_searches": "3600",
+          "competition": "LOW",
+          "low_bid_micros": "13896080",
+          "high_bid_micros": "103548191"
+        },
+        {
+          "keyword": "archivinci",
+          "avg_monthly_searches": "140",
+          "competition": "MEDIUM",
+          "low_bid_micros": "74541502",
+          "high_bid_micros": "355262015"
+        },
+        {
+          "keyword": "ai homedesign",
+          "avg_monthly_searches": "880",
+          "competition": "MEDIUM",
+          "low_bid_micros": "32174702",
+          "high_bid_micros": "316460636"
+        },
+        {
+          "keyword": "decor8 ai",
+          "avg_monthly_searches": "50",
+          "competition": "MEDIUM",
+          "low_bid_micros": "41460834",
+          "high_bid_micros": "162097488"
+        },
+        {
+          "keyword": "paintit ai",
+          "avg_monthly_searches": "20",
+          "competition": "HIGH",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        }
+      ],
+      "error": null
+    },
+    {
+      "location": "AU",
+      "rows": [
+        {
+          "keyword": "superside",
+          "avg_monthly_searches": "170",
+          "competition": "LOW",
+          "low_bid_micros": "207612632",
+          "high_bid_micros": "620918278"
+        },
+        {
+          "keyword": "design pickle",
+          "avg_monthly_searches": "90",
+          "competition": "MEDIUM",
+          "low_bid_micros": "322157702",
+          "high_bid_micros": "1032497999"
+        },
+        {
+          "keyword": "soona",
+          "avg_monthly_searches": "90",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "penji",
+          "avg_monthly_searches": "140",
+          "competition": "LOW",
+          "low_bid_micros": "218431405",
+          "high_bid_micros": "549201741"
+        },
+        {
+          "keyword": "kimp",
+          "avg_monthly_searches": "70",
+          "competition": "LOW",
+          "low_bid_micros": "1224491829",
+          "high_bid_micros": "10094596656"
+        },
+        {
+          "keyword": "manypixels",
+          "avg_monthly_searches": "50",
+          "competition": "LOW",
+          "low_bid_micros": "239218119",
+          "high_bid_micros": "1352906806"
+        },
+        {
+          "keyword": "billo",
+          "avg_monthly_searches": "590",
+          "competition": "LOW",
+          "low_bid_micros": "81078763",
+          "high_bid_micros": "724217947"
+        },
+        {
+          "keyword": "insense",
+          "avg_monthly_searches": "1600",
+          "competition": "HIGH",
+          "low_bid_micros": "93346956",
+          "high_bid_micros": "572463043"
+        },
+        {
+          "keyword": "cohley",
+          "avg_monthly_searches": "140",
+          "competition": "LOW",
+          "low_bid_micros": "67112369",
+          "high_bid_micros": "662797945"
+        },
+        {
+          "keyword": "influee",
+          "avg_monthly_searches": "5400",
+          "competition": "LOW",
+          "low_bid_micros": "55238642",
+          "high_bid_micros": "417219638"
+        },
+        {
+          "keyword": "flocksy",
+          "avg_monthly_searches": "20",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "nolimit creatives",
+          "avg_monthly_searches": "30",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "video husky",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "creatify",
+          "avg_monthly_searches": "880",
+          "competition": "MEDIUM",
+          "low_bid_micros": "154874699",
+          "high_bid_micros": "941840545"
+        },
+        {
+          "keyword": "arcads",
+          "avg_monthly_searches": "1600",
+          "competition": "MEDIUM",
+          "low_bid_micros": "79091669",
+          "high_bid_micros": "681584040"
+        },
+        {
+          "keyword": "topview",
+          "avg_monthly_searches": "1000",
+          "competition": "LOW",
+          "low_bid_micros": "93284077",
+          "high_bid_micros": "672886535"
+        },
+        {
+          "keyword": "adcreative ai",
+          "avg_monthly_searches": "480",
+          "competition": "MEDIUM",
+          "low_bid_micros": "227197261",
+          "high_bid_micros": "2137658666"
+        },
+        {
+          "keyword": "pippit",
+          "avg_monthly_searches": "720",
+          "competition": "LOW",
+          "low_bid_micros": "81015368",
+          "high_bid_micros": "388581809"
+        },
+        {
+          "keyword": "flair ai",
+          "avg_monthly_searches": "140",
+          "competition": "MEDIUM",
+          "low_bid_micros": "130605215",
+          "high_bid_micros": "580325774"
+        },
+        {
+          "keyword": "photoroom",
+          "avg_monthly_searches": "4400",
+          "competition": "LOW",
+          "low_bid_micros": "67112369",
+          "high_bid_micros": "324047793"
+        },
+        {
+          "keyword": "reimaginehome",
+          "avg_monthly_searches": "110",
+          "competition": "MEDIUM",
+          "low_bid_micros": "54895853",
+          "high_bid_micros": "191011097"
+        },
+        {
+          "keyword": "roomgpt",
+          "avg_monthly_searches": "720",
+          "competition": "MEDIUM",
+          "low_bid_micros": "17776105",
+          "high_bid_micros": "142903247"
+        },
+        {
+          "keyword": "interior ai",
+          "avg_monthly_searches": "210",
+          "competition": "HIGH",
+          "low_bid_micros": "49500122",
+          "high_bid_micros": "186708626"
+        },
+        {
+          "keyword": "virtual staging ai",
+          "avg_monthly_searches": "170",
+          "competition": "MEDIUM",
+          "low_bid_micros": "62075380",
+          "high_bid_micros": "297775262"
+        },
+        {
+          "keyword": "collov ai",
+          "avg_monthly_searches": "90",
+          "competition": "MEDIUM",
+          "low_bid_micros": "20162827",
+          "high_bid_micros": "181980353"
+        },
+        {
+          "keyword": "planner 5d",
+          "avg_monthly_searches": "6600",
+          "competition": "LOW",
+          "low_bid_micros": "27225062",
+          "high_bid_micros": "90630919"
+        },
+        {
+          "keyword": "homestyler",
+          "avg_monthly_searches": "1900",
+          "competition": "LOW",
+          "low_bid_micros": "11983946",
+          "high_bid_micros": "144033470"
+        },
+        {
+          "keyword": "foyr neo",
+          "avg_monthly_searches": "90",
+          "competition": "MEDIUM",
+          "low_bid_micros": "127104065",
+          "high_bid_micros": "573569984"
+        },
+        {
+          "keyword": "coohom",
+          "avg_monthly_searches": "1000",
+          "competition": "LOW",
+          "low_bid_micros": "12906224",
+          "high_bid_micros": "61192542"
+        },
+        {
+          "keyword": "decormatters",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "homedesigns ai",
+          "avg_monthly_searches": "30",
+          "competition": "HIGH",
+          "low_bid_micros": "50028554",
+          "high_bid_micros": "199265196"
+        },
+        {
+          "keyword": "ai room planner",
+          "avg_monthly_searches": "170",
+          "competition": "MEDIUM",
+          "low_bid_micros": "25993292",
+          "high_bid_micros": "97983802"
+        },
+        {
+          "keyword": "sofabrain",
+          "avg_monthly_searches": "10",
+          "competition": null,
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "spacely ai",
+          "avg_monthly_searches": "210",
+          "competition": "LOW",
+          "low_bid_micros": "54747328",
+          "high_bid_micros": "167292140"
+        },
+        {
+          "keyword": "mnml ai",
+          "avg_monthly_searches": "110",
+          "competition": "MEDIUM",
+          "low_bid_micros": "80796788",
+          "high_bid_micros": "269460605"
+        },
+        {
+          "keyword": "promeai",
+          "avg_monthly_searches": "390",
+          "competition": "LOW",
+          "low_bid_micros": "54341195",
+          "high_bid_micros": "326032616"
+        },
+        {
+          "keyword": "apply design",
+          "avg_monthly_searches": "140",
+          "competition": "MEDIUM",
+          "low_bid_micros": "66586415",
+          "high_bid_micros": "241540878"
+        },
+        {
+          "keyword": "styldod",
+          "avg_monthly_searches": "20",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "boxbrownie",
+          "avg_monthly_searches": "2400",
+          "competition": "LOW",
+          "low_bid_micros": "2554287096",
+          "high_bid_micros": "18840899604"
+        },
+        {
+          "keyword": "roomstage",
+          "avg_monthly_searches": "10",
+          "competition": "LOW",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        },
+        {
+          "keyword": "homebyme",
+          "avg_monthly_searches": "2400",
+          "competition": "LOW",
+          "low_bid_micros": "23413802",
+          "high_bid_micros": "163854799"
+        },
+        {
+          "keyword": "archivinci",
+          "avg_monthly_searches": "140",
+          "competition": "MEDIUM",
+          "low_bid_micros": "96851668",
+          "high_bid_micros": "407024856"
+        },
+        {
+          "keyword": "ai homedesign",
+          "avg_monthly_searches": "480",
+          "competition": "MEDIUM",
+          "low_bid_micros": "39655408",
+          "high_bid_micros": "153325952"
+        },
+        {
+          "keyword": "decor8 ai",
+          "avg_monthly_searches": "40",
+          "competition": "MEDIUM",
+          "low_bid_micros": "59453144",
+          "high_bid_micros": "203935597"
+        },
+        {
+          "keyword": "paintit ai",
+          "avg_monthly_searches": "10",
+          "competition": "MEDIUM",
+          "low_bid_micros": null,
+          "high_bid_micros": null
+        }
+      ],
+      "error": null
+    }
+  ]
+}
