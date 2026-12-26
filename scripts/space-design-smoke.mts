@@ -274,3 +274,22 @@ assert.match(configuratorSource,/<SpaceVoiceInput/);assert.match(configuratorSou
 const localVoiceSource=readFileSync(new URL("../src/components/SpaceVoiceInput.tsx",import.meta.url),"utf8");
 assert.match(localVoiceSource,/getUserMedia/);assert.match(localVoiceSource,/getTracks\(\).*stop/);assert.doesNotMatch(localVoiceSource,/fetch\(/);
 console.log("Space Design local video ratios, narration duration, microphone cleanup and seven-language copy passed");
+
+
+import {spaceVideoScenes,spaceVideoSceneAt,spaceVideoMinimumDuration} from "../src/lib/space-design-video-plan.ts";
+for(const count of [1,2,3,4,5,6]){
+ const min=spaceVideoMinimumDuration(count)!;
+ for(const duration of [5,10,15,30,60] as const){
+  if(duration<min){assert.throws(()=>spaceVideoScenes(duration,count),/invalid_scene_duration/);continue}
+  const scenes=spaceVideoScenes(duration,count);
+  assert.equal(scenes.length,count);assert.equal(scenes.reduce((n,x)=>n+x.frames,0),duration*30);
+  assert.equal(scenes[0].start,0);assert.equal(scenes.at(-1)?.end,duration);
+  for(const scene of scenes){assert.ok(scene.frames>=60);assert.equal(spaceVideoSceneAt(scene.start,duration,count).index,scene.index);}
+  assert.equal(spaceVideoSceneAt(duration,duration,count).index,count-1);
+ }
+}
+for(const lang of catalogLocales)for(const key of ["scenes","sceneReady","sceneMissing","sceneMinimum","scenesIncomplete","moveUp","moveDown","sampleTour","roomSaved"] as const)assert.ok(videoText(lang,key));
+assert.match(configuratorSource,/moveScene/);assert.match(configuratorSource,/videoScenes:video&&!sample/);
+const workspaceSource=readFileSync(new URL("../src/components/SpaceDesignWorkspace.tsx",import.meta.url),"utf8");
+assert.match(workspaceSource,/setRoomEdits\(old=>\(\{\.\.\.old,\[sourceId\]/);assert.match(workspaceSource,/setDesigns\(saved\?\.designs/);
+console.log("Space Design multi-room timeline, separate saved edits, ordered delivery plan and seven-language scene copy passed");

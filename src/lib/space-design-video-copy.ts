@@ -1,5 +1,16 @@
 import {spaceLanguages,type SpaceLanguage} from "./space-design-i18n.ts";
 const rows={
+ scenes:"Video scenes|Video sahneleri|Videoszenen|Scènes vidéo|Escenas de vídeo|مشاهد الفيديو|视频场景",
+ sceneReady:"Ready|Hazır|Bereit|Prêt|Listo|جاهز|就绪",
+ sceneMissing:"Design missing|Tasarım eksik|Design fehlt|Design manquant|Falta diseño|التصميم غير مكتمل|缺少设计",
+ sceneOrder:"Arrange the rooms in the order you want to show them.|Odaları videoda görünmesini istediğiniz sıraya dizin.|Ordnen Sie die Räume in der gewünschten Reihenfolge.|Organisez les pièces dans l’ordre souhaité.|Ordena las habitaciones como quieras mostrarlas.|رتّب الغرف حسب ترتيب ظهورها.|按想要展示的顺序排列房间。",
+ sceneMinimum:"Choose a longer video: each room needs at least 2 seconds.|Daha uzun video seçin: her odaya en az 2 saniye gerekir.|Wählen Sie ein längeres Video: mindestens 2 Sekunden pro Raum.|Choisissez une durée plus longue : 2 secondes par pièce minimum.|Elige un vídeo más largo: 2 segundos por habitación como mínimo.|اختر فيديو أطول: ثانيتان على الأقل لكل غرفة.|请选择更长的视频：每个房间至少2秒。",
+ scenesIncomplete:"Complete each room in Design before playing the combined video. No example image replaces your photos.|Birleşik videoyu oynatmadan önce Tasarım adımında her odayı tamamlayın. Fotoğraflarınız örneklerle değiştirilmez.|Vervollständigen Sie alle Räume im Design. Keine Beispielfotos ersetzen Ihre Bilder.|Terminez toutes les pièces dans Conception. Aucun exemple ne remplace vos photos.|Completa cada habitación en Diseño. Ningún ejemplo sustituye tus fotos.|أكمل تصميم كل غرفة قبل التشغيل. لا تُستبدل صورك بأمثلة.|播放前完成每个房间的设计。不会用示例替代您的照片。",
+ moveUp:"Move earlier|Öne al|Nach oben|Avancer|Mover antes|تقديم|前移",
+ moveDown:"Move later|Arkaya al|Nach unten|Reculer|Mover después|تأخير|后移",
+ sampleTour:"Three-room example (concepts, not one actual property)|Üç odalı örnek (konseptler, tek bir gerçek mülk değil)|Drei Raumbeispiele (Konzepte, keine einzelne Immobilie)|Exemple de trois pièces (concepts, pas un bien réel)|Ejemplo de tres habitaciones (conceptos, no una propiedad real)|مثال ثلاث غرف (تصورات، لا عقار واحد حقيقي)|三房示例（概念图，并非同一真实房产）",
+ sampleSingle:"Selected room example|Seçili oda örneği|Ausgewähltes Raumbeispiel|Exemple sélectionné|Ejemplo seleccionado|مثال الغرفة المحددة|所选房间示例",
+ roomSaved:"Room designs are kept separately on this device while you switch rooms.|Odalar arasında geçerken her odanın tasarımı cihazınızda ayrı tutulur.|Raumdesigns bleiben beim Wechsel lokal getrennt erhalten.|Les conceptions restent séparées sur cet appareil.|Los diseños se conservan por habitación en este dispositivo.|تُحفظ تصاميم الغرف منفصلة على جهازك عند التبديل.|切换房间时，每个房间的设计在设备上单独保留。",
  preview:"Play video preview|Video önizlemesi|Videovorschau abspielen|Lire l’aperçu vidéo|Reproducir vista previa|تشغيل معاينة الفيديو|播放视频预览",
  sample:"Example concept · local playback|Örnek konsept · cihazda oynatma|Beispielkonzept · lokale Wiedergabe|Concept exemple · lecture locale|Concepto de ejemplo · reproducción local|نموذج توضيحي · تشغيل محلي|示例概念 · 本地播放",
  current:"Your selected before/after · local playback|Seçtiğiniz önce/sonra · cihazda oynatma|Ihre Vorher-/Nachher-Bilder · lokal|Vos images avant/après · local|Tus imágenes antes/después · local|صورك قبل وبعد · تشغيل محلي|您选择的前后对比 · 本地播放",
@@ -22,3 +33,4 @@ const rows={
 } as const;
 export type SpaceVideoCopyKey=keyof typeof rows;
 export function videoText(lang:SpaceLanguage,key:SpaceVideoCopyKey){return rows[key].split("|")[spaceLanguages.indexOf(lang)]||rows[key].split("|")[0]}
+

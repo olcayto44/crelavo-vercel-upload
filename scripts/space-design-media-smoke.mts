@@ -5,6 +5,9 @@ import {mkdtemp,readFile,writeFile,rm} from "node:fs/promises";
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 import sharp from "sharp";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+const run=promisify(execFile);
 const tmp=await mkdtemp(join(process.cwd(),".space-design-media-test-"));
 try{
  const modules=["space-design-edit-frame.server.ts","space-design-transition.server.ts","space-design-video-quality.server.ts","space-design-delivery.ts","space-design-render.server.ts","space-design-pdf.server.ts","space-design-presentation.server.ts","space-design-video-plan.ts","space-design-product.ts","space-design-i18n.ts"];
@@ -17,7 +20,7 @@ try{
  }
  const load=(name:string)=>import(pathToFileURL(join(tmp,name)).href);
  const {prepareSpaceEditFrame,extractSpaceEditFrame,spaceEditFrame}=await load("space-design-edit-frame.server.ts");
- const {renderSpaceCurtain}=await load("space-design-transition.server.ts");
+ const {renderSpaceCurtain,renderSpaceTour}=await load("space-design-transition.server.ts");
  const {validateSpaceAnimationVideo}=await load("space-design-video-quality.server.ts");
  const {renderSpaceImage}=await load("space-design-render.server.ts");
  const {renderSpacePresentation}=await load("space-design-presentation.server.ts");
@@ -97,6 +100,24 @@ try{
   assert.ok(spaceVoiceFits(duration-.1,duration));assert.equal(spaceVoiceFits(duration+1,duration),false);
  }
  console.log("Space Design timing and invalid/overlong voice rejection checks passed");
+ // Actual three-room tour; verify duration, audio and the frame of each ordered room.
+ const tourIds=["room-bathroom","residential","room-kitchen"];
+ const tour=await renderSpaceTour(tourIds.map(id=>samples.get(id)!),{ratio:"16:9",duration:10,narration:voiceFixture(2)});
+ const tourInfo=await validateSpaceAnimationVideo(tour.bytes,10,{ratio:"16:9",narration:true});
+ assert.equal(tourInfo.decoded,true);assert.equal(tourInfo.hasAudio,true);assert.equal(tour.scenes.reduce((n,s)=>n+s.frames,0),300);
+ const tourPath=join(tmp,"tour.mp4");await writeFile(tourPath,tour.bytes);
+ const expectedFrames=await Promise.all(tourIds.map(async id=>sharp(await sharp(samples.get(id)!.design).resize(1920,1080,{fit:"contain",background:"#101827"}).png().toBuffer()).resize(24,24,{fit:"fill"}).removeAlpha().raw().toBuffer()));
+ // Compare extracted room images against reference thumbnails; test chronological sequence, not only metadata.
+ for(let i=0;i<tour.scenes.length;i++){
+  const at=tour.scenes[i].end-.12,framePath=join(tmp,"frame-"+i+".rgb");
+  await run(process.env.FFMPEG_PATH||"ffmpeg",["-nostdin","-v","error","-ss",String(at),"-i",tourPath,"-frames:v","1","-vf","scale=24:24","-f","rawvideo","-pix_fmt","rgb24",framePath],{timeout:30000});
+  const actual=await readFile(framePath);
+  const distances=expectedFrames.map(expected=>actual.reduce((sum,b,j)=>sum+Math.abs(b-expected[j]),0));
+  assert.equal(distances.indexOf(Math.min(...distances)),i,"tour room at "+at+" seconds");
+ }
+ await assert.rejects(renderSpaceTour(Array.from({length:6},()=>samples.get("residential")!),{ratio:"16:9",duration:10}),/invalid_scene_duration/);
+ await assert.rejects(renderSpaceTour([{original:samples.get("residential")!.original,design:await sharp({create:{width:200,height:400,channels:3,background:"#fff"}}).png().toBuffer()}],{ratio:"16:9",duration:5}),/mismatched_tour_geometry/);
+ console.log("Space Design ordered three-room MP4, whole-video voice, decoded frame order and fail-closed scene timing passed");
  const photo=samples.get("room-kitchen")!.design;
  for(const [id,longEdge] of [["hd",1920],["2k",2560],["4k",3840]] as const){
   const result=await renderSpaceImage(photo,id),m=await sharp(result.bytes).metadata();
@@ -109,3 +130,4 @@ try{
  const xref=Number(body.match(/startxref\n(\d+)\n%%EOF/)?.[1]);assert.equal(body.slice(xref,xref+4),"xref");
  console.log("Space Design 3-page Turkish presentation PDF structure passed");
 }finally{await rm(tmp,{recursive:true,force:true});}
+
