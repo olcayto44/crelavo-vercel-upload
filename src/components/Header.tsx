@@ -125,7 +125,7 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hid
               ))}
             </div>
           </div>
-        ) : tr ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{label(item.label)}</Link> : <LocalizedNavLink href={item.href} key={`${item.href}-${item.label}`} label={item.label} languageOverride={languageOverride} />)}
+        ) : spaceDesignMode && item.label === "Pricing" ? <Link href={(languageOverride&&isSupportedLanguage(languageOverride)?stagingPath(languageOverride):"/ai-space-design")+"#space-packages"} key={`${item.href}-space-pricing`}>{({en:"Pricing",tr:"Fiyatlar",de:"Preise",fr:"Tarifs",es:"Precios",ar:"الأسعار",zh:"价格"} as Record<string,string>)[languageOverride||"en"]||"Pricing"}</Link> : tr ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{label(item.label)}</Link> : <LocalizedNavLink href={item.href} key={`${item.href}-${item.label}`} label={item.label} languageOverride={languageOverride} />)}
         <Link href={languageOverride && isSupportedLanguage(languageOverride) ? businessPath(languageOverride) : "/business"}>Business</Link>
         <Link href={languageOverride && isSupportedLanguage(languageOverride)?stagingPath(languageOverride):"/ai-space-design"}>{languageOverride==="tr"?"AI Mekân Tasarımı":"AI Space Design"}</Link>
       </nav>
