@@ -17,6 +17,7 @@ export function RouteAwareFooter({ children }: { children: React.ReactNode }) {
   const isDashboard = Boolean(pathname?.startsWith("/dashboard"));
   const hasEmbeddedDashboardFooter = Boolean(pathname && EMBEDDED_DASHBOARD_FOOTER_PATHS.has(pathname));
   const hideFooter = Boolean(
+    pathname==="/dashboard/real-estate" || pathname==="/ai-space-design/preview" ||
     pathname?.startsWith("/admin") ||
     pathname?.startsWith("/auth") ||
     pathname?.startsWith("/dashboard/assistant-workspace") ||
@@ -39,3 +40,4 @@ export function RouteAwareFooter({ children }: { children: React.ReactNode }) {
   if (pathname?.startsWith("/de/")) return <LocalizedSiteFooter locale="de" />;
   return <>{children}</>;
 }
+

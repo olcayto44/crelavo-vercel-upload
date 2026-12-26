@@ -1,3 +1,4 @@
+import {spaceExampleIds,spaceExample} from "@/lib/space-design-examples";
 import {stagingLocales,stagingLanguages,stagingPath} from "@/lib/staging-public";
 import {businessLocales,businessPath,businessLanguageLinks} from "@/lib/business-locales";
 import {etsySellerAlternates,etsySellerPaths} from "@/lib/etsy-seller-campaign";
@@ -174,7 +175,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const modelRoutes:MetadataRoute.Sitemap=modelLocales.flatMap(locale=>[undefined,...publicModels.map(m=>m.id)].map(id=>({url:baseUrl+modelPath(locale,id),changeFrequency:"monthly" as const,priority:.75,alternates:{languages:Object.fromEntries(Object.entries(modelAlternates(id)).map(([tag,path])=>[tag,baseUrl+path]))}})));
   const languages = Object.fromEntries(Object.entries(businessLanguageLinks).map(([key,path])=>[key,baseUrl+path]));
   const businessRoutes = businessLocales.map(locale=>({url:baseUrl+businessPath(locale),alternates:{languages},priority:0.85}));
-  return [...stagingLocales.map(l=>({url:baseUrl+stagingPath(l),alternates:{languages:stagingLanguages},priority:.8})),...businessRoutes,...eligible.map((route) => ({
+  return [...stagingLocales.map(l=>({url:baseUrl+stagingPath(l),alternates:{languages:stagingLanguages},images:spaceExampleIds.flatMap(id=>{const example=spaceExample(l,id);return [baseUrl+example.before,baseUrl+example.after]}),priority:.8})),...businessRoutes,...eligible.map((route) => ({
       url: `${baseUrl}${route.path}`,
       ...(route.lastModified?{lastModified:route.lastModified}:{}),
       changeFrequency: route.changeFrequency,
@@ -184,3 +185,4 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...(videoEntries.get(route.path)?{videos:[{title:videoEntries.get(route.path)!.name,description:videoEntries.get(route.path)!.description,thumbnail_loc:videoEntries.get(route.path)!.thumbnailUrl,content_loc:videoEntries.get(route.path)!.contentUrl,publication_date:videoEntries.get(route.path)!.uploadDate}]}:{})
     })),...modelRoutes];
 }
+

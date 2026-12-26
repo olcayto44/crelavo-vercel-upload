@@ -3,7 +3,8 @@ import {useId,useState} from "react";
 import {getSpaceAreas,resolveSpaceSelection,spaceGroups,spaceStyles,spacePurposes} from "@/lib/space-design-options";
 import {spaceCatalogLabel,type CatalogLocale} from "@/lib/space-design-catalog-labels";
 import {spacePageCopy} from "@/lib/space-design-page-copy";
-import {resolveSpaceConfiguration,spaceStudioHref} from "@/lib/space-design-public-config";
+import {resolveSpaceConfiguration,spaceStudioHref,spaceStudioPreviewHref} from "@/lib/space-design-public-config";
+import {studioText} from "@/lib/space-studio-copy";
 import {levels} from "@/lib/staging-levels";
 import css from "./SpaceCatalogExplorer.module.css";
 const purposeLabels={concept:"Personal or business design",sale:"For sale",rent:"For rent"} as const;
@@ -40,7 +41,8 @@ export function SpaceCatalogExplorer({lang}:{lang:CatalogLocale}){
   <div className={css.summary}>
    <div className={css.summaryPhoto}><img src={"/space-design/"+category.id+".webp"} alt="" width={438} height={438} loading="lazy"/></div>
    <div className={css.summaryText} aria-live="polite"><small>{copy.selection}</small><strong>{label(choice.property)} · {label(choice.area)}</strong><p>{label(choice.style)} · {copy.budgetNames[currentLevel]} · {label(purposeLabels[choice.purpose])}</p></div>
-   <div className={css.action}><a className={css.primary} href={spaceStudioHref(lang,choice)}>{copy.continue} <span aria-hidden="true">→</span></a><small>{copy.loginNote}</small></div>
+   <div className={css.action}><a className={css.primary} href={spaceStudioHref(lang,choice)}>{copy.continue} <span aria-hidden="true">→</span></a><a className={css.previewLink} href={spaceStudioPreviewHref(lang,choice)}>{studioText(lang,"previewLink")}</a><small>{copy.loginNote}</small></div>
   </div>
  </section>
 }
+

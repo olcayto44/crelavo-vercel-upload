@@ -7,3 +7,8 @@ export function resolveSpaceConfiguration(params:{property?:string|null;area?:st
 export function spaceStudioHref(lang:string,config:ReturnType<typeof resolveSpaceConfiguration>){
  return "/dashboard/real-estate?"+new URLSearchParams({lang,property:config.property,area:config.area,style:config.style,level:config.level,purpose:config.purpose}).toString();
 }
+
+
+export function spaceStudioPreviewHref(lang:string,config:ReturnType<typeof resolveSpaceConfiguration>){
+ return spaceStudioHref(lang,config).replace("/dashboard/real-estate?","/ai-space-design/preview?");
+}

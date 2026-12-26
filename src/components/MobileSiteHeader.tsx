@@ -20,7 +20,7 @@ export function MobileSiteHeader() {
   const labels: Record<string,string> = {"Create":"Oluştur","Etsy Sellers":"Etsy satıcıları","Tools":"Araçlar","Pricing":"Fiyatlar","Assistant":"Asistan","Dashboard":"Panel","Studio":"Stüdyo","Video Editor":"Video editörü","Image Editor":"Görsel editörü","Media Library":"Medya kütüphanesi","Character Library":"Karakter kütüphanesi","Profile / Settings":"Profil / Ayarlar","Credits":"Krediler","My Productions":"Üretimlerim","Live Sales":"Canlı satış","Contact":"İletişim"};
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const visible = showMobileSiteHeader(pathname);
+  const visible = showMobileSiteHeader(pathname) && pathname!=="/dashboard/real-estate" && pathname!=="/ai-space-design/preview";
   function closeMenu() { dialog.current?.close(); setOpen(false); }
   function openMenu() { if (dialog.current && !dialog.current.open) { dialog.current.showModal(); setOpen(true); } }
   useEffect(() => { dialog.current?.close(); setOpen(false); }, [pathname]);
@@ -54,3 +54,4 @@ export function MobileSiteHeader() {
     </dialog>
   </>;
 }
+

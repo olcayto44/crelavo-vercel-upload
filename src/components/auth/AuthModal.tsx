@@ -10,7 +10,7 @@ import { postAuthPath } from "@/lib/crelavo/redirects";
 export function AuthModal() {
   const { user, modalOpen, intent, nextPath, closeAuth, openAuth } = useAuth();
   const pathname = usePathname();
-  const tr = pathname === "/tr" || pathname?.startsWith("/tr/");
+  const tr = pathname === "/tr" || pathname?.startsWith("/tr/") || (pathname==="/dashboard/real-estate" && new URLSearchParams((nextPath??"").split("?")[1]??"").get("lang")==="tr");
   const [isPaidEntry, setIsPaidEntry] = useState(false);
   const isJoinRegister = pathname === "/join" && intent === "register";
   const [email, setEmail] = useState(""); const [busy, setBusy] = useState(false); const [sent, setSent] = useState(false); const [error, setError] = useState<string | null>(null);
@@ -53,3 +53,4 @@ export function AuthModal() {
     </section>
   </div>;
 }
+

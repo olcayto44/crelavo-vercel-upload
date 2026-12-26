@@ -94,3 +94,43 @@ for(const id of [...spaceGroups.map(g=>g.id),...levels.map(l=>l.id)]){
  assert.ok(data.length>1000 && data.subarray(0,4).toString()==="RIFF" && data.subarray(8,12).toString()==="WEBP",id);
 }
 console.log("Space Design public selection and 12 optimized concept images passed");
+
+
+import {spaceStudioPreviewHref} from "../src/lib/space-design-public-config.ts";
+import {spaceOutputs,spacePackages,spaceDeliverySpec,resolveSpaceDelivery,spaceVideoDurations,spaceCommercialPlanning} from "../src/lib/space-design-product.ts";
+import {studioText,spaceStudioKeys} from "../src/lib/space-studio-copy.ts";
+const preview=new URL(spaceStudioPreviewHref("ar",choice),"https://example.test");
+assert.equal(preview.pathname,"/ai-space-design/preview");
+assert.equal(preview.searchParams.get("area"),"Classroom");
+assert.equal(preview.searchParams.get("lang"),"ar");
+assert.deepEqual(spaceOutputs.map(output=>spaceDeliverySpec(resolveSpaceDelivery({output,views:6})).count),[1,4,4,6,1,1,1]);
+assert.deepEqual(spacePackages.map(p=>p.id),["starter","professional","business"]);
+for(const p of spacePackages)assert.ok(p.price===null&&p.credits===null&&!p.checkoutEnabled);
+assert.deepEqual(spaceVideoDurations,[5,10,15,30,60]);
+for(const lang of catalogLocales)for(const key of spaceStudioKeys)assert.ok(studioText(lang,key));
+for(const lang of catalogLocales){
+ const video=resolveSpaceDelivery({output:"video",language:lang,duration:60,ratio:"9:16",presenter:"self",narration:"recording",lipSync:true,subtitles:true,resolution:"4K"});
+ assert.equal(video.language,lang);
+ assert.equal(video.resolution,"HD");
+ assert.equal(video.lipSync,true);
+ assert.equal(spaceDeliverySpec(video).format,"MP4");
+ assert.equal(spaceDeliverySpec(video).dispatchEnabled,false);
+}
+const invalid=resolveSpaceDelivery({output:"unknown",language:"unknown",duration:7,views:100,lipSync:true,subtitles:true});
+assert.equal(invalid.output,"single");assert.equal(invalid.language,"en");assert.equal(invalid.duration,15);assert.equal(invalid.views,2);assert.equal(invalid.lipSync,false);assert.equal(invalid.subtitles,false);
+assert.equal(spaceCommercialPlanning.checkoutEnabled,false);
+console.log("Space Design independent planning, seven languages, delivery outputs and closed packages passed");
+
+import {spaceExampleIds,spaceExample,spaceExampleText} from "../src/lib/space-design-examples.ts";
+assert.equal(spaceExampleIds.length,8);
+for(const id of spaceExampleIds){
+ for(const lang of catalogLocales){
+  const example=spaceExample(lang,id);
+  assert.ok(example.title&&example.description&&spaceExampleText(lang,"before")&&spaceExampleText(lang,"after"));
+  for(const phase of ["before","after"] as const){
+   const data=readFileSync(new URL("../public"+example[phase],import.meta.url));
+   assert.ok(data.length>1000&&data.subarray(0,4).toString()==="RIFF"&&data.subarray(8,12).toString()==="WEBP",example[phase]);
+  }
+ }
+}
+console.log("Space Design matched concept pairs, descriptive seven-language text and image paths passed");

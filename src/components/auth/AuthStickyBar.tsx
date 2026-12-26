@@ -8,10 +8,12 @@ import { useAuth } from "./AuthProvider";
 export function AuthStickyBar() {
   const { user, loading, modalOpen, openAuth } = useAuth();
   const pathname=usePathname();
+  const spaceWorkspace=pathname==="/dashboard/real-estate"||pathname==="/ai-space-design/preview";
   const [sessionChecked, setSessionChecked] = useState(false);
   const [hasSupabaseSession, setHasSupabaseSession] = useState(false);
 
   useEffect(() => {
+    if(spaceWorkspace)return;
     let mounted = true;
     try {
     const supabase = supabaseBrowser();
@@ -30,9 +32,10 @@ export function AuthStickyBar() {
       subscription.unsubscribe();
     };
     } catch { setSessionChecked(true); setHasSupabaseSession(false); }
-  }, []);
+  }, [spaceWorkspace]);
 
-  if(pathname==="/dashboard/character-library"||pathname==="/categories"||categoryForPublicPath(pathname)||(pathname==="/dashboard/studio"||pathname.startsWith("/dashboard/studio/")||pathname==="/dashboard/studio-v2")||pathname.startsWith("/admin")||pathname==="/design-preview/admin")return null;
+  if(spaceWorkspace||pathname==="/dashboard/character-library"||pathname==="/categories"||categoryForPublicPath(pathname)||(pathname==="/dashboard/studio"||pathname.startsWith("/dashboard/studio/")||pathname==="/dashboard/studio-v2")||pathname.startsWith("/admin")||pathname==="/design-preview/admin")return null;
   if (loading || !sessionChecked || modalOpen || user || hasSupabaseSession) return null;
   return <div className="crelavo-auth-sticky"><a href="https://whop.com/checkout/ch_MTZtuBJl2OuZtL8/">Start Pro · $9.99/mo</a><button type="button" onClick={() => openAuth("login")}>Sign in</button></div>;
 }
+
