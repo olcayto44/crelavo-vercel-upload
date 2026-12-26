@@ -35,6 +35,163 @@ const commonComparison = (competitor: string): AlternativeComparisonRow[] => [
 ];
 
 export const alternativePages: AlternativePage[] = [
+{
+  "slug": "higgsfield-alternative",
+  "competitor": "Higgsfield",
+  "category": "AI creative production",
+  "title": "Higgsfield alternative",
+  "metaTitle": "Higgsfield vs Crelavo: AI Video & Creative Tools Compared",
+  "metaDescription": "Compare Higgsfield and Crelavo for cinematic shot direction and reusable character references, ecommerce campaign planning, production options and pricing considerations.",
+  "h1": "Higgsfield vs Crelavo: Features and Alternatives",
+  "summary": "Higgsfield offers tools for cinematic shot direction and reusable character references. Crelavo offers ecommerce creative planning and production workflows. Compare the specific output, model availability, review requirements and total cost before choosing.",
+  "bestFor": "Creators comparing Higgsfield with ecommerce campaign workflows",
+  "competitorFit": "cinematic shot direction and reusable character references",
+  "crelavoFit": "Consider Crelavo for product campaign briefs and related creative requests; verify current Studio availability.",
+  "primaryKeyword": "Higgsfield alternative",
+  "secondaryKeywords": [
+    "Higgsfield",
+    "higgsfield.ai",
+    "Higgsfield AI",
+    "Higgsfield pricing",
+    "Higgsfield vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "What is Higgsfield?",
+      "body": "The official product overview at https://higgsfield.ai/about describes tools for cinematic shot direction and reusable character references. Features depend on the selected workflow and plan.",
+      "bullets": [
+        "Cinema Studio: Camera and lens controls for directing shots.",
+        "Soul ID: Reusable trained character identity.",
+        "Marketing Studio: Product-reference advertising workflows."
+      ]
+    },
+    {
+      "title": "Compare a real creative brief",
+      "body": "For a product reveal, compare camera movement, packaging fidelity and consistency across shots. Review generated details against the original product photograph.",
+      "bullets": [
+        "Use the same authorized references",
+        "Compare total generation and revision cost",
+        "Verify export and commercial terms"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Cinema Studio",
+      "competitor": "Camera and lens controls for directing shots.",
+      "crelavo": "Check the corresponding Studio workflow and available models; equivalent controls are not assumed."
+    },
+    {
+      "feature": "Soul ID",
+      "competitor": "Reusable trained character identity.",
+      "crelavo": "Check the corresponding Studio workflow and available models; equivalent controls are not assumed."
+    },
+    {
+      "feature": "Marketing Studio",
+      "competitor": "Product-reference advertising workflows.",
+      "crelavo": "Check the corresponding Studio workflow and available models; equivalent controls are not assumed."
+    },
+    {
+      "feature": "Pricing",
+      "competitor": "Check current plans at higgsfield.ai.",
+      "crelavo": "Check the current pricing page and production quote."
+    }
+  ],
+  "faq": [
+    {
+      "question": "What is Higgsfield used for?",
+      "answer": "Its documented workflows include cinematic shot direction and reusable character references."
+    },
+    {
+      "question": "Is Crelavo an alternative to Higgsfield?",
+      "answer": "Compare the required output and available workflows rather than assuming feature parity."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "runway-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
+{
+  "slug": "openart-alternative",
+  "competitor": "OpenArt",
+  "category": "AI creative production",
+  "title": "OpenArt alternative",
+  "metaTitle": "OpenArt vs Crelavo: AI Video & Creative Tools Compared",
+  "metaDescription": "Compare OpenArt and Crelavo for image creation, recurring characters and story-led video projects, ecommerce campaign planning, production options and pricing considerations.",
+  "h1": "OpenArt vs Crelavo: Features and Alternatives",
+  "summary": "OpenArt offers tools for image creation, recurring characters and story-led video projects. Crelavo offers ecommerce creative planning and production workflows. Compare the specific output, model availability, review requirements and total cost before choosing.",
+  "bestFor": "Creators comparing OpenArt with ecommerce campaign workflows",
+  "competitorFit": "image creation, recurring characters and story-led video projects",
+  "crelavoFit": "Consider Crelavo for product campaign briefs and related creative requests; verify current Studio availability.",
+  "primaryKeyword": "OpenArt alternative",
+  "secondaryKeywords": [
+    "OpenArt",
+    "openart.ai",
+    "OpenArt AI",
+    "OpenArt pricing",
+    "OpenArt vs Crelavo"
+  ],
+  "h2Sections": [
+    {
+      "title": "What is OpenArt?",
+      "body": "The official product overview at https://openart.ai/features/ describes tools for image creation, recurring characters and story-led video projects. Features depend on the selected workflow and plan.",
+      "bullets": [
+        "Image editing: Prompt-based image changes and background editing.",
+        "Characters: Reusable character references for images and video.",
+        "Director: Story-oriented video creation with scene and audio tools."
+      ]
+    },
+    {
+      "title": "Compare a real creative brief",
+      "body": "For a recurring brand character, compare reference consistency, scene revisions, narration and export options. Review the final sequence before publishing.",
+      "bullets": [
+        "Use the same authorized references",
+        "Compare total generation and revision cost",
+        "Verify export and commercial terms"
+      ]
+    }
+  ],
+  "comparison": [
+    {
+      "feature": "Image editing",
+      "competitor": "Prompt-based image changes and background editing.",
+      "crelavo": "Check the corresponding Studio workflow and available models; equivalent controls are not assumed."
+    },
+    {
+      "feature": "Characters",
+      "competitor": "Reusable character references for images and video.",
+      "crelavo": "Check the corresponding Studio workflow and available models; equivalent controls are not assumed."
+    },
+    {
+      "feature": "Director",
+      "competitor": "Story-oriented video creation with scene and audio tools.",
+      "crelavo": "Check the corresponding Studio workflow and available models; equivalent controls are not assumed."
+    },
+    {
+      "feature": "Pricing",
+      "competitor": "Check current plans at openart.ai.",
+      "crelavo": "Check the current pricing page and production quote."
+    }
+  ],
+  "faq": [
+    {
+      "question": "What is OpenArt used for?",
+      "answer": "Its documented workflows include image creation, recurring characters and story-led video projects."
+    },
+    {
+      "question": "Is Crelavo an alternative to OpenArt?",
+      "answer": "Compare the required output and available workflows rather than assuming feature parity."
+    }
+  ],
+  "relatedSlugs": [
+    "heygen-alternative",
+    "runway-alternative",
+    "best-ecommerce-video-creation-tools"
+  ]
+},
+
   {
     slug: "canva-alternative",
     competitor: "Canva",
