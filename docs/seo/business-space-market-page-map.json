@@ -965,7 +965,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/creatify-alternative",
-      "frenchPath": "/fr/alternatives/creatify-alternative"
+      "frenchPath": "/fr/alternatives/creatify-alternative",
+      "sourceUrl": "https://creatify.ai/",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "arcads",
@@ -1011,7 +1013,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/arcads-alternative",
-      "frenchPath": "/fr/alternatives/arcads-alternative"
+      "frenchPath": "/fr/alternatives/arcads-alternative",
+      "sourceUrl": "https://www.arcads.ai/",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "topview",
@@ -1057,7 +1061,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/topview-alternative",
-      "frenchPath": "/fr/alternatives/topview-alternative"
+      "frenchPath": "/fr/alternatives/topview-alternative",
+      "sourceUrl": "https://www.topview.ai/guides/topview-official-guide",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "adcreative ai",
@@ -1103,7 +1109,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/adcreative-ai-alternative",
-      "frenchPath": "/fr/alternatives/adcreative-ai-alternative"
+      "frenchPath": "/fr/alternatives/adcreative-ai-alternative",
+      "sourceUrl": "https://www.adcreative.ai/",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "pippit",
@@ -1149,7 +1157,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/pippit-alternative",
-      "frenchPath": "/fr/alternatives/pippit-alternative"
+      "frenchPath": "/fr/alternatives/pippit-alternative",
+      "sourceUrl": "https://www.pippit.ai/resource/help-center/about-pippit?lang=en",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "flair ai",
@@ -1244,7 +1254,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/photoroom-alternative",
-      "frenchPath": "/fr/alternatives/photoroom-alternative"
+      "frenchPath": "/fr/alternatives/photoroom-alternative",
+      "sourceUrl": "https://www.photoroom.com/",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "reimaginehome",
@@ -1290,7 +1302,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/reimaginehome-alternative",
-      "frenchPath": "/fr/alternatives/reimaginehome-alternative"
+      "frenchPath": "/fr/alternatives/reimaginehome-alternative",
+      "sourceUrl": "https://app.reimaginehome.ai/",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "roomgpt",
@@ -1336,7 +1350,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/roomgpt-alternative",
-      "frenchPath": "/fr/alternatives/roomgpt-alternative"
+      "frenchPath": "/fr/alternatives/roomgpt-alternative",
+      "sourceUrl": "https://www.roomgpt.io/",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "interior ai",
@@ -1382,7 +1398,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/interior-ai-alternative",
-      "frenchPath": "/fr/alternatives/interior-ai-alternative"
+      "frenchPath": "/fr/alternatives/interior-ai-alternative",
+      "sourceUrl": "https://www.interiorai.com/?style=cottagecore",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "virtual staging ai",
@@ -1428,7 +1446,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/virtual-staging-ai-alternative",
-      "frenchPath": "/fr/alternatives/virtual-staging-ai-alternative"
+      "frenchPath": "/fr/alternatives/virtual-staging-ai-alternative",
+      "sourceUrl": "https://www.virtualstaging.ai/about",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "collov ai",
@@ -1474,7 +1494,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/collov-ai-alternative",
-      "frenchPath": "/fr/alternatives/collov-ai-alternative"
+      "frenchPath": "/fr/alternatives/collov-ai-alternative",
+      "sourceUrl": "https://collov.ai/",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "planner 5d",
@@ -1520,7 +1542,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/planner-5d-alternative",
-      "frenchPath": "/fr/alternatives/planner-5d-alternative"
+      "frenchPath": "/fr/alternatives/planner-5d-alternative",
+      "sourceUrl": "https://planner5d.com/",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "homestyler",
@@ -1566,7 +1590,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/homestyler-alternative",
-      "frenchPath": "/fr/alternatives/homestyler-alternative"
+      "frenchPath": "/fr/alternatives/homestyler-alternative",
+      "sourceUrl": "https://www.homestyler.com/en/about",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "foyr neo",
@@ -1612,7 +1638,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/foyr-neo-alternative",
-      "frenchPath": "/fr/alternatives/foyr-neo-alternative"
+      "frenchPath": "/fr/alternatives/foyr-neo-alternative",
+      "sourceUrl": "https://marketing.foyr.com/",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "coohom",
@@ -1658,7 +1686,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/coohom-alternative",
-      "frenchPath": "/fr/alternatives/coohom-alternative"
+      "frenchPath": "/fr/alternatives/coohom-alternative",
+      "sourceUrl": "https://www.e.coohom.com/",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "decormatters",
@@ -1704,7 +1734,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/decormatters-alternative",
-      "frenchPath": "/fr/alternatives/decormatters-alternative"
+      "frenchPath": "/fr/alternatives/decormatters-alternative",
+      "sourceUrl": "https://decormatters.com/",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "homedesigns ai",
@@ -1750,7 +1782,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/homedesigns-ai-alternative",
-      "frenchPath": "/fr/alternatives/homedesigns-ai-alternative"
+      "frenchPath": "/fr/alternatives/homedesigns-ai-alternative",
+      "sourceUrl": "https://homedesigns.ai/about-us",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "ai room planner",
@@ -1796,7 +1830,9 @@
         "az": "indexable in source; deployment unverified"
       },
       "germanPath": "/de/alternatives/ai-room-planner-alternative",
-      "frenchPath": "/fr/alternatives/ai-room-planner-alternative"
+      "frenchPath": "/fr/alternatives/ai-room-planner-alternative",
+      "sourceUrl": "https://airoomplanner.com/",
+      "sourceReviewed": "2026-12-27"
     },
     {
       "keyword": "sofabrain",
