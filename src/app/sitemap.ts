@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 import type { MetadataRoute } from "next";
 import { productionPagePath, productionSeoPages } from "@/lib/production-seo-pages";
 import { footerInfoPages } from "@/lib/footer-info-pages";
-import { alternativePages } from "@/lib/alternative-pages";
+import { alternativePages } from "@/lib/all-alternative-pages";
 import { ecommerceIntegrationGuides } from "@/lib/ecommerce-integration-guides";
 import { phaseOneFeaturePages } from "@/lib/feature-phase-one";
 import { freeTools } from "@/lib/free-tools";
