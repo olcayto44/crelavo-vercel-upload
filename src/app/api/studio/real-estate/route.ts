@@ -1,3 +1,4 @@
+import {prepareSpaceEditFrame,extractSpaceEditFrame} from "@/lib/space-design-edit-frame.server";
 import {reviewSpaceImages} from "@/lib/space-design-review.server";
 import {spaceDesignPrompt,spaceDesignViewPrompt} from "@/lib/space-design-prompt";
 import {spaceMarkets,marketDesignPrompt} from "@/lib/space-design-markets";
@@ -47,11 +48,8 @@ export async function POST(req:Request){
   const refs=payload?.getAll("reference")||[];
   if(refs.length>3||refs.some(v=>!(v instanceof Blob)||v.size>450000))return reply(422);
   const raw=Buffer.from(original instanceof Blob?await original.arrayBuffer():await req.arrayBuffer());
-  const photo=sharp(raw,{limitInputPixels:4000000}),m=await photo.metadata();
-  if(m.format!=="jpeg"||!m.width||!m.height||m.width/m.height<0.5||m.width/m.height>2)return reply(422);
-  const ratio=m.width/m.height,w=ratio>1.22?1536:1024,h=ratio<0.82?1536:1024;
-  const k=Math.min(w/m.width,h/m.height),width=Math.round(k*m.width),height=Math.round(k*m.height);
-  const input=await photo.resize(w,h,{fit:"contain",background:"#888888"}).png().toBuffer();
+  let prepared;try{prepared=await prepareSpaceEditFrame(raw,4000000,["jpeg"])}catch{return reply(422)}
+  const {input,frame}=prepared;
   const form=new FormData();
   form.append("image[]",new Blob([new Uint8Array(input)],{type:"image/png"}),"room.png");
   for(const [i,ref] of (view instanceof Blob?[view,...refs]:refs).entries()){
@@ -59,10 +57,10 @@ export async function POST(req:Request){
    const image=sharp(Buffer.from(await ref.arrayBuffer()),{limitInputPixels:4000000});
    const meta=await image.metadata();
    if(!["jpeg","png","webp"].includes(meta.format||""))return reply(422);
-   const normalized=await image.resize({width:768,height:768,fit:"inside",withoutEnlargement:true}).png().toBuffer();
+   const normalized=await image.autoOrient().resize({width:768,height:768,fit:"inside",withoutEnlargement:true}).png().toBuffer();
    form.append("image[]",new Blob([new Uint8Array(normalized)],{type:"image/png"}),"reference-"+i+".png");
   }
-  form.set("model",publicProviderRates.image.model);form.set("quality","medium");form.set("output_format","png");form.set("size",w+"x"+h);
+  form.set("model",publicProviderRates.image.model);form.set("quality","medium");form.set("output_format","png");form.set("size",frame.canvasWidth+"x"+frame.canvasHeight);
   form.set("prompt",spaceDesignPrompt(property,room,style,level.brief,preferences)+" "+regional+(view instanceof Blob?" "+spaceDesignViewPrompt():refs.length?" First image is the original space. Subsequent images are movable furnishing references only. Preserve the first image architecture; do not copy reference backgrounds or text.":""));
   providerStarted=true;
   const r=await fetch("https://api.openai.com/v1/images/edits",{method:"POST",headers:{Authorization:"Bearer "+optionalProviderEnv("openai")},body:form,signal:AbortSignal.timeout(100000),redirect:"error"});
@@ -71,11 +69,12 @@ export async function POST(req:Request){
   imageCost=estimateImageUsage(response.usage)?.estimatedMicroUsd??null;
   const b=response.data?.[0]?.b64_json;
   if(typeof b!=="string"||b.length>32000000)return pilotReply(502);
-  const output=sharp(Buffer.from(b,"base64"),{limitInputPixels:2000000}),meta=await output.metadata();
-  if(meta.width!==w||meta.height!==h)return pilotReply(502);
   // Only a permanently watermarked preview leaves this owner-test endpoint.
   // Clean commercial output must use a separate settled-credit delivery path.
-  const clean=await output.extract({left:Math.floor((w-width)/2),top:Math.floor((h-height)/2),width,height}).png().toBuffer();
+  let clean:Buffer;try{clean=await extractSpaceEditFrame(Buffer.from(b,"base64"),frame)}catch(e){
+   if(e instanceof Error&&["invalid_generation_dimensions","generation_padding_changed","generation_transparency"].includes(e.message)){geometryApproved=false;return pilotReply(422)}
+   throw e;
+  }
   const quality=await reviewSpaceImages(raw,clean);
   reviewCost=quality.costEstimate?.estimatedMicroUsd??null;
   geometryApproved=quality.approved;

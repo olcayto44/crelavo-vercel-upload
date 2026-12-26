@@ -1,4 +1,5 @@
-// Exercise the actual renderer and decoder against synthetic image fixtures only.
+// Offline exercise of the actual image framing, image export, PDF, MP4 and decoder.
+ // Existing Crelavo example assets are AI concept fixtures, not customer jobs or provider responses.
 import assert from "node:assert/strict";
 import {mkdtemp,readFile,writeFile,rm} from "node:fs/promises";
 import {join} from "node:path";
@@ -6,13 +7,59 @@ import {pathToFileURL} from "node:url";
 import sharp from "sharp";
 const tmp=await mkdtemp(join(process.cwd(),".space-design-media-test-"));
 try{
- for(const name of ["space-design-transition.server.ts","space-design-video-quality.server.ts"]){
-  const source=await readFile(join(process.cwd(),"src/lib",name),"utf8");
+ const modules=["space-design-edit-frame.server.ts","space-design-transition.server.ts","space-design-video-quality.server.ts","space-design-delivery.ts","space-design-render.server.ts","space-design-pdf.server.ts","space-design-presentation.server.ts"];
+ for(const name of modules){
+  let source=await readFile(join(process.cwd(),"src/lib",name),"utf8");
   // Next's server-only sentinel is unnecessary in this offline Node test.
-  await writeFile(join(tmp,name),source.replace(/^import "server-only";\n/,""));
+  source=source.replace(/^import "server-only";\n/,"").replace(/from "(\.\/space-design-[^"]+?)"/g,(_m,p)=>'from "'+p+(p.endsWith(".ts")?"":".ts")+'"');
+  if(process.env.FFMPEG_PATH)source=source.replace('import ffmpeg from "ffmpeg-static";','const ffmpeg=process.env.FFMPEG_PATH;');
+  await writeFile(join(tmp,name),source);
  }
- const {renderSpaceCurtain}=await import(pathToFileURL(join(tmp,"space-design-transition.server.ts")).href);
- const {validateSpaceAnimationVideo}=await import(pathToFileURL(join(tmp,"space-design-video-quality.server.ts")).href);
+ const load=(name:string)=>import(pathToFileURL(join(tmp,name)).href);
+ const {prepareSpaceEditFrame,extractSpaceEditFrame,spaceEditFrame}=await load("space-design-edit-frame.server.ts");
+ const {renderSpaceCurtain}=await load("space-design-transition.server.ts");
+ const {validateSpaceAnimationVideo}=await load("space-design-video-quality.server.ts");
+ const {renderSpaceImage}=await load("space-design-render.server.ts");
+ const {renderSpacePresentation}=await load("space-design-presentation.server.ts");
+ const ids=["residential","office","retail","hospitality","industrial","outdoor","services","education","room-kitchen","room-bathroom","room-ensuite","room-child-bedroom","room-dressing-room","room-home-library","room-study-room","room-veranda"];
+ const samples=new Map<string,{original:Buffer;design:Buffer}>();
+ for(const id of ids){
+  const original=await readFile(join(process.cwd(),"public/space-design",id+"-empty.webp")),design=await readFile(join(process.cwd(),"public/space-design",id+".webp"));
+  samples.set(id,{original,design});
+  // Round-trip the exact unchanged source through the provider-canvas contract.
+  // This verifies the framing math only, not any AI provider's visual output.
+  const {input,frame}=await prepareSpaceEditFrame(original);
+  const recovered=await extractSpaceEditFrame(input,frame);
+  const expected=await sharp(original).autoOrient().resize(frame.width,frame.height,{fit:"fill"}).flatten({background:"#888888"}).toColourspace("srgb").removeAlpha().raw().toBuffer();
+  const actual=await sharp(recovered).removeAlpha().raw().toBuffer();
+  assert.deepEqual(actual,expected,id+" source pixels changed in the frame round trip");
+  assert.equal((await sharp(recovered).metadata()).width,frame.width);
+  assert.equal((await sharp(recovered).metadata()).height,frame.height);
+  const a=await sharp(original).metadata(),b=await sharp(design).metadata();
+  assert.ok(Math.abs((a.width!/a.height!)/(b.width!/b.height!)-1)<=.01,id+" comparison ratio");
+ }
+ console.log("Space Design 16 room/business fixture frames passed exact resized-pixel comparison");
+ // Odd dimensions, portrait EXIF, malformed or resized responses, and outpainted padding.
+ for(const [w,h] of [[997,701],[701,997],[901,901],[1800,900],[900,1800]]){
+  const bytes=await sharp({create:{width:w,height:h,channels:3,background:"#52728d"}}).jpeg().toBuffer();
+  const {input,frame}=await prepareSpaceEditFrame(bytes);
+  const clean=await extractSpaceEditFrame(input,frame),m=await sharp(clean).metadata();
+  assert.equal(m.width,frame.width);assert.equal(m.height,frame.height);
+  assert.ok(Math.abs(frame.width/frame.height-w/h)<.004);
+  await assert.rejects(extractSpaceEditFrame(input,{...frame,left:frame.left+1}),/invalid_generation_frame/);
+ }
+ const rotated=await sharp({create:{width:1001,height:703,channels:3,background:"#52728d"}}).jpeg().withMetadata({orientation:6}).toBuffer();
+ assert.equal((await prepareSpaceEditFrame(rotated)).frame.sourceWidth,703);
+ assert.equal((await prepareSpaceEditFrame(rotated)).frame.sourceHeight,1001);
+ assert.throws(()=>spaceEditFrame(2500,1000),/source_geometry/);
+ const {frame}=await prepareSpaceEditFrame(await sharp({create:{width:1800,height:900,channels:3,background:"#52728d"}}).jpeg().toBuffer());
+ const painted=await sharp({create:{width:frame.canvasWidth,height:frame.canvasHeight,channels:3,background:"#1d406b"}}).png().toBuffer();
+ await assert.rejects(extractSpaceEditFrame(painted,frame),/generation_padding_changed/);
+ const wrong=await sharp({create:{width:100,height:100,channels:3,background:"#888888"}}).png().toBuffer();
+ await assert.rejects(extractSpaceEditFrame(wrong,frame),/invalid_generation_dimensions/);
+ const transparent=await sharp({create:{width:frame.canvasWidth,height:frame.canvasHeight,channels:4,background:{r:136,g:136,b:136,alpha:0}}}).png().toBuffer();
+ await assert.rejects(extractSpaceEditFrame(transparent,frame),/generation_transparency/);
+ console.log("Space Design odd dimensions, EXIF rotation and fail-closed altered padding checks passed");
  for(const [width,height,direction] of [[960,540,"left"],[540,960,"right"]] as const){
   const a=await sharp({create:{width,height,channels:3,background:"#c0d8e8"}}).png().toBuffer();
   const b=await sharp({create:{width,height,channels:3,background:"#d8c0a8"}}).png().toBuffer();
@@ -23,4 +70,24 @@ try{
   assert.deepEqual([info.width,info.height],direction==="left"?[1920,1080]:[1080,1920]);
   console.log("Space design MP4 check passed:",direction,info.width,info.height);
  }
+ for(const id of ["residential","room-kitchen","retail"]){
+  const sample=samples.get(id)!;
+  const video=await renderSpaceCurtain(sample.original,sample.design,"left");
+  const info=await validateSpaceAnimationVideo(video.bytes,5);
+  assert.equal(info.decoded,true);
+  assert.ok(Math.abs(info.duration-5)<0.1);
+  assert.equal(Math.max(info.width,info.height),1920);
+  console.log("Space Design fixture MP4 passed:",id,info.width,info.height,info.duration);
+ }
+ const photo=samples.get("room-kitchen")!.design;
+ for(const [id,longEdge] of [["hd",1920],["2k",2560],["4k",3840]] as const){
+  const result=await renderSpaceImage(photo,id),m=await sharp(result.bytes).metadata();
+  assert.equal(m.format,"jpeg");assert.equal(Math.max(m.width!,m.height!),longEdge);assert.equal(result.method,"standard-resampling");
+  await sharp(result.bytes).stats();
+  console.log("Space Design image export passed:",id,m.width,m.height);
+ }
+ const pdf=await renderSpacePresentation({projectTitle:"Mekân Tasarımı",brandName:"Crelavo",spaceType:"Konut / Ticari",area:"Örnek mekânlar",style:"Modern",level:"Orta sınıf",language:"tr"},["residential","room-kitchen","retail"].map(id=>({...samples.get(id)!,label:id})));
+ const body=pdf.toString("latin1");assert.ok(body.startsWith("%PDF-1.4"));assert.ok(body.trimEnd().endsWith("%%EOF"));assert.equal((body.match(/\/Type\s*\/Page\b/g)||[]).length,3);assert.match(body,/\/Count 3\b/);
+ const xref=Number(body.match(/startxref\n(\d+)\n%%EOF/)?.[1]);assert.equal(body.slice(xref,xref+4),"xref");
+ console.log("Space Design 3-page Turkish presentation PDF structure passed");
 }finally{await rm(tmp,{recursive:true,force:true});}

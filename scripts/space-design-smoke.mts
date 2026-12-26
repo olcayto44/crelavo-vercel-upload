@@ -245,3 +245,14 @@ assert.equal(spacePilotEvidence(-1,1050,false).generationMicroUsd,null);
 assert.equal(parsePilotEvidence(new Headers()),null);
 assert.equal(spacePilotEvidence(1,1,false).geometry,"rejected");
 console.log("Owner test cost estimate completeness, unknown amounts and failed geometry states passed");
+
+import {minimumDraftSpaceCreditValue,previewPackageBoundSpaceTariff} from "../src/lib/space-design-tariff-preview.ts";
+assert.deepEqual(minimumDraftSpaceCreditValue(),{pack:"business",period:"annual",grossMicroUsdPerCredit:7425});
+const packageBound=previewPackageBoundSpaceTariff({providerMicroUsd:350000,computeMicroUsd:0,storageMicroUsd:0,reviewMicroUsd:0,retryMicroUsd:0},{revenueHaircutBps:1000,targetMarginBps:2500});
+assert.equal(packageBound?.credits,70);assert.equal(packageBound?.providerOnlyLowerBound,true);assert.equal(packageBound?.enabled,false);assert.equal(packageBound?.verified,false);
+const packageWithCosts=previewPackageBoundSpaceTariff({providerMicroUsd:350000,computeMicroUsd:10000,storageMicroUsd:10000,reviewMicroUsd:10000,retryMicroUsd:10000},{revenueHaircutBps:1000,targetMarginBps:2500});
+assert.equal(packageWithCosts?.credits,78);assert.equal(packageWithCosts?.providerOnlyLowerBound,false);assert.equal(packageWithCosts?.enabled,false);
+assert.match(spaceDesignPrompt("Apartment","Living room","Modern",levels[0].brief),/gray padding.*outside the source photo/);
+const ownerRoute=readFileSync(new URL("../src/app/api/studio/real-estate/route.ts",import.meta.url),"utf8"),productionGenerator=readFileSync(new URL("../src/lib/space-design-generate.server.ts",import.meta.url),"utf8");
+for(const route of [ownerRoute,productionGenerator]){assert.match(route,/await prepareSpaceEditFrame\(/);assert.match(route,/await extractSpaceEditFrame\(/);assert.match(route,/await reviewSpaceImages\(/)}
+console.log("Space Design derived package credit floor and shared pilot/worker geometry pipeline passed");

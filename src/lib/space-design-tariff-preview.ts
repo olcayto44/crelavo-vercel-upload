@@ -1,3 +1,4 @@
+import {spaceCreditDrafts,spaceBillingPeriods,spaceSubscriptionQuote} from "./space-design-credit-packs.ts";
 // Planning only: not a quote, verified evidence, invoice or live tariff.
 export type DraftTariffScenario={grossMicroUsdPerCredit:number;revenueHaircutBps:number;targetMarginBps:number};
 export type DraftCosts={providerMicroUsd:number;computeMicroUsd:number;storageMicroUsd:number;reviewMicroUsd:number;retryMicroUsd:number};
@@ -15,3 +16,18 @@ export function previewSpaceTariff(cost:DraftCosts,scenario:DraftTariffScenario)
  return {credits,totalCostMicroUsd:total,netMicroUsdPerCredit:net,enabled:false as const,verified:false as const,reason:"unverified_estimate" as const};
 }
 // Zero for not-yet-measured added cost is a provider-only lower bound, never a billable quote.
+
+// Derive the lowest gross credit value from all current draft packages and periods.
+// Floor microUSD so a discounted, high-volume package cannot be priced at a richer credit value.
+export function minimumDraftSpaceCreditValue(){
+ const candidates=spaceCreditDrafts.flatMap(pack=>spaceBillingPeriods.map(period=>{
+  const q=spaceSubscriptionQuote(pack.id,period);
+  return {pack:pack.id,period,grossMicroUsdPerCredit:Number(BigInt(q.totalCents)*10000n/BigInt(q.termCredits))};
+ }));
+ return candidates.reduce((lowest,current)=>current.grossMicroUsdPerCredit<lowest.grossMicroUsdPerCredit?current:lowest);
+}
+export function previewPackageBoundSpaceTariff(cost:DraftCosts,policy:Pick<DraftTariffScenario,"revenueHaircutBps"|"targetMarginBps">){
+ const floor=minimumDraftSpaceCreditValue();
+ const estimate=previewSpaceTariff(cost,{grossMicroUsdPerCredit:floor.grossMicroUsdPerCredit,...policy});
+ return estimate?{...estimate,creditValueBasis:floor,providerOnlyLowerBound:cost.computeMicroUsd===0&&cost.storageMicroUsd===0&&cost.reviewMicroUsd===0&&cost.retryMicroUsd===0}:null;
+}
