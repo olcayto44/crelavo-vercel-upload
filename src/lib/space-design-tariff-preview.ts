@@ -22,7 +22,7 @@ export function previewSpaceTariff(cost:DraftCosts,scenario:DraftTariffScenario)
 export function minimumDraftSpaceCreditValue(){
  const candidates=spaceCreditDrafts.flatMap(pack=>spaceBillingPeriods.map(period=>{
   const q=spaceSubscriptionQuote(pack.id,period);
-  return {pack:pack.id,period,grossMicroUsdPerCredit:Number(BigInt(q.totalCents)*10000n/BigInt(q.termCredits))};
+  return {pack:pack.id,period,grossMicroUsdPerCredit:Number(BigInt(q.totalCents)*BigInt(10000)/BigInt(q.termCredits))};
  }));
  return candidates.reduce((lowest,current)=>current.grossMicroUsdPerCredit<lowest.grossMicroUsdPerCredit?current:lowest);
 }
