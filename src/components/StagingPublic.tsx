@@ -1,18 +1,37 @@
+import {studioText} from "@/lib/space-studio-copy";
 import {Header} from "./Header";
 import {StagingDemo} from "./StagingDemo";
+import {SpaceDesignExamples} from "./SpaceDesignExamples";
+import {roomExampleIds,roomExample,roomExampleText} from "@/lib/space-design-room-examples";
+import {spaceExampleIds,spaceExample,spaceExampleText} from "@/lib/space-design-examples";
+import SpaceDesignPackages from "./SpaceDesignPackages";
+import {SpaceCatalogExplorer} from "./SpaceCatalogExplorer";
+import {spacePageCopy} from "@/lib/space-design-page-copy";
+import css from "./StagingPublic.module.css";
 import {stagingCopy,stagingTags,stagingLanguages,stagingPath,type StagingLocale} from "@/lib/staging-public";
-import {supportedLanguages} from "@/lib/i18n";
+import {SpaceLandingLanguage} from "./SpaceLandingLanguage";
+import {resolveSpaceConfiguration,spaceStudioPreviewHref} from "@/lib/space-design-public-config";
 export function stagingMeta(lang:StagingLocale){
  const [title,description]=stagingCopy[lang],canonical=stagingLanguages[stagingTags[lang]];
- return {title,description,alternates:{canonical,languages:stagingLanguages},openGraph:{title,description,url:canonical,images:["https://www.crelavo.com/staging-sample.webp"]}}
+ const seoTitles:Record<StagingLocale,string>={en:"AI Space & Interior Design for Homes and Businesses",tr:"Yapay Zekâ Mekân, Ev ve İş Yeri Tasarımı",de:"KI-Raumgestaltung für Zuhause und Gewerbe",fr:"Aménagement intérieur IA pour maisons et commerces",es:"Diseño de interiores con IA para casas y negocios",ar:"تصميم المنازل والأعمال بالذكاء الاصطناعي",zh:"AI 室内与商业空间设计"};
+ const seoTitle=seoTitles[lang]+" | Crelavo";
+ return {title:seoTitle,description,robots:{index:true,follow:true,googleBot:{"max-image-preview":"large" as const,"max-snippet":-1}},alternates:{canonical,languages:stagingLanguages},openGraph:{title,description,url:canonical,type:"website" as const,siteName:"Crelavo",locale:stagingTags[lang].replace("-","_"),images:[{url:"https://www.crelavo.com/space-design/residential.webp",alt:spaceExample(lang,"residential").title}]},twitter:{card:"summary_large_image" as const,title,description,images:["https://www.crelavo.com/space-design/residential.webp"]}}
 }
 export function StagingPublic({lang}:{lang:StagingLocale}){
- const [title,desc,before,after,open,label,help,tiers]=stagingCopy[lang];
- return <><Header languageOverride={lang}/><main lang={lang} dir={lang==="ar"?"rtl":"ltr"} style={{width:"min(94%,1000px)",margin:"40px auto 80px",lineHeight:1.55}}>
- <nav style={{display:"flex",flexWrap:"wrap",gap:14}}>{supportedLanguages.map(l=><a key={l.code} lang={l.code} href={stagingPath(l.code)} aria-current={lang===l.code?"page":undefined} style={{textDecoration:lang===l.code?"underline":"none"}}>{l.label}</a>)}</nav>
- <h1 style={{fontSize:"clamp(30px,5vw,58px)",lineHeight:1.1,marginBlock:24}}>{title}</h1><p>{desc}</p>
- <StagingDemo before={before} after={after} label={label}/>
- <h2 style={{fontSize:"clamp(18px,3vw,26px)"}}>{tiers}</h2><p style={{maxWidth:"70ch",marginBlock:18}}>{help}</p>
- <a className="btn" href={"/dashboard/real-estate?lang="+(lang==="tr"?"tr":"en")}>{open}{lang==="tr"||lang==="en"?"":" (EN)"}</a>
+ const [title,desc,before,after,,label,help]=stagingCopy[lang];
+ const copy=spacePageCopy[lang],canonical=stagingLanguages[stagingTags[lang]];
+ const structured={"@context":"https://schema.org","@type":"WebPage","@id":canonical+"#webpage",url:canonical,name:title,description:desc,inLanguage:stagingTags[lang],isPartOf:{"@type":"WebSite",name:"Crelavo",url:"https://www.crelavo.com"},about:{"@type":"Thing",name:title,description:help},primaryImageOfPage:{"@type":"ImageObject",url:"https://www.crelavo.com/space-design/residential.webp",caption:spaceExample(lang,"residential").title},hasPart:[...spaceExampleIds.map(id=>({anchor:"space-"+id,example:spaceExample(lang,id)})),...roomExampleIds.map(id=>({anchor:"room-example-"+id,example:roomExample(lang,id)}))].map(({anchor,example})=>{return {"@type":"WebPageElement","@id":canonical+"#"+anchor,name:example.title,description:example.description,image:(["before","after"] as const).map(phase=>({"@type":"ImageObject",contentUrl:"https://www.crelavo.com"+example[phase],caption:example.title+" — "+(anchor.startsWith("room-example-")&&phase==="before"?roomExampleText(lang,"unfurnished"):spaceExampleText(lang,phase))}))}})};
+ return <><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structured).replace(/</g,"\\u003c")}}/><Header languageOverride={lang} hideLanguageLinks spaceDesignMode/><main className={css.page} lang={lang} dir={lang==="ar"?"rtl":"ltr"}>
+  <SpaceLandingLanguage lang={lang}/>
+  <section className={css.hero}>
+   <div className={css.heroText}><h1>{title}</h1><p>{desc}</p><div className={css.heroActions}><a className={css.heroAction} href={spaceStudioPreviewHref(lang,resolveSpaceConfiguration())}>{studioText(lang,"previewLink")} <span aria-hidden="true">→</span></a><a className={css.secondaryAction} href="#space-config">{copy.explore} <span aria-hidden="true">↓</span></a></div><p className={css.status}>{label}</p><div className={css.heroLinks}><a className={css.guide} href="#room-examples">{roomExampleText(lang,"title")} →</a><a className={css.guide} href="#space-packages">{studioText(lang,"packages")} →</a></div></div>
+   <div className={css.heroImage}><StagingDemo before={before} after={after} label={copy.compare} caption={copy.demo} beforeSrc={spaceExample(lang,"residential").before} afterSrc={spaceExample(lang,"residential").after} beforeAlt={spaceExample(lang,"residential").title+" — "+spaceExampleText(lang,"before")} afterAlt={spaceExample(lang,"residential").title+" — "+spaceExampleText(lang,"after")}/></div>
+  </section>
+  <SpaceCatalogExplorer lang={lang}/>
+  <SpaceDesignExamples lang={lang}/>
+  <SpaceDesignPackages lang={lang}/>
+  <section className={css.faq}><h2>{copy.faq}</h2><div className={css.questions}>{copy.qa.map(([question,answer])=><details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>
+  {(lang==="en"||lang==="tr")&&<a className={css.guide} href="/blog/ai-space-design-virtual-staging-guide">{lang==="tr"?"Mekân tasarımı rehberini okuyun (İngilizce)":"Read the space design and virtual staging guide"} →</a>}</section>
  </main></>
 }
+

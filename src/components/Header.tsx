@@ -1,4 +1,5 @@
 import {businessPath} from "@/lib/business-locales";
+import {stagingPath} from "@/lib/staging-public";
 import {isSupportedLanguage} from "@/lib/i18n";
 import Link from "next/link";
 import { SiteBrandLogo } from "@/components/SiteBrandLogo";
@@ -13,6 +14,7 @@ type HeaderProps = {
   navLinks?: PublicNavLink[];
   languageOverride?: string;
   hideLanguageLinks?: boolean;
+  spaceDesignMode?: boolean;
 };
 
 const canonicalNavLabels: Record<string, string> = {
@@ -66,7 +68,7 @@ const trRoutes: Record<string,string> = {
   "/etsy-sellers":"/tr/etsy-saticilari","/pricing":"/tr/pricing","/ai-video-generator":"/tr/yapay-zeka-video-uretici"
 };
 
-export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hideLanguageLinks = false }: HeaderProps) {
+export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hideLanguageLinks = false, spaceDesignMode = false }: HeaderProps) {
   const tr = languageOverride === "tr";
   const label = (value:string) => tr ? trLabels[value] || value : value;
   const route = (value:string) => tr ? trRoutes[value] || value : value;
@@ -123,16 +125,19 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hid
               ))}
             </div>
           </div>
-        ) : tr ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{label(item.label)}</Link> : <LocalizedNavLink href={item.href} key={`${item.href}-${item.label}`} label={item.label} languageOverride={languageOverride} />)}
+        ) : spaceDesignMode && item.label === "Pricing" ? <Link href={(languageOverride&&isSupportedLanguage(languageOverride)?stagingPath(languageOverride):"/ai-space-design")+"#space-packages"} key={`${item.href}-space-pricing`}>{({en:"Pricing",tr:"Fiyatlar",de:"Preise",fr:"Tarifs",es:"Precios",ar:"الأسعار",zh:"价格"} as Record<string,string>)[languageOverride||"en"]||"Pricing"}</Link> : tr ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{label(item.label)}</Link> : <LocalizedNavLink href={item.href} key={`${item.href}-${item.label}`} label={item.label} languageOverride={languageOverride} />)}
         <Link href={languageOverride && isSupportedLanguage(languageOverride) ? businessPath(languageOverride) : "/business"}>Business</Link>
+        <Link href={languageOverride && isSupportedLanguage(languageOverride)?stagingPath(languageOverride):"/ai-space-design"}>{languageOverride==="tr"?"AI Mekân Tasarımı":"AI Space Design"}</Link>
       </nav>
       <div className="nav-session-bar" aria-label="Account and credits">
         {!hideLanguageLinks&&<div className="header-language-links" aria-label="Language pages">
           <LanguagePageLinks />
         </div>}
-        <HeaderCreditPill />
-        <AuthHeaderControls />
+        {!spaceDesignMode&&<HeaderCreditPill />}
+        <AuthHeaderControls hideProJoin={spaceDesignMode} />
       </div>
     </header>
   );
 }
+
+

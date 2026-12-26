@@ -3,11 +3,13 @@ const source=fs.readFileSync("src/components/auth/RequireFreeAccount.tsx","utf8"
 const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 const pathSource=fs.readFileSync("src/lib/studio-public-path.ts","utf8");
 const pathExports={};new Function("exports",ts.transpileModule(pathSource,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(pathExports);
-function scenario(pathname,{user=null,loading=false,allowStudioPreview=false}={}){
- const effects=[],calls=[],exports={}; const previous=global.window;global.window={location:{search:"?test=1"}};
+const copyExports={};new Function("exports",ts.transpileModule(fs.readFileSync("src/lib/space-design-page-copy.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(copyExports);
+const langExports={};new Function("exports",ts.transpileModule(fs.readFileSync("src/lib/space-design-i18n.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(langExports);
+function scenario(pathname,{user=null,loading=false,allowStudioPreview=false,search="?test=1"}={}){
+ const effects=[],calls=[],exports={}; const previous=global.window;global.window={location:{search}};
  const jsx=(type,props)=>({type,props}); 
  try{
-  const dependencies={react:{useEffect:f=>effects.push(f)},"react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"fragment"},"next/navigation":{usePathname:()=>pathname,useRouter:()=>({replace:path=>calls.push(["redirect",path])})},"./AuthProvider":{useAuth:()=>({user,loading,openAuth:(...args)=>calls.push(["auth",...args])})},"@/lib/studio-public-path":pathExports};
+  const dependencies={react:{useEffect:f=>effects.push(f),useState:v=>[v,()=>{}]},"react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"fragment"},"next/navigation":{usePathname:()=>pathname,useRouter:()=>({replace:path=>calls.push(["redirect",path])})},"./AuthProvider":{useAuth:()=>({user,loading,openAuth:(...args)=>calls.push(["auth",...args])})},"@/lib/studio-public-path":pathExports,"@/lib/space-design-page-copy":copyExports,"@/lib/space-design-i18n":langExports};
   new Function("require","exports",js)(id=>{assert.ok(id in dependencies,id);return dependencies[id]},exports);
   const rendered=exports.RequireFreeAccount({children:"PRIVATE_DASHBOARD_CONTENT",allowStudioPreview});
   effects.forEach(f=>f());
@@ -26,6 +28,16 @@ assert.deepEqual(scenario("/dashboard/studio/video").calls,[["auth","login",{nex
 assert.deepEqual(scenario("/dashboard/studio/video",{allowStudioPreview:true}).calls,[]);
 assert.deepEqual(scenario("/dashboard/credits").calls,[["redirect","/join?returnTo=%2Fdashboard%2Fcredits%3Ftest%3D1"]]);
 assert.deepEqual(scenario("/dashboard/partners").calls,[["auth","login",{next:"/dashboard/partners?test=1"}]]);
+const spaceQuery="?lang=tr&property=School&area=Classroom&style=Natural&level=luxury&purpose=concept";
+const spaceGuest=scenario("/dashboard/real-estate",{search:spaceQuery});
+assert.deepEqual(spaceGuest.calls,[["auth","login",{next:"/dashboard/real-estate"+spaceQuery}]]);
+assert.ok(!JSON.stringify(spaceGuest.rendered).includes("PRIVATE_DASHBOARD_CONTENT"));
+const spaceMember=scenario("/dashboard/real-estate",{user:{id:"test-member"},search:spaceQuery});
+assert.deepEqual(spaceMember.calls,[]);assert.ok(JSON.stringify(spaceMember.rendered).includes("PRIVATE_DASHBOARD_CONTENT"));
+const redirExports={};const redirDeps={"./authConfig":{AFTER_SIGNIN_PATH:"/dashboard",JOIN_PATH:"/join",PRO_PATH:"/pricing"},"../studio-public-path":pathExports};
+new Function("require","exports",ts.transpileModule(fs.readFileSync("src/lib/crelavo/redirects.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(id=>{assert.ok(id in redirDeps,id);return redirDeps[id]},redirExports);
+assert.equal(redirExports.postAuthPath({isNew:true,returnTo:"/dashboard/real-estate"+spaceQuery}),"/dashboard/real-estate"+spaceQuery);
+console.log("PASS Space Design sign-in only, no checkout, arguments preserved for new accounts");
 const dashboard=fs.readFileSync("src/app/dashboard/page.tsx","utf8");
 assert.ok(dashboard.includes('href="/dashboard/studio/video"'));assert.ok(!dashboard.includes("/dashboard/studio-v2?category="));
 console.log("dashboard-signin-smoke ok: overview login only, member access, preview boundary, existing checkout path preserved");
