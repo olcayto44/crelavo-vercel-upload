@@ -34,9 +34,9 @@ const freeToolPreviewOffers = [
   },
   {
     title: "Crelavo Pro Annual",
-    text: "Annual Pro checkout is temporarily unavailable while its Polar product is prepared.",
+    text: "See current annual plan availability and terms on the pricing page.",
     href: "/pricing",
-    cta: "Start annual Pro · $99/yr"
+    cta: "View annual plan"
   }
 ];
 
@@ -66,7 +66,7 @@ export default async function FreeToolsPage() {
           </div>
         </section>
         <section className="card admin-wide-card" style={{ marginTop: 20 }}>
-          <span className="badge">Free tool funnel</span>
+          <span className="badge">From idea to production</span>
           <h2>Generate a quick result, then continue into production</h2>
           <div className="admin-info-grid">
             <div><span>Step 1</span><strong>Use a free tool</strong><small>Create a hook, prompt, caption, ad script, product idea or ad score.</small></div>
@@ -87,9 +87,9 @@ export default async function FreeToolsPage() {
         </section>
 
         <section className="card admin-wide-card" style={{ marginTop: 20 }}>
-          <span className="badge">SEO categories</span>
+          <span className="badge">Production tools</span>
           <h2>Free AI tools connected to Crelavo production categories</h2>
-          <p>Start with a free generator, then continue into high-intent categories like AI product video generator, AI ecommerce builder, AI social media AI, AI video generator, AI website builder, pricing and all Crelavo production categories.</p>
+          <p>Start with a free generator, then continue into production tools like AI product video generator, AI ecommerce builder, AI social media AI, AI video generator, AI website builder, pricing and all Crelavo production categories.</p>
           <div className="plan-feature-groups">
             <Link href="/ai-product-video-generator"><b>AI Product Video Generator</b><small>Turn scripts and product notes into product videos</small></Link>
             <Link href="/ai-ecommerce-builder"><b>AI Ecommerce Builder</b><small>Build ecommerce product pages, campaigns and descriptions</small></Link>
