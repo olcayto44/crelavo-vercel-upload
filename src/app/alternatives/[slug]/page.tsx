@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/Header";
-import { alternativePages, getAlternativePage, getRelatedAlternativePages } from "@/lib/alternative-pages";
+import { alternativePages, getAlternativePage, getRelatedAlternativePages, categoryComparisonSources } from "@/lib/all-alternative-pages";
 import { getConfiguredSiteContentConfig } from "@/lib/site-content-loader";
 
 const siteUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "https://crelavo.com").trim().replace(/\/$/, "");
@@ -103,6 +103,8 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
   if (!page) notFound();
   const related = getRelatedAlternativePages(page);
   const isSpace = page.category === "AI space design";
+  const isBusiness = page.category === "Business creative services";
+  const officialSource = categoryComparisonSources[page.slug];
   if (page.slug === "best-ai-product-video-generators") return <ProductGeneratorsListicle page={page} navLinks={siteContent.navLinks} />;
 
   return (
@@ -118,15 +120,14 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
             Compare the source material, target audience, production workflow, available credits and export needs before choosing a tool.
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
-            <Link className="btn" href={isSpace ? "/ai-space-design" : "/dashboard/assistant-workspace"}>{isSpace ? "Explore space design preview" : "Start a Crelavo request"}</Link>
+            <Link className="btn" href={isSpace ? "/ai-space-design" : isBusiness ? "/ecommerce-creative-packages" : "/dashboard/assistant-workspace"}>{isSpace ? "Explore space design preview" : isBusiness ? "Compare Business packages" : "Start a Crelavo request"}</Link>
             <Link className="btn secondary" href="/alternatives">All alternatives</Link>
             <Link className="btn secondary" href={isSpace ? "/ai-space-design/preview" : "/categories/campaign"}>{isSpace ? "Open preview" : "Campaign category"}</Link>
           </div>
         </section>
 
         <section className="card admin-wide-card" style={{ marginTop: 18 }}>
-          <span className="badge">AI assistant summary</span>
-          <h2>Short answer for {page.competitor} alternative searches</h2>
+          <h2>Key differences at a glance</h2>
           <p>{page.crelavoFit}</p>
           <p style={{ color: "var(--muted)" }}>Review the current product and pricing pages before making a purchase. Models, credits and delivery scope may change.</p>
         </section>
@@ -138,7 +139,7 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
         </section>
 
         <article className="card admin-wide-card service-seo-article" style={{ marginTop: 18 }}>
-          <span className="badge">Comparison guide</span>
+          {officialSource && <p>Product scope reviewed on 27 December 2026: <a href={officialSource} rel="noopener noreferrer">{page.competitor} official product information</a>. Terms and availability may change.</p>}
           {page.h2Sections.map((section) => (
             <section key={section.title}>
               <h2>{section.title}</h2>
@@ -207,7 +208,7 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
             </div>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
-            <Link className="btn" href={isSpace ? "/ai-space-design" : "/dashboard/create"}>{isSpace ? "Explore space design" : "Start a focused brief"}</Link>
+            <Link className="btn" href={isSpace ? "/ai-space-design" : isBusiness ? "/ecommerce-creative-packages" : "/dashboard/create"}>{isSpace ? "Explore space design" : isBusiness ? "Review Business packages" : "Start a focused brief"}</Link>
             <Link className="btn secondary" href="/pricing">Review pricing and credits</Link>
             <Link className="btn secondary" href="/tools">Browse Crelavo tools</Link>
           </div>
@@ -219,6 +220,8 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
           
           <div className="plan-feature-groups">
             <Link href="/alternatives"><b>All AI tool alternatives</b><small>Browse the full alternatives hub</small></Link>
+            {isSpace && <Link href="/ai-space-design"><b>AI Space Design</b><small>Residential and commercial preview</small></Link>}
+            {isBusiness && <Link href="/ecommerce-creative-packages"><b>Business creative packages</b><small>Compare product imagery and video allowances</small></Link>}
             <Link href="/tools"><b>AI tools catalog</b><small>Video, website, ecommerce and brand production tools</small></Link>
             <Link href="/categories"><b>Production categories</b><small>All Crelavo category paths</small></Link>
             <Link href="/categories/campaign"><b>Ecommerce campaign category</b><small>Product videos, ad hooks and campaign assets</small></Link>
