@@ -1,3 +1,4 @@
+import {deFrComparisonCopy} from "./category-comparisons-de-fr";
 import {getLocalizedAlternative} from "./alternative-locales";
 import {getAlternativePage,categoryComparisonSources} from "./all-alternative-pages";
 export const comparisonLocales=["tr","de","fr","es","zh","ar"] as const;
@@ -321,9 +322,18 @@ export function getLocalComparison(locale:ComparisonLocale,slug:string){
  if(!targetSet.has(slug))return undefined;
  const english=getAlternativePage(slug);if(!english)return undefined;
  const old=getLocalizedAlternative(locale,slug), fresh=locale==="tr"?turkeyNew[slug]:undefined;
- if(!old&&!fresh)return undefined;
+ const regional=locale==="de"||locale==="fr"?deFrComparisonCopy[slug]?.[locale]:undefined;
+ if(!old&&!fresh&&!regional)return undefined;
+ const focus=fresh?.focus||regional?.focus||old?.focus;
+ if(!focus)return undefined;
  const space=english.category==="AI space design";
- return {name:fresh?.name??old!.name,focus:fresh?.focus??old!.focus,body:fresh?.body??(locale==="tr"?turkeyExtra[slug]??old!.guide:old!.guide),check:fresh?.check??old?.guide??"",space,source:categoryComparisonSources[slug],approved:locale==="tr"};
+ const body=fresh?.body??regional?.body??(locale==="tr"?turkeyExtra[slug]??old?.guide:old?.guide)??"";
+ return {name:fresh?.name??old?.name??english.competitor,focus,body,check:fresh?.check??old?.guide??"",space,source:categoryComparisonSources[slug],approved:locale==="tr"||Boolean(regional?.body)};
 }
-export function publishedComparisonSlugs(){return targetComparisonSlugs.filter(slug=>getLocalComparison("tr",slug)?.approved);}
-export function comparisonAlternates(slug:string):Record<string,string>|undefined{return getLocalComparison("tr",slug)?.approved?{"en":comparisonPath("en",slug),"tr":comparisonPath("tr",slug),"x-default":comparisonPath("en",slug)}:undefined;}
+export function publishedComparisonSlugs(){return targetComparisonSlugs.filter(slug=>comparisonLocales.some(locale=>getLocalComparison(locale,slug)?.approved));}
+export function publishedComparisonRoutes(){return publishedComparisonSlugs().flatMap(slug=>comparisonLocales.filter(locale=>getLocalComparison(locale,slug)?.approved).map(locale=>({locale,slug,path:comparisonPath(locale,slug)})));}
+export function comparisonAlternates(slug:string):Record<string,string>|undefined{
+ const locales=comparisonLocales.filter(locale=>getLocalComparison(locale,slug)?.approved);
+ if(!locales.length)return undefined;
+ return {en:comparisonPath("en",slug),...Object.fromEntries(locales.map(locale=>[locale,comparisonPath(locale,slug)])),"x-default":comparisonPath("en",slug)};
+}
