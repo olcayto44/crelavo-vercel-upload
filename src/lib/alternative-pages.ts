@@ -115,20 +115,20 @@ export const alternativePages: AlternativePage[] = [
     competitor: "HeyGen",
     category: "Avatar and talking video",
     title: "HeyGen alternative",
-    metaTitle: "HeyGen Alternative for AI Product Videos and Campaign Assets | Crelavo",
+    metaTitle: "HeyGen vs Crelavo: AI Avatar Video & Ecommerce Alternatives",
     metaDescription: "Crelavo is a HeyGen alternative for teams that need AI video, ecommerce product campaigns, social ads, website/app assets and AI + human QA delivery.",
-    h1: "HeyGen alternative for AI videos, product campaigns and managed creative production",
-    summary: "Crelavo is a HeyGen alternative for teams that want talking video options plus product video, ecommerce campaign assets, social hooks and delivery workflows.",
+    h1: "HeyGen vs Crelavo: AI video features and alternatives",
+    summary: "HeyGen focuses on presenter videos, digital avatars and video localization. Crelavo offers campaign planning and ecommerce creative workflows. Choose based on your required deliverables, available models, export limits and review process.",
     bestFor: "teams that need avatar/talking video as one part of a larger marketing production workflow",
     competitorFit: "HeyGen is commonly used for AI avatars, talking videos, localization and presenter-style content.",
-    crelavoFit: "Crelavo is better when the goal includes ecommerce product ads, landing pages, campaign packs, brand assets and dashboard delivery.",
+    crelavoFit: "Consider Crelavo when the goal includes ecommerce product ads, landing pages, campaign packs, brand assets and dashboard delivery.",
     primaryKeyword: "HeyGen alternative",
-    secondaryKeywords: ["HeyGen alternative for ecommerce", "AI talking video alternative", "AI avatar video alternative", "product video generator with campaign assets"],
+    secondaryKeywords: ["HeyGen", "HeyGen vs Crelavo", "HeyGen AI video", "HeyGen pricing","HeyGen alternative for ecommerce", "AI talking video alternative", "AI avatar video alternative", "product video generator with campaign assets"],
     h2Sections: [
       { title: "Crelavo as a broader HeyGen alternative", body: "A talking avatar can explain a product, but ecommerce teams often need more: product close-ups, hooks, captions, landing copy and campaign pages. Crelavo gives those requests a wider production structure.", bullets: ["Avatar and non-avatar creative paths", "Product link to campaign request", "Social and landing page output support"] },
-      { title: "Internal links for HeyGen alternative intent", body: "This page links visitors to AI product video, Shopify product video, campaign categories and the tools catalog so the comparison intent can move into a real request.", bullets: ["AI product video generator", "Shopify product link to ad video", "Crelavo categories and pricing"] }
+      { title: "Planning an ecommerce video campaign", body: "Start with your product details, target audience, placement and required deliverables. Confirm current production availability before ordering.", bullets: ["AI product video generator", "Shopify product link to ad video", "Crelavo categories and pricing"] }
     ],
-    comparison: commonComparison("HeyGen"),
+    comparison: [{feature:"Presenter and avatar videos",competitor:"Stock presenters and custom digital avatars (heygen.com/avatars/ai-video-avatar).",crelavo:"Check available avatar workflows and model options in Studio."},{feature:"Video localization",competitor:"Voice cloning, translated speech and lip synchronization (heygen.com/translate).",crelavo:"Confirm language, voice and export support for the selected workflow."},{feature:"Campaign scope",competitor:"Presenter-led marketing and localized video creation.",crelavo:"Product video briefs, campaign planning and related creative requests."},{feature:"Pricing and limits",competitor:"Consult heygen.com/pricing for current plan terms.",crelavo:"Consult Crelavo pricing and the production quote before ordering."}],
     faq: [
       { question: "Is Crelavo only for talking videos?", answer: "No. Talking videos are one possible category, but Crelavo also covers ecommerce videos, product campaigns, websites, apps, brand kits and creative delivery." },
       { question: "When is Crelavo a better fit than HeyGen?", answer: "When the video is part of a larger campaign package, ecommerce funnel or managed production workflow." }
