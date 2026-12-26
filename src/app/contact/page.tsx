@@ -31,7 +31,9 @@ const contactCards = [
   }
 ];
 
-export default async function ContactPage() {
+export default async function ContactPage({searchParams}:{searchParams:Promise<{business?:string}>}) {
+  const raw=(await searchParams).business;
+  const business=typeof raw==="string"?raw.slice(0,160):"";
   const siteContent = await getConfiguredSiteContentConfig();
 
   return (
@@ -50,12 +52,12 @@ export default async function ContactPage() {
           </div>
         </section>
 
-        <section className="card" style={{ marginTop: 24 }}>
-          <h2>Send a contact request</h2>
+        <section id="contact-form" className="card" style={{ marginTop: 24,scrollMarginTop:110 }}>
+          <h2>{business?"Request a Crelavo Business quote":"Send a contact request"}</h2>
           <p style={{ color: "var(--muted)" }}>
             Fill out the form below for support, launch, account, or AI + human QA delivery questions. The security check helps block automated spam submissions.
           </p>
-          <ContactForm />
+          <ContactForm business={business} />
         </section>
 
         <section className="grid" style={{ marginTop: 24 }}>

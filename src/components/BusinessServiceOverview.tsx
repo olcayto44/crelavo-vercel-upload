@@ -24,6 +24,6 @@ export function BusinessServiceOverview({locale="en"}:{locale?:BusinessLocale}){
    <summary style={{cursor:"pointer",fontWeight:600}}>{question}</summary>
    <p style={{marginTop:10}}>{answer}</p>
  </details>)}
- <div className="button-nav" style={{marginTop:16}}><Link className="btn" href={locale==="ar"||locale==="es"?"#production-packages":"mailto:business@crelavo.com?subject=Crelavo%20Business"}>{t.cta}</Link></div>
+ <div className="button-nav" style={{marginTop:16}}><Link className="btn" href={"/contact?business=Crelavo%20Business#contact-form"}>{t.cta}</Link></div>
  </section>;
 }

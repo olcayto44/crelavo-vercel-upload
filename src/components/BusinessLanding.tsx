@@ -102,7 +102,7 @@ export function BusinessLanding({locale}: {locale: BusinessLocale}) {
     ar:["طلب العروض","أرغب في تلقي عروض Crelavo Business ورسالة متابعة واحدة بالبريد الإلكتروني. يمكنني إلغاء الاشتراك في أي وقت.","أرسل المسودة من بريدك الإلكتروني."]
   }[locale];
   return <>
-    <Header languageOverride={locale} />
+    <Header languageOverride={locale} hideLanguageLinks businessMode />
     <main lang={locale} dir={locale==="ar" ? "rtl" : "ltr"}>
       <BusinessPlans locale={locale} checkoutLinks={businessCheckoutLinks()} />
       <div className="container">
@@ -112,7 +112,7 @@ export function BusinessLanding({locale}: {locale: BusinessLocale}) {
           <h3>{guide[2]}</h3><p>{guide[3]}</p>
           <h3>{guide[4]}</h3><p>{guide[5]}</p>
           <h3>{guide[6]}</h3><p>{guide[7]}</p>
-        </section><CategoryResearchGuide locale={locale} category="business"/><aside className="card" style={{marginBlock:24}}><p>{permission}</p><a className="btn secondary" href={"mailto:business@crelavo.com?subject="+encodeURIComponent("Crelavo Business opt-in · "+locale)+"&body="+encodeURIComponent(permission)}>{label}</a><p>{help}</p></aside>
+        </section><CategoryResearchGuide locale={locale} category="business"/><aside className="card" style={{marginBlock:24}}><details><summary>{label}</summary><p>{permission}</p><a className="btn secondary" href={"mailto:business@crelavo.com?subject="+encodeURIComponent("Crelavo Business opt-in · "+locale)+"&body="+encodeURIComponent(permission)}>{label}</a><p>{help}</p></details></aside>
         {manualServiceEnabled() && <a className="btn" href="/dashboard/business">Crelavo Business · {businessCopy[locale].title}</a>}
       </div>
     </main>

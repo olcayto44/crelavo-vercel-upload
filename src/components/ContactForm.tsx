@@ -26,7 +26,7 @@ const topics = [
   "General information request"
 ];
 
-export function ContactForm() {
+export function ContactForm({business=""}:{business?:string}={}) {
   const [state, setState] = useState<State>("idle");
   const [message, setMessage] = useState("");
 
@@ -35,7 +35,8 @@ export function ContactForm() {
     setState("loading");
     setMessage("");
 
-    const form = new FormData(event.currentTarget);
+    const element=event.currentTarget;
+    const form = new FormData(element);
     const payload = {
       fullName: String(form.get("full_name") ?? "").trim(),
       email: String(form.get("email") ?? "").trim().toLowerCase(),
@@ -47,6 +48,7 @@ export function ContactForm() {
       website: String(form.get("website") ?? "").trim()
     };
 
+    try {
     const response = await fetch("/api/contact", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -60,9 +62,10 @@ export function ContactForm() {
       return;
     }
 
-    event.currentTarget.reset();
+    element.reset();
     setState("success");
     setMessage(data.message ?? "Contact request sent. Crelavo support will review it.");
+    } catch { setState("error"); setMessage("Contact request could not be sent. Please try again."); }
   }
 
   return (
@@ -71,20 +74,20 @@ export function ContactForm() {
       <div className="field"><label>Email</label><input name="email" type="email" required placeholder="you@example.com" /></div>
       <div className="field">
         <label>Who is contacting us?</label>
-        <select name="requester_type" required defaultValue="">
+        <select name="requester_type" required defaultValue={business?"Company / enterprise":""}>
           <option value="" disabled>Select who you are</option>
           {requesterTypes.map((type) => <option value={type} key={type}>{type}</option>)}
         </select>
       </div>
       <div className="field">
         <label>Topic</label>
-        <select name="topic" required defaultValue="">
+        <select name="topic" required defaultValue={business?"Enterprise / company offer request":""}>
           <option value="" disabled>Select a support topic</option>
           {topics.map((topic) => <option value={topic} key={topic}>{topic}</option>)}
         </select>
       </div>
       <div className="field"><label>Company or project name</label><input name="company" placeholder="Optional" /></div>
-      <div className="field"><label>Message</label><textarea name="message" required minLength={20} rows={6} placeholder="Tell us what you need help with, including production ID if available." /></div>
+      <div className="field"><label>Message</label><textarea name="message" defaultValue={business?"Crelavo Business quote: "+business+"\n":""} required minLength={20} rows={6} placeholder="Tell us what you need help with, including production ID if available." /></div>
       <div className="field"><label>Security check: type CRELAVO</label><input name="verification" required placeholder="CRELAVO" /><small>To confirm you are a real person, type the word CRELAVO exactly as shown.</small></div>
       <input aria-hidden="true" autoComplete="off" className="hidden-honeypot" name="website" tabIndex={-1} />
       <button className="btn" disabled={state === "loading"} type="submit">{state === "loading" ? "Sending..." : "Send contact request"}</button>

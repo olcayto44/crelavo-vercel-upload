@@ -44,3 +44,6 @@
 .clp-intro .clp-price b{font-size:48px;color:#22d3ee}
 
 .clp-intro .clp-cta{margin-top:8px;max-width:280px}
+
+/* Business comparison: align features and calls to action across cards. */
+#production-packages .clp-card{padding:24px 18px 20px;min-width:0}#production-packages .clp-card ul{padding:0;list-style:none}#production-packages .clp-card li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(148,163,184,.16);margin:0;align-items:baseline}#production-packages .clp-card li bdi{flex:none;font-weight:700;color:#f5f7ff}#production-packages .clp-card li span{min-width:0}#production-packages .clp-cta{min-height:46px;height:auto;text-align:center;padding:9px 12px;line-height:1.35}#production-packages .clp-sub{line-height:1.55;color:#bac7db}#production-packages .clp-pop{max-width:96%;overflow-wrap:anywhere}#production-packages summary{padding:12px 0}#production-packages table th,#production-packages table td{border-bottom:1px solid rgba(148,163,184,.18);padding:10px}#production-packages a:focus-visible,#production-packages button:focus-visible,#production-packages summary:focus-visible{outline:2px solid #a5e8f2;outline-offset:3px}

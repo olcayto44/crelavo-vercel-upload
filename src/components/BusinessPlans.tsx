@@ -2,11 +2,11 @@
 import "./plan-cards.css";
 
 import { businessTitle, agencyName, campaignPackages } from "@/lib/b2b-package-mail";
-import { supportedLanguages, languageStorageKey, type SupportedLanguage } from "@/lib/i18n";
+import { type SupportedLanguage } from "@/lib/i18n";
 import { packageCopy } from "@/lib/package-copy";
-import { businessPath } from "@/lib/business-locales";
 import { useState, useEffect } from "react";
 
+const quoteLabel:Record<SupportedLanguage,string>={en:"Request a quote",tr:"Teklif iste",de:"Angebot anfragen",fr:"Demander un devis",es:"Solicitar presupuesto",ar:"اطلب عرض سعر",zh:"申请报价"};
 type Cycle = "monthly" | "annual";
 export function BusinessPlans({locale: language,checkoutLinks}: {locale: SupportedLanguage;checkoutLinks:Record<string,string>}) {
   const [available,setAvailable]=useState<Record<string,boolean>>({});
@@ -29,21 +29,12 @@ export function BusinessPlans({locale: language,checkoutLinks}: {locale: Support
   const copy = packageCopy[language];
   const packages = campaignPackages(language);
   function inquiry(name:string, price:string) {
-    const subject = "Crelavo Business — "+name+" · "+price;
-    return "mailto:business@crelavo.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(subject+"\r\n"+copy.request);
+    return "/contact?business="+encodeURIComponent(name+" · "+price)+"#contact-form";
   }
   const [cycle, setCycle] = useState<Cycle>("monthly");
   return <section id="clp" className="clp" style={{paddingBottom:32}}>
     <section className="clp-sec" id="production-packages" lang={language} dir={language==="ar"?"rtl":"ltr"} style={{scrollMarginTop:100,marginTop:18}}>
-      <select aria-label="Language" value={language} style={{background:"#111c32",color:"white",padding:"8px 14px",border:"1px solid #475569",borderRadius:12,marginBottom:16}}
-        onChange={event=>{
-          const code=event.currentTarget.value;
-          try { localStorage.setItem(languageStorageKey,code); } catch {}
-          window.location.assign(businessPath(code as SupportedLanguage));
-        }}>
-        {supportedLanguages.map(({code,label})=><option key={code} lang={code} value={code}>{label}</option>)}
-      </select>
-      <h1 style={{fontSize:"clamp(25px,4vw,42px)",lineHeight:1.15}}>{businessTitle}</h1>
+      <h1 style={{fontSize:"clamp(25px,4vw,42px)",lineHeight:1.15}}>{language==="en"?businessTitle:"Crelavo Business — "+copy.title}</h1>
       <p className="clp-sub">{copy.intro}</p>
       <div className="clp-toggle" role="group" aria-label={copy.title}>
         <button type="button" onClick={()=>setCycle("monthly")} aria-pressed={cycle==="monthly"}>{copy.month}</button>
@@ -57,14 +48,14 @@ export function BusinessPlans({locale: language,checkoutLinks}: {locale: Support
           const checkout=available[plan.name.toLowerCase()+"_"+cycle]===true?checkoutLinks[plan.name+"_"+cycle]:null;
 
           return <article key={plan.name} className={recommended?"clp-card is-popular":"clp-card"}>
-            {recommended && <span className="clp-pop" style={{whiteSpace:"nowrap"}}>{copy.recommended}</span>}
+            {recommended && <span className="clp-pop" style={{textAlign:"center"}}>{copy.recommended}</span>}
             <h3>{plan.name}</h3>
             <strong dir="ltr" style={{fontSize:21,color:"var(--cyan)"}}>{price}</strong>
             <p className="clp-sub">{plan.values[3]} / {copy.month} · {copy.labels[3]}</p>
             <ul>{copy.labels.map((label,i)=>i===3||plan.values[i]===0?null:
-              <li key={label}>{label} <bdi>{plan.values[i]}</bdi></li>)}</ul>
+              <li key={label}><span>{label}</span><bdi>{plan.values[i]}</bdi></li>)}</ul>
             <a className={recommended?"clp-cta fill":"clp-cta"} href={checkout || inquiry(plan.name,price)}>
-              {checkout?copy.buy:copy.contact}
+              {checkout?copy.buy:quoteLabel[language]}
             </a>
           </article>;
         })}
@@ -72,7 +63,7 @@ export function BusinessPlans({locale: language,checkoutLinks}: {locale: Support
           <h3>{agencyName}</h3>
           <strong style={{fontSize:20,color:"var(--cyan)"}}>{copy.custom}</strong>
           <p className="clp-sub" style={{flex:1,marginTop:16}}>{copy.agency}</p>
-          <a className="clp-cta" href={inquiry(agencyName,copy.custom)}>{copy.contact}</a>
+          <a className="clp-cta" href={inquiry(agencyName,copy.custom)}>{quoteLabel[language]}</a>
         </article>
       </div>
       <details style={{marginTop:20}}>
@@ -87,7 +78,7 @@ export function BusinessPlans({locale: language,checkoutLinks}: {locale: Support
           </table>
         </div>
       </details>
-      <p className="clp-sub"><a href="mailto:business@crelavo.com" dir="ltr">business@crelavo.com</a></p>
+      <p className="clp-sub" style={{marginTop:12}}><a href="/contact?business=Crelavo%20Business#contact-form" dir="ltr">business@crelavo.com</a></p>
     </section>
   </section>;
 }

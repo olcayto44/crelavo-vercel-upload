@@ -68,7 +68,7 @@ export async function POST(request: Request) {
   }
 
   const apiKey = process.env.RESEND_API_KEY;
-  const to = process.env.SUPPORT_EMAIL || "support@crelavo.com";
+  const to = topic === "Enterprise / company offer request" ? "business@crelavo.com" : process.env.SUPPORT_EMAIL || "support@crelavo.com";
   const from = process.env.SUPPORT_FROM_EMAIL || "Crelavo <support@crelavo.com>";
 
   if (!apiKey) {

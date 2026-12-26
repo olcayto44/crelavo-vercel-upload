@@ -1,3 +1,4 @@
+import {expansionLocales,expansionPath} from "@/lib/category-expansion-copy";
 import {businessPath} from "@/lib/business-locales";
 import {stagingPath} from "@/lib/staging-public";
 import {isSupportedLanguage} from "@/lib/i18n";
@@ -17,6 +18,7 @@ type HeaderProps = {
   languageOverride?: string;
   hideLanguageLinks?: boolean;
   spaceDesignMode?: boolean;
+  businessMode?: boolean;
 };
 
 const canonicalNavLabels: Record<string, string> = {
@@ -70,9 +72,11 @@ const trRoutes: Record<string,string> = {
   "/etsy-sellers":"/tr/etsy-saticilari","/pricing":"/tr/pricing","/ai-video-generator":"/tr/yapay-zeka-video-uretici"
 };
 
-export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hideLanguageLinks = false, spaceDesignMode = false }: HeaderProps) {
+export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hideLanguageLinks = false, spaceDesignMode = false, businessMode = false }: HeaderProps) {
   const tr = languageOverride === "tr";
-  const spaceLang = spaceDesignMode && languageOverride && isSupportedLanguage(languageOverride) ? languageOverride : undefined;
+  const categoryMode=spaceDesignMode||businessMode;
+  const extraLang=expansionLocales.find(l=>l===languageOverride);
+  const spaceLang = categoryMode && languageOverride && isSupportedLanguage(languageOverride) ? languageOverride : undefined;
   const label = (value:string) => tr ? trLabels[value] || value : value;
   const route = (value:string) => tr ? trRoutes[value] || value : value;
   const activeNavLinks = navLinks
@@ -128,16 +132,16 @@ export function Header({ navLinks = defaultPublicNavLinks, languageOverride, hid
               ))}
             </div>
           </div>
-        ) : spaceDesignMode && item.label === "Pricing" ? <a href="#space-packages" key={`${item.href}-space-pricing`}>{spaceHeaderText(spaceLang||"en","pricing")}</a> : spaceLang && (item.label==="Assistant"||item.label==="Dashboard") ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{spaceHeaderText(spaceLang,item.label==="Assistant"?"assistant":"dashboard")}</Link> : tr ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{label(item.label)}</Link> : <LocalizedNavLink href={item.href} key={`${item.href}-${item.label}`} label={item.label} languageOverride={languageOverride} />)}
-        <Link href={languageOverride && isSupportedLanguage(languageOverride) ? businessPath(languageOverride) : "/business"}>Business</Link>
-        <Link href={languageOverride && isSupportedLanguage(languageOverride)?stagingPath(languageOverride):"/ai-space-design"}>{spaceLang?spaceHeaderText(spaceLang,"space"):languageOverride==="tr"?"AI Mekân Tasarımı":"AI Space Design"}</Link>
+        ) : categoryMode && item.label === "Pricing" ? <a href={businessMode?"#production-packages":extraLang?expansionPath(extraLang,"space"):stagingPath(spaceLang||"en")+"#space-packages"} key={`${item.href}-space-pricing`}>{spaceHeaderText(spaceLang||"en","pricing")}</a> : spaceLang && (item.label==="Assistant"||item.label==="Dashboard") ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{spaceHeaderText(spaceLang,item.label==="Assistant"?"assistant":"dashboard")}</Link> : tr ? <Link href={route(item.href)} key={`${item.href}-${item.label}`}>{label(item.label)}</Link> : <LocalizedNavLink href={item.href} key={`${item.href}-${item.label}`} label={item.label} languageOverride={languageOverride} />)}
+        <Link href={extraLang?expansionPath(extraLang,"business"):languageOverride && isSupportedLanguage(languageOverride) ? businessPath(languageOverride) : "/business"}>Business</Link>
+        <Link href={extraLang?expansionPath(extraLang,"space"):languageOverride && isSupportedLanguage(languageOverride)?stagingPath(languageOverride):"/ai-space-design"}>{spaceLang?spaceHeaderText(spaceLang,"space"):languageOverride==="tr"?"AI Mekân Tasarımı":"AI Space Design"}</Link>
       </nav>
       <div className="nav-session-bar" aria-label="Account and credits">
-        {spaceLang ? <SpaceLandingLanguage lang={spaceLang}/> : !hideLanguageLinks&&<div className="header-language-links" aria-label="Language pages">
+        {categoryMode ? <SpaceLandingLanguage lang={extraLang||spaceLang||"en"} category={businessMode?"business":"space"}/> : !hideLanguageLinks&&<div className="header-language-links" aria-label="Language pages">
           <LanguagePageLinks />
         </div>}
-        {!spaceDesignMode&&<HeaderCreditPill />}
-        <AuthHeaderControls hideProJoin={spaceDesignMode} spaceLanguage={spaceLang} />
+        {!categoryMode&&<HeaderCreditPill />}
+        <AuthHeaderControls hideProJoin={categoryMode} spaceLanguage={spaceLang} />
       </div>
     </header>
   );
