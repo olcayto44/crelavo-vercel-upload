@@ -176,7 +176,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const modelRoutes:MetadataRoute.Sitemap=modelLocales.flatMap(locale=>[undefined,...publicModels.map(m=>m.id)].map(id=>({url:baseUrl+modelPath(locale,id),changeFrequency:"monthly" as const,priority:.75,alternates:{languages:Object.fromEntries(Object.entries(modelAlternates(id)).map(([tag,path])=>[tag,baseUrl+path]))}})));
   const languages = Object.fromEntries(Object.entries(businessLanguageLinks).map(([key,path])=>[key,baseUrl+path]));
   const businessRoutes = businessLocales.map(locale=>({url:baseUrl+businessPath(locale),alternates:{languages},priority:0.85}));
-  return [...stagingLocales.map(l=>({url:baseUrl+stagingPath(l),alternates:{languages:stagingLanguages},images:[...spaceExampleIds.map(id=>spaceExample(l,id)),...roomExampleIds.map(id=>roomExample(l,id))].flatMap(example=>[baseUrl+example.before,baseUrl+example.after]),priority:.8})),...businessRoutes,...eligible.map((route) => ({
+  return [...["restaurant-cafe","retail-store","office","virtual-staging"].map(sector=>({url:baseUrl+"/ai-space-design/"+sector,priority:.7,changeFrequency:"monthly" as const})),...stagingLocales.map(l=>({url:baseUrl+stagingPath(l),alternates:{languages:stagingLanguages},images:[...spaceExampleIds.map(id=>spaceExample(l,id)),...roomExampleIds.map(id=>roomExample(l,id))].flatMap(example=>[baseUrl+example.before,baseUrl+example.after]),priority:.8})),...businessRoutes,...eligible.map((route) => ({
       url: `${baseUrl}${route.path}`,
       ...(route.lastModified?{lastModified:route.lastModified}:{}),
       changeFrequency: route.changeFrequency,
