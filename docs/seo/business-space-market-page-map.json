@@ -282,7 +282,7 @@
       "category": "business",
       "existingEnglishPath": "/alternatives/superside-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/superside-alternative",
       "monthlyVolumeByMarket": {
         "US": "3600",
@@ -308,14 +308,23 @@
       },
       "sourceUrl": "https://www.superside.com/about-us",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/superside-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "design pickle",
       "category": "business",
       "existingEnglishPath": "/alternatives/design-pickle-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/design-pickle-alternative",
       "monthlyVolumeByMarket": {
         "US": "2400",
@@ -341,14 +350,23 @@
       },
       "sourceUrl": "https://designpickle.com/how-design-pickle-works",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/design-pickle-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "soona",
       "category": "business",
       "existingEnglishPath": "/alternatives/soona-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/soona-alternative",
       "monthlyVolumeByMarket": {
         "US": "3600",
@@ -374,14 +392,23 @@
       },
       "sourceUrl": "https://soona.co/faqs",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/soona-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "penji",
       "category": "business",
       "existingEnglishPath": "/alternatives/penji-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/penji-alternative",
       "monthlyVolumeByMarket": {
         "US": "6600",
@@ -407,14 +434,23 @@
       },
       "sourceUrl": "https://penji.co/",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/penji-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "kimp",
       "category": "business",
       "existingEnglishPath": "/alternatives/kimp-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/kimp-alternative",
       "monthlyVolumeByMarket": {
         "US": "720",
@@ -440,14 +476,23 @@
       },
       "sourceUrl": "https://www.kimp.io/pricing/",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/kimp-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "manypixels",
       "category": "business",
       "existingEnglishPath": "/alternatives/manypixels-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/manypixels-alternative",
       "monthlyVolumeByMarket": {
         "US": "390",
@@ -473,14 +518,23 @@
       },
       "sourceUrl": "https://www.manypixels.co/help/how-manypixels-works",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/manypixels-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "billo",
       "category": "business",
       "existingEnglishPath": "/alternatives/billo-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/billo-alternative",
       "monthlyVolumeByMarket": {
         "US": "9900",
@@ -506,14 +560,23 @@
       },
       "sourceUrl": "https://help.billo.app/en/articles/10368596-how-does-billo-work",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/billo-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "insense",
       "category": "business",
       "existingEnglishPath": "/alternatives/insense-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/insense-alternative",
       "monthlyVolumeByMarket": {
         "US": "14800",
@@ -539,14 +602,23 @@
       },
       "sourceUrl": "https://insense.pro/contact-us",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/insense-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "cohley",
       "category": "business",
       "existingEnglishPath": "/alternatives/cohley-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/cohley-alternative",
       "monthlyVolumeByMarket": {
         "US": "22200",
@@ -572,14 +644,23 @@
       },
       "sourceUrl": "https://www.cohley.com/faq",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/cohley-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "influee",
       "category": "business",
       "existingEnglishPath": "/alternatives/influee-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/influee-alternative",
       "monthlyVolumeByMarket": {
         "US": "74000",
@@ -605,14 +686,23 @@
       },
       "sourceUrl": "https://influee.co/",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/influee-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "flocksy",
       "category": "business",
       "existingEnglishPath": "/alternatives/flocksy-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/flocksy-alternative",
       "monthlyVolumeByMarket": {
         "US": "590",
@@ -638,14 +728,23 @@
       },
       "sourceUrl": "https://help.flocksy.com/what-can-i-request-an-overview-of-creative-services",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/flocksy-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "nolimit creatives",
       "category": "business",
       "existingEnglishPath": "/alternatives/nolimit-creatives-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/nolimit-creatives-alternative",
       "monthlyVolumeByMarket": {
         "US": "390",
@@ -671,14 +770,23 @@
       },
       "sourceUrl": "https://help.nlc.com/en/articles/10560484-understanding-our-subscription-plans",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/nolimit-creatives-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "video husky",
       "category": "business",
       "existingEnglishPath": "/alternatives/video-husky-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/video-husky-alternative",
       "monthlyVolumeByMarket": {
         "US": "170",
@@ -704,14 +812,23 @@
       },
       "sourceUrl": "https://www.videohusky.com/",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/video-husky-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "creatify",
       "category": "business",
       "existingEnglishPath": "/alternatives/creatify-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/creatify-alternative",
       "monthlyVolumeByMarket": {
         "US": "8100",
@@ -734,6 +851,15 @@
         "HK": "210",
         "CN": "320",
         "MX": "1600"
+      },
+      "turkishPath": "/tr/alternatives/creatify-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -741,7 +867,7 @@
       "category": "business",
       "existingEnglishPath": "/alternatives/arcads-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/arcads-alternative",
       "monthlyVolumeByMarket": {
         "US": "9900",
@@ -764,6 +890,15 @@
         "HK": "170",
         "CN": "170",
         "MX": "880"
+      },
+      "turkishPath": "/tr/alternatives/arcads-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -771,7 +906,7 @@
       "category": "business",
       "existingEnglishPath": "/alternatives/topview-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/topview-alternative",
       "monthlyVolumeByMarket": {
         "US": "18100",
@@ -794,6 +929,15 @@
         "HK": "720",
         "CN": "720",
         "MX": "1000"
+      },
+      "turkishPath": "/tr/alternatives/topview-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -801,7 +945,7 @@
       "category": "business",
       "existingEnglishPath": "/alternatives/adcreative-ai-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/adcreative-ai-alternative",
       "monthlyVolumeByMarket": {
         "US": "2400",
@@ -824,6 +968,15 @@
         "HK": "30",
         "CN": "30",
         "MX": "260"
+      },
+      "turkishPath": "/tr/alternatives/adcreative-ai-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -831,7 +984,7 @@
       "category": "business",
       "existingEnglishPath": "/alternatives/pippit-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/pippit-alternative",
       "monthlyVolumeByMarket": {
         "US": "3600",
@@ -854,6 +1007,15 @@
         "HK": "390",
         "CN": "480",
         "MX": "4400"
+      },
+      "turkishPath": "/tr/alternatives/pippit-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -861,7 +1023,7 @@
       "category": "business",
       "existingEnglishPath": "/alternatives/flair-ai-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/flair-ai-alternative",
       "monthlyVolumeByMarket": {
         "US": "1000",
@@ -887,14 +1049,23 @@
       },
       "sourceUrl": "https://flair.ai/",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/flair-ai-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "photoroom",
       "category": "business",
       "existingEnglishPath": "/alternatives/photoroom-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/photoroom-alternative",
       "monthlyVolumeByMarket": {
         "US": "40500",
@@ -917,6 +1088,15 @@
         "HK": "1900",
         "CN": "880",
         "MX": "49500"
+      },
+      "turkishPath": "/tr/alternatives/photoroom-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -924,7 +1104,7 @@
       "category": "space-design",
       "existingEnglishPath": "/alternatives/reimaginehome-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/reimaginehome-alternative",
       "monthlyVolumeByMarket": {
         "US": "1300",
@@ -947,6 +1127,15 @@
         "HK": "20",
         "CN": "10",
         "MX": "70"
+      },
+      "turkishPath": "/tr/alternatives/reimaginehome-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -954,7 +1143,7 @@
       "category": "space-design",
       "existingEnglishPath": "/alternatives/roomgpt-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/roomgpt-alternative",
       "monthlyVolumeByMarket": {
         "US": "6600",
@@ -977,6 +1166,15 @@
         "HK": "170",
         "CN": "70",
         "MX": "590"
+      },
+      "turkishPath": "/tr/alternatives/roomgpt-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -984,7 +1182,7 @@
       "category": "space-design",
       "existingEnglishPath": "/alternatives/interior-ai-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/interior-ai-alternative",
       "monthlyVolumeByMarket": {
         "US": "1600",
@@ -1007,6 +1205,15 @@
         "HK": "110",
         "CN": "50",
         "MX": "260"
+      },
+      "turkishPath": "/tr/alternatives/interior-ai-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -1014,7 +1221,7 @@
       "category": "space-design",
       "existingEnglishPath": "/alternatives/virtual-staging-ai-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/virtual-staging-ai-alternative",
       "monthlyVolumeByMarket": {
         "US": "2400",
@@ -1037,6 +1244,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "30"
+      },
+      "turkishPath": "/tr/alternatives/virtual-staging-ai-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -1044,7 +1260,7 @@
       "category": "space-design",
       "existingEnglishPath": "/alternatives/collov-ai-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/collov-ai-alternative",
       "monthlyVolumeByMarket": {
         "US": "1900",
@@ -1067,6 +1283,15 @@
         "HK": "20",
         "CN": "30",
         "MX": "210"
+      },
+      "turkishPath": "/tr/alternatives/collov-ai-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -1074,7 +1299,7 @@
       "category": "space-design",
       "existingEnglishPath": "/alternatives/planner-5d-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/planner-5d-alternative",
       "monthlyVolumeByMarket": {
         "US": "49500",
@@ -1097,6 +1322,15 @@
         "HK": "1000",
         "CN": "210",
         "MX": "8100"
+      },
+      "turkishPath": "/tr/alternatives/planner-5d-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -1104,7 +1338,7 @@
       "category": "space-design",
       "existingEnglishPath": "/alternatives/homestyler-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/homestyler-alternative",
       "monthlyVolumeByMarket": {
         "US": "22200",
@@ -1127,6 +1361,15 @@
         "HK": "1300",
         "CN": "210",
         "MX": "4400"
+      },
+      "turkishPath": "/tr/alternatives/homestyler-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -1134,7 +1377,7 @@
       "category": "space-design",
       "existingEnglishPath": "/alternatives/foyr-neo-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/foyr-neo-alternative",
       "monthlyVolumeByMarket": {
         "US": "1000",
@@ -1157,6 +1400,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "70"
+      },
+      "turkishPath": "/tr/alternatives/foyr-neo-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -1164,7 +1416,7 @@
       "category": "space-design",
       "existingEnglishPath": "/alternatives/coohom-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/coohom-alternative",
       "monthlyVolumeByMarket": {
         "US": "6600",
@@ -1187,6 +1439,15 @@
         "HK": "720",
         "CN": "210",
         "MX": "1900"
+      },
+      "turkishPath": "/tr/alternatives/coohom-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -1194,7 +1455,7 @@
       "category": "space-design",
       "existingEnglishPath": "/alternatives/decormatters-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/decormatters-alternative",
       "monthlyVolumeByMarket": {
         "US": "260",
@@ -1217,6 +1478,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "20"
+      },
+      "turkishPath": "/tr/alternatives/decormatters-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -1224,7 +1494,7 @@
       "category": "space-design",
       "existingEnglishPath": "/alternatives/homedesigns-ai-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/homedesigns-ai-alternative",
       "monthlyVolumeByMarket": {
         "US": "320",
@@ -1247,6 +1517,15 @@
         "HK": "10",
         "CN": "10",
         "MX": "40"
+      },
+      "turkishPath": "/tr/alternatives/homedesigns-ai-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -1254,7 +1533,7 @@
       "category": "space-design",
       "existingEnglishPath": "/alternatives/ai-room-planner-alternative",
       "localizedDraft": true,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/ai-room-planner-alternative",
       "monthlyVolumeByMarket": {
         "US": "1000",
@@ -1277,6 +1556,15 @@
         "HK": "20",
         "CN": "10",
         "MX": "50"
+      },
+      "turkishPath": "/tr/alternatives/ai-room-planner-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "draft route, noindex",
+        "fr": "draft route, noindex",
+        "es": "draft route, noindex",
+        "zh": "draft route, noindex",
+        "ar": "draft route, noindex"
       }
     },
     {
@@ -1284,7 +1572,7 @@
       "category": "space-design",
       "existingEnglishPath": "/alternatives/sofabrain-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/sofabrain-alternative",
       "monthlyVolumeByMarket": {
         "US": "50",
@@ -1310,14 +1598,23 @@
       },
       "sourceUrl": "https://sofabrain.com/en/",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/sofabrain-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "spacely ai",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/spacely-ai-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/spacely-ai-alternative",
       "monthlyVolumeByMarket": {
         "US": "1300",
@@ -1343,14 +1640,23 @@
       },
       "sourceUrl": "https://www.spacely.ai/use-cases",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/spacely-ai-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "mnml ai",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/mnml-ai-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/mnml-ai-alternative",
       "monthlyVolumeByMarket": {
         "US": "590",
@@ -1376,14 +1682,23 @@
       },
       "sourceUrl": "https://mnml.ai/press/mnml-launches-design-assistant",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/mnml-ai-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "promeai",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/promeai-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/promeai-alternative",
       "monthlyVolumeByMarket": {
         "US": "2900",
@@ -1409,14 +1724,23 @@
       },
       "sourceUrl": "https://www.promeai.pro/architecture-sketch-transformation",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/promeai-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "apply design",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/apply-design-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/apply-design-alternative",
       "monthlyVolumeByMarket": {
         "US": "1000",
@@ -1442,14 +1766,23 @@
       },
       "sourceUrl": "https://www.applydesign.io/",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/apply-design-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "styldod",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/styldod-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/styldod-alternative",
       "monthlyVolumeByMarket": {
         "US": "320",
@@ -1475,14 +1808,23 @@
       },
       "sourceUrl": "https://www.styldod.com/virtual-staging",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/styldod-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "boxbrownie",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/boxbrownie-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/boxbrownie-alternative",
       "monthlyVolumeByMarket": {
         "US": "6600",
@@ -1508,14 +1850,23 @@
       },
       "sourceUrl": "https://www.boxbrownie.com/gallery/virtual-staging",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/boxbrownie-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "roomstage",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/roomstage-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/roomstage-alternative",
       "monthlyVolumeByMarket": {
         "US": "30",
@@ -1541,14 +1892,23 @@
       },
       "sourceUrl": "https://www.roomstage.ai/features/instant-staging",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/roomstage-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "homebyme",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/homebyme-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/homebyme-alternative",
       "monthlyVolumeByMarket": {
         "US": "18100",
@@ -1574,14 +1934,23 @@
       },
       "sourceUrl": "https://home.by.me/en/",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/homebyme-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "archivinci",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/archivinci-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/archivinci-alternative",
       "monthlyVolumeByMarket": {
         "US": "720",
@@ -1607,14 +1976,23 @@
       },
       "sourceUrl": "https://www.archivinci.com/about",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/archivinci-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "ai homedesign",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/ai-homedesign-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/ai-homedesign-alternative",
       "monthlyVolumeByMarket": {
         "US": "5400",
@@ -1640,14 +2018,23 @@
       },
       "sourceUrl": "https://aihomedesign.com/virtual-staging",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/ai-homedesign-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "decor8 ai",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/decor8-ai-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/decor8-ai-alternative",
       "monthlyVolumeByMarket": {
         "US": "320",
@@ -1673,14 +2060,23 @@
       },
       "sourceUrl": "https://prod-app.decor8.ai/",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/decor8-ai-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     },
     {
       "keyword": "paintit ai",
       "category": "space-design",
       "existingEnglishPath": "/alternatives/paintit-ai-alternative",
       "localizedDraft": false,
-      "localizedIndexable": false,
+      "localizedIndexable": true,
       "proposedPath": "/alternatives/paintit-ai-alternative",
       "monthlyVolumeByMarket": {
         "US": "110",
@@ -1706,7 +2102,16 @@
       },
       "sourceUrl": "https://paintit.ai/for-business/ai-for-interior-designers/",
       "sourceReviewed": "2026-12-27",
-      "pageStatus": "implemented in shared comparison registry; deployment unverified"
+      "pageStatus": "implemented in shared comparison registry; deployment unverified",
+      "turkishPath": "/tr/alternatives/paintit-ai-alternative",
+      "localizedSourceStatus": {
+        "tr": "indexable in source; deployment unverified",
+        "de": "not yet localized",
+        "fr": "not yet localized",
+        "es": "not yet localized",
+        "zh": "not yet localized",
+        "ar": "not yet localized"
+      }
     }
   ]
 }
