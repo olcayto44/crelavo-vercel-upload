@@ -5,8 +5,7 @@ import {spaceCreditText} from "@/lib/space-design-credit-copy";
 import {spaceFlowText} from "@/lib/space-design-flow-copy";
 import {validateSpaceSource,SPACE_SOURCE_LIMIT,SPACE_SOURCE_FILE_BYTES,type SpacePhotoPlan} from "@/lib/space-design-photo-plan";
 import {useEffect,useRef,useState} from "react";
-import {spaceMarkets,marketDesignPrompt} from "@/lib/space-design-markets";
-import {spaceDesignPrompt} from "@/lib/space-design-prompt";
+import {spaceMarkets} from "@/lib/space-design-markets";
 import {spaceGroups,spaceStyles,getSpaceAreas,getSpaceGroup,type SpacePurpose} from "@/lib/space-design-options";
 import {resolveSpaceConfiguration} from "@/lib/space-design-public-config";
 import {spaceCatalogLabel,hasSpaceCatalogLabel} from "@/lib/space-design-catalog-labels";
@@ -127,7 +126,6 @@ export default function SpaceDesignWorkspace({localPreview=false,initialLang="en
   setDesigns({});setItems([]);select(0);setSplit(50);return true
  }
  const ready=!!after||items.length>0,active=items[index];
- const brief=spaceDesignPrompt(properties[property][0],rooms[room][0],styles[style][0],level.brief,{keep,replace,brandColors:palette})+" "+marketDesignPrompt(market,regionalStyle);
  async function prepareLocalImage(img:HTMLImageElement,limit:number){
   if(Math.max(img.naturalWidth,img.naturalHeight)<=limit)return img;
   const c=document.createElement("canvas"),k=limit/Math.max(img.naturalWidth,img.naturalHeight);
@@ -269,7 +267,6 @@ export default function SpaceDesignWorkspace({localPreview=false,initialLang="en
  {references.map((ref,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:8}}><img src={ref.preview} alt={t("Furniture reference","Mobilya referansı")+" "+(i+1)} width={72} height={72} style={{objectFit:"contain"}}/><button type="button" disabled={busy} onClick={()=>{if(resetDesigns())setReferences(prev=>prev.filter((_,n)=>n!==i))}}>{t("Remove reference","Referansı kaldır")}</button></div>)}
  <label>{t("Same-space design from another angle","Aynı mekânın farklı açıdan tasarımı")}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void addReference(file,true)}}/></label>
  {designView&&<div><img src={designView.preview} alt={t("Design reference","Tasarım referansı")} width={100} style={{maxWidth:"100%"}}/><small>{t(levels[designView.tier].en,levels[designView.tier].tr)} · {designView.tier===tier?t("Active reference","Aktif referans"):t("Inactive for this level","Bu seviyede kullanılmaz")}</small><button disabled={busy} onClick={()=>{if(resetDesigns())setDesignView(undefined)}}>{t("Remove design reference","Tasarım referansını kaldır")}</button></div>}
- <details><summary>{t("English AI editing prompt","İngilizce AI düzenleme komutu")}</summary><textarea readOnly rows={7} value={brief} onFocus={e=>e.target.select()}/></details>
 </div></details>
  {base&&<details><summary>{ui("compareTools")}</summary><div className={css.stepPanel}> {base&&<>{!localPreview&&pilot&&<button disabled={busy} onClick={furnish}>{t("Furnish with AI · paid owner test","AI ile döşe · ücretli yönetici testi")}</button>}{upload(t("2 · Furnished version (optional)","2 · Döşenmiş fotoğraf (isteğe bağlı)"),"after")}
  {after&&<button onClick={()=>setAfter(undefined)}>{t("Remove design","Tasarımı kaldır")}</button>}
