@@ -4,7 +4,7 @@ export const businessPath=(locale:BusinessLocale)=> (locale==="en"?"":"/"+locale
 export const businessLanguageLinks={"en-US":businessPath("en"),"tr-TR":businessPath("tr"),"de-DE":businessPath("de"),"fr-FR":businessPath("fr"),"zh-Hans":businessPath("zh"),es:businessPath("es"),ar:businessPath("ar"),"x-default":businessPath("en")};
 export const businessCopy = {
   "tr": {
-    "title": "Yapay zekâ reklam videoları ve ürün görselleri | Crelavo",
+    "title": "Ürün Fotoğraf Çekimi ve Yapay Zekâ Reklam Videoları | Crelavo",
     "description": "Trendyol, Amazon, Shopify ve markalar için ürün fotoğrafı, reklam videosu, AI influencer ve aylık kreatif paket tekliflerini karşılaştırın.",
     "questions": [
       [
@@ -23,7 +23,7 @@ export const businessCopy = {
     "faq": "Sık sorulan sorular"
   },
   "de": {
-    "title": "KI-Produktbilder und Werbevideos für Unternehmen | Crelavo",
+    "title": "Produktfotografie und KI-Werbevideos für Unternehmen | Crelavo",
     "description": "Vergleichen Sie kreative Monats- und Jahresangebote für Produktbilder, Werbevideos und digitale Markenfiguren im E-Commerce.",
     "questions": [
       [
@@ -42,7 +42,7 @@ export const businessCopy = {
     "faq": "Häufige Fragen"
   },
   "fr": {
-    "title": "Images produit et vidéos publicitaires IA pour les marques | Crelavo",
+    "title": "Photographie produit et vidéos publicitaires IA | Crelavo",
     "description": "Comparez les offres créatives mensuelles et annuelles pour les visuels produit, les vidéos publicitaires et les personnages de marque.",
     "questions": [
       [
@@ -99,8 +99,8 @@ export const businessCopy = {
     ]
   },
   "es": {
-    "title": "Fotografía de producto, vídeos publicitarios y contenido mensual",
-    "description": "Envíanos tu catálogo, el logotipo y los canales de venta. Nuestro equipo prepara las piezas, revisa los detalles del producto y entrega el material listo para publicar.",
+    "title": "Fotografía de producto, publicidad con IA y contenido mensual | Crelavo",
+    "description": "Compara paquetes creativos mensuales y anuales de fotografía de producto y vídeos publicitarios para ecommerce. Consulta las entregas, los precios y la disponibilidad.",
     "faq": "Preguntas frecuentes",
     "questions": [
       [
@@ -119,7 +119,7 @@ export const businessCopy = {
   },
   "ar": {
     "title": "تصوير المنتجات وإعلانات الفيديو وباقات المحتوى الشهرية",
-    "description": "أرسل صور منتجاتك وشعارك وقنوات البيع. يُعدّ فريقنا الصور والفيديوهات ويراجع تفاصيل المنتج قبل تسليم المحتوى الجاهز للنشر.",
+    "description": "قارن باقات تصوير المنتجات وإعلانات الفيديو الشهرية والسنوية للتجارة الإلكترونية، وتحقق من الأسعار والمحتوى المتاح قبل الطلب.",
     "faq": "الأسئلة الشائعة",
     "questions": [
       [
