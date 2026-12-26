@@ -1,0 +1,662 @@
+{
+  "date": "2026-12-27",
+  "status": "seed-taxonomy-not-volume-validated",
+  "notes": [
+    "Search demand and SERP relevance must be measured per market and language; no estimated figures are supplied.",
+    "Existing source routes are candidates; confirm availability and indexability before promotion.",
+    "Avoid separate URLs for synonyms; assess intent overlap and consolidate. Space previews are not measured plans or paid production."
+  ],
+  "relatedMarketMap": "business-space-market-page-map.json",
+  "headTermSeedsByLocale": {
+    "en": [
+      "ai marketing creative services",
+      "ai space design"
+    ],
+    "tr": [
+      "yapay zeka reklam içerik üretimi",
+      "yapay zeka mekan tasarımı"
+    ],
+    "de": [
+      "KI Werbemittel erstellen",
+      "KI Raumgestaltung"
+    ],
+    "fr": [
+      "création publicitaire IA",
+      "aménagement intérieur IA"
+    ],
+    "nl": [
+      "AI advertentiecreatie",
+      "AI interieurontwerp"
+    ],
+    "it": [
+      "creazione pubblicitaria AI",
+      "progettazione interni AI"
+    ],
+    "es": [
+      "creación de anuncios con IA",
+      "diseño de interiores con IA"
+    ],
+    "el": [
+      "δημιουργία διαφημίσεων με AI",
+      "διακόσμηση εσωτερικών χώρων με AI"
+    ],
+    "ro": [
+      "creare reclame cu AI",
+      "design interior cu AI"
+    ],
+    "az": [
+      "süni intellektlə reklam yaradılması",
+      "süni intellektlə məkan dizaynı"
+    ],
+    "ar": [
+      "إنشاء إعلانات بالذكاء الاصطناعي",
+      "تصميم المساحات بالذكاء الاصطناعي"
+    ],
+    "zh": [
+      "AI 广告素材制作",
+      "AI 空间设计"
+    ]
+  },
+  "clusters": [
+    {
+      "id": "product-photography",
+      "category": "business",
+      "keywords": [
+        "product photography",
+        "ecommerce product photography",
+        "product photo editing"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "ai-product-photography",
+      "category": "business",
+      "keywords": [
+        "ai product photography",
+        "ai product image generator",
+        "ai commercial product photos"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "product-video",
+      "category": "business",
+      "keywords": [
+        "product video production",
+        "ecommerce product video",
+        "product video ads"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "ai-product-video",
+      "category": "business",
+      "keywords": [
+        "ai product video generator",
+        "ai product ads",
+        "product photo to video"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "ai-ad-creative",
+      "category": "business",
+      "keywords": [
+        "ai ad creative generator",
+        "ai advertising images",
+        "ai ad maker"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "ai-video-ads",
+      "category": "business",
+      "keywords": [
+        "ai video ad generator",
+        "ai commercial video maker",
+        "ai advertising video"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "ugc-video",
+      "category": "business",
+      "keywords": [
+        "ugc video ads",
+        "ugc content production",
+        "ugc video agency"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "ai-ugc",
+      "category": "business",
+      "keywords": [
+        "ai ugc video generator",
+        "ai ugc ads",
+        "ai ugc creator"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "ai-influencer",
+      "category": "business",
+      "keywords": [
+        "ai influencer for brands",
+        "virtual influencer marketing",
+        "ai brand ambassador"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "ai-avatar",
+      "category": "business",
+      "keywords": [
+        "ai spokesperson video",
+        "ai avatar advertising",
+        "ai actor ads"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "ecommerce-creative",
+      "category": "business",
+      "keywords": [
+        "ecommerce creative agency",
+        "ecommerce content creation",
+        "creative services ecommerce"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "creative-subscription",
+      "category": "business",
+      "keywords": [
+        "creative subscription",
+        "monthly creative services",
+        "design subscription service"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "social-media-creative",
+      "category": "business",
+      "keywords": [
+        "social media content creation",
+        "social media ad creative",
+        "social media creative agency"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "facebook-ads",
+      "category": "business",
+      "keywords": [
+        "facebook ad creative services",
+        "facebook video ads",
+        "facebook ad design"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "instagram-ads",
+      "category": "business",
+      "keywords": [
+        "instagram ad creative",
+        "instagram reels ads",
+        "instagram product ads"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "tiktok-ads",
+      "category": "business",
+      "keywords": [
+        "tiktok ad creative",
+        "tiktok video ad production",
+        "tiktok ugc ads"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "shopify-content",
+      "category": "business",
+      "keywords": [
+        "shopify product photography",
+        "shopify video ads",
+        "shopify product content"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "amazon-content",
+      "category": "business",
+      "keywords": [
+        "amazon product photography",
+        "amazon product video",
+        "amazon listing images"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "brand-content",
+      "category": "business",
+      "keywords": [
+        "brand content creation",
+        "branded video production",
+        "brand creative services"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "campaign-localization",
+      "category": "business",
+      "keywords": [
+        "advertising creative localization",
+        "multilingual video ads",
+        "localized product ads"
+      ],
+      "currentCandidatePath": "/ecommerce-creative-packages",
+      "intent": "commercial",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "interior-design",
+      "category": "space-design",
+      "keywords": [
+        "ai interior design",
+        "ai room design",
+        "interior design from photo"
+      ],
+      "currentCandidatePath": "/ai-space-design",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "virtual-staging",
+      "category": "space-design",
+      "keywords": [
+        "ai virtual staging",
+        "virtual staging for real estate",
+        "virtual furniture staging"
+      ],
+      "currentCandidatePath": "/ai-space-design/virtual-staging",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "home",
+      "category": "space-design",
+      "keywords": [
+        "ai home design",
+        "ai apartment design",
+        "ai home interior design"
+      ],
+      "currentCandidatePath": "/ai-space-design/apartment",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "villa",
+      "category": "space-design",
+      "keywords": [
+        "ai villa design",
+        "villa interior ideas",
+        "villa furnishing design"
+      ],
+      "currentCandidatePath": "/ai-space-design/villa",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "living-room",
+      "category": "space-design",
+      "keywords": [
+        "ai living room design",
+        "living room redesign ai",
+        "living room furniture visualization"
+      ],
+      "currentCandidatePath": "/ai-space-design/living-room",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "bedroom",
+      "category": "space-design",
+      "keywords": [
+        "ai bedroom design",
+        "bedroom redesign ai",
+        "bedroom furnishing ideas"
+      ],
+      "currentCandidatePath": "/ai-space-design/bedroom",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "kitchen",
+      "category": "space-design",
+      "keywords": [
+        "ai kitchen design",
+        "kitchen design ai",
+        "kitchen visualizer"
+      ],
+      "currentCandidatePath": "/ai-space-design/kitchen",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "restaurant",
+      "category": "space-design",
+      "keywords": [
+        "ai restaurant design",
+        "restaurant interior design",
+        "restaurant layout ideas"
+      ],
+      "currentCandidatePath": "/ai-space-design/restaurant-cafe",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "cafe",
+      "category": "space-design",
+      "keywords": [
+        "ai cafe design",
+        "cafe interior design",
+        "coffee shop interior design"
+      ],
+      "currentCandidatePath": "/ai-space-design/restaurant-cafe",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "retail",
+      "category": "space-design",
+      "keywords": [
+        "ai retail store design",
+        "shop interior design",
+        "retail store layout"
+      ],
+      "currentCandidatePath": "/ai-space-design/retail-store",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "clothing-store",
+      "category": "space-design",
+      "keywords": [
+        "clothing store interior design",
+        "boutique layout ideas",
+        "fashion store design"
+      ],
+      "currentCandidatePath": "/ai-space-design/clothing-store",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "supermarket",
+      "category": "space-design",
+      "keywords": [
+        "supermarket layout design",
+        "grocery store interior design",
+        "supermarket shelving layout"
+      ],
+      "currentCandidatePath": "/ai-space-design/supermarket",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "office",
+      "category": "space-design",
+      "keywords": [
+        "ai office design",
+        "office space planning",
+        "office interior design"
+      ],
+      "currentCandidatePath": "/ai-space-design/office",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "showroom",
+      "category": "space-design",
+      "keywords": [
+        "showroom interior design",
+        "showroom layout ideas",
+        "product display design"
+      ],
+      "currentCandidatePath": "/ai-space-design/showroom",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "salon",
+      "category": "space-design",
+      "keywords": [
+        "beauty salon interior design",
+        "salon layout ideas",
+        "hair salon design"
+      ],
+      "currentCandidatePath": "/ai-space-design/beauty-salon",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "hotel",
+      "category": "space-design",
+      "keywords": [
+        "ai hotel interior design",
+        "hotel lobby design",
+        "hospitality design concepts"
+      ],
+      "currentCandidatePath": "/ai-space-design/hotel",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "factory",
+      "category": "space-design",
+      "keywords": [
+        "factory space visualization",
+        "factory interior concepts",
+        "industrial space design"
+      ],
+      "currentCandidatePath": "/ai-space-design/factory",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "warehouse",
+      "category": "space-design",
+      "keywords": [
+        "warehouse space visualization",
+        "warehouse interior concepts",
+        "warehouse visualization"
+      ],
+      "currentCandidatePath": "/ai-space-design/warehouse",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "school",
+      "category": "space-design",
+      "keywords": [
+        "classroom design ai",
+        "school interior design",
+        "classroom furniture layout"
+      ],
+      "currentCandidatePath": "/ai-space-design/school",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "clinic",
+      "category": "space-design",
+      "keywords": [
+        "clinic interior design",
+        "medical office design",
+        "clinic furnishing ideas"
+      ],
+      "currentCandidatePath": "/ai-space-design/clinic",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "garden",
+      "category": "space-design",
+      "keywords": [
+        "ai garden design",
+        "ai landscape design",
+        "garden design visualizer"
+      ],
+      "currentCandidatePath": "/ai-space-design/garden",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "terrace",
+      "category": "space-design",
+      "keywords": [
+        "ai terrace design",
+        "balcony design ai",
+        "patio visualization"
+      ],
+      "currentCandidatePath": "/ai-space-design/terrace",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "outdoor",
+      "category": "space-design",
+      "keywords": [
+        "ai outdoor space design",
+        "outdoor furnishing ideas",
+        "outdoor design visualization"
+      ],
+      "currentCandidatePath": "/ai-space-design",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "room-redesign",
+      "category": "space-design",
+      "keywords": [
+        "ai room redesign",
+        "room makeover ai",
+        "redesign my room with ai"
+      ],
+      "currentCandidatePath": "/ai-space-design",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "furniture-layout",
+      "category": "space-design",
+      "keywords": [
+        "ai furniture layout",
+        "furniture placement visualization",
+        "room furniture planner"
+      ],
+      "currentCandidatePath": "/ai-space-design",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "budget-design",
+      "category": "space-design",
+      "keywords": [
+        "budget interior design ideas",
+        "affordable room makeover",
+        "interior furnishing budget comparison"
+      ],
+      "currentCandidatePath": "/ai-space-design",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "luxury-design",
+      "category": "space-design",
+      "keywords": [
+        "luxury interior design ideas",
+        "luxury room visualization",
+        "premium furnishing design"
+      ],
+      "currentCandidatePath": "/ai-space-design",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "brand-space",
+      "category": "space-design",
+      "keywords": [
+        "branded interior design",
+        "commercial interior visualizer",
+        "brand color interior concepts"
+      ],
+      "currentCandidatePath": "/ai-space-design",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "design-presentation",
+      "category": "space-design",
+      "keywords": [
+        "interior design presentation",
+        "space design mood board",
+        "before after interior visualization"
+      ],
+      "currentCandidatePath": "/ai-space-design",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    },
+    {
+      "id": "photo-visualization",
+      "category": "space-design",
+      "keywords": [
+        "interior design from photo",
+        "ai room photo visualizer",
+        "photo based space design"
+      ],
+      "currentCandidatePath": "/ai-space-design",
+      "intent": "commercial-or-informational",
+      "requiresIntentReview": true
+    }
+  ]
+}
