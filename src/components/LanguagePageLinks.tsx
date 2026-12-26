@@ -1,5 +1,6 @@
 "use client";
 import { supportedLanguages } from "@/lib/i18n";
+import {expansionCopy, expansionLocales, expansionPath} from "@/lib/category-expansion-copy";
 import {businessPath} from "@/lib/business-locales";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
@@ -12,7 +13,7 @@ if(pathname==="/business" || pathname.endsWith("/ecommerce-creative-packages")){
     <a key={code} lang={code} hrefLang={code} title={label} aria-label={label}
        href={businessPath(code)} onClick={()=>rememberLanguage(code)}>
       {code==="zh"?"ZH (中文)":shortLabel}
-    </a>)}</>;
+    </a>)}{expansionLocales.map(code=><a key={code} lang={code} hrefLang={code} title={expansionCopy[code].name} aria-label={expansionCopy[code].name} href={expansionPath(code,"business")}>{code.toUpperCase()}</a>)}</>;
 }
 const model=parseModelPath(pathname);if(model)return <>{modelLocales.map(l=><Link href={modelPath(l,model.id)} hrefLang={modelLanguageTags[l]} lang={modelLanguageTags[l]} title={l.toUpperCase()} key={l} onClick={()=>rememberLanguage(l)}>{l==="zh"?"ZH (中文)":l.toUpperCase()}</Link>)}</>;
 return <><Link href="/" hrefLang="en" lang="en" title="English" onClick={()=>rememberLanguage("en")}>EN</Link>{[...localizedEuropePages,
