@@ -1,4 +1,4 @@
-import {comparisonAlternates,comparisonPath,publishedComparisonSlugs} from "@/lib/localized-category-comparisons";
+import {comparisonAlternates,publishedComparisonRoutes,publishedComparisonSlugs} from "@/lib/localized-category-comparisons";
 import {expansionLocales,expansionPath} from "@/lib/category-expansion-copy";
 import {roomExampleIds,roomExample} from "@/lib/space-design-room-examples";
 import {spaceExampleIds,spaceExample} from "@/lib/space-design-examples";
@@ -108,7 +108,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "monthly" as const
   }));
 
-  alternativeRoutes.push(...publishedComparisonSlugs().map(slug=>({path:comparisonPath("tr",slug),priority:.74,changeFrequency:"monthly" as const})));
+  alternativeRoutes.push(...publishedComparisonRoutes().map(({path})=>({path,priority:.74,changeFrequency:"monthly" as const})));
   const blogGuideRoutes = ecommerceIntegrationGuides.map((guide) => ({
     path: `/blog/${guide.slug}`,
     priority: 0.78,
