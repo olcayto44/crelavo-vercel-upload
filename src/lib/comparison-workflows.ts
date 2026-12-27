@@ -1,9 +1,12 @@
 // Workflow groups differentiate comparison intent; all slugs already published.
 export const comparisonGroups={
   "avatar": [
+    "synthesia",
     "heygen"
   ],
   "video": [
+    "runway",
+    "kling",
     "higgsfield",
     "pollo-ai"
   ],

@@ -1,3 +1,4 @@
+import {legacyVideoSlugs,legacyVideoCopy} from "./legacy-video-comparison-copy";
 import {additionalComparisonSlugs,additionalComparisonCopy} from "./additional-category-comparisons";
 import {extraPrioritySlugs,priorityComparison,priorityLocalizedFocus} from "./priority-comparisons";
 import {esZhArComparisonCopy} from "./category-comparisons-es-zh-ar-full";
@@ -9,7 +10,7 @@ import {getLocalizedAlternative} from "./alternative-locales";
 import {getAlternativePage,categoryComparisonSources} from "./all-alternative-pages";
 export const comparisonLocales=["tr","de","fr","es","zh","ar","nl","it","el","ro","az"] as const;
 export type ComparisonLocale=typeof comparisonLocales[number];
-export const targetComparisonSlugs=[...extraPrioritySlugs,...additionalComparisonSlugs,"superside-alternative","design-pickle-alternative","soona-alternative","penji-alternative","kimp-alternative","manypixels-alternative","billo-alternative","insense-alternative","cohley-alternative","influee-alternative","flocksy-alternative","nolimit-creatives-alternative","video-husky-alternative","creatify-alternative","arcads-alternative","topview-alternative","adcreative-ai-alternative","pippit-alternative","flair-ai-alternative","photoroom-alternative","reimaginehome-alternative","roomgpt-alternative","interior-ai-alternative","virtual-staging-ai-alternative","collov-ai-alternative","planner-5d-alternative","homestyler-alternative","foyr-neo-alternative","coohom-alternative","decormatters-alternative","homedesigns-ai-alternative","ai-room-planner-alternative","sofabrain-alternative","spacely-ai-alternative","mnml-ai-alternative","promeai-alternative","apply-design-alternative","styldod-alternative","boxbrownie-alternative","roomstage-alternative","homebyme-alternative","archivinci-alternative","ai-homedesign-alternative","decor8-ai-alternative","paintit-ai-alternative"] as const;
+export const targetComparisonSlugs=[...legacyVideoSlugs,...extraPrioritySlugs,...additionalComparisonSlugs,"superside-alternative","design-pickle-alternative","soona-alternative","penji-alternative","kimp-alternative","manypixels-alternative","billo-alternative","insense-alternative","cohley-alternative","influee-alternative","flocksy-alternative","nolimit-creatives-alternative","video-husky-alternative","creatify-alternative","arcads-alternative","topview-alternative","adcreative-ai-alternative","pippit-alternative","flair-ai-alternative","photoroom-alternative","reimaginehome-alternative","roomgpt-alternative","interior-ai-alternative","virtual-staging-ai-alternative","collov-ai-alternative","planner-5d-alternative","homestyler-alternative","foyr-neo-alternative","coohom-alternative","decormatters-alternative","homedesigns-ai-alternative","ai-room-planner-alternative","sofabrain-alternative","spacely-ai-alternative","mnml-ai-alternative","promeai-alternative","apply-design-alternative","styldod-alternative","boxbrownie-alternative","roomstage-alternative","homebyme-alternative","archivinci-alternative","ai-homedesign-alternative","decor8-ai-alternative","paintit-ai-alternative"] as const;
 const targetSet=new Set<string>(targetComparisonSlugs);
 const turkeyNew={
   "superside-alternative": {
@@ -329,7 +330,7 @@ export function getLocalComparison(locale:ComparisonLocale,slug:string){
  if(!targetSet.has(slug))return undefined;
  const english=getAlternativePage(slug);if(!english)return undefined;
  const old=getLocalizedAlternative(locale,slug), fresh=locale==="tr"?turkeyNew[slug]:undefined;
- const regional=additionalComparisonCopy(locale,slug)??(locale==="de"||locale==="fr"?deFrComparisonCopy[slug]?.[locale]:locale==="es"||locale==="zh"||locale==="ar"?esZhArComparisonCopy[slug]?.[locale]:locale==="nl"||locale==="it"||locale==="el"?nlItElComparisonCopy[slug]?.[locale]:locale==="ro"||locale==="az"?roAzComparisonCopy[slug]?.[locale]:undefined);
+ const regional=legacyVideoCopy(locale,slug)??additionalComparisonCopy(locale,slug)??(locale==="de"||locale==="fr"?deFrComparisonCopy[slug]?.[locale]:locale==="es"||locale==="zh"||locale==="ar"?esZhArComparisonCopy[slug]?.[locale]:locale==="nl"||locale==="it"||locale==="el"?nlItElComparisonCopy[slug]?.[locale]:locale==="ro"||locale==="az"?roAzComparisonCopy[slug]?.[locale]:undefined);
  const priorityFocus=priorityLocalizedFocus(locale,slug);
  if(!old&&!fresh&&!regional&&!priorityFocus)return undefined;
  const focus=priorityFocus||fresh?.focus||regional?.focus||old?.focus;
