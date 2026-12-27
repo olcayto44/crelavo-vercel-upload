@@ -168,3 +168,16 @@ for(const match of comparisonIndex.matchAll(/https:\/\/www\.crelavo\.com\/(?:([a
  const [,locale,slug]=match;assert(publishedSlugs.includes(slug));if(locale)assert(publishedRoutes.some(route=>route.locale===locale&&route.slug===slug));
 }
 console.log("PASS complete GEO comparison source index, all published locale variants and reciprocal route inventory");
+
+{
+ const {categoryIntentRows}=load("src/lib/category-search-intents.ts");
+ const {sectorLocales,slugs,sectorPath,getSector}=load("src/lib/space-sector-locales.ts");
+ for(const locale of sectorLocales){
+  const rows=categoryIntentRows(locale);assert.equal(rows.length,25);assert.equal(new Set(rows.map(row=>row.query.toLocaleLowerCase(locale))).size,25);
+  assert.equal(seoSeeds(locale,"space-design").length,22);assert.equal(seoSeeds(locale,"business-creative").length,3);
+  for(const row of rows)assert.equal(seoTarget(row.query,locale),row.path,locale+" "+row.query);
+  for(const slug of slugs){const sector=getSector(locale,slug);assert(sector.title.trim().length>=4);assert(rows.some(row=>row.path===sectorPath(locale,slug)));}
+ }
+ assert.equal(seoTarget("yapay zeka dukkan ve magaza yerlesim tasarimi","tr"),"/tr/ai-mekan-tasarimi/retail-store");
+ console.log("PASS 300 localized Space Design and Business query candidates; legacy seeds unchanged");
+}
