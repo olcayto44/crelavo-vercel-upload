@@ -13,7 +13,7 @@ export function verifySpaceCheckoutResponse(raw:unknown,expected:ReturnType<type
   (annual?p.billing_period!==null||p.expiration_days!==365||p.initial_price!==prices.totalCents/100||p.renewal_price!==0:p.billing_period!==30||p.expiration_days!==null||p.initial_price!==0||p.renewal_price!==prices.totalCents/100))throw Error("checkout_configuration_mismatch");
  if(typeof c.purchase_url!=="string"||c.purchase_url.length>2048)throw Error("checkout_url_unverified");
  const u=new URL(c.purchase_url,"https://whop.com");
- if(u.origin!=="https://whop.com"||u.username||u.password||u.hash||u.pathname.replace(/\/$/,"")!=="/checkout/"+expected.plan.planId||u.searchParams.get("session")!==c.id)throw Error("checkout_url_unverified");
+ if(u.origin!=="https://whop.com"||u.username||u.password||u.hash||u.pathname.replace(/\/$/,"")!=="/checkout/"+expected.plan.planId||u.searchParams.getAll("session").length!==1||u.searchParams.get("session")!==c.id)throw Error("checkout_url_unverified");
  return {checkoutId:c.id,url:u.href};
 }
 export async function createSpaceCheckoutOnce(planId:string,bindingId:string,key:string,claim:()=>Promise<boolean>,transport:typeof fetch=fetch){
@@ -23,3 +23,4 @@ export async function createSpaceCheckoutOnce(planId:string,bindingId:string,key
  if(!r.ok)throw Error("checkout_creation_unconfirmed");
  return verifySpaceCheckoutResponse(await r.json(),e);
 }
+
