@@ -42,6 +42,20 @@ const nextConfig = {
         destination: "https://www.crelavo.com" + prefix + "/alternatives/:path*",
         permanent: true
       })),
+      // Consolidate the indexed Business and Space Design public routes only.
+      // Exact paths deliberately exclude the Space Studio preview and private/payment routes.
+      ...[
+        "/business",
+        ...["tr", "de", "fr", "zh", "es", "ar", "nl", "it", "el", "ro", "az"].map(locale => "/" + locale + "/ecommerce-creative-packages"),
+        "/ai-space-design", "/tr/ai-mekan-tasarimi",
+        ...["de", "fr", "zh", "es", "ar", "nl", "it", "el", "ro", "az"].map(locale => "/" + locale + "/virtual-staging"),
+        ...["restaurant-cafe", "retail-store", "office", "virtual-staging", "apartment", "villa", "living-room", "bedroom", "kitchen", "clothing-store", "supermarket", "showroom", "beauty-salon", "hotel", "factory", "warehouse", "school", "clinic", "garden", "terrace"].map(sector => "/ai-space-design/" + sector)
+      ].map(path => ({
+        source: path,
+        has: [{ type: "host", value: "crelavo\\.vercel\\.app" }],
+        destination: "https://www.crelavo.com" + path,
+        permanent: true
+      })),
       // Search Console legacy malformed links (2026-12-21). Preserve intent without reopening retired or checkout routes.
       { source: "/growth-intelligence&niche=:niche", destination: "/growth-intelligence?niche=:niche", permanent: true },
       { source: "/-Home", destination: "/", permanent: true },
