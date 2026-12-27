@@ -227,3 +227,22 @@ const {finalCategoryProfiles,finalCategorySeeds}=load("src/lib/final-category-lo
  }
  console.log("PASS 66 new video editing and script-video routes with correct workflow destinations");
 }
+
+{
+ const {otherComparisonSlugs}=load("src/lib/other-competitor-comparison-copy.ts");
+ const {workflowDestination,categoryComparisonSlugsForPath}=load("src/lib/comparison-workflow-routes.ts");
+ const {categoryLanguagePaths}=load("src/lib/category-global-content.ts");
+ const {comparisonLocales,getLocalComparison,publishedComparisonRoutes}=load("src/lib/localized-category-comparisons.ts");
+ const {getAlternativePage}=load("src/lib/all-alternative-pages.ts");
+ assert.equal(publishedComparisonRoutes().filter(r=>otherComparisonSlugs.includes(r.slug)).length,66);
+ for(const slug of otherComparisonSlugs){
+  const category=slug==="canva-alternative"?"brand_kit":slug==="elevenlabs-alternative"?"voice_clone":slug==="jasper-ai-alternative"?"campaign":"website";
+  assert(getAlternativePage(slug).h2Sections[0].body.length>100);
+  for(const locale of ["en",...comparisonLocales]){
+   const destination=workflowDestination(locale,slug);assert(destination&&Object.values(categoryLanguagePaths(category)).includes(destination.path),slug+" "+locale);
+   assert(categoryComparisonSlugsForPath(destination.path).includes(slug));
+   if(locale!=="en")assert(getLocalComparison(locale,slug)?.approved);
+  }
+ }
+ console.log("PASS 66 new brand, voice, marketing and website competitor routes with correct locale workflow destinations");
+}
