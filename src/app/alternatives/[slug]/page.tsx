@@ -138,7 +138,7 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
         <section className="card admin-wide-card" style={{ marginTop: 18 }}>
           <h2>{priority?"Who should choose which?":"Key differences at a glance"}</h2>
           {priority&&<p><strong>{page.competitor}:</strong> {page.competitorFit}</p>}
-          <p>{priority&&<strong>Crelavo: </strong>}{page.crelavoFit}</p>{workflow&&<p>{workflow.fit} {workflow.cost}</p>
+          <p>{priority&&<strong>Crelavo: </strong>}{page.crelavoFit}</p>{workflow&&<p>{workflow.fit} {workflow.cost}</p>}
           <p style={{ color: "var(--muted)" }}>Review the current product and pricing pages before making a purchase. Models, credits and delivery scope may change.</p>
         </section>
 
