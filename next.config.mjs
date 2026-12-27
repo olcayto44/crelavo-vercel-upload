@@ -93,7 +93,9 @@ const nextConfig = {
       { source: "/alternatives/crelavo-vs-heygen", destination: "/alternatives/heygen-alternative", permanent: true },
       { source: "/alternatives/crelavo-vs-synthesia", destination: "/alternatives/synthesia-alternative", permanent: true },
       { source: "/alternatives/crelavo-vs-creatify", destination: "/alternatives/creatify-alternative", permanent: true },
-      { source: "/alternatives/crelavo-vs-pippit", destination: "/alternatives/pippit-alternative", permanent: true }
+      { source: "/alternatives/crelavo-vs-pippit", destination: "/alternatives/pippit-alternative", permanent: true },
+      { source: "/alternatives/crelavo-vs-luma", destination: "/alternatives/luma-alternative", permanent: true },
+      { source: "/alternatives/crelavo-vs-provid-ai", destination: "/alternatives/provid-ai-alternative", permanent: true }
     ];
   },
   async headers() {
