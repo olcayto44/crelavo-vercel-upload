@@ -1,4 +1,5 @@
-export const additionalServiceLocales=["es","pt","hi","de","fr"] as const;
+import {creativePhotoProfiles} from "./creative-locale-profiles";
+export const additionalServiceLocales=["es","pt","hi","de","fr","nl","it","el","ro","az"] as const;
 export type AdditionalServiceLocale=typeof additionalServiceLocales[number];
 export const additionalServiceProfiles=[
   {
@@ -505,7 +506,7 @@ export const additionalServiceProfiles=[
     ]
   ]
 }
-] as const;
+,...creativePhotoProfiles] as const;
 export function additionalServiceBySlug(locale:AdditionalServiceLocale,slug:string){return additionalServiceProfiles.find(p=>p.locale===locale&&p.slug===slug)}
 export function additionalServiceAlternates(enSlug:string):Record<string,string>{return Object.fromEntries(additionalServiceProfiles.filter(p=>p.enSlug===enSlug).map(p=>[additionalServiceLanguageTag(p.locale),"/"+p.locale+"/"+p.slug]));}
 
