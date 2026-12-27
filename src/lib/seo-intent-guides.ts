@@ -1,6 +1,9 @@
 // Practical, editorial search-intent guides. No volume claims or paid availability promises.
 type Guide={title:string;intro:string;steps:readonly (readonly [string,string])[];links:readonly (readonly [string,string])[];};
 export const seoIntentGuides:Record<string,Guide>={
+ "/ai-ad-performance-score-checker":{title:"Ad performance testing tool: review creative before launch",intro:"Evaluate the creative itself before running an ad test. A creative score is not observed campaign performance or a forecast of sales.",steps:[["Opening and hook","Check whether the product and a verifiable benefit are recognizable in the opening seconds."],["Mobile readability","Inspect text contrast, pacing, sound-off clarity and the call to action."],["Measure the real campaign","Compare different creative variants under equivalent targeting and budget. Evaluate actual click-through rate, conversions and cost per result after publication."]],links:[["Ecommerce campaign planning","/ai-ecommerce-campaign-generator"],["AI product video generator","/ai-product-video-generator"]]},
+ "/de/ki-werbekampagne":{title:"KI-Werbevideo und KI-Produktvideo planen",intro:"Ein Werbevideo für den Onlineshop braucht eine überprüfbare Produkteigenschaft, eine klare Zielgruppe und ein geeignetes Format. Ein kreativer Entwurf ersetzt keine Messung der Kampagne.",steps:[["Produktbrief","Nutzen Sie eigene Produktbilder und dokumentieren Sie Farbe, Verpackung und tatsächlichen Nutzen."],["Werbevarianten","Planen Sie verschiedene Einstiege, Produktdemonstrationen und Handlungsaufforderungen für Mobilgeräte."],["Ergebnisse messen","Vergleichen Sie reale Klicks und Conversions nach Veröffentlichung; prüfen Sie verfügbare Produktion und Kosten vor der Freigabe."]],links:[["KI-Videogenerator","/de/ki-video-generator"],["KI-Produktfotos","/de/ki-produktfotos"]]},
+
  "/products/image":{
  title:"How to create an AI image from a prompt or reference",
  intro:"Begin with the intended placement and subject, not just a style name. A product listing, social poster and editorial illustration require different composition and accuracy checks.",
@@ -22,7 +25,7 @@ export const seoIntentGuides:Record<string,Guide>={
  steps:[["Katalog çekimi","Net ürün referansı kullanın; ambalaj, logo, renk ve boyutu kontrol edin. Pazaryerinin güncel ana görsel kurallarına bakın."],["Yaşam tarzı görseli","Ürünün gerçek kullanımına uygun ortam ve ışık tarif edin. Dahil olmayan aksesuar veya gerçek dışı ürün özelliği göstermeyin."],["Reklam varyasyonları","Mağaza, dikey reklam ve banner için farklı kırpma planları hazırlayın. Üretim kapsamını ve kredileri onaydan önce kontrol edin."]],
  links:[["Yapay zekâ görsel oluşturma","/tr/yapay-zeka-gorsel-olusturucu"],["Ürün tanıtım videosu","/tr/yapay-zeka-urun-videosu"],["Trendyol ürün videosu","/tr/trendyol-urun-videosu"]]},
  "/ai-ecommerce-campaign-generator":{
- title:"Plan an AI ad video and ecommerce campaign",
+ title:"Ecommerce video creator: plan AI ad videos and campaign variants",
  intro:"Start from a verified offer and one audience rather than a generic viral-video prompt. An ad plan can guide production without promising a completed video or sales results.",
  steps:[["Define the hook","Identify one substantiated product benefit, the audience's problem and a concise opening line."],["Plan the visuals","Choose a product demonstration, authorized lifestyle scene or UGC-style concept. Do not present fictional endorsements as genuine customer testimonials."],["Review the variants","Prepare distinct angles for cold and returning audiences. Check claims, platform requirements, model availability and estimated credits before production."]],
  links:[["Product video generator","/ai-product-video-generator"],["Product photography","/products/ai-product-photography"],["AI video generator","/ai-video-generator"]]},
@@ -32,7 +35,7 @@ export const seoIntentGuides:Record<string,Guide>={
  steps:[["Açılış mesajı","Tek bir doğrulanabilir ürün faydası ve hedef müşterinin ihtiyacını seçin; kısa bir giriş yazın."],["Sahne planı","Ürün gösterimi, izinli yaşam tarzı görseli veya UGC tarzı konsept belirleyin. Kurgusal kişileri gerçek müşteri gibi göstermeyin."],["Varyasyon ve kontrol","Yeni müşteriler ve yeniden hedefleme için farklı açılar hazırlayın. Platform kurallarını, model erişimini ve kredi kapsamını kontrol edin."]],
  links:[["Yapay zekâ ürün videosu","/tr/yapay-zeka-urun-videosu"],["Ürün fotoğrafı hazırlama","/tr/yapay-zeka-urun-fotografi"],["Yapay zekâ video oluşturma","/tr/yapay-zeka-video-uretici"]]},
  "/ai-product-video-generator":{
- title:"How to plan a product demo or short video ad",
+ title:"AI product video generator: plan a product demo or short ad",
  intro:"Translate verified product information into a scene plan. A listing link is a starting point; if its details cannot be retrieved, supply the product facts and authorized images yourself.",
  steps:[["Opening shot","Show the real product and communicate one relevant benefit."],["Demonstration","Describe a plausible use case and camera movement, preserving packaging and product shape."],["Closing and review","Choose a clear call to action and target aspect ratio. Review accuracy, available production scope and delivery options before approving credits."]],
  links:[["Image to video","/products/image-to-video"],["AI ad campaign generator","/ai-ecommerce-campaign-generator"],["AI product photography","/products/ai-product-photography"]]},
