@@ -1,3 +1,4 @@
+import {creativeMarketProfiles} from "./creative-locale-profiles";
 export const marketCategoryProfiles=[
   {
     "locale": "ar",
@@ -179,9 +180,9 @@ export const marketCategoryProfiles=[
     "question": "क्या होस्टिंग और डोमेन शामिल हैं?",
     "answer": "नहीं। Crelavo वेबसाइट प्रोजेक्ट और उसकी डिलीवरी पर केंद्रित है। काम शुरू करने से पहले दायरा और लागत जांचें।"
   }
-] as const;
-export type MarketCategoryLocale="ar"|"es"|"pt"|"hi";
+,...creativeMarketProfiles] as const;
+export type MarketCategoryLocale="ar"|"es"|"pt"|"hi"|"nl"|"it"|"el"|"ro"|"az";
 export function marketCategoryTag(locale:MarketCategoryLocale){return locale==="pt"?"pt-BR":locale;}
 export function marketCategoryBySlug(locale:MarketCategoryLocale,slug:string){return marketCategoryProfiles.find(p=>p.locale===locale&&p.slug===slug)}
 export function marketCategoryAlternates(id:string):Record<string,string>{return Object.fromEntries(marketCategoryProfiles.filter(p=>p.id===id).map(p=>[marketCategoryTag(p.locale),"/"+p.locale+"/"+p.slug]));}
-export const marketCategoryLanguageNames:Record<string,string>={"en-US":"English","tr-TR":"Türkçe","de-DE":"Deutsch","fr-FR":"Français","zh-Hans":"简体中文",ar:"العربية",es:"Español","pt-BR":"Português",hi:"हिन्दी"};
+export const marketCategoryLanguageNames:Record<string,string>={"en-US":"English","tr-TR":"Türkçe","de-DE":"Deutsch","fr-FR":"Français","zh-Hans":"简体中文",ar:"العربية",es:"Español","pt-BR":"Português",hi:"हिन्दी",nl:"Nederlands",it:"Italiano",el:"Ελληνικά",ro:"Română",az:"Azərbaycanca"};
