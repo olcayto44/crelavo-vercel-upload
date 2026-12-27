@@ -29,6 +29,15 @@ export const categoryComparisonSources: Record<string,string> = {...newCategoryS
   "homedesigns-ai-alternative": "https://homedesigns.ai/about-us",
   "ai-room-planner-alternative": "https://airoomplanner.com/"
 }};
-export const alternativePages = [...legacyPages,...categoryComparisonPages.filter(page=>!legacyPages.some(existing=>existing.slug===page.slug))].map(updateEnglishEditorComparison).map(updateEnglishOtherComparison);
+// Legacy duplicate comparisons retain permanent redirects, but are never listed as canonical pages.
+export const comparisonAliases: Readonly<Record<string,string>> = {
+  "crelavo-vs-runway": "runway-alternative",
+  "crelavo-vs-heygen": "heygen-alternative",
+  "crelavo-vs-synthesia": "synthesia-alternative",
+  "crelavo-vs-creatify": "creatify-alternative",
+  "crelavo-vs-pippit": "pippit-alternative"
+};
+export function canonicalComparisonSlug(slug:string){return Object.prototype.hasOwnProperty.call(comparisonAliases,slug)?comparisonAliases[slug]:slug;}
+export const alternativePages = [...legacyPages,...categoryComparisonPages.filter(page=>!legacyPages.some(existing=>existing.slug===page.slug))].filter(page=>canonicalComparisonSlug(page.slug)===page.slug).map(updateEnglishEditorComparison).map(updateEnglishOtherComparison).map(page=>({...page,relatedSlugs:[...new Set(page.relatedSlugs.map(canonicalComparisonSlug))].filter(slug=>slug!==page.slug)}));
 export function getAlternativePage(slug:string){return alternativePages.find(page=>page.slug===slug);}
 export function getRelatedAlternativePages(page:AlternativePage){return page.relatedSlugs.map(getAlternativePage).filter((item):item is AlternativePage=>Boolean(item));}
