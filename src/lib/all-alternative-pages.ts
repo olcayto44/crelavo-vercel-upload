@@ -1,3 +1,4 @@
+import {commerceComparisonSources,commerceComparisonPages} from "./commerce-comparison-copy";
 import {otherComparisonSources,updateEnglishOtherComparison} from "./other-competitor-comparison-copy";
 import {editorComparisonSources,updateEnglishEditorComparison} from "./editor-comparison-copy";
 import { alternativePages as legacyPages, alternativeHubKeywords } from "./alternative-pages";
@@ -6,7 +7,7 @@ import { categoryComparisonPages, categoryComparisonSources as newCategorySource
 
 export { alternativeHubKeywords };
 // Official competitor product links, including legacy comparisons.
-export const categoryComparisonSources: Record<string,string> = {...newCategorySources,...editorComparisonSources,...otherComparisonSources,...{
+export const categoryComparisonSources: Record<string,string> = {...newCategorySources,...editorComparisonSources,...otherComparisonSources,...commerceComparisonSources,...{
   "runway-alternative": "https://help.runwayml.com/hc/en-us/articles/46974685288467-Creating-with-Gen-4-5",
   "kling-alternative": "https://kling.ai/quickstart/motion-control-user-guide",
   "synthesia-alternative": "https://www.synthesia.io/learning-and-development",
@@ -35,9 +36,11 @@ export const comparisonAliases: Readonly<Record<string,string>> = {
   "crelavo-vs-heygen": "heygen-alternative",
   "crelavo-vs-synthesia": "synthesia-alternative",
   "crelavo-vs-creatify": "creatify-alternative",
-  "crelavo-vs-pippit": "pippit-alternative"
+  "crelavo-vs-pippit": "pippit-alternative",
+  "crelavo-vs-luma": "luma-alternative",
+  "crelavo-vs-provid-ai": "provid-ai-alternative"
 };
 export function canonicalComparisonSlug(slug:string){return Object.prototype.hasOwnProperty.call(comparisonAliases,slug)?comparisonAliases[slug]:slug;}
-export const alternativePages = [...legacyPages,...categoryComparisonPages.filter(page=>!legacyPages.some(existing=>existing.slug===page.slug))].filter(page=>canonicalComparisonSlug(page.slug)===page.slug).map(updateEnglishEditorComparison).map(updateEnglishOtherComparison).map(page=>({...page,relatedSlugs:[...new Set(page.relatedSlugs.map(canonicalComparisonSlug))].filter(slug=>slug!==page.slug)}));
+export const alternativePages = [...commerceComparisonPages,...legacyPages,...categoryComparisonPages.filter(page=>!legacyPages.some(existing=>existing.slug===page.slug))].filter(page=>canonicalComparisonSlug(page.slug)===page.slug).map(updateEnglishEditorComparison).map(updateEnglishOtherComparison).map(page=>({...page,relatedSlugs:[...new Set(page.relatedSlugs.map(canonicalComparisonSlug))].filter(slug=>slug!==page.slug)}));
 export function getAlternativePage(slug:string){return alternativePages.find(page=>page.slug===slug);}
 export function getRelatedAlternativePages(page:AlternativePage){return page.relatedSlugs.map(getAlternativePage).filter((item):item is AlternativePage=>Boolean(item));}
