@@ -104,6 +104,7 @@ export function BusinessLanding({locale}: {locale: BusinessLocale}) {
   return <>
     <Header languageOverride={locale} hideLanguageLinks businessMode />
     <main lang={locale} dir={locale==="ar" ? "rtl" : "ltr"}>
+      <section className="container" style={{maxWidth:1140,paddingBlock:"18px 0"}} aria-label={businessCopy[locale].title}><p style={{margin:0,fontSize:"clamp(16px,2vw,19px)",lineHeight:1.55,maxWidth:900}}>{guide[1]}</p></section>
       <BusinessPlans locale={locale} checkoutLinks={businessCheckoutLinks()} />
       <div className="container">
         <BusinessServiceOverview locale={locale}/>

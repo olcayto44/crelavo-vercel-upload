@@ -33,7 +33,7 @@ Crelavo helps users plan AI video, image, product advertising, voice-over and we
 
 Business package pages explain monthly and annual creative content options for product imagery, short product videos and advertising concepts. Deliverable counts, brands, revisions, usage rights and purchase availability must be checked on the package page. Creative production is separate from ad buying, campaign management and genuine creator endorsements; synthetic content is not an actual customer testimonial.
 
-- [English: Business creative packages](https://www.crelavo.com/ecommerce-creative-packages)
+- [English: Business creative packages](https://www.crelavo.com/business)
 - [Türkçe: Business creative packages](https://www.crelavo.com/tr/ecommerce-creative-packages)
 - [Deutsch: Business creative packages](https://www.crelavo.com/de/ecommerce-creative-packages)
 - [Français: Business creative packages](https://www.crelavo.com/fr/ecommerce-creative-packages)
@@ -109,3 +109,13 @@ Current billing is handled through the published checkout flow; Whop is the acti
 
 Public pages and the [sitemap](https://www.crelavo.com/sitemap.xml) describe current public content. Dashboard, admin, authentication and API routes are not public product documentation. Do not infer guarantees, verified customer results, partnerships or local market presence from this index.
 
+
+## Tool comparisons
+- [HeyGen comparison](https://www.crelavo.com/alternatives/heygen-alternative)
+- [Creatify comparison](https://www.crelavo.com/alternatives/creatify-alternative)
+- [Topview comparison](https://www.crelavo.com/alternatives/topview-alternative)
+- [REimagineHome comparison](https://www.crelavo.com/alternatives/reimaginehome-alternative)
+- [RoomGPT comparison](https://www.crelavo.com/alternatives/roomgpt-alternative)
+- [Higgsfield comparison](https://www.crelavo.com/alternatives/higgsfield-alternative)
+- [Pollo AI comparison](https://www.crelavo.com/alternatives/pollo-ai-alternative)
+- [OpenArt comparison](https://www.crelavo.com/alternatives/openart-alternative)

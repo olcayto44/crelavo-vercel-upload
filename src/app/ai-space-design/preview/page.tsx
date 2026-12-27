@@ -1,7 +1,7 @@
 import SpaceDesignWorkspace from "@/components/SpaceDesignWorkspace";
 import {parseSpaceLanguage} from "@/lib/space-design-i18n";
 import {resolveSpaceConfiguration} from "@/lib/space-design-public-config";
-export const metadata={title:"Space Design Studio Preview | Crelavo",robots:{index:false,follow:false}};
+export const metadata={title:"Space Design Studio Preview | Crelavo",robots:{index:false,follow:true},alternates:{canonical:"https://www.crelavo.com/ai-space-design/preview"}};
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const q=await searchParams;
  const value=(name:string)=>typeof q[name]==="string"?q[name] as string:null;

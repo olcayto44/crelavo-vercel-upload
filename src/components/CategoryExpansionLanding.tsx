@@ -20,7 +20,10 @@ export function CategoryExpansionLanding({locale,category}:{locale:ExpansionLoca
  const qa=business?c.bq:c.sq;
  const launch=business?businessPath("en"):spaceStudioPreviewHref("en",resolveSpaceConfiguration());
  const title=business?c.business:c.space;
- return <><Header languageOverride={locale} hideLanguageLinks spaceDesignMode={!business} businessMode={business} />
+ const canonical="https://www.crelavo.com"+expansionPath(locale,category);
+ const description=business?c.businessDesc:c.spaceDesc;
+ const schema={"@context":"https://schema.org","@graph":[{"@type":"FAQPage","@id":canonical+"#faq",inLanguage:locale,mainEntity:qa.map(([name,text])=>({"@type":"Question",name,acceptedAnswer:{"@type":"Answer",text}}))},business?{"@type":"Service","@id":canonical+"#service",name:title,description,url:canonical,provider:{"@type":"Organization",name:"Crelavo",url:"https://www.crelavo.com"}}:{"@type":"SoftwareApplication","@id":canonical+"#app",name:title,description,url:canonical,applicationCategory:"DesignApplication",operatingSystem:"Web browser",inLanguage:locale}]};
+ return <><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,"\\u003c")}}/><Header languageOverride={locale} hideLanguageLinks spaceDesignMode={!business} businessMode={business} />
  <main lang={locale} className="container" style={{maxWidth:1050,paddingBlock:32}}>
  <section className="card" style={{padding:24}}><h1>{title}</h1><p>{business?c.businessDesc:c.spaceDesc}</p><p>{business?c.businessIntro:c.spaceIntro}</p>{!business&&<p>{c.spaceStatus}</p>}<a className="btn" href={launch} hrefLang="en">{business?c.openBusiness:c.openSpace}</a></section>
  <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(235px,1fr))",gap:16,marginBlock:24}}>{sections.map(([heading,body])=><article key={heading} className="card" style={{padding:20}}><h2>{heading}</h2><p>{body}</p></article>)}</section>

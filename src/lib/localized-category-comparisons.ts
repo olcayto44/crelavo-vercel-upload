@@ -1,3 +1,4 @@
+import {extraPrioritySlugs,priorityComparison,priorityLocalizedFocus} from "./priority-comparisons";
 import {esZhArComparisonCopy} from "./category-comparisons-es-zh-ar-full";
 import {nlItElComparisonCopy} from "./category-comparisons-nl-it-el";
 import {roAzComparisonCopy} from "./category-comparisons-ro-az";
@@ -7,7 +8,7 @@ import {getLocalizedAlternative} from "./alternative-locales";
 import {getAlternativePage,categoryComparisonSources} from "./all-alternative-pages";
 export const comparisonLocales=["tr","de","fr","es","zh","ar","nl","it","el","ro","az"] as const;
 export type ComparisonLocale=typeof comparisonLocales[number];
-export const targetComparisonSlugs=["superside-alternative","design-pickle-alternative","soona-alternative","penji-alternative","kimp-alternative","manypixels-alternative","billo-alternative","insense-alternative","cohley-alternative","influee-alternative","flocksy-alternative","nolimit-creatives-alternative","video-husky-alternative","creatify-alternative","arcads-alternative","topview-alternative","adcreative-ai-alternative","pippit-alternative","flair-ai-alternative","photoroom-alternative","reimaginehome-alternative","roomgpt-alternative","interior-ai-alternative","virtual-staging-ai-alternative","collov-ai-alternative","planner-5d-alternative","homestyler-alternative","foyr-neo-alternative","coohom-alternative","decormatters-alternative","homedesigns-ai-alternative","ai-room-planner-alternative","sofabrain-alternative","spacely-ai-alternative","mnml-ai-alternative","promeai-alternative","apply-design-alternative","styldod-alternative","boxbrownie-alternative","roomstage-alternative","homebyme-alternative","archivinci-alternative","ai-homedesign-alternative","decor8-ai-alternative","paintit-ai-alternative"] as const;
+export const targetComparisonSlugs=[...extraPrioritySlugs,"superside-alternative","design-pickle-alternative","soona-alternative","penji-alternative","kimp-alternative","manypixels-alternative","billo-alternative","insense-alternative","cohley-alternative","influee-alternative","flocksy-alternative","nolimit-creatives-alternative","video-husky-alternative","creatify-alternative","arcads-alternative","topview-alternative","adcreative-ai-alternative","pippit-alternative","flair-ai-alternative","photoroom-alternative","reimaginehome-alternative","roomgpt-alternative","interior-ai-alternative","virtual-staging-ai-alternative","collov-ai-alternative","planner-5d-alternative","homestyler-alternative","foyr-neo-alternative","coohom-alternative","decormatters-alternative","homedesigns-ai-alternative","ai-room-planner-alternative","sofabrain-alternative","spacely-ai-alternative","mnml-ai-alternative","promeai-alternative","apply-design-alternative","styldod-alternative","boxbrownie-alternative","roomstage-alternative","homebyme-alternative","archivinci-alternative","ai-homedesign-alternative","decor8-ai-alternative","paintit-ai-alternative"] as const;
 const targetSet=new Set<string>(targetComparisonSlugs);
 const turkeyNew={
   "superside-alternative": {
@@ -328,12 +329,13 @@ export function getLocalComparison(locale:ComparisonLocale,slug:string){
  const english=getAlternativePage(slug);if(!english)return undefined;
  const old=getLocalizedAlternative(locale,slug), fresh=locale==="tr"?turkeyNew[slug]:undefined;
  const regional=locale==="de"||locale==="fr"?deFrComparisonCopy[slug]?.[locale]:locale==="es"||locale==="zh"||locale==="ar"?esZhArComparisonCopy[slug]?.[locale]:locale==="nl"||locale==="it"||locale==="el"?nlItElComparisonCopy[slug]?.[locale]:locale==="ro"||locale==="az"?roAzComparisonCopy[slug]?.[locale]:undefined;
- if(!old&&!fresh&&!regional)return undefined;
- const focus=fresh?.focus||regional?.focus||old?.focus;
+ const priorityFocus=priorityLocalizedFocus(locale,slug);
+ if(!old&&!fresh&&!regional&&!priorityFocus)return undefined;
+ const focus=priorityFocus||fresh?.focus||regional?.focus||old?.focus;
  if(!focus)return undefined;
  const space=english.category==="AI space design";
- const body=fresh?.body??regional?.body??(locale==="tr"?turkeyExtra[slug]??old?.guide:old?.guide)??"";
- return {name:fresh?.name??old?.name??english.competitor,focus,body,check:fresh?.check??old?.guide??"",space,source:categoryComparisonSources[slug],approved:locale==="tr"||Boolean(regional?.body)};
+ const body=priorityFocus??fresh?.body??regional?.body??(locale==="tr"?turkeyExtra[slug]??old?.guide:old?.guide)??"";
+ return {name:fresh?.name??old?.name??english.competitor,focus,body,check:fresh?.check??old?.guide??"",space,source:priorityComparison(slug)?.source??categoryComparisonSources[slug],approved:Boolean(priorityFocus)||locale==="tr"||Boolean(regional?.body)};
 }
 export function publishedComparisonSlugs(){return targetComparisonSlugs.filter(slug=>comparisonLocales.some(locale=>getLocalComparison(locale,slug)?.approved));}
 export function publishedComparisonRoutes(){return publishedComparisonSlugs().flatMap(slug=>comparisonLocales.filter(locale=>getLocalComparison(locale,slug)?.approved).map(locale=>({locale,slug,path:comparisonPath(locale,slug)})));}

@@ -78,6 +78,10 @@ const nextConfig = {
         headers: environmentHeaders
       },
       {
+        source: "/ai-space-design/preview",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }]
+      },
+      {
         source: "/admin/:path*",
         headers: privateRouteHeaders
       },

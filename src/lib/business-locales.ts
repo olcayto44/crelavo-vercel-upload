@@ -1,7 +1,7 @@
 import {expansionLocales,expansionPath} from "./category-expansion-copy";
 export const businessLocales=["en","tr","de","fr","zh","es","ar"] as const;
 export type BusinessLocale=typeof businessLocales[number];
-export const businessPath=(locale:BusinessLocale)=> (locale==="en"?"":"/"+locale)+"/ecommerce-creative-packages";
+export const businessPath=(locale:BusinessLocale)=> locale==="en"?"/business":"/"+locale+"/ecommerce-creative-packages";
 export const businessLanguageLinks={"en-US":businessPath("en"),"tr-TR":businessPath("tr"),"de-DE":businessPath("de"),"fr-FR":businessPath("fr"),"zh-Hans":businessPath("zh"),es:businessPath("es"),ar:businessPath("ar"),...Object.fromEntries(expansionLocales.map(l=>[l,expansionPath(l,"business")])),"x-default":businessPath("en")};
 export const businessCopy = {
   "tr": {

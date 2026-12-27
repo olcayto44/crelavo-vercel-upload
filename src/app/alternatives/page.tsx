@@ -1,3 +1,4 @@
+import {priorityComparisonSlugs} from "@/lib/priority-comparisons";
 import { ProductionPageCards } from "@/components/ProductionSeoPage";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -42,19 +43,14 @@ export default async function AlternativesPage() {
             <Link className="btn" href="/dashboard/assistant-workspace">Start a Crelavo request</Link>
             <Link className="btn secondary" href="/categories/campaign">Open campaign category</Link>
             <Link className="btn secondary" href="/tools">Browse tools</Link>
-            <Link className="btn secondary" href="/ai-tool-launch-distribution-plan">Launch distribution plan</Link>
+
           </div>
         </section>
 
-        <section className="production-hero-card clean-feed-section" style={{ marginTop: 18 }}>
-          <span className="badge">SEO comparison hub</span>
-          <h2>Alternative pages for high-intent comparison searches</h2>
-          <p>
-            These pages support searches like Canva alternative, Runway alternative, Synthesia alternative, Crelavo vs Runway, Crelavo vs HeyGen, best Shopify video generator tools, best AI product video generators, AI website builder alternative and Shopify video app alternative. Each page links back to Crelavo categories, tools, ecommerce product video pages, pricing and the assistant workspace.
-          </p>
-          <div className="category-option-row">
-            {alternativeHubKeywords.map((keyword) => <small key={keyword}>{keyword}</small>)}
-          </div>
+        <section className="card admin-wide-card" style={{marginTop:18}}>
+          <h2>Popular comparisons</h2>
+          <div className="admin-category-grid">{priorityComparisonSlugs.map(slug=>{const page=alternativePages.find(p=>p.slug===slug);return page?<Link key={slug} className="card admin-category-card" href={`/alternatives/${slug}`}><h3>{page.competitor} vs Crelavo</h3><p>{page.competitorFit}</p></Link>:null})}</div>
+          <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:16}}><Link className="btn secondary" href="/free-tools">Try free tools</Link><Link className="btn secondary" href="/business">Business packages</Link></div>
         </section>
 
         <section className="card admin-wide-card" style={{ marginTop: 18 }}>
@@ -65,7 +61,7 @@ export default async function AlternativesPage() {
               <div key={category}>
                 <span>{alternativePages.filter((page) => page.category === category).length} pages</span>
                 <strong>{category}</strong>
-                <small>Connected to Crelavo internal SEO paths.</small>
+                <small>Compare product scope and workflows.</small>
               </div>
             ))}
           </div>
@@ -93,13 +89,13 @@ export default async function AlternativesPage() {
               <span className="badge">{page.category}</span>
               <h2>{page.title}</h2>
               <p>{page.summary}</p>
-  
+
             </Link>
           ))}
         </section>
 
         <section className="card admin-wide-card" style={{ marginTop: 18 }}>
-          <span className="badge">Internal links</span>
+
           <h2>Continue from alternatives into Crelavo production paths</h2>
           <div className="plan-feature-groups">
             <Link href="/ai-product-video-generator"><b>AI product video generator</b><small>Product video and ad video workflow</small></Link>
@@ -107,7 +103,7 @@ export default async function AlternativesPage() {
             <Link href="/amazon-product-ad-video"><b>Amazon product ad video</b><small>Marketplace product campaign workflow</small></Link>
             <Link href="/trendyol-product-video"><b>Trendyol product video</b><small>Regional ecommerce video path</small></Link>
             <Link href="/ai-website-builder"><b>AI website builder</b><small>Website and landing page production</small></Link>
-            <Link href="/ai-tool-launch-distribution-plan"><b>AI tool launch distribution plan</b><small>Launch channel and organic traffic plan</small></Link>
+
             <Link href="/pricing"><b>Pricing and credits</b><small>Review delivery and package options</small></Link>
           </div>
         </section>
