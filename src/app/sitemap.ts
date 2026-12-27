@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 import type { MetadataRoute } from "next";
 import { productionPagePath, productionSeoPages } from "@/lib/production-seo-pages";
 import { footerInfoPages } from "@/lib/footer-info-pages";
-import { alternativePages } from "@/lib/all-alternative-pages";
+import { alternativePages, comparisonAliases } from "@/lib/all-alternative-pages";
 import { ecommerceIntegrationGuides } from "@/lib/ecommerce-integration-guides";
 import { phaseOneFeaturePages } from "@/lib/feature-phase-one";
 import { freeTools } from "@/lib/free-tools";
@@ -151,7 +151,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const retiredPaths = new Set(retiredCategoryIds.flatMap(id=>Object.values(categoryLanguagePaths(id))));
   // Keep legacy/legal aliases and redirect-only entry points reachable, but index only canonical destinations.
-  const nonCanonicalPaths = new Set(["/terms-of-service","/privacy-policy","/refund","/ai-ecommerce-builder","/alternatives/crelavo-vs-creatify"]);
+  const nonCanonicalPaths = new Set(["/terms-of-service","/privacy-policy","/refund","/ai-ecommerce-builder",...Object.keys(comparisonAliases).map(slug=>"/alternatives/"+slug)]);
   const eligible = routes.filter((route, index, all) => !nonCanonicalPaths.has(route.path) && !retiredPaths.has(route.path) && !excludedServicePaths.has(route.path) && !privateRoutePrefixes.some((prefix) => route.path.startsWith(prefix)) && all.findIndex(item => item.path === route.path) === index);
   const eligiblePaths = new Set(eligible.map(route => route.path));
   const languageAlternates = new Map<string, Record<string, string>>();

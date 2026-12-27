@@ -89,7 +89,11 @@ const nextConfig = {
       ]),
       { source: "/categories-Categories", destination: "/categories", permanent: true },
       { source: "/showcase/ass/videos/:id", destination: "/showcase/videos/:id", permanent: true },
-      { source: "/alternatives/crelavo-vs-creatify", destination: "/alternatives/creatify-alternative", permanent: true }
+      { source: "/alternatives/crelavo-vs-runway", destination: "/alternatives/runway-alternative", permanent: true },
+      { source: "/alternatives/crelavo-vs-heygen", destination: "/alternatives/heygen-alternative", permanent: true },
+      { source: "/alternatives/crelavo-vs-synthesia", destination: "/alternatives/synthesia-alternative", permanent: true },
+      { source: "/alternatives/crelavo-vs-creatify", destination: "/alternatives/creatify-alternative", permanent: true },
+      { source: "/alternatives/crelavo-vs-pippit", destination: "/alternatives/pippit-alternative", permanent: true }
     ];
   },
   async headers() {
