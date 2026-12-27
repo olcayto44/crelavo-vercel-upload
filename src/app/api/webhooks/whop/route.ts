@@ -1,3 +1,6 @@
+import {holdSpaceEvent,reconcileSpacePaid,spaceBillingKnownReference,spaceBillingProviderReference} from "@/lib/space-managed-billing";
+import {whopOriginalPaymentId} from "@/lib/whop-payment-state";
+import {recordWhopReversalNotice} from "@/lib/whop-reversal-notice";
 import {spaceWhopPlanById,isSpaceWhopProduct} from "@/lib/space-whop-plans";
 import {businessWhopPlanById} from "@/lib/business-whop-plans";
 import {liveBusiness,reconcileManagedPayment,holdManagedAdverseEvent} from "@/lib/business-managed-billing";
@@ -642,21 +645,39 @@ export async function POST(request: Request) {
     const webhookId = request.headers.get("webhook-id") ?? paymentId(payment) ?? event;
 
     // Space subscriptions must never reach the legacy Studio credit wallet.
-    // Record a signed event for reconciliation, not as proof of a fulfilled purchase.
     const spacePlan=spaceWhopPlanById(planIdFromPayment(payment))??spaceWhopPlanById(firstString(nestedString(payment,["variant","id"]),payment.variant_id));
     const spaceProduct=firstString(nestedString(payment,["product","id"]),payment.product_id);
-    if(spacePlan||isSpaceWhopProduct(spaceProduct)){
-      const pid=paymentId(payment),mid=membershipId(payment);
-      const pay=/^pay_[A-Za-z0-9_-]{3,156}$/.test(pid)?pid:null;
-      if(!pay&&!mid)return Response.json({received:false},{status:400});
+    const spacePayment=whopOriginalPaymentId(payment),spaceMember=membershipId(payment)||null;
+    const spaceAdverse=["refund.created","dispute.created","payment.failed","membership.deactivated"].includes(event);
+    if(event==="refund.created"||event==="dispute.created"){
+      try{await recordWhopReversalNotice(webhookId,event,spacePayment)}catch{return Response.json({received:false},{status:503})}
+    }
+    let isSpace=!!spacePlan||isSpaceWhopProduct(spaceProduct);
+    if(!isSpace&&spaceAdverse&&(spacePayment||spaceMember)){
+      try{
+        isSpace=await spaceBillingKnownReference(spacePayment,spaceMember);
+        if(!isSpace&&!planIdFromPayment(payment)&&!firstString(nestedString(payment,["variant","id"]),payment.variant_id)&&!spaceProduct)
+          isSpace=await spaceBillingProviderReference(spacePayment,spaceMember);
+      }catch{return Response.json({received:false},{status:503})}
+    }
+    if(isSpace){
+      if(!spacePayment&&!spaceMember)return Response.json({received:false},{status:400});
       const saved=await supabaseAdmin().from("payment_provider_events").upsert({
         provider:"whop",event_id:"space:"+webhookId,event_type:event,user_id:null,
-        payload:{spaceDesign:true,paymentId:pay,membershipId:mid||null,planId:spacePlan?.planId??null,fulfillment:"pending_review"}
+        payload:{spaceDesign:true,paymentId:spacePayment,membershipId:spaceMember,planId:spacePlan?.planId??null,fulfillment:"pending_review"}
       },{onConflict:"provider,event_id",ignoreDuplicates:true});
       if(saved.error)return Response.json({received:false},{status:503});
-      // Until bound checkout and isolated wallet are deployed, retry paid/adverse events.
-      // No acknowledgment of fulfillment or credit mutation.
-      return Response.json({received:false,reason:"space_fulfillment_pending"},{status:503});
+      try{
+        if(spaceAdverse){const held=await holdSpaceEvent(webhookId,event,spacePayment,spaceMember);return Response.json({received:held},{status:held?200:503})}
+        if(event==="payment.succeeded"){
+          if(!spacePayment||!spaceMember)return Response.json({received:false},{status:503});
+          const outcome=await reconcileSpacePaid(spacePayment,spaceMember);
+          if(!outcome.activated)console.warn("space_payment_pending",outcome.reason);
+          return Response.json({received:outcome.activated},{status:outcome.activated?200:503});
+        }
+        // Membership activation alone never grants credits.
+        return Response.json({received:true,ignored:true});
+      }catch{return Response.json({received:false},{status:503})}
     }
     if(liveBusiness()){
       const pid=paymentId(payment),mid=membershipId(payment),plan=planIdFromPayment(payment);

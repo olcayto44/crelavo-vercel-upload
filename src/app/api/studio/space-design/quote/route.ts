@@ -14,13 +14,13 @@ export async function GET(req:NextRequest){
  if(!spacePaidActions.includes(action))return reply({error:"invalid_action"},400);
  const pages=action==="presentation"?Number(req.nextUrl.searchParams.get("pages")??"1"):1;
  if(!Number.isSafeInteger(pages)||pages<1||pages>24)return reply({error:"invalid_pages"},400);
- const [tariff,wallet]=await Promise.all([db.from("space_design_tariffs").select("credits,enabled").eq("action",action).maybeSingle(),db.from("credit_balances").select("balance,reserved").eq("user_id",user.id).maybeSingle()]);
+ const [tariff,wallet]=await Promise.all([db.from("space_design_tariffs").select("credits,enabled").eq("action",action).maybeSingle(),db.rpc("space_billing_balance",{p_user:user.id})]);
  if(tariff.error||wallet.error)return reply({error:"quote_unavailable"},503);
  if(!tariff.data?.enabled)return reply({action,availableForPurchase:false,dispatchEnabled:false},503);
- const balance=wallet.data?.balance??0,reserved=wallet.data?.reserved??0;
- if(!Number.isSafeInteger(balance)||!Number.isSafeInteger(reserved)||reserved<0||balance<reserved)return reply({error:"wallet_review"},409);
+ const balance=wallet.data?.available;
+ if(!Number.isSafeInteger(balance)||balance<0)return reply({error:"wallet_review"},409);
  const credits=tariff.data.credits*pages;
  if(!Number.isSafeInteger(credits)||credits<1||credits>2147483647)return reply({error:"invalid_tariff"},503);
- return reply({...quoteSpaceAction(action,{[action]:credits},balance-reserved),pages,availableForPurchase:false});
+ return reply({...quoteSpaceAction(action,{[action]:credits},balance),pages,availableForPurchase:false});
 }
 // Read-only quote. No charge or production until the commercial activation gate is reviewed.
