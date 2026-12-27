@@ -5,7 +5,7 @@ import {spaceCreditText} from "@/lib/space-design-credit-copy";
 import {spaceFlowText} from "@/lib/space-design-flow-copy";
 import {validateSpaceSource,SPACE_SOURCE_LIMIT,SPACE_SOURCE_FILE_BYTES,type SpacePhotoPlan} from "@/lib/space-design-photo-plan";
 import {useEffect,useRef,useState} from "react";
-import {spaceMarkets} from "@/lib/space-design-markets";
+import {spaceMarkets,spaceMarketName,spaceMarketStyleName,spaceMarketText} from "@/lib/space-design-markets";
 import {spaceGroups,spaceStyles,getSpaceAreas,getSpaceGroup,type SpacePurpose} from "@/lib/space-design-options";
 import {resolveSpaceConfiguration} from "@/lib/space-design-public-config";
 import {spaceCatalogLabel,hasSpaceCatalogLabel} from "@/lib/space-design-catalog-labels";
@@ -256,8 +256,8 @@ export default function SpaceDesignWorkspace({localPreview=false,initialLang="en
  setItems([]);select(0);setTier(i);setSplit(50);notify("")
  }}><img src={"/space-design/"+v.id+".webp"} alt="" width={180} height={110}/><strong>{copy.budgetNames[i]}{designs[i]?" ✓":""}</strong><small>{copy.budgetDetails[i]}</small></button>)}</div>
  <small className={css.muted}>{copy.disclaimer} {roomExampleText(lang,"budget")}</small>
- <details><summary>{ui("advanced")}</summary>{sources.length>1&&<small>{videoText(lang,"roomSaved")} {flow("switchNotice")}</small>}<div className={css.stepPanel}> <label>{t("Target market","Hedef ülke")}<select disabled={busy} value={market} onChange={e=>{if(resetDesigns()){setMarket(e.target.value);setRegionalStyle("")}}}><option value="">{t("Any market","Tüm ülkeler")}</option>{spaceMarkets.map(m=><option key={m.id} value={m.id}>{m.name} · {m.currency}</option>)}</select></label>
- {selectedMarket&&<label>{t("Regional style (optional)","Bölgesel tarz (isteğe bağlı)")}<select disabled={busy} value={regionalStyle} onChange={e=>{if(resetDesigns())setRegionalStyle(e.target.value)}}><option value="">{t("No regional preference","Bölgesel tercih yok")}</option>{selectedMarket.styles.map(s=><option key={s} value={s}>{s}</option>)}</select></label>}
+ <details><summary>{ui("advanced")}</summary>{sources.length>1&&<small>{videoText(lang,"roomSaved")} {flow("switchNotice")}</small>}<div className={css.stepPanel}> <label>{spaceMarketText(lang,"target")}<select disabled={busy} value={market} onChange={e=>{if(resetDesigns()){setMarket(e.target.value);setRegionalStyle("")}}}><option value="">{spaceMarketText(lang,"any")}</option>{spaceMarkets.map(m=><option key={m.id} value={m.id}>{spaceMarketName(lang,m.id)} · {m.currency}</option>)}</select></label>
+ {selectedMarket&&<label>{spaceMarketText(lang,"regional")}<select disabled={busy} value={regionalStyle} onChange={e=>{if(resetDesigns())setRegionalStyle(e.target.value)}}><option value="">{spaceMarketText(lang,"none")}</option>{selectedMarket.styles.map(s=><option key={s} value={s}>{spaceMarketStyleName(lang,s)}</option>)}</select></label>}
  <label>{t("Keep existing furniture","Mevcut mobilyaları koru")}<textarea rows={2} maxLength={300} disabled={busy} value={keep} onChange={e=>{if(resetDesigns())setKeep(e.target.value)}} placeholder={t("e.g. sofa, dining table","Örn. koltuk, yemek masası")}/></label>
  <label>{t("Replace movable items","Değiştirilecek taşınabilir eşyalar")}<textarea rows={2} maxLength={300} disabled={busy} value={replace} onChange={e=>{if(resetDesigns())setReplace(e.target.value)}}/></label>
  <label>{t("Brand colors (up to five HEX colors)","Marka renkleri (en fazla beş HEX renk)")}<input disabled={busy} maxLength={50} value={brandColors} onChange={e=>{if(resetDesigns())setBrandColors(e.target.value)}} placeholder="#123456, #FFFFFF" aria-invalid={!paletteValid}/></label>

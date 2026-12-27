@@ -20,3 +20,16 @@ for(const locale of spaceCommerceLocales){
 for(const locale of ["nl","it","el","ro","az"]){assert.notEqual(spaceCreditText(locale,"paymentClosed"),spaceCreditText("en","paymentClosed"));assert.notEqual(commerceStudioText(locale,"packages"),commerceStudioText("en","packages"))}
 assert.equal(parseSpaceCommerceLocale("invalid"),"en");
 console.log("PASS: 12 commerce languages, all copy keys, routes, billing and disabled checkout");
+
+const {spaceMarkets,spaceMarketName,spaceMarketStyleName,spaceMarketText,marketDesignPrompt}=await import("../src/lib/space-design-markets.ts");
+for(const lang of ["en","tr","de","fr","es","ar","zh"]){
+ for(const key of ["target","any","regional","none"]){assert(spaceMarketText(lang,key));if(lang!=="en")assert.notEqual(spaceMarketText(lang,key),spaceMarketText("en",key))}
+ for(const m of spaceMarkets){assert(spaceMarketName(lang,m.id));for(const style of m.styles){assert(spaceMarketStyleName(lang,style));assert(marketDesignPrompt(m.id,style).includes(style));}}
+}
+assert.equal(spaceMarketName("tr","US"),"Amerika Birleşik Devletleri");
+assert.equal(spaceMarketName("tr","DE"),"Almanya");
+assert.equal(spaceMarketStyleName("tr","Contemporary"),"Çağdaş");
+assert.equal(spaceMarketStyleName("zh","Modern Chinese"),"现代中式");
+assert.equal(spaceMarketStyleName("en","Modern Chinese"),"Modern Chinese");
+assert.equal(marketDesignPrompt("US","Çağdaş"),"");
+console.log("PASS: target market labels in 7 Studio languages, stable provider style IDs");
