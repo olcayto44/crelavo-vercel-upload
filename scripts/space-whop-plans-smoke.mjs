@@ -21,6 +21,9 @@ for(const plan of Object.values(spaceWhopPlans)){
  assert.equal(schedule.grants.reduce((sum,g)=>sum+g.credits,0),q.termCredits);
  assert.equal(Date.parse(schedule.endsAt)-Date.parse(schedule.grants[0].availableAt),(annual?365:30)*86400000);
  assert(schedule.grants.every(g=>Date.parse(g.availableAt)<Date.parse(schedule.endsAt)));
+ assert.deepEqual(schedule.grants.map(g=>g.installment),Array.from({length:annual?12:1},(_,i)=>i+1));
+ for(const [i,g] of schedule.grants.entries()){assert.equal(g.credits,q.monthlyCredits);assert.equal(Date.parse(g.availableAt),Date.parse("2026-12-27T00:00:00Z")+i*30*86400000);}
+ assert.equal(new Set(schedule.grants.map(g=>g.availableAt)).size,schedule.grants.length);
  assert.equal(q.checkoutEnabled,false);
 }
 for(const p of Object.values(businessWhopPlans)){assert(!spaceWhopPlanById(p.planId));assert(!isSpaceWhopProduct(p.productId));}
@@ -38,3 +41,4 @@ const missing=await readSpacePlan(plan,"test-secret",async()=>Response.json({...
 assert.equal(missing.verified,false);assert(missing.attempts.every(a=>a.checks?.dueNow===false&&a.checks?.noTrial===false));
 assert(!verifySpaceWhopVariant({...fixture,billing_type:"one_time"},plan));
 console.log("PASS: versioned fallback, strict missing evidence, conflicts, no upstream data leakage");
+
