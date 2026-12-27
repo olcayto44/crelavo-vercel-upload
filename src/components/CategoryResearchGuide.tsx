@@ -134,7 +134,7 @@ const copy={
     "related": "Əlaqəli alətləri müqayisə edin"
   }
 } satisfies Record<Locale,{business:string[];space:string[];related:string}>;
-const names = {business:[["superside","Superside"],["photoroom","Photoroom"],["creatify","Creatify"],["billo","Billo"]],space:[["roomgpt","RoomGPT"],["planner-5d","Planner 5D"],["homestyler","Homestyler"],["virtual-staging-ai","Virtual Staging AI"]]} as const;
+const names = {business:[["superside","Superside"],["photoroom","Photoroom"],["creatify","Creatify"],["billo","Billo"],["designity","Designity"],["vidpros","Vidpros"],["pixelcut","Pixelcut"],["pebblely","Pebblely"],["claid-ai","Claid.ai"]],space:[["roomgpt","RoomGPT"],["planner-5d","Planner 5D"],["homestyler","Homestyler"],["virtual-staging-ai","Virtual Staging AI"],["roomsketcher","RoomSketcher"],["remodel-ai","Remodel AI"],["magicplan","magicplan"]]} as const;
 export function CategoryResearchGuide({locale,category}:{locale:Locale;category:"business"|"space"}){
  const c=copy[locale], [question,answer]=c[category];
  const links=names[category].map(([id,name])=>({slug:id+"-alternative",name})).filter(x=>locale==="en"||getLocalComparison(locale,x.slug)?.approved);
