@@ -1,3 +1,4 @@
+import {sectorIntentTitles} from "./sector-search-intents";
 import type {SpaceLanguage} from "./space-design-i18n";
 import type {ExpansionLocale} from "./category-expansion-copy";
 export type SectorLocale=SpaceLanguage|ExpansionLocale;
@@ -561,4 +562,4 @@ export const sectorTags:Record<SectorLocale,string>={en:"en-US",tr:"tr-TR",de:"d
 export function sectorBase(locale:SectorLocale){return locale==="en"?"/ai-space-design":locale==="tr"?"/tr/ai-mekan-tasarimi":"/"+locale+"/virtual-staging";}
 export function sectorPath(locale:SectorLocale,slug:string){return sectorBase(locale)+"/"+slug;}
 export function sectorLanguages(slug:string){return Object.fromEntries([...sectorLocales.map(locale=>[sectorTags[locale],"https://www.crelavo.com"+sectorPath(locale,slug)]),["x-default","https://www.crelavo.com"+sectorPath("en",slug)]]);}
-export function getSector(locale:SectorLocale,slug:string){const e=english.find(row=>row[0]===slug);const i=slugs.indexOf(slug);if(!e||i<0)return undefined;const name=copy[locale].sectors[i];return {name,title:locale==="en"?e[1]:name+" · "+labels[locale][7],property:e[2],area:e[3],description:locale==="en"?e[4]:notes[locale][i],guide:locale==="en"?e[5]:notes[locale][i]};}
+export function getSector(locale:SectorLocale,slug:string){const e=english.find(row=>row[0]===slug);const i=slugs.indexOf(slug);if(!e||i<0)return undefined;const name=copy[locale].sectors[i];return {name,title:locale==="en"?e[1]:sectorIntentTitles[locale][i],property:e[2],area:e[3],description:locale==="en"?e[4]:notes[locale][i],guide:locale==="en"?e[5]:notes[locale][i]};}
