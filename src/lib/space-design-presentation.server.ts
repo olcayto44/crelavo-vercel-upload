@@ -34,7 +34,7 @@ export async function renderSpacePresentation(input:SpacePresentationMetadata,vi
  for(const [i,v] of views.entries()){
   const heading=m.projectTitle||m.brandName||"Space Design";
   const details=[m.spaceType,m.area,m.style,m.level,v.label.replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,80)].filter(Boolean).join(" · ");
-  const layers:sharp.OverlayOptions[]=[
+  const layers:{input:Buffer;left:number;top:number}[]=[
    {input:await panel(v.original,783,750),left:64,top:330},
    {input:await panel(v.design,783,750),left:907,top:330}
   ];
