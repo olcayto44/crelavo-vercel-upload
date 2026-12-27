@@ -26,7 +26,7 @@ try{
  const {renderSpacePresenter}=await load("space-design-presenter.server.ts");
  const {spacePresenterRect}=await load("space-design-presenter.ts");
  const {validateSpaceAnimationVideo}=await load("space-design-video-quality.server.ts");
- const {renderSpaceImage}=await load("space-design-render.server.ts");
+ const {renderSpaceImage,renderSpacePlannedImage}=await load("space-design-render.server.ts");
  const {renderSpacePresentation,fitSpacePresentationText}=await load("space-design-presentation.server.ts");
  const {spaceVideoDimensions,spaceVideoTimeline,spaceVideoProgress,spaceVoiceFits}=await load("space-design-video-plan.ts");
  const ids=["residential","office","retail","hospitality","industrial","outdoor","services","education","room-kitchen","room-bathroom","room-ensuite","room-child-bedroom","room-dressing-room","room-home-library","room-study-room","room-veranda"];
@@ -170,6 +170,24 @@ try{
   await sharp(result.bytes).stats();
   console.log("Space Design image export passed:",id,m.width,m.height);
  }
+ const {resolveSpaceDelivery}=await load("space-design-product.ts");
+ for(const [resolution,longEdge] of [["HD",1920],["2K",2560],["4K",3840]] as const){
+  for(const imageFormat of ["PNG","JPG"] as const){
+   const result=await renderSpacePlannedImage(photo,resolveSpaceDelivery({output:"views",resolution,imageFormat}));
+   const m=await sharp(result.bytes).metadata();
+   assert.equal(m.format,imageFormat==="PNG"?"png":"jpeg");
+   assert.equal(result.mime,imageFormat==="PNG"?"image/png":"image/jpeg");
+   assert.equal(Math.max(m.width!,m.height!),longEdge);
+   await sharp(result.bytes).stats();
+  }
+ }
+ const portraitResult=await renderSpacePlannedImage(rotated,resolveSpaceDelivery({output:"single",resolution:"4K",imageFormat:"PNG"}));
+ const portraitMeta=await sharp(portraitResult.bytes).metadata();
+ assert.equal(portraitMeta.height,3840);assert.equal(portraitMeta.width,Math.round(703/1001*3840));
+ assert.throws(()=>renderSpacePlannedImage(photo,resolveSpaceDelivery({output:"presentation"})),/Invalid still image plan/);
+ assert.throws(()=>renderSpacePlannedImage(photo,resolveSpaceDelivery({output:"video"})),/Invalid still image plan/);
+ await assert.rejects(renderSpaceImage(photo,"hd","WEBP"),/Invalid image export/);
+ console.log("Space Design PNG/JPG plan-driven exports at all three resolutions passed");
  const pdf=await renderSpacePresentation({projectTitle:"Mekân Tasarımı",brandName:"Crelavo",spaceType:"Konut / Ticari",area:"Örnek mekânlar",style:"Modern",level:"Orta sınıf",language:"tr"},["residential","room-kitchen","retail"].map(id=>({...samples.get(id)!,label:id})));
  const body=pdf.toString("latin1");assert.ok(body.startsWith("%PDF-1.4"));assert.ok(body.trimEnd().endsWith("%%EOF"));assert.equal((body.match(/\/Type\s*\/Page\b/g)||[]).length,3);assert.match(body,/\/Count 3\b/);
  const xref=Number(body.match(/startxref\n(\d+)\n%%EOF/)?.[1]);assert.equal(body.slice(xref,xref+4),"xref");
