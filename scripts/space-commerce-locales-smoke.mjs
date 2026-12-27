@@ -33,3 +33,11 @@ assert.equal(spaceMarketStyleName("zh","Modern Chinese"),"现代中式");
 assert.equal(spaceMarketStyleName("en","Modern Chinese"),"Modern Chinese");
 assert.equal(marketDesignPrompt("US","Çağdaş"),"");
 console.log("PASS: target market labels in 7 Studio languages, stable provider style IDs");
+
+// CSS contract for narrow delivery layouts; browser/device acceptance remains separate.
+const {readFileSync}=await import("node:fs");
+const deliveryCss=readFileSync(new URL("../src/components/SpaceDesignWorkspace.module.css",import.meta.url),"utf8");
+assert.match(deliveryCss,/\.app \.outputCard strong,\.app \.outputCard small,\.deliverySummary dd,\.deliverySummary dt\{[^}]*overflow-wrap:anywhere/);
+assert.match(deliveryCss,/@media\(max-width:360px\)\{\s*\.outputGrid,\.deliverySummary dl\{grid-template-columns:minmax\(0,1fr\)\}/);
+assert.match(deliveryCss,/\.videoControls button\{min-width:0;flex:1 1 44%\}/);
+console.log("PASS: narrow delivery CSS contract (not a physical-device test)");
