@@ -181,3 +181,15 @@ console.log("PASS complete GEO comparison source index, all published locale var
  assert.equal(seoTarget("yapay zeka dukkan ve magaza yerlesim tasarimi","tr"),"/tr/ai-mekan-tasarimi/retail-store");
  console.log("PASS 300 localized Space Design and Business query candidates; legacy seeds unchanged");
 }
+
+{
+ const {comparisonGroups,comparisonGroup,workflowCopy,workflowPeers}=load("src/lib/comparison-workflows.ts");
+ const {workflowDestination,categoryComparisonSlugsForPath}=load("src/lib/comparison-workflow-routes.ts");
+ const {targetComparisonSlugs,comparisonLocales,getLocalComparison,publishedComparisonRoutes}=load("src/lib/localized-category-comparisons.ts");
+ assert.equal(new Set(Object.values(comparisonGroups).flat()).size,targetComparisonSlugs.length);
+ for(const slug of targetComparisonSlugs){assert(comparisonGroup(slug),slug);assert(workflowPeers(slug).length>=5);assert(workflowPeers(slug).every(peer=>targetComparisonSlugs.includes(peer)));}
+ for(const locale of ["en",...comparisonLocales])for(const slug of ["heygen-alternative","higgsfield-alternative","pollo-ai-alternative","openart-alternative","pixelcut-alternative","pebblely-alternative","claid-ai-alternative","flair-ai-alternative","photoroom-alternative"]){const guide=workflowCopy(locale,slug),dest=workflowDestination(locale,slug);assert(guide?.fit&&guide.cost&&dest?.path&&!dest.path.includes("business"));if(locale!=="en")assert(getLocalComparison(locale,slug)?.approved);}
+ assert.equal(workflowDestination("tr","heygen-alternative").path,"/tr/yapay-zeka-avatar-olusturucu");assert.equal(workflowDestination("az","heygen-alternative").locale,"en");assert(categoryComparisonSlugsForPath("/products/ai-product-photography").includes("pixelcut-alternative"));
+ assert.equal(publishedComparisonRoutes().length,targetComparisonSlugs.length*comparisonLocales.length);
+ console.log("PASS workflow-specific comparison groups, localized destinations and reciprocal category links");
+}

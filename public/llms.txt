@@ -94,6 +94,8 @@ Explore eight space categories (residential, office, retail, hospitality, educat
 
 The reviewed comparison registry contains 57 products and 12 language versions per product (684 public comparison routes). This is a publication inventory, not a claim of search-engine indexing or AI citation. Each page links to its localized variants and official competitor sources. Comparisons are editorial decision guides, not independent performance benchmarks or endorsements. Verify vendor pricing, commercial rights and availability directly. Translated comparison pages do not guarantee the entire Studio or checkout is localized.
 
+Compare self-serve avatar, video and image tools against the relevant Crelavo workflow, not against unrelated managed Business packages. Product imagery comparisons distinguish background or setting changes from property layout design. Review model-specific costs and current availability separately. The comparison registry links related tools by workflow: avatar, video, image, product imagery, ad video, creator content, agency services, space visualization, measured planning and virtual staging.
+
 ### AI video, avatars, product imagery and creative tools
 
 - [HeyGen comparison](https://www.crelavo.com/alternatives/heygen-alternative)
