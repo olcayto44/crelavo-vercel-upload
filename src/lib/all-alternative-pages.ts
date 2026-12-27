@@ -5,6 +5,9 @@ import { categoryComparisonPages, categoryComparisonSources as newCategorySource
 export { alternativeHubKeywords };
 // Official competitor product links, including legacy comparisons.
 export const categoryComparisonSources: Record<string,string> = {...newCategorySources,...{
+  "runway-alternative": "https://help.runwayml.com/hc/en-us/articles/46974685288467-Creating-with-Gen-4-5",
+  "kling-alternative": "https://kling.ai/quickstart/motion-control-user-guide",
+  "synthesia-alternative": "https://www.synthesia.io/learning-and-development",
   "creatify-alternative": "https://creatify.ai/",
   "arcads-alternative": "https://www.arcads.ai/",
   "topview-alternative": "https://www.topview.ai/guides/topview-official-guide",
