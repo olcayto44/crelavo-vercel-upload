@@ -1,3 +1,4 @@
+import {otherComparisonSources,updateEnglishOtherComparison} from "./other-competitor-comparison-copy";
 import {editorComparisonSources,updateEnglishEditorComparison} from "./editor-comparison-copy";
 import { alternativePages as legacyPages, alternativeHubKeywords } from "./alternative-pages";
 import type { AlternativePage } from "./alternative-pages";
@@ -5,7 +6,7 @@ import { categoryComparisonPages, categoryComparisonSources as newCategorySource
 
 export { alternativeHubKeywords };
 // Official competitor product links, including legacy comparisons.
-export const categoryComparisonSources: Record<string,string> = {...newCategorySources,...editorComparisonSources,...{
+export const categoryComparisonSources: Record<string,string> = {...newCategorySources,...editorComparisonSources,...otherComparisonSources,...{
   "runway-alternative": "https://help.runwayml.com/hc/en-us/articles/46974685288467-Creating-with-Gen-4-5",
   "kling-alternative": "https://kling.ai/quickstart/motion-control-user-guide",
   "synthesia-alternative": "https://www.synthesia.io/learning-and-development",
@@ -28,6 +29,6 @@ export const categoryComparisonSources: Record<string,string> = {...newCategoryS
   "homedesigns-ai-alternative": "https://homedesigns.ai/about-us",
   "ai-room-planner-alternative": "https://airoomplanner.com/"
 }};
-export const alternativePages = [...legacyPages,...categoryComparisonPages.filter(page=>!legacyPages.some(existing=>existing.slug===page.slug))].map(updateEnglishEditorComparison);
+export const alternativePages = [...legacyPages,...categoryComparisonPages.filter(page=>!legacyPages.some(existing=>existing.slug===page.slug))].map(updateEnglishEditorComparison).map(updateEnglishOtherComparison);
 export function getAlternativePage(slug:string){return alternativePages.find(page=>page.slug===slug);}
 export function getRelatedAlternativePages(page:AlternativePage){return page.relatedSlugs.map(getAlternativePage).filter((item):item is AlternativePage=>Boolean(item));}
