@@ -1,3 +1,5 @@
+import {workflowCopy,workflowPeers} from "@/lib/comparison-workflows";
+import {workflowDestination} from "@/lib/comparison-workflow-routes";
 import {priorityComparison} from "@/lib/priority-comparisons";
 import {comparisonAlternates} from "@/lib/localized-category-comparisons";
 import { ProductionSeoPage } from "@/components/ProductionSeoPage";
@@ -104,7 +106,9 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
   if (productionPage) return <ProductionSeoPage page={productionPage} />;
   const [siteContent, page] = await Promise.all([getConfiguredSiteContentConfig(), Promise.resolve(getAlternativePage(slug))]);
   if (!page) notFound();
-  const related = getRelatedAlternativePages(page);
+  const workflow=workflowCopy("en",page.slug),destination=workflowDestination("en",page.slug);
+  const peers=workflowPeers(page.slug);
+  const related = peers.length?peers.map(getAlternativePage).filter((item):item is NonNullable<typeof item>=>Boolean(item)).slice(0,5):getRelatedAlternativePages(page);
   const isSpace = page.category === "AI space design";
   const isBusiness = page.category === "Business creative services";
   const priority = priorityComparison(page.slug);
@@ -124,17 +128,17 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
             Compare the source material, target audience, production workflow, available credits and export needs before choosing a tool.
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
-            <Link className="btn" href={isSpace ? "/ai-space-design" : isBusiness ? "/business" : "/dashboard/assistant-workspace"}>{isSpace ? "Explore space design preview" : isBusiness ? "Compare Business packages" : "Start a Crelavo request"}</Link>
+            <Link className="btn" href={destination?.path??(isSpace ? "/ai-space-design" : isBusiness ? "/business" : "/dashboard/assistant-workspace")}>{workflow?.label??(isSpace ? "Explore space design preview" : isBusiness ? "Compare Business packages" : "Start a Crelavo request")}</Link>
             <Link className="btn secondary" href="/alternatives">All alternatives</Link>
             {Object.entries(comparisonAlternates(page.slug)??{}).filter(([locale])=>locale!=="en"&&locale!=="x-default").map(([locale,path])=><Link key={locale} className="btn secondary" href={path} hrefLang={locale} lang={locale}>{({tr:"Türkçe",de:"Deutsch",fr:"Français",es:"Español",zh:"中文",ar:"العربية",nl:"Nederlands",it:"Italiano",el:"Ελληνικά",ro:"Română",az:"Azərbaycanca"} as Record<string,string>)[locale]??locale}</Link>)}
-            <Link className="btn secondary" href={isSpace ? "/ai-space-design/preview" : "/categories/campaign"}>{isSpace ? "Open preview" : "Campaign category"}</Link>
+            {!workflow&&<Link className="btn secondary" href={isSpace ? "/ai-space-design/preview" : "/categories/campaign"}>{isSpace ? "Open preview" : "Campaign category"}</Link>}
           </div>
         </section>
 
         <section className="card admin-wide-card" style={{ marginTop: 18 }}>
           <h2>{priority?"Who should choose which?":"Key differences at a glance"}</h2>
           {priority&&<p><strong>{page.competitor}:</strong> {page.competitorFit}</p>}
-          <p>{priority&&<strong>Crelavo: </strong>}{page.crelavoFit}</p>
+          <p>{priority&&<strong>Crelavo: </strong>}{page.crelavoFit}</p>{workflow&&<p>{workflow.fit} {workflow.cost}</p>
           <p style={{ color: "var(--muted)" }}>Review the current product and pricing pages before making a purchase. Models, credits and delivery scope may change.</p>
         </section>
 
@@ -176,7 +180,7 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
                 </tr>
               </thead>
               <tbody>
-                {priority&&<tr><th scope="row">Example plan price (USD)</th><td>{isSpace?"Proposed Starter · $19/month; checkout not available":"Business Starter · $99/month (managed content package; check availability)"}</td><td>{priority.price?priority.plan+" · "+priority.price+"/month":"Current price not shown — check provider"} · <a href={priority.source} rel="noopener noreferrer">Official pricing</a></td></tr>}
+                {priority&&<tr><th scope="row">Example plan price (USD)</th><td>{workflow?workflow.cost:isSpace?"Proposed Starter · $19/month; checkout not available":"Business Starter · $99/month (managed content package; check availability)"}</td><td>{priority.price?priority.plan+" · "+priority.price+"/month":"Current price not shown — check provider"} · <a href={priority.source} rel="noopener noreferrer">Official pricing</a></td></tr>}
                 {page.comparison.map((row) => (
                   <tr key={row.feature}>
                     <td>{row.feature}</td>
@@ -230,7 +234,8 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
           <div className="plan-feature-groups">
             <Link href="/alternatives"><b>All AI tool alternatives</b><small>Browse the full alternatives hub</small></Link>
             {isSpace && <Link href="/ai-space-design"><b>AI Space Design</b><small>Residential and commercial preview</small></Link>}
-            {isBusiness && <Link href="/business"><b>Business creative packages</b><small>Compare product imagery and video allowances</small></Link>}
+            {isBusiness && !workflow && <Link href="/business"><b>Business creative packages</b><small>Compare product imagery and video allowances</small></Link>}
+            {workflow&&destination&&<Link href={destination.path}><b>{workflow.label}</b><small>{workflow.fit}</small></Link>}
             <Link href="/tools"><b>AI tools catalog</b><small>Video, website, ecommerce and brand production tools</small></Link>
             <Link href="/categories"><b>Production categories</b><small>All Crelavo category paths</small></Link>
             <Link href="/categories/campaign"><b>Ecommerce campaign category</b><small>Product videos, ad hooks and campaign assets</small></Link>
