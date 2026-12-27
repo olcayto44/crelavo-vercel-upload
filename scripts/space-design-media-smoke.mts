@@ -27,7 +27,7 @@ try{
  const {spacePresenterRect}=await load("space-design-presenter.ts");
  const {validateSpaceAnimationVideo}=await load("space-design-video-quality.server.ts");
  const {renderSpaceImage}=await load("space-design-render.server.ts");
- const {renderSpacePresentation}=await load("space-design-presentation.server.ts");
+ const {renderSpacePresentation,fitSpacePresentationText}=await load("space-design-presentation.server.ts");
  const {spaceVideoDimensions,spaceVideoTimeline,spaceVideoProgress,spaceVoiceFits}=await load("space-design-video-plan.ts");
  const ids=["residential","office","retail","hospitality","industrial","outdoor","services","education","room-kitchen","room-bathroom","room-ensuite","room-child-bedroom","room-dressing-room","room-home-library","room-study-room","room-veranda"];
  const samples=new Map<string,{original:Buffer;design:Buffer}>();
@@ -174,5 +174,18 @@ try{
  const body=pdf.toString("latin1");assert.ok(body.startsWith("%PDF-1.4"));assert.ok(body.trimEnd().endsWith("%%EOF"));assert.equal((body.match(/\/Type\s*\/Page\b/g)||[]).length,3);assert.match(body,/\/Count 3\b/);
  const xref=Number(body.match(/startxref\n(\d+)\n%%EOF/)?.[1]);assert.equal(body.slice(xref,xref+4),"xref");
  console.log("Space Design 3-page Turkish presentation PDF structure passed");
+ // Longer localized headings must stay inside the PDF text region and never overlap the logo.
+ const longTitles=["Long property presentation ".repeat(6),"Çok uzun mekân tasarımı ".repeat(6),"Präsentationspaket".repeat(8),"Présentation du projet ".repeat(6),"Presentación del espacio ".repeat(6),"تصميم المساحة والعرض التقديمي ".repeat(6),"空间设计与项目演示文稿".repeat(12)];
+ for(const [index,language] of ["en","tr","de","fr","es","ar","zh"].entries()){
+  const title=longTitles[index].slice(0,120);
+  for(const [value,width,height,font] of [[title,1360,85,"sans bold 42"],[title,1360,45,"sans 26"],[title.repeat(3),1626,69,"sans 24"]] as const){
+   const fitted=await fitSpacePresentationText(value,width,height,font,language==="ar");
+   assert(fitted&&fitted.width<=width&&fitted.height<=height,language+" presentation text overflow");
+   assert((await sharp(fitted.input).stats()).channels[3].max>0,language+" blank presentation text");
+  }
+  const longPdf=await renderSpacePresentation({projectTitle:title,brandName:"Crelavo & <Demo>",spaceType:title,area:title,style:title,level:title,language},[{...samples.get("residential")!,label:title}],samples.get("room-kitchen")!.design);
+  assert(longPdf.toString("latin1").includes("/Count 1"));
+ }
+ console.log("Space Design 7 localized PDF presentation layout and logo isolation checks passed");
 }finally{await rm(tmp,{recursive:true,force:true});}
 
