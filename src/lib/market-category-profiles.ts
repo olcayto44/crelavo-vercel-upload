@@ -1,3 +1,4 @@
+import {finalCategoryProfiles} from "./final-category-locales";
 import {workflowLocaleProfiles} from "./creative-workflow-locales";
 import {expandedCreativeProfiles} from "./creative-category-expansion";
 import {creativeMarketProfiles} from "./creative-locale-profiles";
@@ -182,7 +183,7 @@ export const marketCategoryProfiles=[
     "question": "क्या होस्टिंग और डोमेन शामिल हैं?",
     "answer": "नहीं। Crelavo वेबसाइट प्रोजेक्ट और उसकी डिलीवरी पर केंद्रित है। काम शुरू करने से पहले दायरा और लागत जांचें।"
   }
-,...creativeMarketProfiles,...expandedCreativeProfiles,...workflowLocaleProfiles] as const;
+,...creativeMarketProfiles,...expandedCreativeProfiles,...workflowLocaleProfiles,...finalCategoryProfiles] as const;
 export type MarketCategoryLocale="ar"|"es"|"pt"|"hi"|"nl"|"it"|"el"|"ro"|"az";
 export function marketCategoryTag(locale:MarketCategoryLocale){return locale==="pt"?"pt-BR":locale;}
 export function marketCategoryBySlug(locale:MarketCategoryLocale,slug:string){return marketCategoryProfiles.find(p=>p.locale===locale&&p.slug===slug)}
