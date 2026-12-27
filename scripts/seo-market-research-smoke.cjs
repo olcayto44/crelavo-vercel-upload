@@ -149,3 +149,22 @@ const recoveryCode=fs.readFileSync("src/lib/seo-budgeted-recovery.ts","utf8");as
 const goto="https://google.com/goto?url=test";assert(recovery.isGoto(goto));assert(!recovery.isGoto("https://google.com.fake.example/goto?url=test"));
 const conversion={status_code:20000,cost:.001,tasks:[{id:"test",status_code:20000,cost:.001,result:[{goto,url:"https://www.crelavo.com/ai-video-generator"}]}]};assert.equal(recovery.parseConversions(conversion,[goto]).map.get(goto),"https://www.crelavo.com/ai-video-generator");assert.throws(()=>recovery.parseConversions(conversion,["https://google.com/goto?url=other"]));assert.throws(()=>recovery.parseConversions({...conversion,cost:.1},[goto]));assert(972000+644000+6000<=2000000);
 console.log("PASS archived redirect converter receipt and total budget");
+
+const compRegistry=load("src/lib/localized-category-comparisons.ts");
+const publishedSlugs=compRegistry.publishedComparisonSlugs(),publishedRoutes=compRegistry.publishedComparisonRoutes();
+assert.equal(publishedSlugs.length,new Set(publishedSlugs).size);
+assert.equal(publishedRoutes.length,publishedSlugs.length*compRegistry.comparisonLocales.length);
+const comparisonIndex=llms.split("## Competitor comparisons and decision guides")[1].split("## Localized entry points")[0];
+assert(comparisonIndex.includes(publishedSlugs.length+" products and "+(compRegistry.comparisonLocales.length+1)+" language versions"));
+assert(comparisonIndex.includes("("+(publishedSlugs.length+publishedRoutes.length)+" public comparison routes)"));
+assert(comparisonIndex.includes("not a claim of search-engine indexing"));
+for(const slug of publishedSlugs){
+ assert(comparisonIndex.includes("https://www.crelavo.com/alternatives/"+slug+")"),slug+" missing in GEO source index");
+ const paths=compRegistry.comparisonAlternates(slug);
+ assert.equal(Object.keys(paths).length,compRegistry.comparisonLocales.length+2);
+ for(const locale of compRegistry.comparisonLocales){const copy=compRegistry.getLocalComparison(locale,slug);assert(copy?.approved&&copy.source?.startsWith("https://"),locale+"/"+slug);assert.equal(paths[locale],"/"+locale+"/alternatives/"+slug);}
+}
+for(const match of comparisonIndex.matchAll(/https:\/\/www\.crelavo\.com\/(?:([a-z]{2})\/)?alternatives\/([a-z0-9-]+)\)/g)){
+ const [,locale,slug]=match;assert(publishedSlugs.includes(slug));if(locale)assert(publishedRoutes.some(route=>route.locale===locale&&route.slug===slug));
+}
+console.log("PASS complete GEO comparison source index, all published locale variants and reciprocal route inventory");
