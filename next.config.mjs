@@ -49,7 +49,8 @@ const nextConfig = {
         ...["tr", "de", "fr", "zh", "es", "ar", "nl", "it", "el", "ro", "az"].map(locale => "/" + locale + "/ecommerce-creative-packages"),
         "/ai-space-design", "/tr/ai-mekan-tasarimi",
         ...["de", "fr", "zh", "es", "ar", "nl", "it", "el", "ro", "az"].map(locale => "/" + locale + "/virtual-staging"),
-        ...["restaurant-cafe", "retail-store", "office", "virtual-staging", "apartment", "villa", "living-room", "bedroom", "kitchen", "clothing-store", "supermarket", "showroom", "beauty-salon", "hotel", "factory", "warehouse", "school", "clinic", "garden", "terrace"].map(sector => "/ai-space-design/" + sector)
+        ...["restaurant-cafe", "retail-store", "office", "virtual-staging", "apartment", "villa", "living-room", "bedroom", "kitchen", "clothing-store", "supermarket", "showroom", "beauty-salon", "hotel", "factory", "warehouse", "school", "clinic", "garden", "terrace"].map(sector => "/ai-space-design/" + sector),
+        ...["tr", "de", "fr", "zh", "es", "ar", "nl", "it", "el", "ro", "az"].flatMap(locale => ["restaurant-cafe","retail-store","office","virtual-staging","apartment","villa","living-room","bedroom","kitchen","clothing-store","supermarket","showroom","beauty-salon","hotel","factory","warehouse","school","clinic","garden","terrace"].map(sector => (locale === "tr" ? "/tr/ai-mekan-tasarimi/" : "/" + locale + "/virtual-staging/") + sector))
       ].map(path => ({
         source: path,
         has: [{ type: "host", value: "crelavo\\.vercel\\.app" }],
