@@ -34,6 +34,13 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // Search Console legacy malformed links (2026-12-21). Preserve intent without reopening retired or checkout routes.
+      { source: "/growth-intelligence&niche=:niche", destination: "/growth-intelligence?niche=:niche", permanent: true },
+      { source: "/-Home", destination: "/", permanent: true },
+      { source: "/pricing-Credits", destination: "/pricing", permanent: true },
+      { source: "/join-Assistant", destination: "/join", permanent: true },
+      { source: "/contact-Contact", destination: "/contact", permanent: true },
+      { source: "/zh/models/elevenlabs", destination: "/zh/ai-voice-over", permanent: true },
       // Retired model URLs reported by Search Console. Preserve locale and intent.
       { source: "/fr/models/elevenlabs", destination: "/fr/voix-off-ia", permanent: true },
       { source: "/tr/models/hailuo", destination: "/tr/yapay-zeka-video-uretici", permanent: true },
