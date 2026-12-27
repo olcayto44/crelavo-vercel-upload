@@ -63,11 +63,36 @@ Business package pages explain monthly and annual creative content options for p
 
 Explore eight space categories (residential, office, retail, hospitality, education, industrial, outdoor and service businesses), 46 property types and 446 valid property/area selections, illustrative unfurnished/furnished room examples (kitchen, bathroom, en-suite bathroom, children’s bedroom, dressing room, home library, study room and veranda), four furnishing levels and a local three-step project planning studio. The local studio plans up to six original photos; each photo has its own room, style and furnishing level. Multi-angle planning requires source photos of the same room. Fixed architecture, plumbing and installed fittings are preserved in concept examples; movable furniture and decor are removed in the unfurnished reference. Images are AI concepts, not actual customer results, verified purchase prices, measured architectural drawings or safety plans. Planned delivery includes images, comparisons, multi-view concepts, presentations and narrated videos. Commercial production and separate Space Design credit packs are not active; monthly subscription packages and prepaid annual packages (25% below 12 monthly payments) are proposals for review, not offers. Monthly renewals and monthly credit grants during the prepaid annual term are proposed, not active. A verified per-output tariff, isolated credit balance and Whop payment reconciliation are required before checkout.
 
+### Sector-specific space design guides
+
+20 space types are available in 12 languages (240 public sector pages). Each guide links to the equivalent localized guides. These explain visual planning, not guaranteed production or measured construction plans.
+
+- [restaurant cafe](https://www.crelavo.com/ai-space-design/restaurant-cafe)
+- [retail store](https://www.crelavo.com/ai-space-design/retail-store)
+- [office](https://www.crelavo.com/ai-space-design/office)
+- [virtual staging](https://www.crelavo.com/ai-space-design/virtual-staging)
+- [apartment](https://www.crelavo.com/ai-space-design/apartment)
+- [villa](https://www.crelavo.com/ai-space-design/villa)
+- [living room](https://www.crelavo.com/ai-space-design/living-room)
+- [bedroom](https://www.crelavo.com/ai-space-design/bedroom)
+- [kitchen](https://www.crelavo.com/ai-space-design/kitchen)
+- [clothing store](https://www.crelavo.com/ai-space-design/clothing-store)
+- [supermarket](https://www.crelavo.com/ai-space-design/supermarket)
+- [showroom](https://www.crelavo.com/ai-space-design/showroom)
+- [beauty salon](https://www.crelavo.com/ai-space-design/beauty-salon)
+- [hotel](https://www.crelavo.com/ai-space-design/hotel)
+- [factory](https://www.crelavo.com/ai-space-design/factory)
+- [warehouse](https://www.crelavo.com/ai-space-design/warehouse)
+- [school](https://www.crelavo.com/ai-space-design/school)
+- [clinic](https://www.crelavo.com/ai-space-design/clinic)
+- [garden](https://www.crelavo.com/ai-space-design/garden)
+- [terrace](https://www.crelavo.com/ai-space-design/terrace)
+
 ## Competitor comparisons and decision guides
 
 - [Alternatives hub](https://www.crelavo.com/alternatives): public comparison index.
 
-The reviewed comparison registry contains 49 products and 12 language versions per product (588 public comparison routes). This is a publication inventory, not a claim of search-engine indexing or AI citation. Each page links to its localized variants and official competitor sources. Comparisons are editorial decision guides, not independent performance benchmarks or endorsements. Verify vendor pricing, commercial rights and availability directly. Translated comparison pages do not guarantee the entire Studio or checkout is localized.
+The reviewed comparison registry contains 57 products and 12 language versions per product (684 public comparison routes). This is a publication inventory, not a claim of search-engine indexing or AI citation. Each page links to its localized variants and official competitor sources. Comparisons are editorial decision guides, not independent performance benchmarks or endorsements. Verify vendor pricing, commercial rights and availability directly. Translated comparison pages do not guarantee the entire Studio or checkout is localized.
 
 ### AI video, avatars, product imagery and creative tools
 
@@ -81,6 +106,10 @@ The reviewed comparison registry contains 49 products and 12 language versions p
 - [AdCreative.ai comparison](https://www.crelavo.com/alternatives/adcreative-ai-alternative)
 - [Pippit comparison](https://www.crelavo.com/alternatives/pippit-alternative)
 - [Photoroom comparison](https://www.crelavo.com/alternatives/photoroom-alternative)
+
+- [Pixelcut comparison](https://www.crelavo.com/alternatives/pixelcut-alternative)
+- [Pebblely comparison](https://www.crelavo.com/alternatives/pebblely-alternative)
+- [Claid.ai comparison](https://www.crelavo.com/alternatives/claid-ai-alternative)
 
 ### Creative agencies, managed content and ecommerce services
 
@@ -98,6 +127,9 @@ The reviewed comparison registry contains 49 products and 12 language versions p
 - [NoLimit Creatives comparison](https://www.crelavo.com/alternatives/nolimit-creatives-alternative)
 - [Video Husky comparison](https://www.crelavo.com/alternatives/video-husky-alternative)
 - [Flair.ai comparison](https://www.crelavo.com/alternatives/flair-ai-alternative)
+
+- [Designity comparison](https://www.crelavo.com/alternatives/designity-alternative)
+- [Vidpros comparison](https://www.crelavo.com/alternatives/vidpros-alternative)
 
 ### AI space design, interiors and virtual staging
 
@@ -126,6 +158,10 @@ The reviewed comparison registry contains 49 products and 12 language versions p
 - [AI HomeDesign comparison](https://www.crelavo.com/alternatives/ai-homedesign-alternative)
 - [Decor8.ai comparison](https://www.crelavo.com/alternatives/decor8-ai-alternative)
 - [Paintit.ai comparison](https://www.crelavo.com/alternatives/paintit-ai-alternative)
+
+- [RoomSketcher comparison](https://www.crelavo.com/alternatives/roomsketcher-alternative)
+- [Remodel AI comparison](https://www.crelavo.com/alternatives/remodel-ai-alternative)
+- [magicplan comparison](https://www.crelavo.com/alternatives/magicplan-alternative)
 
 ### Localized comparison entry points
 
