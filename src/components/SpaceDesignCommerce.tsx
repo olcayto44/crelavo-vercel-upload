@@ -1,25 +1,23 @@
 "use client";
 import {useState,type FormEvent} from "react";
 import {SiteBrandLogo} from "@/components/SiteBrandLogo";
-import {spaceLanguages,spaceLanguageNames,type SpaceLanguage} from "@/lib/space-design-i18n";
+import {spaceCommerceLocales,spaceCommerceLocaleName,spaceCommerceLanding,type SpaceCommerceLocale} from "@/lib/space-commerce-locales";
 import {spaceCreditDrafts,resolveSpaceCreditPack,spaceCreditPreviewHref,spaceContactHref,spaceMoney,spaceSubscriptionQuote,resolveSpaceBillingPeriod,type SpaceBillingPeriod} from "@/lib/space-design-credit-packs";
-import {spaceCreditText} from "@/lib/space-design-credit-copy";
-import {studioText} from "@/lib/space-studio-copy";
-import {stagingPath} from "@/lib/staging-public";
+import {spaceCreditText,commerceStudioText} from "@/lib/space-design-credit-copy";
 import {SpaceCreditSteps,SpaceBillingSwitch} from "./SpaceDesignPackages";
 import css from "./SpaceDesignCommerce.module.css";
-function CommerceHeader({lang,path,pack,billing}:{lang:SpaceLanguage;path:"credits"|"contact";pack?:string;billing?:SpaceBillingPeriod}){
- return <header className={css.top}><a href={stagingPath(lang)} aria-label="Crelavo"><SiteBrandLogo compact/></a><div className={css.topNav}><a className={css.back} href={stagingPath(lang)+"#space-packages"}>{spaceCreditText(lang,"back")}</a><select aria-label={spaceCreditText(lang,"language")} className={css.language} value={lang} onChange={e=>{const next=spaceLanguages.find(l=>l===e.target.value)??"en";location.href="/ai-space-design/"+path+"?"+new URLSearchParams({lang:next,...(pack?{pack}:{}),...(billing?{billing}:{})})}}>{spaceLanguages.map(l=><option value={l} key={l}>{spaceLanguageNames[l]}</option>)}</select></div></header>
+function CommerceHeader({lang,path,pack,billing}:{lang:SpaceCommerceLocale;path:"credits"|"contact";pack?:string;billing?:SpaceBillingPeriod}){
+ return <header className={css.top}><a href={spaceCommerceLanding(lang)} aria-label="Crelavo"><SiteBrandLogo compact/></a><div className={css.topNav}><a className={css.back} href={spaceCommerceLanding(lang)+"#space-packages"}>{spaceCreditText(lang,"back")}</a><select aria-label={spaceCreditText(lang,"language")} className={css.language} value={lang} onChange={e=>{const next=spaceCommerceLocales.find(l=>l===e.target.value)??"en";location.href="/ai-space-design/"+path+"?"+new URLSearchParams({lang:next,...(pack?{pack}:{}),...(billing?{billing}:{})})}}>{spaceCommerceLocales.map(l=><option value={l} key={l}>{spaceCommerceLocaleName(l)}</option>)}</select></div></header>
 }
 const packName=(id:string)=>"Space "+(id==="starter"?"Starter":id==="professional"?"Professional":"Business");
-export function SpaceDesignCreditCheckout({lang,initialPack,initialBilling}:{lang:SpaceLanguage;initialPack?:string;initialBilling?:string}){
+export function SpaceDesignCreditCheckout({lang,initialPack,initialBilling}:{lang:SpaceCommerceLocale;initialPack?:string;initialBilling?:string}){
  const [selected,setSelected]=useState(()=>resolveSpaceCreditPack(initialPack).id);
  const [billing,setBilling]=useState(()=>resolveSpaceBillingPeriod(initialBilling));
  const plan=spaceSubscriptionQuote(selected,billing),number=new Intl.NumberFormat(lang),money=(cents:number)=>spaceMoney(lang,cents);
  const c=(key:Parameters<typeof spaceCreditText>[1])=>spaceCreditText(lang,key),annual=billing==="annual";
  return <main className={css.page} lang={lang} dir={lang==="ar"?"rtl":"ltr"}><div className={css.shell}>
   <CommerceHeader lang={lang} path="credits" pack={selected} billing={billing}/>
-  <section className={css.hero}><h1>{studioText(lang,"packages")}</h1><p>{c("previewNote")}</p></section>
+  <section className={css.hero}><h1>{commerceStudioText(lang,"packages")}</h1><p>{c("previewNote")}</p></section>
   <div className={css.layout}><section className={css.panel}><h2>{c("wallet")}</h2>
   <SpaceBillingSwitch lang={lang} billing={billing} onChange={next=>{setBilling(next);history.replaceState(null,"",spaceCreditPreviewHref(lang,selected,next))}}/>
   <p>{c(annual?"billedAnnual":"billedMonthly")}</p>
@@ -27,10 +25,10 @@ export function SpaceDesignCreditCheckout({lang,initialPack,initialBilling}:{lan
   <aside className={css.panel+" "+css.summary} aria-live="polite"><h2>{c("order")}</h2><strong>{packName(plan.id)} · {c(billing)}</strong>
   <dl><div><dt>{c("totalDue")}</dt><dd dir="ltr">{money(plan.totalCents)}</dd></div>{annual&&<><div><dt>{c("regularAnnual")}</dt><dd dir="ltr"><s>{money(plan.regularCents)}</s></dd></div><div><dt>{c("saving")}</dt><dd className={css.discount} dir="ltr">{money(plan.savingsCents)} (25%)</dd></div><div><dt>{c("effective")}</dt><dd dir="ltr">{money(plan.monthlyEquivalentCents)}</dd></div></>}
   <div><dt>{c("monthlyCredits")}</dt><dd>{number.format(plan.monthlyCredits)}</dd></div>{annual&&<div><dt>{c("termCredits")}</dt><dd>{number.format(plan.termCredits)}</dd></div>}
-  <div><dt>{c("renewal")}</dt><dd>{c(annual?"annualManual":"autoRenew")}</dd></div></dl>{annual&&<small>{c("annualGrant")}</small>}<small>{c("creditTerms")}</small><p className={css.notice}>{c("previewNote")}</p><button type="button" disabled>{c("paymentClosed")}</button><small>{c("noCharge")}</small><a className={css.contact} href={spaceContactHref(lang)}>{studioText(lang,"contact")} →</a></aside></div>
+  <div><dt>{c("renewal")}</dt><dd>{c(annual?"annualManual":"autoRenew")}</dd></div></dl>{annual&&<small>{c("annualGrant")}</small>}<small>{c("creditTerms")}</small><p className={css.notice}>{c("previewNote")}</p><button type="button" disabled>{c("paymentClosed")}</button><small>{c("noCharge")}</small><a className={css.contact} href={spaceContactHref(lang)}>{commerceStudioText(lang,"contact")} →</a></aside></div>
  </div></main>
 }
-export function SpaceDesignContact({lang,allowSend}:{lang:SpaceLanguage;allowSend:boolean}){
+export function SpaceDesignContact({lang,allowSend}:{lang:SpaceCommerceLocale;allowSend:boolean}){
  const [pending,setPending]=useState(false),[notice,setNotice]=useState("");
  const c=(key:Parameters<typeof spaceCreditText>[1])=>spaceCreditText(lang,key);
  async function submit(event:FormEvent<HTMLFormElement>){
@@ -50,6 +48,6 @@ export function SpaceDesignContact({lang,allowSend}:{lang:SpaceLanguage;allowSen
    <label>{c("security")}<input name="verification" required maxLength={40} autoComplete="off" placeholder="CRELAVO"/></label>
    <input aria-hidden="true" className={css.hide} name="website" autoComplete="off" tabIndex={-1}/>
    <button type="submit" disabled={!allowSend||pending}>{pending?"…":c("send")}</button>{notice&&<p role="status">{notice}</p>}
- </form></section><aside className={css.panel}><h2>{studioText(lang,"custom")}</h2><p>{studioText(lang,"customNote")}</p><strong>{c("direct")}</strong><p>support@crelavo.com</p><a href={spaceCreditPreviewHref(lang)} className={css.back}>{studioText(lang,"packages")} →</a></aside></div>
+ </form></section><aside className={css.panel}><h2>{commerceStudioText(lang,"custom")}</h2><p>{commerceStudioText(lang,"customNote")}</p><strong>{c("direct")}</strong><p>support@crelavo.com</p><a href={spaceCreditPreviewHref(lang)} className={css.back}>{commerceStudioText(lang,"packages")} →</a></aside></div>
  </div></main>
 }

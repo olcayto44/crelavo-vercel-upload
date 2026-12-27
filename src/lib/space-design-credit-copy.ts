@@ -1,4 +1,8 @@
-import {spaceLanguages,type SpaceLanguage} from "./space-design-i18n.ts";
+import {spaceLanguages} from "./space-design-i18n.ts";
+import {spaceCommerceExtraCopy,spaceCommerceStudioExtra} from "./space-commerce-extra-copy";
+import {isSpaceExpansionLocale,type SpaceCommerceLocale} from "./space-commerce-locales";
+import {studioText} from "./space-studio-copy";
+const extraLocales=["nl","it","el","ro","az"] as const;
 const rows={
  previewNote:"Proposed packages for review — not yet on sale. Final price, credit amounts and per-output rates require cost and payment verification.|İnceleme için önerilen paketler — henüz satışta değil. Kesin fiyat, kredi miktarı ve üretim başına ücret maliyet ve ödeme doğrulamasından sonra belirlenir.|Vorgeschlagene Pakete zur Prüfung – noch nicht im Verkauf. Preise, Credits und Tarife erst nach Kosten- und Zahlungsprüfung.|Offres proposées à examiner, pas encore en vente. Prix, crédits et tarifs après vérification des coûts et du paiement.|Paquetes propuestos para revisión, aún no a la venta. Precios, créditos y tarifas tras verificar costes y pago.|حزم مقترحة للمراجعة وليست للبيع بعد؛ تعتمد الأسعار والأرصدة والتعرفة على التحقق من التكاليف والدفع.|供审核的拟议套餐，尚未开售。最终价格、积分及生成费率需验证成本与支付。",
  monthly:"Monthly|Aylık|Monatlich|Mensuel|Mensual|شهري|月付",
@@ -57,4 +61,5 @@ const rows={
  direct:"Support email|Destek e-posta adresi|Support-E-Mail|E-mail d’assistance|Correo de soporte|بريد الدعم|支持邮箱",
  back:"Back to Space Design|Mekân Tasarımı sayfasına dön|Zurück zu Space Design|Retour à Space Design|Volver a Space Design|العودة إلى تصميم المساحات|返回空间设计",
 } as const;
-export function spaceCreditText(lang:SpaceLanguage,key:keyof typeof rows){const v=rows[key].split("|");return v[spaceLanguages.indexOf(lang)]||v[0]}
+export function spaceCreditText(lang:SpaceCommerceLocale,key:keyof typeof rows){if(isSpaceExpansionLocale(lang))return spaceCommerceExtraCopy[key][extraLocales.indexOf(lang)];const v=rows[key].split("|");return v[spaceLanguages.indexOf(lang)]||v[0]}
+export function commerceStudioText(lang:SpaceCommerceLocale,key:keyof typeof spaceCommerceStudioExtra){return isSpaceExpansionLocale(lang)?spaceCommerceStudioExtra[key][extraLocales.indexOf(lang)]:studioText(lang,key)}

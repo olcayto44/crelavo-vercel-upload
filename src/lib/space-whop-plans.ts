@@ -13,19 +13,25 @@ export type SpaceWhopPlan=typeof spaceWhopPlans[keyof typeof spaceWhopPlans];
 export function spaceWhopPlanById(id:unknown){return Object.values(spaceWhopPlans).find(p=>p.planId===id)}
 export function isSpaceWhopProduct(id:unknown){return Object.values(spaceWhopPlans).some(p=>p.productId===id)}
 const obj=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
-export function verifySpaceWhopVariant(raw:unknown,plan:SpaceWhopPlan){
+export function inspectSpaceWhopVariant(raw:unknown,plan:SpaceWhopPlan){
  const p=obj(raw),quote=spaceSubscriptionQuote(plan.pack,plan.billing),annual=plan.billing==="annual";
  const owners=[obj(p.account).id,obj(p.company).id,p.account_id,p.company_id].filter(x=>x!=null);
  const products=[obj(p.product).id,p.product_id].filter(x=>x!=null);
  const due=obj(p.initial_price_due),metadata=obj(p.metadata);
- const money=(v:unknown,cents:number)=>typeof v==="number"&&Number.isFinite(v)&&Math.round(v*100)===cents;
- return p.id===plan.planId&&owners.length>0&&owners.every(v=>v===BUSINESS_WHOP_COMPANY_ID)&&products.length>0&&products.every(v=>v===plan.productId)&&p.currency==="usd"&&
-  (p.trial_period_days===0||p.trial_period_days===null)&&metadata.subscription_starts_at==null&&
-  String(metadata.credits_per_month)===String(quote.monthlyCredits)&&
-  due.currency==="usd"&&typeof due.amount==="string"&&/^\d+(?:\.\d{1,2})?$/.test(due.amount)&&money(Number(due.amount),quote.totalCents)&&
-  (annual?p.billing_type==="one_time"&&p.expiration_days===365&&p.billing_period===null&&money(p.initial_price,quote.totalCents)&&money(p.renewal_price,0):
-   p.billing_type==="renewal"&&p.billing_period===30&&p.expiration_days===null&&money(p.initial_price,0)&&money(p.renewal_price,quote.totalCents));
+ const money=(v:unknown,cents:number)=>typeof v==="number"&&Number.isFinite(v)&&Math.abs(v*100-cents)<0.000001;
+ const billTypes=[p.billing_type,p.plan_type].filter(x=>x!=null);
+ return {
+  identity:p.id===plan.planId&&owners.length>0&&owners.every(v=>v===BUSINESS_WHOP_COMPANY_ID)&&products.length>0&&products.every(v=>v===plan.productId),
+  currency:p.currency==="usd",
+  noTrial:p.trial_period_days===0||p.trial_period_days===null,
+  noDeferral:p.metadata!=null&&metadata.subscription_starts_at==null,
+  creditAllowance:String(metadata.credits_per_month)===String(quote.monthlyCredits),
+  dueNow:due.currency==="usd"&&typeof due.amount==="string"&&/^\d+(?:\.\d{1,2})?$/.test(due.amount)&&money(Number(due.amount),quote.totalCents),
+  term:billTypes.length>0&&billTypes.every(x=>x===(annual?"one_time":"renewal"))&&(annual?p.expiration_days===365&&p.billing_period===null:p.billing_period===30&&p.expiration_days===null),
+  price:annual?money(p.initial_price,quote.totalCents)&&money(p.renewal_price,0):money(p.initial_price,0)&&money(p.renewal_price,quote.totalCents)
+ };
 }
+export function verifySpaceWhopVariant(raw:unknown,plan:SpaceWhopPlan){return Object.values(inspectSpaceWhopVariant(raw,plan)).every(Boolean)}
 // Pure UTC schedule for a verified paid term. Persist grants with UNIQUE(payment_id, installment).
 // Monthly renewals require a new verified payment. Annual access is exactly 365 days;
 // 12 allocations, one at payment and every 30 days thereafter. No rollover decision here.

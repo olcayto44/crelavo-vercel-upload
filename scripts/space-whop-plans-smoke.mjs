@@ -26,3 +26,15 @@ for(const plan of Object.values(spaceWhopPlans)){
 for(const p of Object.values(businessWhopPlans)){assert(!spaceWhopPlanById(p.planId));assert(!isSpaceWhopProduct(p.productId));}
 assert.throws(()=>spaceGrantSchedule(spaceWhopPlans.starter_monthly,"not-a-date"));
 console.log("PASS: 6 plans, 6 disjoint Business plans, pricing/trial/currency/identity failures, 1/12 installment schedule; checkout disabled");
+const {readSpacePlan}=await import("../src/lib/space-whop-plan-read.ts");
+const plan=spaceWhopPlans.starter_monthly;
+const fixture={id:plan.planId,company:{id:BUSINESS_WHOP_COMPANY_ID},product:{id:plan.productId},currency:"usd",plan_type:"renewal",billing_period:30,expiration_days:null,initial_price:0,renewal_price:19,trial_period_days:null,initial_price_due:{currency:"usd",amount:"19.00"},metadata:{credits_per_month:"1500",private:"DO_NOT_RETURN"}};
+const calls=[];
+const mock=async(url,init)=>{calls.push([url,init.next.revalidate]);return url.includes("/variants/")?new Response("private upstream body",{status:404}):Response.json(fixture)};
+const result=await readSpacePlan(plan,"test-secret",mock);
+assert.equal(result.verified,true);assert.equal(result.checkoutEnabled,false);assert.equal(calls.length,2);
+assert(calls.every(c=>c[1]===300));assert(!JSON.stringify(result).includes("DO_NOT_RETURN"));assert(!JSON.stringify(result).includes("test-secret"));
+const missing=await readSpacePlan(plan,"test-secret",async()=>Response.json({...fixture,initial_price_due:undefined,trial_period_days:1}));
+assert.equal(missing.verified,false);assert(missing.attempts.every(a=>a.checks?.dueNow===false&&a.checks?.noTrial===false));
+assert(!verifySpaceWhopVariant({...fixture,billing_type:"one_time"},plan));
+console.log("PASS: versioned fallback, strict missing evidence, conflicts, no upstream data leakage");
