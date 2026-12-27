@@ -20,9 +20,10 @@ for(const plan of Object.values(spaceWhopPlans)){
  for(const change of [{status:"trialing"},{payment_collection_paused:true},{canceled_at:now},{current_period_end:starts},{user:{...user,id:"another"}},...(annual?[{expires_at:null}]:[{cancel_at_period_end:true}])])assert(!verifySpaceMembership({...membership,...change},p,email,now).ok,JSON.stringify(change));
  const checkout={id:"ch_fixture",company_id:company,metadata:{crelavo_space_binding_id:binding},purchase_url:"https://whop.com/checkout/"+plan.planId+"?session=ch_fixture",plan:{id:plan.planId,currency:"usd",trial_period_days:null,billing_type:annual?"one_time":"renewal",billing_period:annual?null:30,expiration_days:annual?365:null,initial_price:annual?price:0,renewal_price:annual?0:price}};
  assert.equal(verifySpaceCheckoutResponse(checkout,prepared).checkoutId,"ch_fixture");
- for(const change of [{purchase_url:"https://example.com/checkout/"+plan.planId},{metadata:{}},{company_id:"wrong"},{plan:{...checkout.plan,trial_period_days:1}},{plan:{...checkout.plan,renewal_price:1}},{plan:{...checkout.plan,currency:"eur"}}])assert.throws(()=>verifySpaceCheckoutResponse({...checkout,...change},prepared));
+ for(const change of [{purchase_url:"https://example.com/checkout/"+plan.planId}, {purchase_url:checkout.purchase_url+"&session=ch_other"},{purchase_url:checkout.purchase_url+"&session=ch_fixture"},{purchase_url:checkout.purchase_url+"#fragment"},{purchase_url:checkout.purchase_url.replace("https://","https://user@")},{metadata:{}},{company_id:"wrong"},{plan:{...checkout.plan,trial_period_days:1}},{plan:{...checkout.plan,renewal_price:1}},{plan:{...checkout.plan,currency:"eur"}}])assert.throws(()=>verifySpaceCheckoutResponse({...checkout,...change},prepared));
  let calls=0;const mock=async(url,init)=>{calls++;assert.equal(init.method,"POST");assert.equal(JSON.parse(init.body).metadata.crelavo_space_binding_id,binding);return Response.json(checkout)};
  await assert.rejects(createSpaceCheckoutOnce(plan.planId,binding,"test",async()=>false,mock));assert.equal(calls,0);
  assert.equal((await createSpaceCheckoutOnce(plan.planId,binding,"test",async()=>true,mock)).checkoutId,"ch_fixture");assert.equal(calls,1);
 }
 console.log("PASS: 6 payment/membership and checkout fixtures, renewal, wrong account/currency/amount/trial/refund/expiry/destination, durable claim before provider call.");
+
