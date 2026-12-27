@@ -1,7 +1,7 @@
 import "server-only";
 import {supabaseAdmin} from "@/lib/supabase";
 import {z} from "zod";
-import {spaceObject as obj,spacePaymentPlan,verifySpacePayment,verifySpaceMembership} from "@/lib/space-whop-payment-proof";
+import {spaceObject as obj,spacePaymentPlan,verifySpacePayment,verifySpaceMembership,spaceProviderCatalogReference} from "@/lib/space-whop-payment-proof";
 import {whopReversalNoticeExists} from "@/lib/whop-reversal-notice";
 export function liveSpaceLedger(){return process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"}
 export function liveSpaceCheckout(){return liveSpaceLedger()&&process.env.SPACE_DESIGN_CHECKOUT_ENABLED==="true"&&process.env.SPACE_DESIGN_COMMERCIAL_ENABLED==="true"&&process.env.SPACE_DESIGN_GENERATE_ENABLED==="true"&&!!process.env.WHOP_API_KEY?.trim()}
@@ -50,13 +50,13 @@ export async function holdSpaceEvent(eventId:string,event:string,paymentId:strin
  const r=await supabaseAdmin().rpc("space_billing_hold",{p_event_id:eventId,p_event:event,p_payment:paymentId,p_membership:membershipId});
  return !r.error;
 }
-// A sparse signed adverse event can omit product/plan. Resolve it on the provider,
-// rather than allowing a Space membership to fall through to Studio expiry logic.
+// Sparse signed events require confirmed provider identity and catalogue before
+// they can fall through to legacy processing.
 export async function spaceBillingProviderReference(paymentId:string|null,membershipId:string|null){
  if(!liveSpaceLedger())return false;
  const key=process.env.WHOP_API_KEY?.trim();if(!key)throw Error("provider_lookup_unavailable");
- const raw=paymentId&&pay.safeParse(paymentId).success?await readWhop("payments",paymentId,key):membershipId&&mem.safeParse(membershipId).success?await readWhop("memberships",membershipId,key):null;
- if(!raw)return false;
- const {isSpaceWhopProduct,spaceWhopPlanById}=await import("./space-whop-plans");
- return [obj(raw.plan).id,obj(raw.variant).id,raw.plan_id,raw.variant_id].some(x=>!!spaceWhopPlanById(x))||[obj(raw.product).id,raw.product_id].some(isSpaceWhopProduct);
+ const id=paymentId&&pay.safeParse(paymentId).success?paymentId:membershipId&&mem.safeParse(membershipId).success?membershipId:null;
+ if(!id)throw Error("provider_reference_unconfirmed");
+ const raw=await readWhop(id===paymentId?"payments":"memberships",id,key);
+ return spaceProviderCatalogReference(raw,id);
 }

@@ -27,3 +27,32 @@ for(const plan of Object.values(spaceWhopPlans)){
 }
 console.log("PASS: 6 payment/membership and checkout fixtures, renewal, wrong account/currency/amount/trial/refund/expiry/destination, durable claim before provider call.");
 
+
+const {spaceWebhookCatalog,resolveSpaceWebhookScope,spaceProviderCatalogReference}=await import("../src/lib/space-whop-payment-proof.ts");
+for(const plan of Object.values(spaceWhopPlans)){
+ const direct=[{plan:{id:plan.planId}},{plan_id:"plan_other",variant_id:plan.planId},{product_id:plan.productId},{product:{id:"prod_other"},product_id:plan.productId},{membership:{plan:{id:plan.planId}}},{member:{product_id:plan.productId}}];
+ for(const hint of direct){
+  assert(spaceWebhookCatalog(hint).isSpace);
+  const forbidden=async()=>{throw Error("unexpected_lookup")};
+  for(const event of ["payment.succeeded","refund.created","dispute.created","payment.failed","membership.deactivated","membership.activated"])
+   assert(await resolveSpaceWebhookScope(event,spaceWebhookCatalog(hint),paymentId,membershipId,forbidden,forbidden));
+ }
+ assert(spaceProviderCatalogReference({id:paymentId,plan_id:plan.planId},paymentId));
+}
+let calls=[];
+const known=async(...ids)=>{calls.push(["known",...ids]);return false};
+const provider=async(...ids)=>{calls.push(["provider",...ids]);return true};
+const sparse=spaceWebhookCatalog({id:paymentId}),foreign=spaceWebhookCatalog({plan_id:"plan_foreign"});
+for(const event of ["payment.succeeded","refund.created","dispute.created","payment.failed","membership.deactivated"]){
+ calls=[];assert(await resolveSpaceWebhookScope(event,sparse,paymentId,membershipId,known,provider));
+ assert.deepEqual(calls,[["known",paymentId,membershipId],["provider",paymentId,membershipId]]);
+ await assert.rejects(resolveSpaceWebhookScope(event,sparse,paymentId,membershipId,known,async()=>{throw Error("provider_unavailable")}),/provider_unavailable/);
+ calls=[];assert(await resolveSpaceWebhookScope(event,sparse,paymentId,membershipId,async()=>true,provider));assert.equal(calls.length,0);
+}
+calls=[];assert(!await resolveSpaceWebhookScope("payment.succeeded",foreign,paymentId,membershipId,known,provider));assert.equal(calls.length,0);
+calls=[];assert(!await resolveSpaceWebhookScope("refund.created",foreign,paymentId,membershipId,known,provider));assert.deepEqual(calls,[["known",paymentId,membershipId]]);
+calls=[];assert(!await resolveSpaceWebhookScope("payment.succeeded",sparse,null,null,known,provider));assert.equal(calls.length,0);
+assert(!spaceProviderCatalogReference({id:paymentId,plan_id:"plan_foreign"},paymentId));
+assert.throws(()=>spaceProviderCatalogReference({id:"pay_wrong",plan_id:Object.values(spaceWhopPlans)[0].planId},paymentId),/provider_reference_mismatch/);
+assert.throws(()=>spaceProviderCatalogReference({id:paymentId},paymentId),/provider_catalog_unconfirmed/);
+console.log("PASS: six Space plans, nested/conflicting hints, sparse paid/adverse events, known reference, provider failure, foreign payment isolation and provider response identity");

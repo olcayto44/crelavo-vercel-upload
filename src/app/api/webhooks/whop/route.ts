@@ -1,7 +1,7 @@
 import {holdSpaceEvent,reconcileSpacePaid,spaceBillingKnownReference,spaceBillingProviderReference} from "@/lib/space-managed-billing";
 import {whopOriginalPaymentId} from "@/lib/whop-payment-state";
 import {recordWhopReversalNotice} from "@/lib/whop-reversal-notice";
-import {spaceWhopPlanById,isSpaceWhopProduct} from "@/lib/space-whop-plans";
+import {spaceWebhookCatalog,resolveSpaceWebhookScope} from "@/lib/space-whop-payment-proof";
 import {businessWhopPlanById} from "@/lib/business-whop-plans";
 import {liveBusiness,reconcileManagedPayment,holdManagedAdverseEvent} from "@/lib/business-managed-billing";
 import {recordNewWhopNetObservation} from "@/lib/whop-net-credit-observation";
@@ -645,21 +645,15 @@ export async function POST(request: Request) {
     const webhookId = request.headers.get("webhook-id") ?? paymentId(payment) ?? event;
 
     // Space subscriptions must never reach the legacy Studio credit wallet.
-    const spacePlan=spaceWhopPlanById(planIdFromPayment(payment))??spaceWhopPlanById(firstString(nestedString(payment,["variant","id"]),payment.variant_id));
-    const spaceProduct=firstString(nestedString(payment,["product","id"]),payment.product_id);
+    const spaceCatalog=spaceWebhookCatalog(payment,eventData(payload)),spacePlan=spaceCatalog.plan;
     const spacePayment=whopOriginalPaymentId(payment),spaceMember=membershipId(payment)||null;
     const spaceAdverse=["refund.created","dispute.created","payment.failed","membership.deactivated"].includes(event);
     if(event==="refund.created"||event==="dispute.created"){
       try{await recordWhopReversalNotice(webhookId,event,spacePayment)}catch{return Response.json({received:false},{status:503})}
     }
-    let isSpace=!!spacePlan||isSpaceWhopProduct(spaceProduct);
-    if(!isSpace&&spaceAdverse&&(spacePayment||spaceMember)){
-      try{
-        isSpace=await spaceBillingKnownReference(spacePayment,spaceMember);
-        if(!isSpace&&!planIdFromPayment(payment)&&!firstString(nestedString(payment,["variant","id"]),payment.variant_id)&&!spaceProduct)
-          isSpace=await spaceBillingProviderReference(spacePayment,spaceMember);
-      }catch{return Response.json({received:false},{status:503})}
-    }
+    let isSpace:boolean;
+    try{isSpace=await resolveSpaceWebhookScope(event,spaceCatalog,spacePayment,spaceMember,spaceBillingKnownReference,spaceBillingProviderReference)}
+    catch{return Response.json({received:false},{status:503})}
     if(isSpace){
       if(!spacePayment&&!spaceMember)return Response.json({received:false},{status:400});
       const saved=await supabaseAdmin().from("payment_provider_events").upsert({
