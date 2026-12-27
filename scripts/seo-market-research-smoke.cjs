@@ -188,7 +188,7 @@ console.log("PASS complete GEO comparison source index, all published locale var
  const {targetComparisonSlugs,comparisonLocales,getLocalComparison,publishedComparisonRoutes}=load("src/lib/localized-category-comparisons.ts");
  assert.equal(new Set(Object.values(comparisonGroups).flat()).size,targetComparisonSlugs.length);
  for(const slug of targetComparisonSlugs){assert(comparisonGroup(slug),slug);assert(workflowPeers(slug).length>=5);assert(workflowPeers(slug).every(peer=>targetComparisonSlugs.includes(peer)));}
- for(const locale of ["en",...comparisonLocales])for(const slug of ["runway-alternative","kling-alternative","synthesia-alternative","heygen-alternative","higgsfield-alternative","pollo-ai-alternative","openart-alternative","pixelcut-alternative","pebblely-alternative","claid-ai-alternative","flair-ai-alternative","photoroom-alternative"]){const guide=workflowCopy(locale,slug),dest=workflowDestination(locale,slug);assert(guide?.fit&&guide.cost&&dest?.path&&!dest.path.includes("business"));if(locale!=="en")assert(getLocalComparison(locale,slug)?.approved);}
+ for(const locale of ["en",...comparisonLocales])for(const slug of ["capcut-alternative","descript-alternative","invideo-alternative","kapwing-alternative","pictory-alternative","veed-alternative","runway-alternative","kling-alternative","synthesia-alternative","heygen-alternative","higgsfield-alternative","pollo-ai-alternative","openart-alternative","pixelcut-alternative","pebblely-alternative","claid-ai-alternative","flair-ai-alternative","photoroom-alternative"]){const guide=workflowCopy(locale,slug),dest=workflowDestination(locale,slug);assert(guide?.fit&&guide.cost&&dest?.path&&!dest.path.includes("business"));if(locale!=="en")assert(getLocalComparison(locale,slug)?.approved);}
  assert.equal(workflowDestination("tr","heygen-alternative").path,"/tr/yapay-zeka-avatar-olusturucu");assert.equal(workflowDestination("az","heygen-alternative").locale,"az");assert(categoryComparisonSlugsForPath("/products/ai-product-photography").includes("pixelcut-alternative"));
  assert.equal(publishedComparisonRoutes().length,targetComparisonSlugs.length*comparisonLocales.length);
  console.log("PASS workflow-specific comparison groups, localized destinations and reciprocal category links");
@@ -207,3 +207,23 @@ const {expandedCreativeProfiles,expandedCreativeSeeds}=load("src/lib/creative-ca
 const {workflowLocaleProfiles,workflowLocaleSeeds}=load("src/lib/creative-workflow-locales.ts");assert.equal(workflowLocaleProfiles.length,49);for(const p of workflowLocaleProfiles){assert.equal(seoTarget(p.title,p.locale),"/"+p.locale+"/"+p.slug);assert.equal(marketCategoryAlternates(p.id)[p.locale],"/"+p.locale+"/"+p.slug);assert.ok(!isRetiredCategory(p.id));assert.ok(workflowLocaleSeeds(p.locale).includes(p.title));assert.ok(seoSeeds(p.locale,"workflow-studio").includes(p.title));assert.ok(seoSeeds(p.locale,"expanded-studio").includes(p.title));}console.log("PASS 49 localized creative workflow routes and editorial keyword targets");
 
 const {finalCategoryProfiles,finalCategorySeeds}=load("src/lib/final-category-locales.ts");assert.equal(finalCategoryProfiles.length,112);for(const p of finalCategoryProfiles){assert.equal(seoTarget(p.title,p.locale),"/"+p.locale+"/"+p.slug);assert.equal(marketCategoryAlternates(p.id)[p.locale],"/"+p.locale+"/"+p.slug);assert.ok(!isRetiredCategory(p.id));assert.ok(finalCategorySeeds(p.locale).includes(p.title));assert.ok(seoSeeds(p.locale,"final-studio").includes(p.title));assert.ok(seoSeeds(p.locale,"expanded-studio").includes(p.title));}for(const id of Object.keys(load("src/lib/category-public-routes.ts").categoryPublicPaths).filter(id=>!isRetiredCategory(id)))for(const l of ["nl","it","el","ro","az","ar","es"])assert.ok(marketCategoryAlternates(id)[l],id+" "+l);console.log("PASS 112 final localized category discovery routes; all 32 non-retired category IDs covered in seven expansion locales");
+
+{
+ const {editorComparisonSlugs}=load("src/lib/editor-comparison-copy.ts");
+ const {workflowDestination,categoryComparisonSlugsForPath}=load("src/lib/comparison-workflow-routes.ts");
+ const {categoryLanguagePaths}=load("src/lib/category-global-content.ts");
+ const {comparisonLocales,getLocalComparison,publishedComparisonRoutes}=load("src/lib/localized-category-comparisons.ts");
+ const {getAlternativePage}=load("src/lib/all-alternative-pages.ts");
+ assert.equal(publishedComparisonRoutes().filter(r=>editorComparisonSlugs.includes(r.slug)).length,66);
+ for(const slug of editorComparisonSlugs){
+  const editing=!["invideo-alternative","pictory-alternative"].includes(slug);
+  const category=editing?"video_tools":"video";
+  assert(getAlternativePage(slug).h2Sections[0].body.includes(getAlternativePage(slug).competitor)||getAlternativePage(slug).h2Sections[0].body.length>100);
+  for(const locale of ["en",...comparisonLocales]){
+   const destination=workflowDestination(locale,slug);assert(destination&&Object.values(categoryLanguagePaths(category)).includes(destination.path));
+   assert(categoryComparisonSlugsForPath(destination.path).includes(slug));
+   if(locale!=="en")assert(getLocalComparison(locale,slug)?.approved);
+  }
+ }
+ console.log("PASS 66 new video editing and script-video routes with correct workflow destinations");
+}

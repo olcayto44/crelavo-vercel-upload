@@ -1,3 +1,4 @@
+import {editorWorkflowCopy} from "./editor-comparison-copy";
 // Workflow groups differentiate comparison intent; all slugs already published.
 export const comparisonGroups={
   "avatar": [
@@ -5,11 +6,14 @@ export const comparisonGroups={
     "heygen"
   ],
   "video": [
+    "invideo",
+    "pictory",
     "runway",
     "kling",
     "higgsfield",
     "pollo-ai"
   ],
+  "video-edit": ["capcut","descript","kapwing","veed"],
   "image": [
     "openart"
   ],
@@ -83,7 +87,7 @@ export const comparisonGroups={
 } as const;
 export type ComparisonGroup=keyof typeof comparisonGroups;
 export function comparisonGroup(slug:string):ComparisonGroup|undefined{return (Object.keys(comparisonGroups) as ComparisonGroup[]).find(group=>Array.from<string>(comparisonGroups[group]).some(id=>id+"-alternative"===slug));}
-const nearby:Record<ComparisonGroup,readonly ComparisonGroup[]>={avatar:["ad-video","video"],video:["image","avatar","ad-video"],image:["video","product-image"],"product-image":["image","ad-video"],"ad-video":["creator","video","product-image"],creator:["ad-video","agency"],agency:["creator","ad-video"],"space-visual":["space-staging","space-plan"],"space-plan":["space-visual","space-staging"],"space-staging":["space-visual","space-plan"]};
+const nearby:Record<ComparisonGroup,readonly ComparisonGroup[]>={avatar:["ad-video","video"],video:["image","avatar","ad-video","video-edit"],"video-edit":["video","ad-video"],image:["video","product-image"],"product-image":["image","ad-video"],"ad-video":["creator","video","product-image"],creator:["ad-video","agency"],agency:["creator","ad-video"],"space-visual":["space-staging","space-plan"],"space-plan":["space-visual","space-staging"],"space-staging":["space-visual","space-plan"]};
 export function workflowPeers(slug:string):string[]{const group=comparisonGroup(slug);if(!group)return [];return [group,...nearby[group]].flatMap(g=>Array.from<string>(comparisonGroups[g]).map(id=>id+"-alternative")).filter(s=>s!==slug);}
 const copy={
   "en": {
@@ -340,7 +344,7 @@ const copy={
   }
 } as const;
 export type WorkflowLocale=keyof typeof copy;
-export type SelfServeGroup="avatar"|"video"|"image"|"product-image";
-export function selfServeGroup(slug:string):SelfServeGroup|undefined{const group=comparisonGroup(slug);return group==="avatar"||group==="video"||group==="image"||group==="product-image"?group:undefined;}
-export function workflowCopy(locale:WorkflowLocale,slug:string){const group=selfServeGroup(slug);if(!group)return undefined;const [label,fit]=copy[locale][group];return {group,label,fit,cost:copy[locale].cost,more:copy[locale].more};}
+export type SelfServeGroup="avatar"|"video"|"video-edit"|"image"|"product-image";
+export function selfServeGroup(slug:string):SelfServeGroup|undefined{const group=comparisonGroup(slug);return group==="avatar"||group==="video"||group==="video-edit"||group==="image"||group==="product-image"?group:undefined;}
+export function workflowCopy(locale:WorkflowLocale,slug:string){const group=selfServeGroup(slug);if(!group)return undefined;const [label,fit]=group==="video-edit"?editorWorkflowCopy[locale]:copy[locale][group];return {group,label,fit,cost:copy[locale].cost,more:copy[locale].more};}
 export function workflowRelatedLabel(locale:WorkflowLocale){return copy[locale].related;}
