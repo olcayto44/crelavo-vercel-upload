@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AdminLogoutButton } from "@/components/AdminLoginPanel";
 import { AdminNotificationBell } from "@/components/AdminNotificationBell";
 import { AdminSidebarAlert } from "@/components/AdminSidebarAlert";
-import { adminMenu, adminMenuGroups } from "@/lib/admin";
+import { adminMenu, adminMenuGroups, adminDailyHrefs } from "@/lib/admin";
 import styles from "./AdminShell.module.css";
 
 function isActiveAdminHref(pathname: string, href: string) {
@@ -30,6 +30,9 @@ export function AdminShell({ children, title, description }: { children: React.R
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const term = menuQuery.trim().toLocaleLowerCase("tr-TR");
   const filteredMenu = adminMenu.filter(item => !term || (item.label + " " + (menuLabels[item.href] || "") + " " + item.group + " " + (groupLabels[item.group] || "")).toLocaleLowerCase("tr-TR").includes(term));
+  const daily = adminDailyHrefs.flatMap(href => filteredMenu.filter(item => item.href === href));
+  const dailySet = new Set<string>(adminDailyHrefs);
+  const renderLink = (item: (typeof adminMenu)[number]) => <Link className={isActiveAdminHref(pathname, item.href) ? "active" : undefined} aria-current={isActiveAdminHref(pathname, item.href) ? "page" : undefined} key={item.href} href={item.href} onClick={() => setMobileNavigation(false)}>{item.label}</Link>;
   return <main className={"container section admin-shell-layout " + styles.layout}>
     <div className="nav admin-topbar" style={{ paddingTop: 0 }}>
       <Link className="logo" href="/admin"><span className="logo-mark" aria-hidden="true">▶</span><span>Crelavo Admin</span></Link>
@@ -39,14 +42,15 @@ export function AdminShell({ children, title, description }: { children: React.R
       <aside className={"admin-sidebar-card " + (!mobileNavigation ? styles.sidebarCollapsed : "")}>
         <div className={styles.sidebarHeading}><span>Yönetim</span><button type="button" className={styles.mobileToggle} aria-controls="admin-navigation" aria-expanded={mobileNavigation} onClick={() => setMobileNavigation(value => !value)}>{mobileNavigation ? "Menüyü kapat" : "Menüyü aç"}</button></div>
         <AdminSidebarAlert />
-        <label className={styles.navSearch}><span>Menüde ara</span><input type="search" maxLength={100} value={menuQuery} onChange={event => setMenuQuery(event.target.value)} placeholder="Üyeler, finance, SEO…" /></label>
+        <label className={styles.navSearch}><span>Menüde ara</span><input type="search" maxLength={100} value={menuQuery} onChange={event => setMenuQuery(event.target.value)} placeholder="Üyeler, finans, SEO…" /></label>
         <nav id="admin-navigation" aria-label="Admin bölümleri">
+          {daily.length > 0 && <details className={"admin-menu-group " + styles.dailyGroup} key={"daily"+pathname+Boolean(term)} open><summary>Günlük işlemler<span className={styles.groupCount}>{daily.length}</span></summary>{daily.map(renderLink)}</details>}
           {adminMenuGroups.map(group => {
-            const items = filteredMenu.filter(item => item.group === group);
+            const items = filteredMenu.filter(item => item.group === group && !dailySet.has(item.href));
             if (!items.length) return null;
             return <details className="admin-menu-group" key={group + pathname + Boolean(term)} open={Boolean(term) || items.some(item => isActiveAdminHref(pathname, item.href))}>
               <summary>{groupLabels[group] || group}<span className={styles.groupCount}>{items.length}</span></summary>
-              {items.map(item => <Link className={isActiveAdminHref(pathname, item.href) ? "active" : undefined} aria-current={isActiveAdminHref(pathname, item.href) ? "page" : undefined} key={item.href} href={item.href} onClick={() => setMobileNavigation(false)}>{item.label}</Link>)}
+              {items.map(renderLink)}
             </details>;
           })}
           {filteredMenu.length === 0 && <p className={styles.noMenuResults}>Eşleşen bölüm yok.</p>}
