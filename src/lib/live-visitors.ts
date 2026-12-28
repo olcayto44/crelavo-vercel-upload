@@ -195,7 +195,7 @@ export function getLiveVisitorSnapshot() {
 export async function getPersistedLiveVisitorSnapshot() {
   const cutoff = new Date(Date.now() - ACTIVE_WINDOW_MS).toISOString();
   const supabase = supabaseAdmin();
-  const [{ data, error }, { data: presenceRows }] = await Promise.all([
+  const [{ data, error }, { data: presenceRows, error: presenceError }] = await Promise.all([
     supabase.from("visitor_sessions")
       .select("anonymous_id, first_seen_at, last_seen_at, current_path, current_title, first_touch_path, landing_path, referrer, utm_source, utm_medium, utm_campaign, utm_term, utm_content, source, country")
       .gte("last_seen_at", cutoff)
@@ -208,7 +208,7 @@ export async function getPersistedLiveVisitorSnapshot() {
       .limit(MAX_RECORDS)
   ]);
 
-  if (error && !presenceRows?.length) return getLiveVisitorSnapshot();
+  if (error || presenceError) return {...getLiveVisitorSnapshot(), verified:false as const};
 
   const records: LiveVisitorRecord[] = (data ?? []).map((row) => ({
     sessionId: sanitizeText(row.anonymous_id),
@@ -257,5 +257,5 @@ export async function getPersistedLiveVisitorSnapshot() {
     const existing = combined.get(record.sessionId);
     if (!existing || record.lastSeenAt > existing.lastSeenAt) combined.set(record.sessionId, record);
   }
-  return snapshotFromRecords([...combined.values()]);
+  return {...snapshotFromRecords([...combined.values()]), verified:true as const};
 }
