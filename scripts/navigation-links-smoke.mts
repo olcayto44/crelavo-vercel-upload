@@ -26,6 +26,7 @@ const seeds = [
 type FetchResult = {
   status: number;
   body: string;
+  location?: string;
 };
 
 function fetchPath(path: string): Promise<FetchResult> {
@@ -36,9 +37,10 @@ function fetchPath(path: string): Promise<FetchResult> {
       res.on("data", (chunk) => {
         body += chunk;
       });
-      res.on("end", () => resolve({ status: res.statusCode ?? 0, body }));
+      res.on("end", () => resolve({ status: res.statusCode ?? 0, body, location: res.headers.location }));
     });
     req.on("error", (error) => resolve({ status: 0, body: String(error) }));
+    req.setTimeout(12_000, () => req.destroy(new Error("Navigation request timeout")));
     req.end();
   });
 }
@@ -98,9 +100,9 @@ function cleanHref(input: string) {
     if (href.startsWith("mailto:")) return null;
     if (href.startsWith("tel:")) return null;
     if (href.startsWith("javascript:")) return null;
-    if (href.startsWith("http")) {
-      const url = new URL(href);
-      if (url.hostname !== "localhost" && !url.hostname.includes("clipora")) return null;
+    if (href.startsWith("http") || href.startsWith("//")) {
+      const url = new URL(href, "https://www.crelavo.com");
+      if (!["localhost", "127.0.0.1", "crelavo.com", "www.crelavo.com"].includes(url.hostname)) return null;
       href = `${url.pathname}${url.search}`;
     }
     if (!href.startsWith("/")) return null;
@@ -110,15 +112,36 @@ function cleanHref(input: string) {
   }
 }
 
+async function checkTarget(path: string): Promise<FetchResult> {
+  const visited = new Set<string>();
+  let current = path;
+  for (let hop = 0; hop <= 8; hop++) {
+    if (visited.has(current)) return { status: 508, body: "redirect loop" };
+    visited.add(current);
+    const result = await fetchPath(current);
+    if (result.status < 300 || result.status >= 400) return result;
+    if (!result.location) return { status: 502, body: "redirect missing destination" };
+    const location = new URL(result.location, "https://www.crelavo.com" + current);
+    const internal = cleanHref(location.href);
+    if (!internal) {
+      // External checkout or identity targets are not contacted by this audit.
+      return location.protocol === "https:" ? result : { status: 502, body: "unsafe redirect" };
+    }
+    current = internal;
+  }
+  return { status: 508, body: "too many redirects" };
+}
 try {
   await ensureServer();
 
   const found = new Map<string, Set<string>>();
 
+  const badSeeds: { target: string; status: number; from: string[] }[] = [];
   for (const seed of seeds) {
-    const result = await fetchPath(seed);
+    const result = await checkTarget(seed);
     console.log(`SEED ${result.status} ${seed}`);
-    const hrefRegex = /href=["']([^"']+)["']/g;
+    if (result.status < 200 || result.status >= 400) badSeeds.push({target:seed,status:result.status,from:["seed"]});
+    const hrefRegex = /<a\b[^>]*\bhref=["']([^"']+)["']/gi;
     let match: RegExpExecArray | null;
     while ((match = hrefRegex.exec(result.body))) {
       const href = cleanHref(match[1]);
@@ -130,10 +153,10 @@ try {
   }
 
   const targets = [...found.keys()].sort();
-  const bad: { target: string; status: number; from: string[] }[] = [];
+  const bad: { target: string; status: number; from: string[] }[] = [...badSeeds];
 
   for (const target of targets) {
-    const result = await fetchPath(target);
+    const result = await checkTarget(target);
     const ok = result.status >= 200 && result.status < 400;
     const from = [...(found.get(target) ?? [])];
     if (!ok) bad.push({ target, status: result.status, from });
