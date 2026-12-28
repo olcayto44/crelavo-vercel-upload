@@ -88,11 +88,7 @@ try{
  console.log("PASS 10 expanded Business/Space pages: desktop and mobile language and package navigation");
 }finally{await headerMobile.close();}
 const {seoIntentGuides}=load("src/lib/seo-intent-guides.ts");
-if(Object.keys(seoIntentGuides).length!==33)throw Error("Unexpected search intent guide scope");
-for(const [path,guide] of Object.entries(seoIntentGuides)){
- if(!guide.title.trim()||!guide.intro.trim()||guide.steps.length!==3||guide.steps.some(([heading,body])=>!heading.trim()||!body.trim()))throw Error("Incomplete editorial guide "+path);
- if(new Set(guide.links.map(([,url])=>url)).size!==guide.links.length||guide.links.some(([label,url])=>!label.trim()||url===path||!url.startsWith("/")))throw Error("Duplicate, self or external guide link "+path);
-}
+if(Object.keys(seoIntentGuides).length!==35)throw Error("Unexpected search intent guide scope");
 for(const [path,guide] of Object.entries(seoIntentGuides)){
  if(!guide.title.trim()||!guide.intro.trim()||guide.steps.length!==3||guide.steps.some(([heading,body])=>!heading.trim()||!body.trim()))throw Error("Incomplete editorial guide "+path);
  if(new Set(guide.links.map(([,url])=>url)).size!==guide.links.length||guide.links.some(([label,url])=>!label.trim()||url===path||!url.startsWith("/")))throw Error("Duplicate, self or external guide link "+path);
@@ -106,7 +102,7 @@ for(const [path,guide] of Object.entries(seoIntentGuides)){
  const hrefs=await section.locator("a[href]").evaluateAll(links=>links.map(link=>link.getAttribute("href")));
  if(guide.links.some(([,url])=>!hrefs.includes(url)))throw Error("Missing guide link "+path);
 }
-console.log("PASS 33 rendered multilingual guides and canonical internal links");
+console.log("PASS "+Object.keys(seoIntentGuides).length+" rendered multilingual guides and canonical internal links");
 const seoMobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,userAgent:"Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"});
 const seoMobilePage=await seoMobile.newPage();
 const seoPriority=["/etsy-sellers","/tr/etsy-saticilari","/","/tr/cubuk-adam-animasyonu","/ai-video-generator","/tr/yapay-zeka-video-uretici","/products/ai-product-photography","/tr/yapay-zeka-urun-fotografi","/ai-product-video-generator","/products/video-tools","/products/avatar","/products/lip-sync","/ai-website-builder","/zh/ai-video-generator","/ar/text-to-video","/alternatives/best-ecommerce-video-creation-tools","/alternatives/best-ai-product-video-generators","/ai-website-builder-for-ecommerce"];
