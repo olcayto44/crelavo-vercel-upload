@@ -8,6 +8,9 @@ import {localizedEuropePages} from "@/lib/localized-europe-pages";
 import {parseModelPath,modelLocales,modelPath,modelLanguageTags} from "@/lib/public-model-routes";
 function rememberLanguage(lang:string){try{localStorage.setItem("clipora_language",lang);window.dispatchEvent(new CustomEvent("clipora-language-change",{detail:lang}));}catch{}}
 export function LanguagePageLinks(){const pathname=usePathname()||"/";
+if(pathname==="/pricing"||pathname==="/tr/pricing"){
+ return <><Link href="/pricing" hrefLang="en-US" lang="en" title="English" aria-current={pathname==="/pricing"?"page":undefined} onClick={()=>rememberLanguage("en")}>EN</Link><Link href="/tr/pricing" hrefLang="tr-TR" lang="tr" title="Türkçe" aria-label="Türkçe" aria-current={pathname==="/tr/pricing"?"page":undefined} onClick={()=>rememberLanguage("tr")}>TR</Link></>;
+}
 if(pathname==="/business" || pathname.endsWith("/ecommerce-creative-packages")){
   return <>{supportedLanguages.map(({code,label,shortLabel}) =>
     <a key={code} lang={code} hrefLang={code} title={label} aria-label={label}
