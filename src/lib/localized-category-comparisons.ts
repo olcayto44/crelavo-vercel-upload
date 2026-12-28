@@ -1,3 +1,4 @@
+import {guideSlugs} from "./decision-guides";
 import {commerceComparisonSlugs,commerceComparisonCopy} from "./commerce-comparison-copy";
 import {otherComparisonSlugs,otherComparisonCopy} from "./other-competitor-comparison-copy";
 import {editorComparisonSlugs,editorComparisonCopy} from "./editor-comparison-copy";
@@ -349,3 +350,6 @@ export function comparisonAlternates(slug:string):Record<string,string>|undefine
  if(!locales.length)return undefined;
  return {en:comparisonPath("en",slug),...Object.fromEntries(locales.map(locale=>[locale,comparisonPath(locale,slug)])),"x-default":comparisonPath("en",slug)};
 }
+
+// Guides remain separate from named-product registry and metrics.
+export function localizedAlternativeRouteSlugs(locale:ComparisonLocale){return [...targetComparisonSlugs.filter(slug=>Boolean(getLocalComparison(locale,slug))),...guideSlugs];}

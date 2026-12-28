@@ -1,3 +1,4 @@
+import {getDecisionGuide} from "./decision-guides";
 import {commerceComparisonSources,commerceComparisonPages} from "./commerce-comparison-copy";
 import {otherComparisonSources,updateEnglishOtherComparison} from "./other-competitor-comparison-copy";
 import {editorComparisonSources,updateEnglishEditorComparison} from "./editor-comparison-copy";
@@ -41,6 +42,6 @@ export const comparisonAliases: Readonly<Record<string,string>> = {
   "crelavo-vs-provid-ai": "provid-ai-alternative"
 };
 export function canonicalComparisonSlug(slug:string){return Object.prototype.hasOwnProperty.call(comparisonAliases,slug)?comparisonAliases[slug]:slug;}
-export const alternativePages = [...commerceComparisonPages,...legacyPages,...categoryComparisonPages.filter(page=>!legacyPages.some(existing=>existing.slug===page.slug))].filter(page=>canonicalComparisonSlug(page.slug)===page.slug).map(updateEnglishEditorComparison).map(updateEnglishOtherComparison).map(page=>({...page,relatedSlugs:[...new Set(page.relatedSlugs.map(canonicalComparisonSlug))].filter(slug=>slug!==page.slug)}));
+export const alternativePages = [...commerceComparisonPages,...legacyPages,...categoryComparisonPages.filter(page=>!legacyPages.some(existing=>existing.slug===page.slug))].filter(page=>canonicalComparisonSlug(page.slug)===page.slug).map(updateEnglishEditorComparison).map(updateEnglishOtherComparison).map(page=>{const g=getDecisionGuide("en",page.slug);return g?{...page,title:g.title,summary:g.body,metaTitle:g.title,metaDescription:g.body,h1:g.title}:page;}).map(page=>({...page,relatedSlugs:[...new Set(page.relatedSlugs.map(canonicalComparisonSlug))].filter(slug=>slug!==page.slug)}));
 export function getAlternativePage(slug:string){return alternativePages.find(page=>page.slug===slug);}
 export function getRelatedAlternativePages(page:AlternativePage){return page.relatedSlugs.map(getAlternativePage).filter((item):item is AlternativePage=>Boolean(item));}

@@ -1,3 +1,5 @@
+import {getDecisionGuide} from "@/lib/decision-guides";
+import {DecisionGuide,decisionGuideMetadata} from "@/components/DecisionGuide";
 import {workflowCopy,workflowPeers} from "@/lib/comparison-workflows";
 import {workflowDestination} from "@/lib/comparison-workflow-routes";
 import {priorityComparison} from "@/lib/priority-comparisons";
@@ -71,6 +73,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
+  if(getDecisionGuide("en",slug))return decisionGuideMetadata("en",slug);
   const productionPage = getProductionSeoPage("alternatives", slug);
   if (productionPage) return productionMetadata(productionPage);
   const page = getAlternativePage(slug);
@@ -102,6 +105,7 @@ function ProductGeneratorsListicle({ page, navLinks }: { page: NonNullable<Retur
 }
 export default async function AlternativeDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if(getDecisionGuide("en",slug))return <DecisionGuide locale="en" slug={slug}/>;
   const productionPage = getProductionSeoPage("alternatives", slug);
   if (productionPage) return <ProductionSeoPage page={productionPage} />;
   const [siteContent, page] = await Promise.all([getConfiguredSiteContentConfig(), Promise.resolve(getAlternativePage(slug))]);
