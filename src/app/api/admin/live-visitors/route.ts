@@ -5,5 +5,7 @@ import { noStoreJson } from "@/lib/security";
 export async function GET(request: Request) {
   if (!isAdminRequest(request)) return noStoreJson({ error: "Admin access required." }, { status: 403 });
 
-  return noStoreJson(await getPersistedLiveVisitorSnapshot());
+  const snapshot=await getPersistedLiveVisitorSnapshot();
+  if(!snapshot.verified) return noStoreJson({error:"Canlı trafik verisi doğrulanamadı."},{status:503});
+  return noStoreJson(snapshot);
 }
