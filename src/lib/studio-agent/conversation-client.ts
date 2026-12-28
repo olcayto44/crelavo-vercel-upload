@@ -1,4 +1,5 @@
-export const studioVideoDeliveryValidationScript=String.raw`function checkedStudioVideoDelivery(out,owner,id,mode){
+export const studioConversationClientScript=String.raw`(()=>{
+function checkedStudioVideoDelivery(out,owner,id,mode){
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  if(!out||out.ok!==true||!uuid.test(owner)||!uuid.test(id)||out.id!==id||typeof out.sha256!=='string'||!/^[a-f0-9]{64}$/.test(out.sha256)||!Number.isSafeInteger(out.byteLength)||out.byteLength<32||out.byteLength>50*1024*1024||typeof out.url!=='string')throw Error('delivery_proof');
  if(mode==='assembly'?out.spend!==false:!['download','preview'].includes(mode)||out.mode!==mode)throw Error('delivery_mode');
@@ -6,9 +7,7 @@ export const studioVideoDeliveryValidationScript=String.raw`function checkedStud
  if(u.origin!=='https://yahegfagwxvixjnybkaw.supabase.co'||u.username||u.password||u.hash||u.pathname!=='/storage/v1/object/sign/studio-video-live-private/'+owner+'/'+id+'/'+out.sha256+'.mp4'||tokens.length!==1||!tokens[0].trim()||keys.some(k=>k!=='token'&&k!=='download'))throw Error('delivery_scope');
  if(mode==='preview'?downloads.length!==0:downloads.length!==1||(mode==='assembly'?downloads[0]!=='crelavo-film-'+id+'.mp4':!['','true'].includes(downloads[0])))throw Error('delivery_query');
  return u;
-}`;
-export const studioConversationClientScript=String.raw`(()=>{
-${studioVideoDeliveryValidationScript}
+}
 const $=selector=>document.querySelector(selector);
 let session=null,project=null,mockState='',mode=window.__studioB2?.mockAllowed?'mock':'real',epoch=0,busy=false,pending=null,status=null,walletCache=null,uiError='';
 let liveProductionBalance=null;
