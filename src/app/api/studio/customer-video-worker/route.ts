@@ -1,3 +1,4 @@
+import {checkCentralDatabase} from "@/lib/studio-agent/central-database-readiness";
 import {serverSceneTick} from "@/lib/studio-agent/server-scene-worker";
 import {timingSafeEqual} from "node:crypto";
 import {after} from "next/server";
@@ -29,6 +30,8 @@ export async function GET(request:Request){
   if(host&&/^[a-z0-9.-]+\.vercel\.app$/i.test(host))origins.add("https://"+host.toLowerCase());
  }
  if(process.env.VERCEL_ENV!=="production"||!origins.has(new URL(request.url).origin))return reply({ok:false,state:"disabled"},403);
+ const database=await checkCentralDatabase();
+ if(!database.ok){console.warn("central_database_unavailable",database.reason);return reply({ok:false,state:"database_unavailable",reason:database.reason,processed:0,paidDispatch:false},503);}
  // Only the native authenticated cron can schedule a read-only snapshot. Never block the production queue.
  const cron=process.env.CRON_SECRET?.trim();
  if(cron&&cron.length>=24&&actual==="Bearer "+cron&&process.env.GA4_SERVICE_ACCOUNT_JSON){try{after(async()=>{try{await recordNativeGscSnapshot();}catch{console.warn("native_gsc_snapshot_unconfirmed");}});}catch{console.warn("native_gsc_schedule_unavailable");}}
