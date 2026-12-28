@@ -75,7 +75,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   if(getDecisionGuide("en",slug))return decisionGuideMetadata("en",slug);
   const productionPage = getProductionSeoPage("alternatives", slug);
-  if (productionPage) return productionMetadata(productionPage);
+  if (productionPage) {
+    const metadata=productionMetadata(productionPage),languages=comparisonAlternates(slug);
+    return languages?{...metadata,alternates:{...metadata.alternates,languages}}:metadata;
+  }
   const page = getAlternativePage(slug);
   if (!page) return {};
 
@@ -107,7 +110,7 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
   const { slug } = await params;
   if(getDecisionGuide("en",slug))return <DecisionGuide locale="en" slug={slug}/>;
   const productionPage = getProductionSeoPage("alternatives", slug);
-  if (productionPage) return <ProductionSeoPage page={productionPage} />;
+  if (productionPage) return <ProductionSeoPage page={productionPage} languageLinks={comparisonAlternates(slug)} />;
   const [siteContent, page] = await Promise.all([getConfiguredSiteContentConfig(), Promise.resolve(getAlternativePage(slug))]);
   if (!page) notFound();
   const workflow=workflowCopy("en",page.slug),destination=workflowDestination("en",page.slug);
