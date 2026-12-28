@@ -7,7 +7,7 @@ const {categoryPublicPaths,categoryWorkspace,retiredCategoryIds,isRetiredCategor
 const {categoryLanguagePaths}=load("src/lib/category-global-content.ts");
 const retiredPaths=new Set(retiredCategoryIds.flatMap(id=>Object.values(categoryLanguagePaths(id))));
 const activeIds=Object.keys(categoryPublicPaths).filter(id=>!isRetiredCategory(id));
-const {marketCategoryProfiles,marketCategoryTag}=load("src/lib/market-category-profiles.ts");const marketPaths=new Set(marketCategoryProfiles.map(p=>"/"+p.locale+"/"+p.slug));const allActivePaths=new Set(activeIds.flatMap(id=>Object.values(categoryLanguagePaths(id))));const activePaths=new Set([...allActivePaths].filter(path=>!marketPaths.has(path)));if(allActivePaths.size!==178||marketPaths.size!==18)throw Error("Unexpected new category scope");
+const {marketCategoryProfiles,marketCategoryTag}=load("src/lib/market-category-profiles.ts");const marketPaths=new Set(marketCategoryProfiles.map(p=>"/"+p.locale+"/"+p.slug));const allActivePaths=new Set(activeIds.flatMap(id=>Object.values(categoryLanguagePaths(id))));const activePaths=new Set([...allActivePaths].filter(path=>!marketPaths.has(path)));if(allActivePaths.size!==392||marketPaths.size!==232||marketPaths.size!==marketCategoryProfiles.length||[...marketPaths].some(path=>!allActivePaths.has(path)||retiredPaths.has(path)))throw Error("Unexpected expanded category scope");
 if(retiredPaths.size!==25||activePaths.size!==160||activeIds.length!==32)throw Error("Unexpected category scope");
 const base = new URL(process.env.AUDIT_BASE_URL || "http://127.0.0.1:3000");
 const canonicalOrigin = "https://www.crelavo.com";
@@ -17,28 +17,29 @@ const xmlRes = await fetch(new URL("/sitemap.xml", base), {redirect:"manual"});
 if (!xmlRes.ok) throw new Error("Sitemap HTTP "+xmlRes.status);
 const xml = await xmlRes.text();
 const {etsySellerPaths,etsySellerAlternates}=load("src/lib/etsy-seller-campaign.ts");
-const etsyPaths=new Set(Object.values(etsySellerPaths));
-const localized = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m=>m[1]).filter(x=>x.includes('hreflang="x-default"')&&!/\/models(?:\/[^<]+)?<\/loc>/.test(x)&&!marketPaths.has(new URL(x.match(/<loc>(.*?)<\/loc>/s)[1]).pathname)&&!etsyPaths.has(new URL(x.match(/<loc>(.*?)<\/loc>/s)[1]).pathname));
-const {businessLocales,businessPath}=load("src/lib/business-locales.ts");
-const businessPaths=new Set(businessLocales.map(businessPath));
+const blocks=[...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m=>m[1]);
 const entryPath=block=>new URL(block.match(/<loc>(.*?)<\/loc>/s)[1]).pathname;
-if(businessPaths.size!==7)throw Error("Expected seven Business locales");
-for(const path of businessPaths){
-  const matches=localized.filter(block=>entryPath(block)===path);
-  if(matches.length!==1)throw Error("Missing or duplicate Business URL "+path);
-  for(const alt of businessPaths)if(!matches[0].includes('href="https://www.crelavo.com'+alt+'"'))throw Error("Missing Business alternate "+alt);
+const {businessLanguageLinks}=load("src/lib/business-locales.ts");
+const {stagingLanguages}=load("src/lib/staging-public.ts");
+for(const [name,alternates] of Object.entries({Business:Object.fromEntries(Object.entries(businessLanguageLinks).map(([tag,path])=>[tag,canonicalOrigin+path])),Space:stagingLanguages})){
+ const urls=new Set(Object.values(alternates));
+ if(urls.size!==12)throw Error("Expected twelve "+name+" locales");
+ for(const url of urls){
+  const matches=blocks.filter(block=>entryPath(block)===new URL(url).pathname);
+  if(matches.length!==1)throw Error("Missing or duplicate "+name+" URL "+url);
+  for(const [tag,alt] of Object.entries(alternates)){
+   const links=[...matches[0].matchAll(/<xhtml:link\b[^>]*>/g)].map(m=>m[0]);
+   if(!links.some(link=>link.includes('hreflang="'+tag+'"')&&link.includes('href="'+alt+'"')))throw Error("Missing "+name+" alternate "+tag+" on "+url);
+  }
+ }
 }
-const {stagingLocales,stagingPath}=load("src/lib/staging-public.ts");
-const stagingPaths=new Set(stagingLocales.map(stagingPath));
-if(stagingPaths.size!==7)throw Error("Expected seven staging locales");
-for(const path of stagingPaths){
- const matches=localized.filter(block=>entryPath(block)===path);
- if(matches.length!==1)throw Error("Missing or duplicate staging URL "+path);
- for(const alt of stagingPaths)if(!matches[0].includes('href="https://www.crelavo.com'+alt+'"'))throw Error("Missing staging alternate "+alt);
+console.log("PASS 24 Business and Space landing URLs and reciprocal sitemap alternates");
+const groups=blocks.filter(block=>activePaths.has(entryPath(block)));
+if(groups.length!==activePaths.size)throw Error("Expected "+activePaths.size+" base category sitemap entries; received "+groups.length);
+for(const path of allActivePaths){
+ const matches=blocks.filter(block=>entryPath(block)===path);
+ if(matches.length!==1)throw Error("Missing or duplicate active category URL "+path);
 }
-console.log("PASS seven virtual staging URLs and alternates");
-const groups=localized.filter(block=>!businessPaths.has(entryPath(block))&&!stagingPaths.has(entryPath(block)));
-if(groups.length !== activePaths.size) throw new Error("Expected "+activePaths.size+" localized category sitemap entries; received "+groups.length);
 const allSitemapPaths=new Set([...xml.matchAll(/<loc>(.*?)<\/loc>/gs)].map(m=>new URL(m[1]).pathname));
 for(const path of retiredPaths)if(allSitemapPaths.has(path))throw Error("Retired category in sitemap: "+path);
 const {seoSeeds,seoTarget}=load("src/lib/seo-market-research.ts");const seedLanguages=["tr","en","ar","zh","de","fr","es","pt","hi"];const keywordTargets=seedLanguages.flatMap(lang=>seoSeeds(lang).map(keyword=>({lang,keyword,path:seoTarget(keyword,lang)})));if(keywordTargets.length!==366||keywordTargets.some(r=>!r.path||!allSitemapPaths.has(r.path)||retiredPaths.has(r.path)))throw Error("Invalid keyword targets: "+JSON.stringify(keywordTargets.filter(r=>!r.path||!allSitemapPaths.has(r.path)||retiredPaths.has(r.path))));console.log("PASS "+keywordTargets.length+" keyword candidates mapped to "+new Set(keywordTargets.map(r=>r.path)).size+" canonical sitemap targets");
@@ -58,6 +59,34 @@ await context.addInitScript(()=>{window.__categoryPerf={lcp:null,cls:0};try{new 
 const screenshotDir=out+"/screenshots";await mkdir(screenshotDir,{recursive:true});
 const results=[], linkPaths=new Set(), byPath=new Map(), imageChecks=new Map();
 try {
+const {expansionLocales,expansionPath}=load("src/lib/category-expansion-copy.ts");
+const {spaceHeaderText}=load("src/lib/space-design-header-copy.ts");
+const headerMobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+const mobileHeaderPage=await headerMobile.newPage();
+try{
+ for(const locale of expansionLocales)for(const category of ["business","space"]){
+  const path=expansionPath(locale,category);
+  for(const target of [page,mobileHeaderPage]){
+   const response=await target.goto(new URL(path,base).href,{waitUntil:"domcontentloaded",timeout:30000});
+   if(response?.status()!==200)throw Error("Expansion header HTTP "+path);
+   const mobile=target===mobileHeaderPage;
+   const header=target.locator(mobile?"#crelavo-mobile-header":"header.site-main-nav");
+   const select=header.locator("[data-space-language] select");
+   await select.waitFor({state:"visible"});
+   if(await select.inputValue()!==locale||await select.locator("option").count()!==12)throw Error("Incorrect category language selector "+path);
+   const anchor=category==="business"?"#production-packages":"#space-packages";
+   if(await target.locator(anchor).count()!==1)throw Error("Missing package section "+path);
+   if(mobile){
+    await header.getByRole("button",{name:spaceHeaderText(locale,"openMenu")}).click();
+    const drawer=target.locator("#crelavo-mobile-menu");
+    await drawer.waitFor({state:"visible"});
+    if(await drawer.locator('a[href="'+anchor+'"]').count()!==1||await drawer.getByRole("link",{name:spaceHeaderText(locale,"create"),exact:true}).count()!==1)throw Error("Incorrect mobile category navigation "+path);
+    await drawer.getByRole("button",{name:spaceHeaderText(locale,"closeMenu")}).click();
+   }else if(await header.getByRole("link",{name:spaceHeaderText(locale,"create"),exact:true}).count()!==1||await header.locator('a[href$="'+anchor+'"]').count()!==1)throw Error("Incorrect desktop category navigation "+path);
+  }
+ }
+ console.log("PASS 10 expanded Business/Space pages: desktop and mobile language and package navigation");
+}finally{await headerMobile.close();}
 const {seoIntentGuides}=load("src/lib/seo-intent-guides.ts");
 if(Object.keys(seoIntentGuides).length!==33)throw Error("Unexpected search intent guide scope");
 for(const [path,guide] of Object.entries(seoIntentGuides)){
@@ -90,7 +119,7 @@ console.log("PASS 25 retired pages noindex and excluded from sitemap");
 const {localizedServiceProfiles,localizedServiceAlternates}=load("src/lib/localized-service-profiles.ts");for(const profile of localizedServiceProfiles){const alternates=localizedServiceAlternates(profile);for(const [tag,path] of Object.entries(alternates)){if(!allSitemapPaths.has(path))throw Error("Missing localized service sitemap URL "+path);const response=await page.goto(new URL(path,base).href,{waitUntil:"domcontentloaded",timeout:30000});if(response?.status()!==200)throw Error("Localized service HTTP "+path);const raw=await response.text(),serverLang=raw.match(/<html[^>]*\blang="([^"]+)"/i)?.[1],expectedLang=tag==="en-US"?"en":tag;if(serverLang!==expectedLang)throw Error("Localized service SSR language mismatch "+path+": "+serverLang+" expected "+expectedLang);await page.locator('link[rel="canonical"]').waitFor({state:"attached",timeout:10000});const actual=await page.evaluate(()=>({lang:document.documentElement.lang,canonical:document.querySelector('link[rel="canonical"]')?.href,robots:document.querySelector('meta[name="robots"]')?.content,alternates:Object.fromEntries([...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(x=>[x.hreflang,x.href])),dir:document.querySelector("main")?.dir,h1:document.querySelectorAll("main h1").length}));if(actual.canonical!==canonicalOrigin+path||actual.lang!==(tag==="en-US"?"en":tag)||/noindex/i.test(actual.robots||"")||actual.h1!==1||(tag==="ar"&&actual.dir!=="rtl"))throw Error("Localized service metadata mismatch "+path+" "+JSON.stringify(actual));for(const [other,target] of Object.entries(alternates))if(actual.alternates[other]!==canonicalOrigin+target)throw Error("Nonreciprocal service alternate "+path+" "+other);}}console.log("PASS forty-three localized service pages and reciprocal metadata across nine languages");
 for(const [locale,path] of Object.entries(etsySellerPaths)){if(!allSitemapPaths.has(path))throw Error("Missing Etsy seller landing "+path);const response=await page.goto(new URL(path,base).href,{waitUntil:"domcontentloaded",timeout:30000});if(response?.status()!==200)throw Error("Etsy seller HTTP "+path);const actual=await page.evaluate(()=>({canonical:document.querySelector('link[rel="canonical"]')?.href,lang:document.documentElement.lang,robots:document.querySelector('meta[name="robots"]')?.content,h1:document.querySelectorAll("main h1").length,links:[...document.querySelectorAll("main a[href]")].map(x=>x.getAttribute("href")),alt:Object.fromEntries([...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(x=>[x.hreflang,x.href]))}));if(actual.canonical!==canonicalOrigin+path||actual.lang!==(locale==="tr"?"tr-TR":"en")||actual.h1!==1||/noindex/i.test(actual.robots||"")||!["image","video","brand-kit"].every(id=>actual.links.some(x=>x?.startsWith("/dashboard/studio/"+id+"?"))))throw Error("Etsy seller metadata or production links "+path);for(const [tag,target] of Object.entries(etsySellerAlternates))if(actual.alt[tag]!==canonicalOrigin+target)throw Error("Etsy alternate mismatch "+path+" "+tag);}
 console.log("PASS two Etsy seller landing pages, reciprocal locale metadata and production CTA routes");
-for(const p of marketCategoryProfiles){const path="/"+p.locale+"/"+p.slug,tag=marketCategoryTag(p.locale),expectedLinks=categoryLanguagePaths(p.id);if(!allSitemapPaths.has(path))throw Error("Missing market category "+path);const response=await page.goto(new URL(path,base).href,{waitUntil:"domcontentloaded",timeout:30000});if(response?.status()!==200)throw Error("Market category HTTP "+path);const raw=await response.text();if(raw.match(/<html[^>]*\blang="([^"]+)"/i)?.[1]!==tag)throw Error("Market category SSR language "+path);await page.locator('link[rel="canonical"]').waitFor({state:"attached",timeout:10000});const actual=await page.evaluate(()=>({canonical:document.querySelector('link[rel="canonical"]')?.href,robots:document.querySelector('meta[name="robots"]')?.content,alt:Object.fromEntries([...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(x=>[x.hreflang,x.href])),dir:document.querySelector("main")?.dir,h1:document.querySelectorAll("main h1").length,studio:!!document.querySelector('main a[href^="/dashboard/studio/"]')}));if(actual.canonical!==canonicalOrigin+path||/noindex/i.test(actual.robots||"")||actual.h1!==1||!actual.studio||(p.locale==="ar"&&actual.dir!=="rtl"))throw Error("Market category metadata mismatch "+path+" "+JSON.stringify(actual));for(const [tag,target] of Object.entries(expectedLinks))if(actual.alt[tag]!==canonicalOrigin+target)throw Error("Market category alternate mismatch "+path+" "+tag);byPath.set(path,actual.alt);}console.log("PASS 18 new market category routes, SSR language and alternate metadata");
+for(const p of marketCategoryProfiles){const path="/"+p.locale+"/"+p.slug,tag=marketCategoryTag(p.locale),expectedLinks=categoryLanguagePaths(p.id);if(!allSitemapPaths.has(path))throw Error("Missing market category "+path);const response=await page.goto(new URL(path,base).href,{waitUntil:"domcontentloaded",timeout:30000});if(response?.status()!==200)throw Error("Market category HTTP "+path);const raw=await response.text();if(raw.match(/<html[^>]*\blang="([^"]+)"/i)?.[1]!==tag)throw Error("Market category SSR language "+path);await page.locator('link[rel="canonical"]').waitFor({state:"attached",timeout:10000});const actual=await page.evaluate(()=>({canonical:document.querySelector('link[rel="canonical"]')?.href,robots:document.querySelector('meta[name="robots"]')?.content,alt:Object.fromEntries([...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(x=>[x.hreflang,x.href])),dir:document.querySelector("main")?.dir,h1:document.querySelectorAll("main h1").length,studio:!!document.querySelector('main a[href^="/dashboard/studio/"]')}));if(actual.canonical!==canonicalOrigin+path||/noindex/i.test(actual.robots||"")||actual.h1!==1||!actual.studio||(p.locale==="ar"&&actual.dir!=="rtl"))throw Error("Market category metadata mismatch "+path+" "+JSON.stringify(actual));for(const [tag,target] of Object.entries(expectedLinks))if(actual.alt[tag]!==canonicalOrigin+target)throw Error("Market category alternate mismatch "+path+" "+tag);byPath.set(path,actual.alt);}console.log("PASS "+marketPaths.size+" market category routes, SSR language and alternate metadata");
 for(const path of paths){
  const issues=[]; pageErrors=[]; let item={path,issues};
  try{
