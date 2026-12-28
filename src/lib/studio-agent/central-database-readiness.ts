@@ -15,7 +15,7 @@ export async function checkCentralDatabase(db?:DB):Promise<CentralDatabaseReadin
  try{
   const client=db??supabaseAdmin();
   const response=await client.from("platform_configs").select("key",{head:true}).limit(1).abortSignal(AbortSignal.timeout(5000));
-  if(response.error||response.status<200||response.status>=300)return {ok:false,reason:reasonFor(response.status)};
+  if(response.error||!Number.isInteger(response.status)||response.status<200||response.status>=300)return {ok:false,reason:reasonFor(response.status)};
   return {ok:true};
  }catch{return {ok:false,reason:"unreachable"};}
 }
