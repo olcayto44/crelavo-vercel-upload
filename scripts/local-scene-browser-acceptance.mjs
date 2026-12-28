@@ -61,7 +61,10 @@ try{
   await staging.getByText("Elle karşılaştırma ve nesne ekleme",{exact:true}).click();
   await staging.getByLabel("2 · Döşenmiş fotoğraf (isteğe bağlı)").setInputFiles(await sample("blue"));
   await staging.getByText("Karşılaştırmayı indir",{exact:true}).waitFor();
-  await staging.waitForFunction(()=>{const g=document.querySelector("main canvas")?.getContext("2d");return g&&g.getImageData(50,50,1,1).data[0]===255&&g.getImageData(550,50,1,1).data[2]===255});
+  const comparison=staging.locator("canvas[data-space-compare-canvas]");
+  await comparison.waitFor({state:"visible"});
+  const pixels=()=>comparison.evaluate(c=>{const g=c.getContext("2d");return {width:c.width,height:c.height,left:[...g.getImageData(Math.floor(c.width*.1),Math.floor(c.height*.1),1,1).data],right:[...g.getImageData(Math.floor(c.width*.9),Math.floor(c.height*.1),1,1).data]}});
+  await staging.waitForFunction(()=>{const c=document.querySelector("canvas[data-space-compare-canvas]"),g=c?.getContext("2d");if(!g||!c.width||!c.height)return false;const a=g.getImageData(Math.floor(c.width*.1),Math.floor(c.height*.1),1,1).data,b=g.getImageData(Math.floor(c.width*.9),Math.floor(c.height*.1),1,1).data;return a[0]>240&&a[1]<15&&a[2]<15&&b[2]>240&&b[0]<15&&b[1]<15;}).catch(async e=>{throw Error("Comparison pixels did not match: "+JSON.stringify(await pixels()),{cause:e})});
   await staging.getByRole("button",{name:"Karşılaştır",exact:true}).press("ArrowRight");
   await staging.getByRole("button",{name:/Ultra lüks/i}).click();
   await staging.getByText("Karşılaştırmayı indir",{exact:true}).waitFor({state:"detached"});
