@@ -14,39 +14,52 @@ function HeroReelInner() {
     const video = videoRef.current;
     if (!video) return;
 
+    const media = window.matchMedia("(min-width: 768px)");
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const play = () => { void video.play().catch(() => {}); };
     const pick = () => {
-      const next = window.matchMedia("(min-width: 768px)").matches ? DESKTOP_SRC : MOBILE_SRC;
+      if (motion.matches) {
+        video.pause();
+        if (video.hasAttribute("src")) {
+          video.removeAttribute("src");
+          video.load();
+        }
+        return;
+      }
+      const next = media.matches ? DESKTOP_SRC : MOBILE_SRC;
       if (video.getAttribute("src") !== next) {
+        delete video.dataset.fallback;
         video.src = next;
         video.load();
       }
       video.muted = true;
       video.defaultMuted = true;
       video.playsInline = true;
-      void video.play().catch(() => {});
+      play();
     };
-
-    const media = window.matchMedia("(min-width: 768px)");
     pick();
     media.addEventListener("change", pick);
-    return () => media.removeEventListener("change", pick);
+    motion.addEventListener("change", pick);
+    return () => {
+      media.removeEventListener("change", pick);
+      motion.removeEventListener("change", pick);
+      video.pause();
+    };
   }, []);
 
   return (
     <video
       ref={videoRef}
-      autoPlay
       muted
       loop
       playsInline
-      preload="metadata"
+      preload="none"
       poster={POSTER_SRC}
-      src={MOBILE_SRC}
       className="hero-video h-full w-full bg-[#020617] object-cover"
       aria-hidden="true"
       onError={(event) => {
         const video = event.currentTarget;
-        if (video.dataset.fallback === "1") return;
+        if (!video.hasAttribute("src") || window.matchMedia("(prefers-reduced-motion: reduce)").matches || video.dataset.fallback === "1") return;
         video.dataset.fallback = "1";
         video.src = FALLBACK_SRC;
         video.load();
