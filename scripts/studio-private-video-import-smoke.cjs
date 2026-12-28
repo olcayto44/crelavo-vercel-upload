@@ -46,5 +46,16 @@ console.log("PASS private MP4 exact scope, byte count and SHA-256 browser import
  assert.equal((studioConversationClientScript.match(/checkedStudioVideoDelivery\(/g)||[]).length,6);
  assert(studioConversationClientScript.includes("encodeURIComponent(id)+'&mode=preview'"));
  console.log("PASS 3 video model downloads, scene preview and assembled MP4 exact proof, mode and signed URL");
+ const validateFinal=new Function(studioConversationClientScript.slice(start,end)+"\nreturn checkedStudioFinalDelivery")();
+ for(const [lane,ext] of [["flux","png"],["music","mp3"],["speech","mp3"],["voiceclone","wav"],["avatar","mp4"],["bundle","zip"]]){
+  const url="https://yahegfagwxvixjnybkaw.supabase.co/storage/v1/object/sign/studio-final-private/"+lane+"/"+owner+"/"+id+"/"+sha256+"."+ext+"?token=fixture&download=";
+  const proof={ok:true,id,sha256,byteLength:1024,bytes:1024,mode:"download",ext,url};
+  assert.equal(validateFinal(proof,owner,id,lane).href,url);
+  for(const bad of [{...proof,sha256:"b".repeat(64)},{...proof,id:owner},{...proof,byteLength:0,bytes:0},{...proof,url:url+"&token=duplicate"},{...proof,url:url.replace("https://","https://user@")},{...proof,url:url.replace("&download=","")},{...proof,url:url.replace("."+ext+"?",".exe?")}])assert.throws(()=>validateFinal(bad,owner,id,lane));
+  assert.throws(()=>validateFinal(proof,owner,id,"unknown"));
+ }
+ assert.equal((studioConversationClientScript.match(/checkedStudioFinalDelivery\(/g)||[]).length,5);
+ console.log("PASS PNG, MP3, WAV, avatar MP4 and ZIP exact signed delivery");
+
 
 }
