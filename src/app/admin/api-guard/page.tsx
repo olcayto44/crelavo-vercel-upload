@@ -4,8 +4,8 @@ import { AdminShell } from "@/components/AdminShell";
 export default function AdminApiGuardPage() {
   return (
     <AdminShell
-      title="API Guard / Cost Control"
-      description="Monitor active API cost limits, today's production credit usage, near-limit users and admin intervention paths."
+      title="API bütçe ve maliyet koruması"
+      description="Üretim limitlerini, günlük kredi kullanımını ve limite yaklaşan hesapları izleyin."
     >
       <AdminApiGuardPanel />
     </AdminShell>

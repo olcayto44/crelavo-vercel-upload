@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { adminApiHeaders, getStoredAdminApiToken } from "@/lib/admin-client-auth";
-import { supabaseBrowser } from "@/lib/supabase";
+
 
 type LiveVisitorPage = {
   path: string;
@@ -70,50 +70,26 @@ function trafficSourceLabel(session: LiveVisitorPage["sessions"][number]) {
 }
 
 export function AdminLiveVisitorsCard() {
-  const [adminEmail, setAdminEmail] = useState("");
   const [summary, setSummary] = useState<LiveVisitorsSummary | null>(null);
   const [message, setMessage] = useState("Loading live visitors...");
 
   useEffect(() => {
     let cancelled = false;
-
-    async function loadAdmin() {
-      const { data } = await supabaseBrowser().auth.getUser();
-      const email = data.user?.email ?? "";
-      if (cancelled) return;
-      setAdminEmail(email);
-      if (!email) setMessage("Admin login required.");
-    }
-
-    loadAdmin();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!adminEmail) return;
-    let cancelled = false;
-
     async function loadSummary() {
-      const response = await fetch("/api/admin/live-visitors", { headers: adminApiHeaders(adminEmail, getStoredAdminApiToken()) });
-      const data = await response.json().catch(() => ({}));
-      if (cancelled) return;
-      if (!response.ok) {
-        setMessage(data.error ?? "Live visitors could not be loaded.");
-        return;
-      }
-      setSummary(data);
-      setMessage("");
+      try {
+        const response = await fetch("/api/admin/live-visitors", {credentials:"include",cache:"no-store",headers:adminApiHeaders("",getStoredAdminApiToken())});
+        const data = await response.json().catch(()=>({}));
+        if(cancelled) return;
+        if(!response.ok || !Array.isArray(data.pages) || typeof data.activeVisitors!=="number"){
+          setSummary(null);setMessage("Canlı trafik verisi doğrulanamadı.");return;
+        }
+        setSummary(data);setMessage("");
+      } catch {if(!cancelled){setSummary(null);setMessage("Canlı trafik verisi alınamadı.");}}
     }
-
     loadSummary();
-    const timer = window.setInterval(loadSummary, 5_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [adminEmail]);
+    const timer=window.setInterval(loadSummary,5000);
+    return ()=>{cancelled=true;window.clearInterval(timer);};
+  }, []);
 
   return (
     <section className="card admin-live-visitors-card">
@@ -125,7 +101,7 @@ export function AdminLiveVisitorsCard() {
 
       <div className="admin-info-grid">
         <div><span>Total active</span><strong>{summary?.activeVisitors.toLocaleString() ?? "..."}</strong><small>Visitors active now</small></div>
-        <div><span>Active pages</span><strong>{summary?.pages.length ?? 0}</strong><small>Highest traffic page stays on top</small></div>
+        <div><span>Active pages</span><strong>{summary?.pages.length ?? "—"}</strong><small>Highest traffic page stays on top</small></div>
         <div><span>Last update</span><strong>{summary ? timeLabel(summary.updatedAt) : "..."}</strong><small>Live heartbeat data</small></div>
       </div>
 
@@ -162,9 +138,8 @@ export function AdminLiveVisitorsCard() {
           </div>
         )) : (
           <div className="dynamic-brief-panel">
-            <span className="badge">No active visitors</span>
-            <h3>No live traffic yet</h3>
-            <p style={{ color: "var(--muted)" }}>Open a public page in another browser tab to see the live list here.</p>
+            <span className="badge">{summary?"Aktif oturum yok":"Veri doğrulanmadı"}</span>
+            <h3>{summary?"Aktif ziyaretçi oturumu bulunamadı":"Canlı trafik henüz doğrulanmadı"}</h3>
           </div>
         )}
       </div>

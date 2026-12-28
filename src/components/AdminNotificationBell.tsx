@@ -72,10 +72,11 @@ export function AdminNotificationBell() {
         metricsResponse.json().catch(() => ({}))
       ]);
       if (cancelled) return;
-      if (typeof notifications.total === "number") {
+      if (notificationsResponse.ok && typeof notifications.total === "number") {
         setState({ total: notifications.total, items: notifications.items ?? [], recentLeads: notifications.recentLeads ?? [] });
         setMode("live");
       } else {
+        setState({ total:0, items:[] });
         setMode("error");
       }
       if (typeof nextMetrics.todayRevenue === "number") {
@@ -117,9 +118,9 @@ export function AdminNotificationBell() {
       {metrics?.acquisitionBillingAvailable && metrics.planBreakdown ? <p style={{ marginTop: 10 }}>Plans: {Object.entries(metrics.planBreakdown).map(([plan, count]) => `${plan} (${count})`).join(" · ") || "None"}</p> : null}
       <div className="admin-notification-head">
         <span className="badge">Notifications</span>
-        <strong>{mode === "loading" ? "..." : hasAlerts ? `${state.total} new` : "Clear"}</strong>
+        <strong>{mode === "loading" ? "..." : mode==="error"?"Veri doğrulanmadı":hasAlerts ? `${state.total} yeni` : "Bildirim yok"}</strong>
       </div>
-      <p>{hasAlerts ? "User messages, productions, leads, payments, or commissions need attention." : "No critical user notifications are waiting."}</p>
+      <p>{mode==="error"?"Bildirimler alınamadı; sıfır kabul etmeyin.":hasAlerts ? "İncelenmesi gereken bildirimler var." : "Bekleyen kritik bildirim yok."}</p>
       {state.items.length > 0 ? (
         <div className="admin-notification-list">
           {state.items.slice(0, 4).map((item) => (

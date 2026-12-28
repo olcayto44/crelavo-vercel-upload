@@ -15,7 +15,7 @@ async function safeCount(table: string, apply?: (query: any) => any) {
     if (apply) query = apply(query);
     const { count, error } = await query;
     if (error) return { count: 0, available: false, error: error.message };
-    return { count: count ?? 0, available: true };
+    return { count: count ?? 0, available: typeof count==="number" };
   } catch (error) {
     return { count: 0, available: false, error: error instanceof Error ? error.message : "unavailable" };
   }
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
   if (!access.ok) return access.response;
 
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.NEXT_PUBLIC_SUPABASE_URL) {
-    return Response.json({ total: 0, items: [], recentLeads: [], mode: "mock" }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ total: null, items: [], recentLeads: [], mode: "unavailable" }, { headers: { "Cache-Control": "no-store" } });
   }
 
   const [
@@ -78,5 +78,6 @@ export async function GET(request: Request) {
   const total = visibleItems.reduce((sum, item) => sum + item.count, 0);
   const recentLeads = await safeRecentLeads();
 
-  return Response.json({ total, items: visibleItems, recentLeads, checkedAt: new Date().toISOString() }, { headers: { "Cache-Control": "no-store" } });
+  const available=[contactLeads,capturedLeads,assistantNeedsReview,pendingProductions,failedProductions,pendingVideoRequests,partnerApplications,partnerCommissions].every(item=>item.available);
+  return Response.json({ total:available?total:null, available, items: visibleItems, recentLeads, checkedAt: new Date().toISOString() }, { headers: { "Cache-Control": "no-store" } });
 }

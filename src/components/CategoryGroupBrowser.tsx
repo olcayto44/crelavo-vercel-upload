@@ -2,7 +2,7 @@
 import {AppWindow,AudioWaveform,Bot,Clapperboard,FileText,Globe2,Image,LayoutDashboard,Megaphone,MonitorSmartphone,Music2,Palette,Pencil,Radio,ScrollText,Scissors,Sparkles,UsersRound,UserRound,Video,Wand2,Search,ArrowUpRight,ArrowRight} from "lucide-react";
 import {useState} from "react";
 import {CATEGORIES} from "@/lib/crelavo/categoryCatalog";
-import {categoryPublicPaths} from "@/lib/category-public-routes";
+import {categoryPublicPaths,isRetiredCategory,activeCategoryCount} from "@/lib/category-public-routes";
 import {categoryDiscoveryCopy} from "@/lib/category-discovery-copy";
 import styles from "./CategoryGroupBrowser.module.css";
 const icons = {
@@ -50,7 +50,7 @@ const categoryGroups = [
   {
     id: "build",
     title: "Build",
-    description: "Create a website, SaaS product, mobile app, ecommerce experience or admin panel.",
+    description: "Create a website, SaaS product, mobile app or ecommerce experience.",
     typeIds: ["website", "saas", "mobile_app", "admin_project"]
   },
   {
@@ -80,7 +80,7 @@ const categoryGroups = [
   {
     id: "special-video",
     title: "Special Video",
-    description: "Create anime, animal, nature, space, drone, stickman and studio productions.",
+    description: "Create anime, drone, stickman and studio productions.",
     typeIds: ["anime_short_film", "animal_video", "nature_video", "planet_space_video", "drone_video", "stickman_animation", "studio"]
   }
 ];
@@ -89,11 +89,11 @@ const categoryGroups = [
 export function CategoryGroupBrowser(){
  const [query,setQuery]=useState("");const [group,setGroup]=useState("all");
  const matches=(id:string)=>{const c=CATEGORIES.find(c=>c.id===id);const copy=categoryDiscoveryCopy[id];return !!c&&!!copy&&[copy[0],copy[1],c.label,...c.features.map(f=>f.label)].join(" ").toLowerCase().includes(query.trim().toLowerCase());};
- const visible=categoryGroups.filter(g=>group==="all"||g.id===group).map(g=>({...g,typeIds:g.typeIds.filter(matches)})).filter(g=>g.typeIds.length);
+ const visible=categoryGroups.filter(g=>group==="all"||g.id===group).map(g=>({...g,typeIds:g.typeIds.filter(id=>!isRetiredCategory(id)&&matches(id))})).filter(g=>g.typeIds.length);
  const count=visible.reduce((n,g)=>n+g.typeIds.length,0);
  return <div className={styles.browser} id="category-catalog-v4">
   <div className={styles.controls}><label className={styles.search}><Search size={20} aria-hidden="true"/><input type="search" aria-label="Search production categories" placeholder="Search video, website, avatar, branding…" value={query} onChange={e=>setQuery(e.target.value)} maxLength={100}/></label><div className={styles.filters} role="group" aria-label="Filter categories"><button type="button" aria-pressed={group==="all"} onClick={()=>setGroup("all")}>All <span>37</span></button>{categoryGroups.map(g=><button type="button" key={g.id} aria-pressed={group===g.id} onClick={()=>setGroup(g.id)}>{g.title} <span>{g.typeIds.length}</span></button>)}</div></div>
-  <div className={styles.count} aria-live="polite">{count} of 37 categories{query&&" matching your search"}<span>Explore details without an account</span></div>
+  <div className={styles.count} aria-live="polite">{count} of {activeCategoryCount} categories{query&&" matching your search"}<span>Explore details without an account</span></div>
   {!count&&<div className={styles.empty}><h2>No categories found</h2><p>Try a different keyword or clear the filter.</p><button type="button" onClick={()=>{setQuery("");setGroup("all")}}>Clear filters</button></div>}
   {visible.map((g,i)=><section key={g.id} className={styles.group} id={"clc-"+g.id} aria-labelledby={"catalog-heading-"+g.id}><header className={styles.groupHead}><div><span className={styles.groupIndex}>{String(categoryGroups.findIndex(x=>x.id===g.id)+1).padStart(2,"0")} / {g.typeIds.length} categories</span><h2 id={"catalog-heading-"+g.id}>{g.title}</h2><p>{g.description}</p></div></header><div className={styles.grid}>{g.typeIds.map(id=>{
     const c=CATEGORIES.find(c=>c.id===id)!;const copy=categoryDiscoveryCopy[id];const Icon=icons[id as keyof typeof icons]||Sparkles;

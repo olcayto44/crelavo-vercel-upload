@@ -276,9 +276,9 @@ export default async function AdminPartnersPage() {
       </section>
 
       <section className="card admin-wide-card" style={{ marginTop: 20 }}>
-        <span className="badge">Special campaign commission</span>
-        <h2>$59 Business launch package pays 15% affiliate commission</h2>
-        <p style={{ color: "var(--muted)" }}>This example is for the $59 Business monthly campaign with 12,000 credits; it does not represent an actual payment. Admin should see every real sale in the manual commission ledger below with customer email, package, sale date, payment reference, payout window and payout status.</p>
+        <span className="badge">Arşiv · eski kampanya</span>
+        <h2>Eski Business kredi kampanyası — hesaplama örneği</h2>
+        <p style={{ color: "var(--muted)" }}>Bu eski $59 / 12.000 kredi kampanyasına ait hesaplama örneğidir. Güncel Business Starter, Growth veya Premium abonelik fiyatı veya komisyon taahhüdü değildir. Gerçek satış ve komisyonlar yalnızca doğrulanmış ödeme kayıtlarından izlenmelidir.</p>
         <div className="admin-info-grid">
           <div><span>Package sold</span><strong>{business12000LaunchAffiliateCampaign.packageName}</strong><small>Package ID: {business12000LaunchAffiliateCampaign.packageId}</small></div>
           <div><span>Customer pays</span><strong>${business12000LaunchAffiliateCampaign.saleAmountUsd}</strong><small>{business12000LaunchAffiliateCampaign.credits.toLocaleString()} credits added when eligible</small></div>
@@ -482,7 +482,7 @@ export default async function AdminPartnersPage() {
               <p><strong>Main link:</strong> <span style={{ wordBreak: "break-all" }}>{siteUrl}{link.primaryPath}</span></p>
               <p><strong>Affiliate link:</strong> <span style={{ wordBreak: "break-all" }}>{siteUrl}{link.affiliatePath}</span></p>
               <p><strong>Growth Intelligence link:</strong> <span style={{ wordBreak: "break-all" }}>{siteUrl}{link.growthIntelligencePath}</span></p>
-              <p><strong>$59 / 12,000 credits campaign link:</strong> <span style={{ wordBreak: "break-all" }}>{siteUrl}{link.business12000CampaignPath}</span></p>
+              <p><strong>Eski $59 / 12.000 kredi kampanya bağlantısı (güncel Business aboneliği değildir):</strong> <span style={{ wordBreak: "break-all" }}>{siteUrl}{link.business12000CampaignPath}</span></p>
               <p><strong>Suggested text:</strong> {link.shareText}</p>
               <p>{link.note}</p>
             </div>

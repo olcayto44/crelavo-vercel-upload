@@ -48,29 +48,35 @@ try{
   await heading.getByText(/1 clips/).waitFor();
   assert.equal(paidCalls,0);assert.equal(uploads,0);assert.deepEqual(errors,[]);
   console.log("PASS actual local video scene split + undo "+JSON.stringify(viewport));
-  const staging=await ctx.newPage();
+  const staging=await ctx.newPage();staging.on("pageerror",e=>errors.push(String(e.message).slice(0,200)));
   staging.setDefaultTimeout(12000);
   await staging.goto(origin+"/dashboard/real-estate?lang=tr");
-  await staging.getByRole("heading",{name:"Sanal emlak dekorasyonu"}).waitFor();
+  await staging.getByRole("heading",{name:"Mekân Tasarım Stüdyosu"}).waitFor();
   const sample=async color=>({name:"room.png",mimeType:"image/png",buffer:Buffer.from(await staging.evaluate(color=>{
     const c=document.createElement("canvas");c.width=640;c.height=400;const g=c.getContext("2d");g.fillStyle=color;g.fillRect(0,0,640,400);return c.toDataURL().split(",")[1]
   },color),"base64")});
-  const files=staging.locator('input[type="file"]');
-  await files.nth(0).setInputFiles(await sample("red"));
-  await files.nth(1).setInputFiles(await sample("blue"));
+  await staging.getByLabel("Boş mekân fotoğraflarını yükle").setInputFiles(await sample("red"));
+  await staging.getByText("Orijinal fotoğrafınız — düzenlenmedi",{exact:true}).waitFor();
+  await staging.getByRole("navigation",{name:"Mekân Tasarım Stüdyosu"}).getByRole("button",{name:/Tasarım/}).click();
+  await staging.getByText("Elle karşılaştırma ve nesne ekleme",{exact:true}).click();
+  await staging.getByLabel("2 · Döşenmiş fotoğraf (isteğe bağlı)").setInputFiles(await sample("blue"));
   await staging.getByText("Karşılaştırmayı indir",{exact:true}).waitFor();
-  await staging.waitForFunction(()=>{const g=document.querySelector("main canvas")?.getContext("2d");return g&&g.getImageData(50,50,1,1).data[0]===255&&g.getImageData(550,50,1,1).data[2]===255});
+  const comparison=staging.locator("canvas[data-space-compare-canvas]");
+  await comparison.waitFor({state:"visible"});
+  const pixels=()=>comparison.evaluate(c=>{const g=c.getContext("2d");return {width:c.width,height:c.height,left:[...g.getImageData(Math.floor(c.width*.1),Math.floor(c.height*.1),1,1).data],right:[...g.getImageData(Math.floor(c.width*.9),Math.floor(c.height*.1),1,1).data]}});
+  await staging.waitForFunction(()=>{const c=document.querySelector("canvas[data-space-compare-canvas]"),g=c?.getContext("2d");if(!g||!c.width||!c.height)return false;const a=g.getImageData(Math.floor(c.width*.1),Math.floor(c.height*.1),1,1).data,b=g.getImageData(Math.floor(c.width*.9),Math.floor(c.height*.1),1,1).data;return a[0]>240&&a[1]<15&&a[2]<15&&b[2]>240&&b[0]<15&&b[1]<15;}).catch(async e=>{throw Error("Comparison pixels did not match: "+JSON.stringify(await pixels()),{cause:e})});
   await staging.getByRole("button",{name:"Karşılaştır",exact:true}).press("ArrowRight");
-  await staging.getByRole("button",{name:"Ultra lüks"}).click();
-  assert.equal(await staging.getByText("Karşılaştırmayı indir",{exact:true}).count(),0);
+  await staging.getByRole("button",{name:/Ultra lüks/i}).click();
+  await staging.getByText("Karşılaştırmayı indir",{exact:true}).waitFor({state:"detached"});
   await staging.getByRole("button",{name:/Orta sınıf/}).click();
   await staging.getByText("Karşılaştırmayı indir",{exact:true}).waitFor();
-  await files.nth(2).setInputFiles(await sample("lime"));
+  await staging.getByLabel("Mobilya ekle · şeffaf PNG").setInputFiles(await sample("lime"));
   await staging.getByText("Nesneyi kaldır",{exact:true}).waitFor();
-  const [download]=await Promise.all([staging.waitForEvent("download"),staging.getByText("Dekore edilmiş JPG indir",{exact:true}).click()]);
-  assert.equal(download.suggestedFilename(),"crelavo-standard-staged.jpg");assert.equal(await download.failure(),null);
-  assert.equal(paidCalls,0);assert.equal(uploads,0);
-  console.log("PASS local staging comparison and download "+JSON.stringify(viewport));await ctx.close();
+  assert.equal(await staging.getByRole("button",{name:"Dekore edilmiş JPG indir",exact:true}).isEnabled(),false);
+  assert.equal(await staging.getByRole("button",{name:"Karşılaştırmayı indir",exact:true}).isEnabled(),false);
+  assert.equal(await staging.getByRole("button",{name:"Kredili önce/sonra videosu (yakında)",exact:true}).isEnabled(),false);
+  assert.equal(paidCalls,0);assert.equal(uploads,0);assert.deepEqual(errors,[]);
+  console.log("PASS local space comparison, tier restore, manual object and commercial delivery guard "+JSON.stringify(viewport));await ctx.close();
  }
 }finally{await browser?.close();await rm(dir,{recursive:true,force:true});}
 
