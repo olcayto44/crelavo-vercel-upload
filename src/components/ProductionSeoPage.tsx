@@ -20,7 +20,7 @@ export function ProductionPageCards({ section }: { section: Page["section"] }) {
   </section>;
 }
 
-export async function ProductionSeoPage({ page }: { page: Page }) {
+export async function ProductionSeoPage({ page, languageLinks }: { page: Page; languageLinks?:Record<string,string> }) {
   const siteContent = await getConfiguredSiteContentConfig();
   const sectionLabel = page.section === "blog" ? "Guides" : page.section === "tools" ? "Tools" : "Alternatives";
   return <>
@@ -32,6 +32,7 @@ export async function ProductionSeoPage({ page }: { page: Page }) {
         <span className={styles.eyebrow}>{page.section === "blog" ? "Crelavo production guide" : "Crelavo AI production studio"}</span>
         <h1>{page.h1}</h1><p className={styles.lead}>{page.intro}</p>
         <div className={styles.actions}><Link className="btn" href={assistantWorkspaceHref(page.idea, page.category === "campaign" ? "social" : "media", page.category)}>Start a production brief</Link><Link className="btn secondary" href="/pricing">View pricing and credits</Link></div>
+        {languageLinks&&<nav className={styles.actions} aria-label="Language versions">{Object.entries(languageLinks).filter(([lang])=>lang!=="en"&&lang!=="x-default").map(([lang,path])=><Link key={lang} className="btn secondary" href={path} hrefLang={lang} lang={lang}>{({tr:"Türkçe",de:"Deutsch",fr:"Français",es:"Español",zh:"中文",ar:"العربية",nl:"Nederlands",it:"Italiano",el:"Ελληνικά",ro:"Română",az:"Azərbaycanca"} as Record<string,string>)[lang]??lang}</Link>)}</nav>}
         <p className={styles.terms}>{productionOfferTerms}</p>
       </header>
       <article className={styles.article} aria-label={page.label}>
