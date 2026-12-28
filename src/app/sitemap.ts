@@ -48,6 +48,7 @@ const publicRoutes = [
   { path: "/tools/brand-files", priority: 0.7, changeFrequency: "monthly" as const },
   { path: "/free-tools", priority: 0.86, changeFrequency: "weekly" as const },
   { path: "/pricing", priority: 0.9, changeFrequency: "monthly" as const },
+  { path: "/tr/pricing", priority: 0.9, changeFrequency: "monthly" as const },
   { path: "/live-sales-credits", priority: 0.84, changeFrequency: "monthly" as const },
   { path: "/growth-intelligence", priority: 0.84, changeFrequency: "monthly" as const },
   { path: "/drone-credits", priority: 0.82, changeFrequency: "monthly" as const },
@@ -157,6 +158,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const eligible = routes.filter((route, index, all) => !nonCanonicalPaths.has(route.path) && !retiredPaths.has(route.path) && !excludedServicePaths.has(route.path) && !privateRoutePrefixes.some((prefix) => route.path.startsWith(prefix)) && all.findIndex(item => item.path === route.path) === index);
   const eligiblePaths = new Set(eligible.map(route => route.path));
   const languageAlternates = new Map<string, Record<string, string>>();
+  if(eligiblePaths.has("/pricing")&&eligiblePaths.has("/tr/pricing")){const prices={"en-US":baseUrl+"/pricing","tr-TR":baseUrl+"/tr/pricing","x-default":baseUrl+"/pricing"};languageAlternates.set("/pricing",prices);languageAlternates.set("/tr/pricing",prices);}
   for(const slug of publishedComparisonSlugs()){const paths=comparisonAlternates(slug);if(!paths||!Object.values(paths).every(path=>eligiblePaths.has(path)))continue;const alternates=Object.fromEntries(Object.entries(paths).map(([tag,path])=>[tag,baseUrl+path]));for(const path of Object.values(paths))languageAlternates.set(path,alternates);}
   for(const slug of guideSlugs){const paths=guideAlternates(slug)!;if(!Object.values(paths).every(path=>eligiblePaths.has(path)))continue;const alternates=Object.fromEntries(Object.entries(paths).map(([tag,path])=>[tag,baseUrl+path]));for(const path of Object.values(paths))languageAlternates.set(path,alternates);}
   if(Object.values(etsySellerPaths).every(path=>eligiblePaths.has(path))){const languages=Object.fromEntries(Object.entries(etsySellerAlternates).map(([tag,path])=>[tag,baseUrl+path]));for(const path of Object.values(etsySellerPaths))languageAlternates.set(path,languages);}
