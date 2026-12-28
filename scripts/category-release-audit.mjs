@@ -59,6 +59,32 @@ await context.addInitScript(()=>{window.__categoryPerf={lcp:null,cls:0};try{new 
 const screenshotDir=out+"/screenshots";await mkdir(screenshotDir,{recursive:true});
 const results=[], linkPaths=new Set(), byPath=new Map(), imageChecks=new Map();
 try {
+// Public catalog counts must agree with the actual cards at every breakpoint.
+for(const width of [1440,768,390]){
+ await page.setViewportSize({width,height:900});
+ const response=await page.goto(new URL("/categories",base).href,{waitUntil:"domcontentloaded",timeout:30000});
+ if(response?.status()!==200)throw Error("Catalog HTTP "+width);
+ const catalog=page.locator("#category-catalog-v4"),cards=catalog.locator("a[data-category]");
+ await catalog.waitFor({state:"visible"});
+ if(await cards.count()!==32)throw Error("Catalog should have 32 active cards "+width);
+ const actual=await catalog.locator('button[aria-pressed]').allTextContents();
+ if(actual.map(x=>x.trim().replace(/\s+/g," ")).join("|")!=="All 32|Build 3|Create Media 9|Marketing & Growth 7|Avatars & Voice 5|Brand & Files 4|Special Video 4")throw Error("Incorrect category button counts "+JSON.stringify(actual));
+ const size=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+ if(size.scroll>size.width+2)throw Error("Catalog horizontal overflow "+width);
+ for(const [label,n] of [["Build 3",3],["Create Media 9",9],["Marketing & Growth 7",7],["Avatars & Voice 5",5],["Brand & Files 4",4],["Special Video 4",4],["All 32",32]]){
+  await catalog.getByRole("button",{name:label,exact:true}).click();
+  await catalog.locator('[aria-live="polite"]').filter({hasText:new RegExp("^"+n+" of 32 categories")}).waitFor({state:"visible",timeout:10000});
+  if(await cards.count()!==n)throw Error("Category filter mismatch "+width+" "+label);
+ }
+ await catalog.getByRole("searchbox").fill("zzzzcrelavo-nonexistent");
+ await catalog.getByRole("heading",{name:"No categories found"}).waitFor({state:"visible"});
+ if(await cards.count()!==0)throw Error("Search empty state mismatch");
+ await catalog.getByRole("button",{name:"Clear filters"}).click();
+ await catalog.locator('[aria-live="polite"]').filter({hasText:"32 of 32 categories"}).waitFor({state:"visible"});
+ if(await cards.count()!==32)throw Error("Catalog reset mismatch");
+}
+await page.setViewportSize({width:1440,height:900});
+console.log("PASS catalog 32 active cards, 6 filter counts, search/reset and layout at desktop, tablet and mobile widths");
 const {expansionLocales,expansionPath}=load("src/lib/category-expansion-copy.ts");
 const {spaceHeaderText}=load("src/lib/space-design-header-copy.ts");
 const headerMobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
