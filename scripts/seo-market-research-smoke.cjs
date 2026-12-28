@@ -246,3 +246,24 @@ const {finalCategoryProfiles,finalCategorySeeds}=load("src/lib/final-category-lo
  }
  console.log("PASS 66 new brand, voice, marketing and website competitor routes with correct locale workflow destinations");
 }
+
+{
+ const {commerceComparisonSlugs}=load("src/lib/commerce-comparison-copy.ts");
+ const {workflowDestination,categoryComparisonSlugsForPath}=load("src/lib/comparison-workflow-routes.ts");
+ const {workflowCopy}=load("src/lib/comparison-workflows.ts");
+ const {comparisonLocales,getLocalComparison,publishedComparisonRoutes}=load("src/lib/localized-category-comparisons.ts");
+ const {categoryLanguagePaths}=load("src/lib/category-global-content.ts");
+ const {localizedServiceByEnSlug,localizedServiceAlternates}=load("src/lib/localized-service-profiles.ts");
+ const {getAlternativePage}=load("src/lib/all-alternative-pages.ts");
+ assert.equal(publishedComparisonRoutes().filter(r=>commerceComparisonSlugs.includes(r.slug)).length,22);
+ for(const slug of commerceComparisonSlugs){
+  assert(getAlternativePage(slug).h2Sections[0].body.length>100);
+  const expected=slug==="luma-alternative"?categoryLanguagePaths("video"):{...categoryLanguagePaths("campaign"),...localizedServiceAlternates(localizedServiceByEnSlug("ai-product-video-generator"))};
+  for(const locale of ["en",...comparisonLocales]){
+   const destination=workflowDestination(locale,slug);assert(destination?.locale===locale&&Object.values(expected).includes(destination.path),slug+" "+locale);
+   assert(categoryComparisonSlugsForPath(destination.path).includes(slug));assert(workflowCopy(locale,slug)?.fit);
+   if(locale!=="en"){const local=getLocalComparison(locale,slug);assert(local?.approved&&local.source&&local.body.length>60);}
+  }
+ }
+ console.log("PASS 22 new Luma and Provid.AI comparison routes with locale-specific destinations");
+}

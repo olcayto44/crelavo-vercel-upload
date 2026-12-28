@@ -14,7 +14,7 @@ for(const [from,to] of Object.entries(comparisonAliases)){
  const alternates=comparisonAlternates(to);assert.equal(Object.keys(alternates).length,13);
  assert.ok(!alternativePages.some(p=>p.relatedSlugs.includes(from)),from);
 }
-assert.equal(Object.keys(comparisonAliases).length,5);
-assert.equal(publishedComparisonSlugs().length,72);assert.equal(publishedComparisonRoutes().length,792);
+assert.equal(Object.keys(comparisonAliases).length,7);
+assert.equal(publishedComparisonSlugs().length,74);assert.equal(publishedComparisonRoutes().length,814);
 assert.ok(readFileSync("src/app/sitemap.ts","utf8").includes('...Object.keys(comparisonAliases).map(slug=>"/alternatives/"+slug)'));
-console.log("comparison-aliases-smoke: five permanent aliases; 72 canonical comparison families, 792 translated routes preserved");
+console.log("comparison-aliases-smoke: seven permanent aliases; 74 canonical comparison families, 814 translated routes preserved");
