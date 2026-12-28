@@ -44,3 +44,5 @@ export function categoryWorkspace(id:string){return "/dashboard/studio/"+encodeU
 // Retired marketing categories remain reachable by old links, but must not be indexed.
 export const retiredCategoryIds = ["admin_project","animal_video","nature_video","planet_space_video","crelavo_academy"] as const;
 export function isRetiredCategory(id:string):boolean{return (retiredCategoryIds as readonly string[]).includes(id)}
+
+export const activeCategoryCount = Object.keys(categoryPublicPaths).filter(id => !isRetiredCategory(id)).length;
