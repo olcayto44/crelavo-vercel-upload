@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
-import {spaceGroups,spaceStyles,isSpaceSelection,getSpaceAreas,getSpaceGroup,resolveSpaceSelection} from "../src/lib/space-design-options.ts";
-import {calculateSpaceTariff} from "../src/lib/space-design-pricing.ts";
-import {catalogLocales,hasSpaceCatalogLabel,spaceCatalogLabel} from "../src/lib/space-design-catalog-labels.ts";
-import {spaceDesignPrompt} from "../src/lib/space-design-prompt.ts";
-import {levels} from "../src/lib/staging-levels.ts";
+import {registerHooks} from "node:module";
+import {existsSync} from "node:fs";
+// Match Next's extensionless local TS resolution in the offline Node runner.
+registerHooks({resolve(specifier,context,next){if(specifier.startsWith(".")&&context.parentURL?.startsWith("file:")){const candidate=new URL(specifier+".ts",context.parentURL);if(existsSync(candidate))return next(candidate.href,context);}return next(specifier,context);}});
+import type {SpacePhotoPlan} from "../src/lib/space-design-photo-plan.ts";
+const {spaceGroups,spaceStyles,isSpaceSelection,getSpaceAreas,getSpaceGroup,resolveSpaceSelection}=await import("../src/lib/space-design-options.ts");
+const {calculateSpaceTariff}=await import("../src/lib/space-design-pricing.ts");
+const {catalogLocales,hasSpaceCatalogLabel,spaceCatalogLabel}=await import("../src/lib/space-design-catalog-labels.ts");
+const {spaceDesignPrompt}=await import("../src/lib/space-design-prompt.ts");
+const {levels}=await import("../src/lib/staging-levels.ts");
 const types=spaceGroups.flatMap(g=>Array.from(g.types));
 assert.equal(new Set(types).size,types.length);
 assert.equal(spaceGroups.length,8);
@@ -61,8 +66,8 @@ assert.equal(calculateSpaceTariff("hd",cost,{...policy,netMicroUsdPerCredit:0},n
 assert.equal(calculateSpaceTariff("hd",cost,policy,now+8*86400000).reason,"unverified_cost_or_policy");
 console.log("Space design tariff checks passed");
 
-import {publicProviderRates,estimateImageUsage,estimateReviewUsage,estimateMagiListPrice} from "../src/lib/provider-public-rates.ts";
-import {previewSpaceTariff} from "../src/lib/space-design-tariff-preview.ts";
+const {publicProviderRates,estimateImageUsage,estimateReviewUsage,estimateMagiListPrice}=await import("../src/lib/provider-public-rates.ts");
+const {previewSpaceTariff}=await import("../src/lib/space-design-tariff-preview.ts");
 assert.equal(publicProviderRates.image.model,"gpt-image-2.6-sunburst");
 assert.deepEqual([5,10,15].map(s=>estimateMagiListPrice(s)?.estimatedMicroUsd),[350000,700000,1050000]);
 assert.equal(estimateMagiListPrice(5)?.providerCredits,70);
@@ -84,8 +89,8 @@ assert.equal(previewSpaceTariff({providerMicroUsd:-1,computeMicroUsd:0,storageMi
 console.log("Space design public rate and disabled draft tariff checks passed");
 
 
-import {resolveSpaceConfiguration,spaceStudioHref} from "../src/lib/space-design-public-config.ts";
-import {spacePageCopy} from "../src/lib/space-design-page-copy.ts";
+const {resolveSpaceConfiguration,spaceStudioHref}=await import("../src/lib/space-design-public-config.ts");
+const {spacePageCopy}=await import("../src/lib/space-design-page-copy.ts");
 import {readFileSync} from "node:fs";
 const choice=resolveSpaceConfiguration({property:"School",area:"Classroom",style:"Natural",level:"luxury",purpose:"rent"});
 assert.deepEqual(choice,{property:"School",area:"Classroom",group:"education",style:"Natural",level:"luxury",purpose:"rent"});
@@ -107,9 +112,9 @@ for(const id of [...spaceGroups.map(g=>g.id),...levels.map(l=>l.id)]){
 console.log("Space Design public selection and 12 optimized concept images passed");
 
 
-import {spaceStudioPreviewHref} from "../src/lib/space-design-public-config.ts";
-import {spaceOutputs,spacePackages,spaceDeliverySpec,resolveSpaceDelivery,spaceVideoDurations,spaceCommercialPlanning} from "../src/lib/space-design-product.ts";
-import {studioText,spaceStudioKeys} from "../src/lib/space-studio-copy.ts";
+const {spaceStudioPreviewHref}=await import("../src/lib/space-design-public-config.ts");
+const {spaceOutputs,spacePackages,spaceDeliverySpec,resolveSpaceDelivery,spaceVideoDurations,spaceCommercialPlanning}=await import("../src/lib/space-design-product.ts");
+const {studioText,spaceStudioKeys}=await import("../src/lib/space-studio-copy.ts");
 const preview=new URL(spaceStudioPreviewHref("ar",choice),"https://example.test");
 assert.equal(preview.pathname,"/ai-space-design/preview");
 assert.equal(preview.searchParams.get("area"),"Classroom");
@@ -132,7 +137,7 @@ assert.equal(invalid.output,"single");assert.equal(invalid.language,"en");assert
 assert.equal(spaceCommercialPlanning.checkoutEnabled,false);
 console.log("Space Design independent planning, seven languages, delivery outputs and closed packages passed");
 
-import {spaceExampleIds,spaceExample,spaceExampleText} from "../src/lib/space-design-examples.ts";
+const {spaceExampleIds,spaceExample,spaceExampleText}=await import("../src/lib/space-design-examples.ts");
 assert.equal(spaceExampleIds.length,8);
 for(const id of spaceExampleIds){
  for(const lang of catalogLocales){
@@ -146,7 +151,7 @@ for(const id of spaceExampleIds){
 }
 console.log("Space Design matched concept pairs, descriptive seven-language text and image paths passed");
 
-import {roomExampleIds,roomExample,findRoomExample,roomExampleText} from "../src/lib/space-design-room-examples.ts";
+const {roomExampleIds,roomExample,findRoomExample,roomExampleText}=await import("../src/lib/space-design-room-examples.ts");
 assert.equal(roomExampleIds.length,8);
 for(const lang of catalogLocales){
  for(const id of roomExampleIds){
@@ -170,10 +175,10 @@ assert.match(spaceDesignPrompt("House","Veranda","Modern",levels[0].brief),/roof
 assert.match(spaceDesignPrompt("Villa","Children's bedroom","Modern",levels[0].brief),/age-appropriate/);
 console.log("Space Design eight room-specific pairs, localized preselection and fixture-preserving prompts passed");
 
-import {spaceCreditDrafts,spaceCreditPackPolicy,resolveSpaceCreditPack,spaceCreditPreviewHref,spaceContactHref,illustrativeImageCount,spaceSubscriptionQuote,resolveSpaceBillingPeriod,spaceMoney,SPACE_ANNUAL_DISCOUNT} from "../src/lib/space-design-credit-packs.ts";
-import {spaceBatchDelivery,validateSpaceSource,SPACE_SOURCE_LIMIT,type SpacePhotoPlan} from "../src/lib/space-design-photo-plan.ts";
-import {spaceCreditText} from "../src/lib/space-design-credit-copy.ts";
-import {spaceFlowText} from "../src/lib/space-design-flow-copy.ts";
+const {spaceCreditDrafts,spaceCreditPackPolicy,resolveSpaceCreditPack,spaceCreditPreviewHref,spaceContactHref,illustrativeImageCount,spaceSubscriptionQuote,resolveSpaceBillingPeriod,spaceMoney,SPACE_ANNUAL_DISCOUNT}=await import("../src/lib/space-design-credit-packs.ts");
+const {spaceBatchDelivery,validateSpaceSource,SPACE_SOURCE_LIMIT}=await import("../src/lib/space-design-photo-plan.ts");
+const {spaceCreditText}=await import("../src/lib/space-design-credit-copy.ts");
+const {spaceFlowText}=await import("../src/lib/space-design-flow-copy.ts");
 assert.equal(SPACE_SOURCE_LIMIT,6);
 assert.deepEqual(spaceCreditDrafts.map(p=>[p.usd,p.credits]),[[19,1500],[49,4500],[99,10000]]);
 assert.equal(SPACE_ANNUAL_DISCOUNT,25);
@@ -227,18 +232,19 @@ assert.match(spaceDesignPrompt("Apartment","Kitchen","Modern",levels[0].brief),/
 assert.match(spaceDesignPrompt("Apartment","Kitchen","Modern",levels[0].brief),/Do not replace the source photograph/);
 console.log("Space Design multi-photo plan, strict origin, package proposal and purchase gate checks passed");
 
-import {spaceHeaderText} from "../src/lib/space-design-header-copy.ts";
-for(const lang of catalogLocales){
+const {spaceHeaderText,spaceNavigationLabel}=await import("../src/lib/space-design-header-copy.ts");
+for(const lang of [...catalogLocales,"nl","it","el","ro","az"] as const){
  for(const key of ["create","tools","pricing","assistant","dashboard","space","signIn","account","signOut","menu","openMenu","closeMenu","close","spaceCredits"] as const)assert.ok(spaceHeaderText(lang,key),lang+" "+key);
 }
 const headerSource=readFileSync(new URL("../src/components/Header.tsx",import.meta.url),"utf8"),mobileSource=readFileSync(new URL("../src/components/MobileSiteHeader.tsx",import.meta.url),"utf8"),landingSource=readFileSync(new URL("../src/components/StagingPublic.tsx",import.meta.url),"utf8");
-assert.match(headerSource,/<div className="nav-session-bar"[^>]*>\s*\{spaceLang \? <SpaceLandingLanguage/);
-assert.match(mobileSource,/<div className=\{styles.actions\}>\{spaceLocale&&<SpaceLandingLanguage/);
+assert.match(headerSource,/<div className="nav-session-bar"[^>]*>\s*\{categoryMode \? <SpaceLandingLanguage/);
+assert.match(mobileSource,/<div className=\{styles.actions\}>\{categoryLocale&&<SpaceLandingLanguage/);
+for(const lang of ["nl","it","el","ro","az"] as const){assert.notEqual(spaceHeaderText(lang,"signIn"),spaceHeaderText("en","signIn"));assert.notEqual(spaceNavigationLabel(lang,"Video Editor"),spaceNavigationLabel("en","Video Editor"));}
 assert.doesNotMatch(landingSource,/<SpaceLandingLanguage/);
 assert.match(spaceDesignPrompt("Apartment","Living room","Modern",levels[0].brief),/existing curtains, blinds and their mounting hardware/);
-console.log("Space Design header-only language placement, seven-language header copy and existing curtain retention passed");
+console.log("Space Design header-only language placement, twelve-language header copy and existing curtain retention passed");
 
-import {spacePilotEvidence,pilotEvidenceHeaders,parsePilotEvidence} from "../src/lib/space-design-pilot-evidence.ts";
+const {spacePilotEvidence,pilotEvidenceHeaders,parsePilotEvidence}=await import("../src/lib/space-design-pilot-evidence.ts");
 assert.deepEqual(parsePilotEvidence(new Headers(pilotEvidenceHeaders(spacePilotEvidence(25000,1050,true)))),{generationMicroUsd:25000,reviewMicroUsd:1050,totalMicroUsd:26050,geometry:"approved",verified:false});
 assert.equal(spacePilotEvidence(25000,null,false).totalMicroUsd,null);
 assert.equal(spacePilotEvidence(-1,1050,false).generationMicroUsd,null);
@@ -246,7 +252,7 @@ assert.equal(parsePilotEvidence(new Headers()),null);
 assert.equal(spacePilotEvidence(1,1,false).geometry,"rejected");
 console.log("Owner test cost estimate completeness, unknown amounts and failed geometry states passed");
 
-import {minimumDraftSpaceCreditValue,previewPackageBoundSpaceTariff} from "../src/lib/space-design-tariff-preview.ts";
+const {minimumDraftSpaceCreditValue,previewPackageBoundSpaceTariff}=await import("../src/lib/space-design-tariff-preview.ts");
 assert.deepEqual(minimumDraftSpaceCreditValue(),{pack:"business",period:"annual",grossMicroUsdPerCredit:7425});
 const packageBound=previewPackageBoundSpaceTariff({providerMicroUsd:350000,computeMicroUsd:0,storageMicroUsd:0,reviewMicroUsd:0,retryMicroUsd:0},{revenueHaircutBps:1000,targetMarginBps:2500});
 assert.equal(packageBound?.credits,70);assert.equal(packageBound?.providerOnlyLowerBound,true);assert.equal(packageBound?.enabled,false);assert.equal(packageBound?.verified,false);
@@ -257,8 +263,8 @@ const ownerRoute=readFileSync(new URL("../src/app/api/studio/real-estate/route.t
 for(const route of [ownerRoute,productionGenerator]){assert.match(route,/await prepareSpaceEditFrame\(/);assert.match(route,/await extractSpaceEditFrame\(/);assert.match(route,/await reviewSpaceImages\(/)}
 console.log("Space Design derived package credit floor and shared pilot/worker geometry pipeline passed");
 
-import {spaceVideoDimensions,spaceVideoContain,spaceVideoTimeline,spaceVideoProgress,spaceVoiceFits,isSpaceVoiceFile} from "../src/lib/space-design-video-plan.ts";
-import {videoText} from "../src/lib/space-design-video-copy.ts";
+const {spaceVideoDimensions,spaceVideoContain,spaceVideoTimeline,spaceVideoProgress,spaceVoiceFits,isSpaceVoiceFile}=await import("../src/lib/space-design-video-plan.ts");
+const {videoText}=await import("../src/lib/space-design-video-copy.ts");
 assert.deepEqual(spaceVideoDimensions("16:9"),{width:1920,height:1080});
 assert.deepEqual(spaceVideoDimensions("9:16"),{width:1080,height:1920});
 assert.deepEqual(spaceVideoDimensions("1:1"),{width:1080,height:1080});
@@ -276,7 +282,7 @@ assert.match(localVoiceSource,/getUserMedia/);assert.match(localVoiceSource,/get
 console.log("Space Design local video ratios, narration duration, microphone cleanup and seven-language copy passed");
 
 
-import {spaceVideoScenes,spaceVideoSceneAt,spaceVideoMinimumDuration} from "../src/lib/space-design-video-plan.ts";
+const {spaceVideoScenes,spaceVideoSceneAt,spaceVideoMinimumDuration}=await import("../src/lib/space-design-video-plan.ts");
 for(const count of [1,2,3,4,5,6]){
  const min=spaceVideoMinimumDuration(count)!;
  for(const duration of [5,10,15,30,60] as const){
@@ -294,8 +300,8 @@ const workspaceSource=readFileSync(new URL("../src/components/SpaceDesignWorkspa
 assert.match(workspaceSource,/setRoomEdits\(old=>\(\{\.\.\.old,\[sourceId\]/);assert.match(workspaceSource,/setDesigns\(saved\?\.designs/);
 console.log("Space Design multi-room timeline, separate saved edits, ordered delivery plan and seven-language scene copy passed");
 
-import {spacePresenterRect,spacePresenterEnd,spacePresenterFileKind,spacePresenterMediaValid,spacePresenterPositions,spacePresenterSizes,defaultSpacePresenterLayout} from "../src/lib/space-design-presenter.ts";
-import {presenterText} from "../src/lib/space-design-presenter-copy.ts";
+const {spacePresenterRect,spacePresenterEnd,spacePresenterFileKind,spacePresenterMediaValid,spacePresenterPositions,spacePresenterSizes,defaultSpacePresenterLayout}=await import("../src/lib/space-design-presenter.ts");
+const {presenterText}=await import("../src/lib/space-design-presenter-copy.ts");
 for(const ratio of ["16:9","9:16","1:1"] as const){
  const {width,height}=spaceVideoDimensions(ratio);
  for(const position of spacePresenterPositions)for(const size of spacePresenterSizes){
@@ -314,8 +320,8 @@ const presenterInputSource=readFileSync(new URL("../src/components/SpacePresente
 assert.match(presenterInputSource,/createObjectURL/);assert.match(presenterInputSource,/revokeObjectURL/);assert.doesNotMatch(presenterInputSource,/fetch\(/);
 console.log("Space Design localized presenter placement, input limits, private media and duration contract passed");
 
-import {buildSpaceSpeechPlan,suggestSpaceSpeech,buildSpaceCaptionCues,validateSpaceCaptionCues,encodeSpaceCaptions,matchesSpaceLocalVoice,spaceSpeechLocales,spaceCaptionAt} from "../src/lib/space-design-narration.ts";
-import {narrationText} from "../src/lib/space-design-narration-copy.ts";
+const {buildSpaceSpeechPlan,suggestSpaceSpeech,buildSpaceCaptionCues,validateSpaceCaptionCues,encodeSpaceCaptions,matchesSpaceLocalVoice,spaceSpeechLocales,spaceCaptionAt}=await import("../src/lib/space-design-narration.ts");
+const {narrationText}=await import("../src/lib/space-design-narration-copy.ts");
 for(const lang of catalogLocales){
  const plan=buildSpaceSpeechPlan(lang,15,[1,2,3].map(i=>({id:String(i),label:String(i),text:suggestSpaceSpeech(lang,"",5)})));
  assert.ok(plan.valid,lang);assert.equal(plan.segments.length,3);assert.equal(plan.segments[2].start,10);
