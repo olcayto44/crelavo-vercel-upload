@@ -85,6 +85,15 @@ for(const width of [1440,768,390]){
 }
 await page.setViewportSize({width:1440,height:900});
 console.log("PASS catalog 32 active cards, 6 filter counts, search/reset and layout at desktop, tablet and mobile widths");
+for(const path of ["/pricing","/tr/pricing"]){
+ const response=await page.goto(new URL(path,base).href,{waitUntil:"domcontentloaded",timeout:30000});
+ if(response?.status()!==200||!allSitemapPaths.has(path))throw Error("Pricing route absent "+path);
+ const links=page.locator("header.site-main-nav .header-language-links a");
+ if(await links.count()!==2||await page.locator('header.site-main-nav .header-language-links a[href="/pricing"]').count()!==1||await page.locator('header.site-main-nav .header-language-links a[href="/tr/pricing"]').count()!==1)throw Error("Pricing translation links incorrect "+path);
+ const alt=await page.locator('link[rel="alternate"][hreflang]').evaluateAll(nodes=>Object.fromEntries(nodes.map(n=>[n.hreflang,n.href])));
+ if(alt["en-US"]!==canonicalOrigin+"/pricing"||alt["tr-TR"]!==canonicalOrigin+"/tr/pricing")throw Error("Pricing reciprocal alternates absent "+path);
+}
+console.log("PASS English/Turkish equivalent pricing links and sitemap routes");
 const {expansionLocales,expansionPath}=load("src/lib/category-expansion-copy.ts");
 const {spaceHeaderText}=load("src/lib/space-design-header-copy.ts");
 const headerMobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
