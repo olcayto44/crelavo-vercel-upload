@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { adminApiHeaders, getStoredAdminApiToken } from "@/lib/admin-client-auth";
-import { supabaseBrowser } from "@/lib/supabase";
+
 
 type ApiGuardConfig = {
   singleProductionCreditLimit: number;
@@ -92,27 +92,23 @@ export function AdminApiGuardPanel() {
 
   async function loadReport() {
     setLoading(true);
-    const { data: userData } = await supabaseBrowser().auth.getUser();
-    const adminEmail = userData.user?.email ?? "";
-    const adminToken = getStoredAdminApiToken();
-
-    if (!adminEmail) {
+    setMessage("API koruma raporu yükleniyor…");
+    try {
+      const response = await fetch("/api/admin/api-guard", { credentials:"include", cache:"no-store", headers: adminApiHeaders("", getStoredAdminApiToken()) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.today || !data.config) {
+        setReport(null);
+        setMessage(response.status===401||response.status===403 ? "Yönetici oturumu doğrulanamadı." : "API koruma verisi alınamadı. Veri bağlantısını kontrol edin.");
+        return;
+      }
+      setReport(data);
+      setMessage("Güncellendi: "+new Date(data.generatedAt).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"}));
+    } catch {
+      setReport(null);
+      setMessage("API koruma verisi alınamadı.");
+    } finally {
       setLoading(false);
-      setMessage("Admin session not found. Sign in with an admin account to load live guard data.");
-      return;
     }
-
-    const response = await fetch("/api/admin/api-guard", { headers: adminApiHeaders(adminEmail, adminToken) });
-    const data = await response.json().catch(() => ({}));
-    setLoading(false);
-
-    if (!response.ok || !data.today || !data.config) {
-      setMessage(data.error ?? "API guard report could not be loaded.");
-      return;
-    }
-
-    setReport(data);
-    setMessage(`Live guard data loaded at ${new Date(data.generatedAt).toLocaleString()}.`);
   }
 
   useEffect(() => {
