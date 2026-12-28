@@ -1,3 +1,5 @@
+import {getDecisionGuide} from "@/lib/decision-guides";
+import {DecisionGuide,decisionGuideMetadata} from "@/components/DecisionGuide";
 import {workflowCopy,workflowPeers,workflowRelatedLabel} from "@/lib/comparison-workflows";
 import {workflowDestination} from "@/lib/comparison-workflow-routes";
 import {priorityComparison,priorityUi} from "@/lib/priority-comparisons";
@@ -10,12 +12,14 @@ import {expansionPath,expansionLocales,type ExpansionLocale} from "@/lib/categor
 import {comparisonUi,comparisonPath,comparisonAlternates,getLocalComparison,targetComparisonSlugs,type ComparisonLocale} from "@/lib/localized-category-comparisons";
 const origin="https://www.crelavo.com";
 export function localComparisonMetadata(locale:ComparisonLocale,slug:string):Metadata {
+ if(getDecisionGuide(locale,slug))return decisionGuideMetadata(locale,slug);
  const page=getLocalComparison(locale,slug);if(!page)return {robots:{index:false,follow:false}};
  const ui=comparisonUi[locale];const title=page.name+" "+ui.vs;const description=page.name+": "+page.focus+". "+ui.desc;
  const canonical=origin+comparisonPath(locale,slug);const languages=page.approved?comparisonAlternates(slug):undefined;
  return {title,description,alternates:{canonical,...(languages?{languages:Object.fromEntries(Object.entries(languages).map(([key,path])=>[key,origin+path]))}:{})},robots:{index:page.approved,follow:page.approved},openGraph:{title,description,url:canonical,type:"website"}};
 }
 export function LocalCategoryComparison({locale,slug}:{locale:ComparisonLocale;slug:string}){
+ if(getDecisionGuide(locale,slug))return <DecisionGuide locale={locale} slug={slug}/>;
  const p=getLocalComparison(locale,slug);if(!p)notFound();const t=comparisonUi[locale];const workflow=workflowCopy(locale,slug),destination=workflowDestination(locale,slug);const fit=workflow?.fit??(p.space?t.spaceFit:t.bizFit);const limit=workflow?.cost??(p.space?t.spaceLimit:t.bizLimit);
  const canonical=origin+comparisonPath(locale,slug);const expanded=expansionLocales.includes(locale as string as ExpansionLocale);const cta=expanded?expansionPath(locale as string as ExpansionLocale,p.space?"space":"business"):p.space?stagingPath(locale as Parameters<typeof stagingPath>[0]):businessPath(locale as Parameters<typeof businessPath>[0]);
  const priority=priorityComparison(slug),labels=priorityUi[locale];
