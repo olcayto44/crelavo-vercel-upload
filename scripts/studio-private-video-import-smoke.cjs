@@ -23,8 +23,10 @@ console.log("PASS private MP4 exact scope, byte count and SHA-256 browser import
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 {
- const {studioVideoDeliveryValidationScript,studioConversationClientScript}=load("src/lib/studio-agent/conversation-client.ts");
- const validate=new Function(studioVideoDeliveryValidationScript+"\nreturn checkedStudioVideoDelivery")();
+ const {studioConversationClientScript}=load("src/lib/studio-agent/conversation-client.ts");
+ const start=studioConversationClientScript.indexOf("function checkedStudioVideoDelivery("),end=studioConversationClientScript.indexOf("const $=",start);
+ assert(start>=0&&end>start);
+ const validate=new Function(studioConversationClientScript.slice(start,end)+"\nreturn checkedStudioVideoDelivery")();
  new Function(studioConversationClientScript);
  const owner="11111111-1111-4111-8111-111111111111",id="22222222-2222-4222-8222-222222222222",sha256="a".repeat(64),link="https://yahegfagwxvixjnybkaw.supabase.co/storage/v1/object/sign/studio-video-live-private/"+owner+"/"+id+"/"+sha256+".mp4?token=fixture";
  const out={ok:true,id,sha256,byteLength:1024,mode:"download",url:link+"&download="};
