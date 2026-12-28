@@ -1,5 +1,5 @@
 export const adminMenu = [
-  { label: "B2B Marketing & Growth", href: "/admin/b2b-growth", group: "Growth" },
+  { label: "Kurumsal satış ve CRM", href: "/admin/b2b-growth", group: "Growth" },
   { label: "Video düzenleme kalite kontrolü", href: "/admin/video-edit-quality", group: "Production" },
   { label: "Müşteri değerlendirmeleri", href: "/admin/customer-reviews", group: "Content" },
   {
@@ -63,7 +63,7 @@ export const adminMenu = [
     "group": "Production"
   },
   {
-    "label": "37 kategori",
+    "label": "Studio kategori durumu",
     "href": "/admin/studio-capabilities",
     "group": "Production"
   },
@@ -234,7 +234,9 @@ export const adminOwnerRoutine = [
   { cadence: "Weekly", items: ["SEO/Search Console data", "Growth optimization loops", "Public site copy/proof review", "Are V2 ideas distracting from launch hardening?"] }
 ];
 
-export const adminMenuGroups = Array.from(new Set(adminMenu.map((item) => item.group)));
+export const adminMenuGroups = ["Overview", "Commerce", "Production", "Communication", "Growth", "Content", "System"];
+// Priority shortcuts are a navigation presentation only, never an authorization rule.
+export const adminDailyHrefs = ["/admin", "/admin/live", "/admin/users", "/admin/inbox", "/admin/productions", "/admin/credits", "/admin/finance", "/admin/studio-reconciliation", "/admin/b2b-growth", "/admin/analytics", "/admin/video-edit-quality"] as const;
 
 export const adminProductionSections = {
   campaign: {
