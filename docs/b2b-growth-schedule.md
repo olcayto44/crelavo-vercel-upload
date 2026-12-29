@@ -1,0 +1,7 @@
+# Shared campaign schedule preparation (#264)
+
+Read-only diagnostic `/api/internal/b2b-growth-schedule` (authorized production requests only, shared-capacity flag required). Apply `docs/sql/b2b-growth-schedule.sql` only after the approved growth worker migration. Returns eight market-local windows and preliminary eligible counts, never recipient addresses. Existing Business eligibility approves by local opening; Space requires approval on a prior local date. DST follows IANA zones. Counts are not guaranteed delivery: provider opt-in/suppression, reminder gates, global/category quotas and fresh consent still apply at dispatch. The next opening field identifies the current day's opening while open and tomorrow's opening after close. Unknown markets never qualify.
+
+No new cron registered, no provider credentials/flags/DB migration changed. Existing Business cron stays unchanged. Before actual activation: approved DB migrations, verified provider daily and transactional reserves, verified opt-in audiences, and explicit approval for scheduler/worker activation; then separately validate cadence, no overlap between direct workers, and actual provider capacity. No claim of 2,000 delivered/day.
+
+CI now runs full 1,000+1,000 PGlite claim acceptance separately from Vercel's build, and native PostgreSQL concurrent claim tests use disposable .test recipients. The lightweight ledger and safety smoke tests stay in the build.
