@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState,type FormEvent} from "react";
 import {b2bMarkets} from "@/lib/b2b-research";
+import {growthCapacity,totalEmailTarget} from "@/lib/b2b-growth-plan";
 import {draft as makeDraft} from "@/lib/b2b-desk";
 import styles from "./B2bResearchPanel.module.css";
 
@@ -68,7 +69,7 @@ export function B2bMailPanel({company,blocked}:{company?:string;blocked?:boolean
         {!stats.campaigns?<p>Rapor alınamadı.</p>:!stats.campaigns.length?<p>Henüz kampanya yok.</p>:<div style={{overflowX:"auto"}}><table><thead><tr><th>Kampanya</th><th>Kuyruğa alınan</th><th>İlk kabul</th><th>Takip kabulü</th><th>Engellenen</th><th>Hata</th></tr></thead><tbody>{stats.campaigns.map(c=><tr key={c.campaign_name}><td>{c.campaign_name}</td><td>{c.approved}</td><td>{c.accepted}</td><td>{c.followed}</td><td>{c.blocked}</td><td>{c.failed}</td></tr>)}</tbody></table></div>}</details>
         {stats.consented===0&&<p role="status">Henüz belgeli pazarlama izni yok. Firma araştırma kayıtları pazarlama izni değildir.</p>}
         {!stats.enabled&&<p role="status">Otomatik gönderim devre dışı. Onaylı kayıtlar gönderilmez.</p>}
-        <p>1.000–2.000 gönderim hedefi için ayrı kapasite ve sağlayıcı planı doğrulaması gerekir. Mevcut güvenlik sınırı 500/gün.</p>
+        <p>Planlanan hedef: Business {growthCapacity.business.email.toLocaleString("tr-TR")} + Mekân Tasarımı {growthCapacity.space.email.toLocaleString("tr-TR")} = {totalEmailTarget.toLocaleString("tr-TR")}/gün. Bu hedef etkin değildir. Mevcut uygulama sınırı {stats.dailyLimit.toLocaleString("tr-TR")}/gün; sağlayıcı sınırı daha düşük olabilir.</p>
       </>}
       {error&&<p role="alert">{error}</p>}
       <button className="btn secondary" type="button" onClick={refresh}>Durumu yenile</button>
