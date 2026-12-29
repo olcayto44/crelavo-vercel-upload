@@ -50,7 +50,7 @@ begin
  get diagnostics inserted=row_count;
  return inserted=1;
 end;
-$;
+$$;
 create or replace function public.revoke_b2b_space_consent(p_company text,p_email text)
 returns boolean language plpgsql security invoker set search_path='' as $$
 declare affected integer;
@@ -60,7 +60,7 @@ begin
  get diagnostics affected=row_count;
  return affected=1;
 end;
-$;
+$$;
 revoke all on function public.record_b2b_space_consent(text,text,text,timestamptz),public.revoke_b2b_space_consent(text,text) from public,anon,authenticated;
 grant execute on function public.record_b2b_space_consent(text,text,text,timestamptz),public.revoke_b2b_space_consent(text,text) to service_role;
 commit;
