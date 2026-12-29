@@ -25,6 +25,10 @@
     {
       "path": "/api/internal/b2b-analyze",
       "schedule": "5,15,25,35,45,55 6,16,17 * * *"
+    },
+    {
+      "path": "/api/internal/b2b-space-research",
+      "schedule": "5 6 * * *"
     }
   ]
 }
