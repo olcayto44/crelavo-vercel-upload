@@ -48,3 +48,14 @@ export function whopFullTopupRefund(payment:Record<string,unknown>,expected:{pay
  price!==null&&subtotal===price&&total!==null&&total>=price&&refunded===total&&typeof payment.refunded_at==="string"&&Number.isFinite(Date.parse(payment.refunded_at))&&
  Array.isArray(payment.disputes)&&payment.disputes.length===0&&payment.dispute_alerted_at===null&&payment.promo_code===null;
 }
+
+
+ // Exact references across the signed envelope and nested payment object.
+ export function whopManagedReferences(...sources:unknown[]){
+  const obj=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
+  const items=sources.flatMap(v=>{const p=obj(v);return [p,obj(p.payment)]});
+  const collect=(values:unknown[],pattern:RegExp)=>[...new Set(values.filter((v):v is string=>typeof v==="string"&&pattern.test(v)))];
+  const payments=collect(items.flatMap(p=>[p.id,p.payment_id,p.receipt_id]),/^pay_[A-Za-z0-9_-]{3,156}$/);
+  const memberships=collect(items.flatMap(p=>[p.id,p.membership_id,obj(p.membership).id,obj(p.member).id]),/^mem_[A-Za-z0-9_-]{3,156}$/);
+  return {paymentId:payments.length===1?payments[0]:null,membershipId:memberships.length===1?memberships[0]:null,conflict:payments.length>1||memberships.length>1};
+ }
