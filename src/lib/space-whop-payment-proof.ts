@@ -46,7 +46,7 @@ export function verifySpaceMembership(raw:unknown,p:Verified,expectedEmail:strin
 // Routing is deliberately broader than payment proof: conflicting or nested Space
 // hints are sent to the dedicated review path, never to a legacy credit wallet.
 export function spaceWebhookCatalog(...sources:unknown[]){
- const items=sources.flatMap(source=>{const p=obj(source);return [p,obj(p.membership),obj(p.member)]});
+ const items=sources.flatMap(source=>{const p=obj(source),pay=obj(p.payment);return [p,pay,obj(p.membership),obj(p.member),obj(pay.membership),obj(pay.member)]});
  const plans=items.flatMap(p=>[obj(p.plan).id,obj(p.plan).uid,obj(p.variant).id,p.plan_id,p.variant_id]);
  const products=items.flatMap(p=>[obj(p.product).id,p.product_id]);
  const plan=plans.map(spaceWhopPlanById).find(Boolean);
