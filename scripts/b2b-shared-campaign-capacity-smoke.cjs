@@ -31,6 +31,17 @@ async function main(){
  const boundary=(e)=>db.query("update public.b2b_space_campaign_queue set state='reserved',send_day=(now() at time zone 'Europe/Istanbul')::date where campaign='boundary' and email=$1",[e]);
  await boundary("last@example.test");assert.deepEqual(await usage(),{business_used:1000,space_used:1000});await assert.rejects(boundary("overflow@example.test"));
  assert.equal((await db.query("select count(*)::int n from public.b2b_growth_day_recipient where email='overflow@example.test'")).rows[0].n,0);
+ await db.exec("reset role");
+ await db.exec(fs.readFileSync("docs/sql/b2b-space-dispatch.sql","utf8"));
+ await db.exec("set role service_role");
+ assert.equal((await db.query("select public.b2b_space_dispatch_ready() as ready")).rows[0].ready,false);
+ assert.equal((await db.query("select * from public.claim_b2b_space_email()")).rows.length,0);
+ await assert.rejects(db.query("update public.b2b_space_dispatch_settings set enabled=true"));
+ const token=(await db.query("select unsubscribe_token from public.b2b_space_email_consent where email='space@example.test'")).rows[0].unsubscribe_token;
+ await db.query("select public.unsubscribe_b2b_space($1::uuid)",[token]);
+ await db.query("select public.unsubscribe_b2b_space($1::uuid)",[token]);
+ assert.equal((await db.query("select status from public.b2b_space_consent_status where email='space@example.test'")).rows[0].status,"revoked");
+ await db.exec("reset role;set role anon");await assert.rejects(db.query("select public.claim_b2b_space_email()"));await assert.rejects(db.query("select public.unsubscribe_b2b_space($1::uuid)",[token]));
  }finally{await db.close()}
  assert(!/fetch\(|RESEND_API_KEY/.test(fs.readFileSync("src/app/api/admin/b2b-space-campaign/route.ts","utf8")));
  console.log("PASS consent-only staging, cancellation, owner gate, shared recipient/day ledger, default-off Space, retained failed slot and 2000 boundary");
