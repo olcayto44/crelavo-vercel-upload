@@ -3,6 +3,7 @@ import {optionalProviderEnv} from "@/lib/providers/env";
 import {optionalEnv} from "@/lib/providers/env";
 import {businessInboxAddress,businessInboxId,mailbox,validInboxId} from "@/lib/b2b-inbox";
 import {setTimeout as delay} from "node:timers/promises";
+import {uuid,validSpaceMail,readSpaceSuppressions,spaceProviderConsent} from "@/lib/b2b-space-dispatch";
 import {timingSafeEqual} from "node:crypto";
 export const runtime="nodejs",dynamic="force-dynamic",maxDuration=60;
 async function replyExclusions(key:string){
@@ -44,20 +45,32 @@ export async function GET(req:Request){
  try{
    const db=supabaseAdmin();
    let excluded:Promise<Set<string>|null>|undefined;
+   const shared=process.env.B2B_SHARED_CAPACITY_ENABLED==="true";
+   const readKey=process.env.RESEND_B2B_READ_API_KEY?.trim(),topic=process.env.RESEND_BUSINESS_TOPIC_ID?.trim();
+   let suppression:Set<string>|null=null;
+   if(shared){
+     const ready=await db.rpc("b2b_growth_worker_ready");
+     if(ready.error)throw ready.error;
+     if(ready.data!==true)return Response.json({skipped:"shared_database_disabled"});
+     if(!readKey||!uuid(topic))return Response.json({ok:false},{status:503});
+     suppression=await readSpaceSuppressions(readKey);
+   }
    const reminders=await db.rpc("prepare_b2b_reminders");
    if(reminders.error)throw reminders.error;
-   const batch=await db.rpc("claim_b2b_email");
+   const batch=shared?await db.rpc("claim_b2b_growth_business",{p_limit:10}):await db.rpc("claim_b2b_email");
    if(batch.error)throw batch.error;
+   if(shared&&(!Array.isArray(batch.data)||batch.data.length>10||batch.data.some((j:any)=>!uuid(j?.job))||new Set(batch.data.map((j:any)=>j.job)).size!==batch.data.length))throw Error("Invalid batch");
    const deadline=Date.now()+42000;
    for(const {job} of batch.data){
      // Recheck consent, CRM suppression and local time immediately before dispatch.
      const current=await db.rpc("read_b2b_email",{job_id:job});
      if(current.error)throw current.error;
-     let mail=current.data[0];
+     let mail=current.data[0],sharedGate:string|null=null;
      if(mail){
        const gate=await db.rpc("b2b_reminder_gate",{p_job:job});
        if(gate.error||!gate.data)mail=null;
-       else if(gate.data!=="original"){
+       else {sharedGate=gate.data;}
+       if(mail&&gate.data!=="original"){
          excluded??=replyExclusions(optionalEnv("RESEND_B2B_INBOX_API_KEY")||key).catch(()=>null);
          const skip=await excluded;
          if(!skip||skip.has(mail.recipient)||!await delivered(gate.data,mail.recipient,key).catch(()=>false))mail=null;
@@ -68,6 +81,17 @@ export async function GET(req:Request){
            if(fresh.error||check.error||check.data!==gate.data||fresh.data?.[0]?.recipient!==mail.recipient)mail=null;
            else mail=fresh.data[0];
          }
+       }
+     }
+     if(shared&&mail){
+       if(!validSpaceMail(mail)||!suppression||suppression.has(mail.recipient)||!readKey||!uuid(topic)||!await spaceProviderConsent(mail.recipient,topic,readKey))mail=null;
+       else{
+         const ready=await db.rpc("b2b_growth_worker_ready");
+         const fresh=await db.rpc("read_b2b_email",{job_id:job});
+         const gate=await db.rpc("b2b_reminder_gate",{p_job:job});
+         const f=fresh.data?.[0];
+         if(ready.error||ready.data!==true||fresh.error||gate.error||!gate.data||gate.data!==sharedGate||!validSpaceMail(f)||f.recipient!==mail.recipient||f.token!==mail.token||f.mail_subject!==mail.mail_subject||f.mail_body!==mail.mail_body)mail=null;
+         else mail=f;
        }
      }
      let providerId:string|null=null;
@@ -81,7 +105,7 @@ export async function GET(req:Request){
              text:mail.mail_body+"\n\nCrelavo · Unsubscribe / Abonelikten çık: "+url,
              headers:{"List-Unsubscribe":"<"+url+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})
          });
-         if(response.ok)providerId=(await response.json()).id??null;
+         if(response.ok){const id=(await response.json()).id;providerId=shared?(uuid(id)?id:null):id??null;}
        }catch{/* An ambiguous result consumes its slot and is never automatically resent. */}
        await delay(600);
      }
@@ -89,6 +113,7 @@ export async function GET(req:Request){
      const saved=await db.from("b2b_email_queue").update({state,provider_id:providerId,accepted_at:providerId?new Date().toISOString():null}).eq("id",job).eq("state","reserved").select("id").single();
      if(saved.error)throw saved.error;
      if(!mail)blocked++;else if(providerId)accepted++;else failed++;
+     if(shared&&state==="failed")break;
    }
    return Response.json({accepted,failed,blocked},{status:failed?502:200});
  }catch{return Response.json({ok:false,accepted,failed,blocked},{status:503});}
