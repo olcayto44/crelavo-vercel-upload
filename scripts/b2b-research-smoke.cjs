@@ -65,3 +65,15 @@ const inboxPage=fs.readFileSync("src/app/admin/b2b-growth/page.tsx","utf8"),inbo
 const retrySql=fs.readFileSync("docs/sql/b2b-ai-retry.sql","utf8");assert(retrySql.includes("pg_advisory_xact_lock")&&retrySql.includes("previous_attempt")&&retrySql.includes("retry_limit")&&retrySql.includes("security invoker")&&retrySql.includes("revoke all on function"));const display=load("src/lib/b2b-display.ts");assert.equal(display.categoryLabel("Cosmetics store"),"Kozmetik mağazası");assert.equal(display.safeCompanyWebsite("example.com"),"https://example.com");assert.equal(display.safeCompanyWebsite("javascript:alert(1)"),null);assert(inboxUi.includes("mailLayout")&&inboxUi.includes("mailReader")&&workspace.includes("<B2bResearchPanel exceptionsOnly/>"));console.log("PASS two-column inbox, safe company links, translated categories and retained retry quota");
 
 const pagedSales=fs.readFileSync("src/components/B2bSalesPanel.tsx","utf8");assert(salesRoute.includes(".range((page-1)*25,page*25-1)")&&salesRoute.includes('q.eq("country",country)')&&salesRoute.includes('q.eq("sector",sector)')&&salesRoute.includes('q.eq("research_day",day)')&&salesRoute.includes('view==="drafts"')&&salesRoute.includes('view==="pipeline"'));assert(pagedSales.includes("Math.ceil((total??0)/25)")&&!pagedSales.includes("slice(0,100)")&&pagedSales.includes("İç teklif taslakları"));assert(workspace.includes("qualifyBusinessResearch(last.result.rows,last.sector)")&&workspace.includes("view=summary"));console.log("PASS paginated CRM filters, draft separation and research target/result distinction");
+
+const growth=load("src/lib/b2b-growth-plan.ts");
+assert.equal(growth.totalResearchTarget,2000);assert.equal(growth.totalEmailTarget,2000);
+assert.deepEqual(growth.capacityForDays(30),{research:60000,email:60000});
+assert.deepEqual(growth.capacityForDays(31),{research:62000,email:62000});
+assert.throws(()=>growth.capacityForDays(32));assert.throws(()=>growth.dualGrowthPlan("2026-02-30"));
+const spaceCycle=new Set();for(let i=0;i<64;i++){const date=new Date(Date.UTC(2026,11,29+i)).toISOString().slice(0,10);const p=growth.dualGrowthPlan(date);assert.equal(p.business.research,1000);assert.equal(p.space.research,1000);assert.equal(p.business.email,1000);assert.equal(p.space.email,1000);assert.equal(p.business.sector.id,scheduler.dailySelection(date).sector.id);spaceCycle.add(p.space.market.id+":"+p.space.segment.id);}
+assert.equal(spaceCycle.size,64);
+assert(workspace.includes('tab==="growth"&&<B2bGrowthPlanPanel/>'));
+const growthUi=fs.readFileSync("src/components/B2bGrowthPlanPanel.tsx","utf8");assert(growthUi.includes("Plan · etkin değil")&&!growthUi.includes("fetch("));
+const mailPanel=fs.readFileSync("src/components/B2bMailPanel.tsx","utf8");assert(mailPanel.includes("Bu hedef etkin değildir")&&mailPanel.includes("stats.dailyLimit"));
+console.log("PASS dual-category targets, distinct 64-day space rotation, Business schedule preserved, planning-only UI and existing live limits");
