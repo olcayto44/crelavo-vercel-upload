@@ -10,7 +10,7 @@ function authHeader() {
   return `Basic ${Buffer.from(`${login}:${password}`).toString("base64")}`;
 }
 
-async function dataForSeoJson<T>(path: string, body: unknown) {
+async function dataForSeoJson<T>(path: string, body: unknown, signal?:AbortSignal) {
   const response = await fetch(`${baseUrl()}${path}`, {
     method: "POST",
     headers: {
@@ -18,7 +18,7 @@ async function dataForSeoJson<T>(path: string, body: unknown) {
       "Content-Type": "application/json",
       Accept: "application/json"
     },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),signal
   });
 
   if (!response.ok) {
@@ -49,6 +49,13 @@ export async function getKeywordVolume(input: { keywords: string[]; locationName
   return dataForSeoJson("/keywords_data/google_ads/search_volume/live", [task]);
 }
 
-export async function getBusinessListings(input:{coordinate:string;category:string;limit:25|250|1000}) {
-  return dataForSeoJson("/business_data/business_listings/search/live",[{location_coordinate:input.coordinate,categories:[input.category],limit:input.limit}]);
+export async function getBusinessListings(input:{coordinate:string;category:string;limit:25|250|1000;signal?:AbortSignal}) {
+  return dataForSeoJson("/business_data/business_listings/search/live",[{location_coordinate:input.coordinate,categories:[input.category],limit:input.limit}],input.signal);
+}
+
+/** Free catalog check; a Space segment is never sent to the paid search unless listed. */
+export async function getBusinessListingCategories(){
+ const response=await fetch(baseUrl()+"/business_data/business_listings/categories",{headers:{Authorization:authHeader(),Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(10000)});
+ if(!response.ok)throw Error("Business category catalog unavailable");
+ return response.json() as Promise<unknown>;
 }
