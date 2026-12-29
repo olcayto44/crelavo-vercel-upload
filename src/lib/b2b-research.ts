@@ -21,10 +21,15 @@ const rec=(x:unknown):Record<string,unknown>=>x&&typeof x==="object"&&!Array.isA
 const str=(x:unknown,n=300)=>typeof x==="string"?x.trim().slice(0,n):"";
 function website(x:unknown){try{const u=new URL(str(x,2048));if(!["https:","http:"].includes(u.protocol)||u.username||u.password)return null;return u.origin;}catch{return null;}}
 export function parseBusinessResearch(raw:unknown,market:string,sector:string,limit:number){
+ const category=b2bSectors.find(s=>s.id===sector);
+ if(!category)throw Error("unverified_provider_response");
+ return parseScopedBusinessResearch(raw,market,category,limit);
+}
+export function parseScopedBusinessResearch(raw:unknown,market:string,category:{id:string;service:string},limit:number){
  const top=rec(raw),task=Array.isArray(top.tasks)&&top.tasks.length===1?rec(top.tasks[0]):{};
- const config=b2bMarkets.find(m=>m.id===market),category=b2bSectors.find(s=>s.id===sector);
+ const config=b2bMarkets.find(m=>m.id===market),sector=category.id;
  const data=rec(task.data);
- if(!config||!category||top.status_code!==20000||task.status_code!==20000||data.location_coordinate!==config.coordinate||!Array.isArray(data.categories)||data.categories.length!==1||data.categories[0]!==sector||data.limit!==limit||!Array.isArray(task.result)||task.result.length!==1)throw Error("unverified_provider_response");
+ if(!config||!Number.isInteger(limit)||limit<1||limit>1000||top.status_code!==20000||task.status_code!==20000||data.location_coordinate!==config.coordinate||!Array.isArray(data.categories)||data.categories.length!==1||data.categories[0]!==sector||data.limit!==limit||!Array.isArray(task.result)||task.result.length!==1)throw Error("unverified_provider_response");
  const result=rec(task.result[0]);if(!Array.isArray(result.items)||result.items.length>limit)throw Error("unverified_provider_items");
  const rows=new Map<string,BusinessResearchRow>();
  for(const item of result.items){const r=rec(item),a=rec(r.address_info),id=str(r.place_id),name=str(r.title);if(r.type!=="business_listing"||!id||!name||a.country_code!==market||!Array.isArray(r.category_ids)||!r.category_ids.includes(sector))continue;
@@ -53,8 +58,10 @@ function companyHost(value:string|null){
 }
 export type CompanyCandidate=BusinessResearchRow&{key:string;domain:string;branches:number;locations:string[];placeIds:string[]};
 export function qualifyBusinessResearch(rows:BusinessResearchRow[],sector:string){
+ return qualifyScopedBusinessResearch(rows,primaryCategories[sector]??[]);
+}
+export function qualifyScopedBusinessResearch(rows:BusinessResearchRow[],categorySet:readonly string[]){
  const accepted=new Map<string,CompanyCandidate>();const review:BusinessResearchRow[]=[];const excluded:BusinessResearchRow[]=[];
- const categorySet=primaryCategories[sector]??[];
  const seen=new Set<string>();let duplicatePlaces=0,duplicateBranches=0;
  for(const row of rows){
   if(seen.has(row.placeId)){duplicatePlaces++;continue;}seen.add(row.placeId);
