@@ -19,11 +19,12 @@ export async function GET(req:Request){
  const day=researchDay(),days=new Date(Date.UTC(Number(day.slice(0,4)),Number(day.slice(5,7)),0)).getUTCDate();
  const db=(()=>{try{return supabaseAdmin()}catch{return null}})();
  // Independent read-only probes: an unavailable Space table must not hide Business.
- const [businessRun,spaceRun,businessCrm,spaceCrm,consented,automation,used,accepted,failed,blocked,reserved,pending]=await Promise.all([
+ const [businessRun,spaceRun,businessCrm,spaceCrm,spaceConsented,consented,automation,used,accepted,failed,blocked,reserved,pending]=await Promise.all([
   record(()=>db!.from("b2b_research_runs").select("status,requested").eq("research_day",day).maybeSingle()),
   record(()=>db!.from("b2b_space_research_runs").select("status,requested,received,qualified,added").eq("research_day",day).maybeSingle()),
   count(()=>db!.from("b2b_sales_companies").select("company_key",{count:"exact",head:true})),
   count(()=>db!.from("b2b_space_companies").select("company_key",{count:"exact",head:true})),
+  count(()=>db!.from("b2b_space_consent_status").select("email",{count:"exact",head:true}).eq("status","recorded")),
   count(()=>db!.from("b2b_email_consent").select("email,b2b_sales_companies!inner(stage)",{count:"exact",head:true}).is("revoked_at",null).lte("consent_at",new Date().toISOString()).neq("b2b_sales_companies.stage","do_not_contact")),
   record<{enabled:boolean}>(()=>db!.from("b2b_research_automation").select("enabled").eq("id",1).maybeSingle()),
   ...(["all","accepted","failed","blocked","reserved","pending"] as const).map(state=>count(()=>{
@@ -40,7 +41,7 @@ export async function GET(req:Request){
    mail:{enabled:process.env.B2B_EMAIL_ENABLED==="true",codeLimit:businessLimit,used,accepted,failed,blocked,reserved,pending,
     remainingCodeSlots:typeof used==="number"?Math.max(0,businessLimit-used):null}},
   space:{target:growthCapacity.space,research:spaceRun,crm:spaceCrm,automation:process.env.B2B_SPACE_RESEARCH_ENABLED==="true",
-   mail:{implemented:false,enabled:false,codeLimit:0,consented:null}},
+   mail:{implemented:false,enabled:false,codeLimit:0,consented:spaceConsented}},
   sharedDispatchImplemented:false
  });
 }
