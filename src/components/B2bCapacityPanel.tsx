@@ -7,7 +7,7 @@ type Research={verified:boolean;data:{status:string;requested:number;received?:n
 type Category={research:Research;crm:number|null;automation:boolean|null};
 type Result={day:string;target:number;monthDays:number;monthTarget:number;provider:{keyConfigured:boolean;quotaVerified:false;cronConfigured:boolean};
  business:Category&{consented:number|null;mail:{enabled:boolean;codeLimit:number;used:number|null;accepted:number|null;failed:number|null;blocked:number|null;reserved:number|null;pending:number|null;remainingCodeSlots:number|null}};
- space:Category&{mail:{implemented:false;enabled:false;codeLimit:0;consented:null}};sharedDispatchImplemented:false};
+ space:Category&{mail:{implemented:false;enabled:false;codeLimit:0;consented:number|null}};sharedDispatchImplemented:false};
 const fmt=(n:number|null|undefined)=>typeof n==="number"?n.toLocaleString("tr-TR"):"—";
 const toggle=(b:boolean|null)=>b===null?"Doğrulanamadı":b?"Açık":"Kapalı";
 const status=(r:Research)=>!r.verified?"Veri okunamadı":!r.data?"Bugün kayıt yok":(({completed:"Tamamlandı",reserved:"Ayrıldı",failed:"Başarısız"} as Record<string,string>)[r.data.status]??"Bilinmeyen durum");
@@ -23,12 +23,12 @@ export function B2bCapacityPanel({onSettings}:{onSettings:()=>void}){
   {!data?<p role="status">{message}</p>:<>
    <div className={styles.tableWrap}><table><thead><tr><th>Kategori</th><th>Araştırma hedefi / bugün ayrılan</th><th>Bugünkü araştırma / ayar</th><th>CRM firma adayı</th><th>İzinli e-posta / hedef</th><th>Gönderim ayarı</th></tr></thead><tbody>
     <tr><td>Business</td><td>{fmt(growthCapacity.business.research)} / {fmt(data.business.research.data?.requested)}</td><td>{status(data.business.research)}<small className={styles.note}>{toggle(data.business.automation)}</small></td><td>{fmt(data.business.crm)}</td><td>{fmt(data.business.consented)} / {fmt(growthCapacity.business.email)}</td><td>{toggle(data.business.mail.enabled)}<small className={styles.note}>Kod sınırı: {fmt(data.business.mail.codeLimit)} / gün</small></td></tr>
-    <tr><td>AI Mekân Tasarımı</td><td>{fmt(growthCapacity.space.research)} / {fmt(data.space.research.data?.requested)}</td><td>{status(data.space.research)}<small className={styles.note}>{toggle(data.space.automation)}</small></td><td>{fmt(data.space.crm)}</td><td>— / {fmt(growthCapacity.space.email)}</td><td>Gönderim hattı yok<small className={styles.note}>Yalnızca araştırma</small></td></tr>
+    <tr><td>AI Mekân Tasarımı</td><td>{fmt(growthCapacity.space.research)} / {fmt(data.space.research.data?.requested)}</td><td>{status(data.space.research)}<small className={styles.note}>{toggle(data.space.automation)}</small></td><td>{fmt(data.space.crm)}</td><td>{fmt(data.space.mail.consented)} / {fmt(growthCapacity.space.email)}</td><td>Gönderim hattı yok<small className={styles.note}>Araştırma ve belgeli izin kaydı</small></td></tr>
    </tbody></table></div>
    <p>Business · bugün ayrılan {fmt(data.business.mail.used)} · sonucu bekleyen {fmt(data.business.mail.reserved)} · engellenen {fmt(data.business.mail.blocked)} · başarısız {fmt(data.business.mail.failed)} · tüm tarihlerde kuyruk {fmt(data.business.mail.pending)}</p>
    <p>Resend anahtarı: {data.provider.keyConfigured?"Tanımlı":"Eksik"} · Cron anahtarı: {data.provider.cronConfigured?"Tanımlı":"Eksik"}. Anahtarın tanımlı olması sağlayıcı erişimini veya kotayı doğrulamaz.</p>
   </>}
-  <div className={styles.messageCard}><strong>2.000/gün henüz etkin değil</strong><p>İki kategori için ayrı belgeli pazarlama izni, ortak günlük rezervasyon ve tekrar engeli, doğrulanmış sağlayıcı kapasitesi ve işlem e-postaları için ayrılmış kota gerekiyor. Firma araştırması izin oluşturmaz. Mevcut Business kapasitesi değiştirilmedi. — işareti bilinmeyen veridir, sıfır değildir.</p></div>
+  <div className={styles.messageCard}><strong>2.000/gün henüz etkin değil</strong><p>İki kategori için ayrı belgeli pazarlama izni, ortak günlük rezervasyon ve tekrar engeli, doğrulanmış sağlayıcı kapasitesi ve işlem e-postaları için ayrılmış kota gerekiyor. Firma araştırması izin oluşturmaz. Belgeli izin sayısı sağlayıcı teslimat uygunluğu değildir. Mevcut Business kapasitesi değiştirilmedi. — işareti bilinmeyen veridir, sıfır değildir.</p></div>
   <p className={styles.note}>Resend kabulü teslimat değildir. Hedefler ilk ve takip e-postalarının toplamıdır; gerçek gönderim planı veya sağlayıcı faturası değildir.</p>
   <div className={styles.actions}><button type="button" className="btn secondary" onClick={onSettings}>Gönderim ayarları</button></div>
  </section>;
