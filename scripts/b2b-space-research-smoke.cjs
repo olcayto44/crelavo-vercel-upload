@@ -1,0 +1,55 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),{load}=require("./studio-agent-test-loader.cjs");
+const {PGlite}=require("@electric-sql/pglite");
+const spec=load("src/lib/b2b-space-research.ts"),day="2026-12-29",s=spec.spaceResearchSpec(day);
+const market=s.market.id,cat=s.category;
+assert.equal(cat,"real_estate_agency");
+const catalog={status_code:20000,cost:0,tasks:[{status_code:20000,cost:0,result_count:1,result:[{category_name:cat,business_count:100}]}]};
+const item={type:"business_listing",title:"Fixture agency",place_id:"a",category:"Real estate agency",category_ids:[cat],address_info:{country_code:market,city:"Istanbul"},url:"https://example.test/page",phone:"5551234",description:"private@example.test"};
+const response={status_code:20000,tasks:[{status_code:20000,id:"test",cost:.03,data:{location_coordinate:s.market.coordinate,categories:[cat],limit:1000},result:[{items:[item,{...item,place_id:"b",url:"https://www.example.test"},{...item,place_id:"c",address_info:{country_code:"US"}},{...item,place_id:"d",url:"https://instagram.com/example"},{...item,place_id:"e",category:"Hotel"},{...item,place_id:"f",title:"private@example.test",url:"https://other.test"}]}]}]};
+assert(spec.catalogHasCategory(catalog,cat));
+assert(!spec.catalogHasCategory({...catalog,cost:1},cat));assert(!spec.catalogHasCategory(catalog,"architect"));
+const report=spec.parseSpaceReport(response,day);
+assert.equal(report.received,6);assert.equal(report.qualified,1);
+assert.deepEqual(report.companies,[{company_key:"TR:example.test",name:"Fixture agency",domain:"example.test",city:"Istanbul"}]);
+assert(!JSON.stringify(report).includes("private@example.test"));assert(!JSON.stringify(report).includes("5551234"));
+assert.throws(()=>spec.parseSpaceReport(response,"2026-12-30"));
+const sql=fs.readFileSync("docs/sql/b2b-space-research-crm.sql","utf8");
+let reservationError=null,verified=true,paid=0,free=0,rpcs=0,reservations=0;
+const mockDb={from(table){assert.equal(table,"b2b_space_research_runs");return {insert(){reservations++;return {error:reservationError}},update(){return this},eq(){return this}}},rpc(name,args){assert.equal(name,"complete_b2b_space_research");assert.equal(args.p_received,6);assert.deepEqual(args.p_companies,report.companies);rpcs++;return {data:1,error:null}}};
+const worker=load("src/lib/b2b-space-research-worker.ts",{"@/lib/supabase":{supabaseAdmin:()=>mockDb},"@/lib/providers/dataforseo":{getBusinessListingCategories:()=>{free++;return verified?catalog:{}},getBusinessListings:()=>{paid++;return response}}});
+async function main(){
+ delete process.env.B2B_SPACE_RESEARCH_ENABLED;
+ assert.equal((await worker.runSpaceResearch(day)).skipped,"disabled");assert.equal(reservations,0);
+ process.env.B2B_SPACE_RESEARCH_ENABLED="true";
+ reservationError={code:"42P01"};assert.equal((await worker.runSpaceResearch(day)).status,503);assert.equal(free,0);assert.equal(paid,0);
+ reservationError={code:"23505"};assert.equal((await worker.runSpaceResearch(day)).skipped,"already_reserved");assert.equal(free,0);
+ reservationError=null;verified=false;assert.equal((await worker.runSpaceResearch(day)).status,502);assert.equal(paid,0);
+ verified=true;assert.equal((await worker.runSpaceResearch(day)).added,1);assert.equal(paid,1);assert.equal(rpcs,1);
+ delete process.env.B2B_SPACE_RESEARCH_ENABLED;
+ const db=new PGlite();
+ try{
+  await db.exec("create role anon; create role authenticated; create role service_role bypassrls;");
+  await db.exec(sql);
+  await db.exec("set role anon;");
+  await assert.rejects(db.query("select * from public.b2b_space_companies"));
+  await assert.rejects(db.query("select public.complete_b2b_space_research('2026-12-29',0,null,'[]')"));
+  await db.exec("reset role; set role service_role;");
+  const reserve=async d=>db.query("insert into public.b2b_space_research_runs(research_day,market,segment,provider_category,suggested_service,requested) values ($1,'TR','real-estate','real_estate_agency','Staging',1000)",[d]);
+  const finish=(d,list=report.companies)=>db.query("select public.complete_b2b_space_research($1,6,0.03,$2::jsonb) as added",[d,JSON.stringify(list)]);
+  await reserve(day);await assert.rejects(reserve(day));
+  await assert.rejects(finish(day,[{...report.companies[0],company_key:"US:example.test"}]));
+  assert.equal((await db.query("select count(*)::int as n from public.b2b_space_companies")).rows[0].n,0);
+  assert.equal((await finish(day)).rows[0].added,1);
+  await assert.rejects(finish(day));await reserve("2026-12-30");assert.equal((await finish("2026-12-30")).rows[0].added,0);
+  const crm=(await db.query("select company_key,permission,research_day::text from public.b2b_space_companies")).rows;
+  assert.deepEqual(crm,[{company_key:"TR:example.test",permission:"not_established",research_day:day}]);
+  const current=(await db.query("select status,received,qualified,added from public.b2b_space_research_runs where research_day=$1",[day])).rows;
+  assert.deepEqual(current,[{status:"completed",received:6,qualified:1,added:1}]);
+ }finally{await db.close()}
+ const cron=fs.readFileSync("src/app/api/internal/b2b-space-research/route.ts","utf8"),admin=fs.readFileSync("src/app/api/admin/b2b-space-research/route.ts","utf8");
+ assert(cron.includes("timingSafeEqual")&&cron.includes('VERCEL_ENV!=="production"'));
+ assert(admin.includes('source!=="env-session"')&&admin.includes('select("company_key,stage")')&&!admin.includes(".insert("));
+ assert(JSON.parse(fs.readFileSync("vercel.json","utf8")).crons.some(x=>x.path==="/api/internal/b2b-space-research"));
+ console.log("PASS Space catalog validation, scoped company data, disabled/DB/duplicate gates, atomic local SQL, RLS grants and read-only Business CRM link");
+}
+main().catch(e=>{console.error(e);process.exitCode=1});
