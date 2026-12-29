@@ -42,6 +42,27 @@ async function main(){
  await db.query("select public.unsubscribe_b2b_space($1::uuid)",[token]);
  assert.equal((await db.query("select status from public.b2b_space_consent_status where email='space@example.test'")).rows[0].status,"revoked");
  await db.exec("reset role;set role anon");await assert.rejects(db.query("select public.claim_b2b_space_email()"));await assert.rejects(db.query("select public.unsubscribe_b2b_space($1::uuid)",[token]));
+ await db.exec("reset role");
+ await db.exec(fs.readFileSync("docs/sql/b2b-space-delivery.sql","utf8"));
+ await db.exec("set role service_role");
+ const window=async(m,at)=>(await db.query("select public.b2b_space_window_at($1,'2026-01-01T00:00:00Z',$2::timestamptz) ok",[m,at])).rows[0].ok;
+ assert.equal(await window("US","2026-07-01T13:00:00Z"),true);assert.equal(await window("US","2026-01-10T13:00:00Z"),false);
+ assert.equal(await window("GB","2026-07-01T16:00:00Z"),false);assert.equal(await window("TR","2026-07-01T06:00:00Z"),true);assert.equal(await window("XX","2026-07-01T06:00:00Z"),false);
+ const provider="12345678-1234-1234-1234-123456789012";
+ await db.query("update public.b2b_space_campaign_queue set state='accepted',provider_id=$1,accepted_at=now() where campaign='boundary' and email='last@example.test'",[provider]);
+ const eventTime=(await db.query("select now() as at")).rows[0].at;
+ const event=(id,status,address="last@example.test")=>db.query("select public.record_b2b_space_delivery($1,$2::uuid,$3,$4,$5::timestamptz) ok",[id,provider,address,status,eventTime]);
+ assert.equal((await event("wrong","delivered","overflow@example.test")).rows[0].ok,false);
+ assert.equal((await event("delivered","delivered")).rows[0].ok,true);
+ assert.equal((await event("delayed","delayed")).rows[0].ok,true);
+ assert.equal((await event("complaint","complained")).rows[0].ok,true);
+ assert.equal((await event("late","delivered")).rows[0].ok,true);
+ assert.equal((await event("complaint","complained")).rows[0].ok,true);assert.equal((await db.query("select count(*)::int n from public.b2b_space_delivery_events")).rows[0].n,4);
+ assert.equal((await db.query("select delivery_status from public.b2b_space_campaign_queue where provider_id=$1",[provider])).rows[0].delivery_status,"complained");
+ assert.equal((await db.query("select status from public.b2b_space_consent_status where email='last@example.test'")).rows[0].status,"revoked");
+ const summary=(await db.query("select public.b2b_space_delivery_summary() data")).rows[0].data;
+ assert.equal(summary.complained,1);assert.equal(summary.delivered,0);assert.equal(summary.windows.length,8);
+ await db.exec("reset role;set role anon");await assert.rejects(db.query("select public.b2b_space_delivery_summary()"));await assert.rejects(db.query("select * from public.b2b_space_delivery_events"));
  }finally{await db.close()}
  assert(!/fetch\(|RESEND_API_KEY/.test(fs.readFileSync("src/app/api/admin/b2b-space-campaign/route.ts","utf8")));
  console.log("PASS consent-only staging, cancellation, owner gate, shared recipient/day ledger, default-off Space, retained failed slot and 2000 boundary");

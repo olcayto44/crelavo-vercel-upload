@@ -15,7 +15,8 @@ export async function GET(req:Request){
    db.from("b2b_growth_capacity_today").select("day,business_used,space_used,business_limit,space_limit,verified_at").maybeSingle()
   ]);
   if(staged.error||cancelled.error||capacity.error||staged.count==null||cancelled.count==null||!capacity.data)return reply({error:"Kampanya ve ortak kapasite SQL kurulumu doğrulanamadı."},503);
-  return reply({staged:staged.count,cancelled:cancelled.count,capacity:capacity.data,writable:writable(req),sendingEnabled:false});
+  const delivery=await db.rpc("b2b_space_delivery_summary");
+  return reply({staged:staged.count,cancelled:cancelled.count,capacity:capacity.data,writable:writable(req),sendingEnabled:false,delivery:delivery.error?null:delivery.data});
  }catch{return reply({error:"Kampanya verisi alınamadı."},503);}
 }
 export async function POST(req:Request){
