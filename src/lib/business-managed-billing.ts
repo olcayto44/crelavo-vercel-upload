@@ -1,7 +1,7 @@
 import "server-only";
 import {z} from "zod";
 import {supabaseAdmin} from "@/lib/supabase";
-import {businessWhopPlanById} from "@/lib/business-whop-plans";
+import {businessWhopPlanById,businessProviderCatalogReference} from "@/lib/business-whop-plans";
 import {readBusinessConfig,businessBudget} from "@/lib/business-sales-config";
 import {verifyCreativePayment} from "@/lib/business-whop-payment-proof";
 import {verifyBusinessMembership} from "@/lib/business-whop-membership-proof";
@@ -47,4 +47,23 @@ export async function holdManagedAdverseEvent(eventId:string,event:string,paymen
  if(!managedBillingPilotEnabled())return;
  if(!["refund.created","dispute.created","payment.failed","membership.deactivated"].includes(event))return;
  const r=await supabaseAdmin().rpc("business_hold_adverse_term",{p_event_id:eventId,p_event:event,p_payment:paymentId,p_membership:membershipId});if(r.error)throw Error("business_adverse_review_unconfirmed");
+}
+
+export async function businessBillingKnownReference(paymentId:string|null,membershipId:string|null){
+ if(process.env.VERCEL_ENV!=="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!=="https://yahegfagwxvixjnybkaw.supabase.co")return false;
+ const db=supabaseAdmin();
+ for(const [col,id] of [["payment_id",paymentId],["membership_id",membershipId]] as const){
+  if(!id)continue;
+  const r=await db.from("business_creative_terms").select("id").eq(col,id).limit(1);
+  if(r.error)throw Error("business_billing_lookup_unavailable");
+  if(r.data?.length)return true;
+ }
+ return false;
+}
+export async function businessBillingProviderReference(paymentId:string|null,membershipId:string|null){
+ if(process.env.VERCEL_ENV!=="production"||process.env.NEXT_PUBLIC_SUPABASE_URL!=="https://yahegfagwxvixjnybkaw.supabase.co")return false;
+ const key=process.env.WHOP_API_KEY?.trim();
+ const id=paymentId&&payId.safeParse(paymentId).success?paymentId:membershipId&&memId.safeParse(membershipId).success?membershipId:null;
+ if(!key||!id)throw Error("provider_reference_unconfirmed");
+ return businessProviderCatalogReference(await readWhop(id===paymentId?"payments":"memberships",id,key),id);
 }
