@@ -1,6 +1,6 @@
 // Independent real PostgreSQL sessions, disposable local CI database only.
 const assert=require("node:assert/strict"),fs=require("node:fs"),{spawn}=require("node:child_process");
-const files=["b2b-capacity.sql","b2b-space-research-crm.sql","b2b-space-consent.sql","b2b-shared-campaign-capacity.sql","b2b-space-dispatch.sql","b2b-space-delivery.sql","b2b-growth-worker-capacity.sql","b2b-growth-schedule.sql"];
+const files=["b2b-capacity.sql","b2b-space-research-crm.sql","b2b-space-consent.sql","b2b-shared-campaign-capacity.sql","b2b-space-dispatch.sql","b2b-space-delivery.sql","b2b-growth-worker-capacity.sql","b2b-growth-schedule.sql","b2b-central-scheduler.sql"];
 if(process.env.GROWTH_FIXTURE_DB!=="1"||process.env.PGDATABASE!=="crelavo_growth_fixture"||process.env.PGHOST!=="127.0.0.1"||process.env.PGPORT!=="5432"||process.env.PGUSER!=="postgres")throw Error("Disposable fixture only");
 const env={PATH:process.env.PATH,PGPASSWORD:"fixture-only-password",PGCONNECT_TIMEOUT:"5",PGOPTIONS:"-c statement_timeout=15000"};
 function sql(query,role=false){
@@ -22,6 +22,20 @@ async function main(){
  assert.equal(await sql("select count(*) from public.b2b_growth_schedule_snapshot() where business_candidates<>0 or space_candidates<>0",true),"0");
  await sql("update public.b2b_growth_worker_settings set enabled=true;update public.b2b_space_dispatch_settings set enabled=true;update public.b2b_growth_capacity_policy set business_limit=10,space_limit=2,provider_daily_limit=20,transactional_reserve=8,verified_at=now()");
  assert.equal(await sql("select count(*) from public.b2b_growth_schedule_snapshot()",true),"8");
+ const leaseA="11111111-1111-4111-8111-111111111111",leaseB="22222222-2222-4222-8222-222222222222";
+ assert.equal(await sql("select public.b2b_central_scheduler_acquire('"+leaseA+"')",true),"f");
+ await sql("update public.b2b_central_scheduler_settings set enabled=true");
+ const leases=await Promise.all([leaseA,leaseB].map(t=>sql("select public.b2b_central_scheduler_acquire('"+t+"')",true)));
+ assert.equal(leases.filter(x=>x==="t").length,1);
+ const owner=leases[0]==="t"?leaseA:leaseB,other=owner===leaseA?leaseB:leaseA;
+ assert.equal(await sql("select public.b2b_central_scheduler_lease_valid('"+owner+"')",true),"t");
+ assert.equal(await sql("select public.b2b_central_scheduler_release('"+other+"')",true),"f");
+ assert.equal(await sql("select public.b2b_central_scheduler_acquire('"+other+"')",true),"f");
+ await sql("update public.b2b_central_scheduler_settings set lease_until=clock_timestamp()-interval '1 second'");
+ assert.equal(await sql("select public.b2b_central_scheduler_acquire('"+other+"')",true),"t");
+ assert.equal(await sql("select public.b2b_central_scheduler_release('"+owner+"')",true),"f");
+ assert.equal(await sql("select public.b2b_central_scheduler_release('"+other+"')",true),"t");
+
  assert.equal(await sql("select count(*) from public.b2b_growth_day_recipient",true),"0");
  // DST and exact local boundary; no manipulation of calendar function.
  assert.equal(await sql("select window_open from public.b2b_growth_schedule_windows('2026-07-01 13:00Z') where market='US'",true),"t");
