@@ -11,6 +11,10 @@ async function main(){
  const req=(category)=>new Request("https://www.crelavo.com/api/internal/b2b-"+category,{headers:{authorization:"Bearer "+vars.CRON_SECRET}});
  try{
   assert.equal((await business.GET(req("email"))).status,200);assert.equal(legacy,1);assert.equal(claims,0);
+  process.env.B2B_CENTRAL_SCHEDULER_ENABLED="true";
+  assert.equal((await (await business.GET(req("email"))).json()).skipped,"central_scheduler_required");
+  assert.equal((await (await space.GET(req("space-email"))).json()).skipped,"central_scheduler_required");assert.equal(legacy,1);assert.equal(claims,0);
+  process.env.B2B_CENTRAL_SCHEDULER_ENABLED="false";
   process.env.B2B_SHARED_CAPACITY_ENABLED="true";
   assert.equal((await (await business.GET(req("email"))).json()).skipped,"shared_database_disabled");
   assert.equal((await (await space.GET(req("space-email"))).json()).skipped,"shared_database_disabled");assert.equal(claims,0);
