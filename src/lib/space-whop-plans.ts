@@ -42,3 +42,19 @@ export function spaceGrantSchedule(plan:SpaceWhopPlan,paidAt:string){
  const end=start+(plan.billing==="annual"?365:30)*day;
  return {endsAt:new Date(end).toISOString(),grants:Array.from({length:quote.months},(_,i)=>({installment:i+1,availableAt:new Date(start+i*30*day).toISOString(),credits:quote.monthlyCredits}))};
 }
+
+// Match the dedicated ledger catalogue against all six owner-confirmed plan
+// definitions before allowing a purchase. No partial or duplicate catalogue is valid.
+export function verifySpaceBillingCatalog(raw:unknown){
+ if(!Array.isArray(raw)||raw.length!==Object.keys(spaceWhopPlans).length)return false;
+ const seen=new Set<string>();
+ for(const entry of raw){
+  const row=obj(entry),plan=spaceWhopPlanById(row.plan_id);
+  if(!plan||seen.has(plan.planId))return false;
+  const q=spaceSubscriptionQuote(plan.pack,plan.billing),annual=plan.billing==="annual";
+  if(row.product_id!==plan.productId||row.subtotal_cents!==q.totalCents||row.monthly_credits!==q.monthlyCredits||
+   row.installments!==q.months||row.term_days!==(annual?365:30)||row.renewing!==!annual)return false;
+  seen.add(plan.planId);
+ }
+ return seen.size===Object.keys(spaceWhopPlans).length;
+}
