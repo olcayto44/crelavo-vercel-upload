@@ -16,7 +16,7 @@ export async function GET(req:Request){
   try{
    if(!db)return null;
    const q=db.from(table).select("id",{count:"exact",head:true}).gte("send_day",bounds.start).lte("send_day",bounds.end);
-   if(field&&value)q.eq(field,value);
+   if(field==="delivery_status"){q.eq("state","accepted");if(value==="tracked")q.not("delivery_status","is",null);else if(value)q.eq(field,value);}else if(field&&value)q.eq(field,value);
    const r=await q.abortSignal(AbortSignal.timeout(12000));
    return !r.error&&typeof r.count==="number"&&Number.isSafeInteger(r.count)&&r.count>=0?r.count:null;
   }catch{return null;}
@@ -25,11 +25,12 @@ export async function GET(req:Request){
   const [reservedTotal,accepted,failed,blocked,unresolved]=await Promise.all([
    count(table),count(table,"state","accepted"),count(table,"state","failed"),count(table,"state","blocked"),count(table,"state","reserved")
   ]);
-  // The Business legacy queue does not have a verified delivery-event ledger.
-  // Never treat provider acceptance as delivery, or a missing column as zero.
-  const [delivered,deliveryFailed,bounced,complained,suppressed]=table==="b2b_space_campaign_queue"&&reservedTotal!==null?
-   await Promise.all(["delivered","failed","bounced","complained","suppressed"].map(s=>count(table,"delivery_status",s))):[null,null,null,null,null];
-  return {reservedTotal,accepted,failed,blocked,unresolved,delivered,deliveryFailed,bounced,complained,suppressed};
+  // Coverage is explicit: an accepted record without a signed event is unknown, not delivered.
+  const deliveryTracked=reservedTotal!==null?await count(table,"delivery_status","tracked"):null;
+  const deliveryUntracked=accepted!==null&&deliveryTracked!==null&&deliveryTracked<=accepted?accepted-deliveryTracked:null;
+  const [delayed,delivered,deliveryFailed,bounced,complained,suppressed]=deliveryTracked!==null&&(deliveryTracked>0||accepted===0)?
+   await Promise.all(["delayed","delivered","failed","bounced","complained","suppressed"].map(s=>count(table,"delivery_status",s))):[null,null,null,null,null,null];
+  return {reservedTotal,accepted,failed,blocked,unresolved,deliveryTracked,deliveryUntracked,delayed,delivered,deliveryFailed,bounced,complained,suppressed};
  }
  const [business,space]=await Promise.all([read("b2b_email_queue"),read("b2b_space_campaign_queue")]);
  return reply({period,...bounds,business,space});
