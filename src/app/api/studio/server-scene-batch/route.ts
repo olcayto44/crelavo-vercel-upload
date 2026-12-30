@@ -29,7 +29,8 @@ function assemblyVerified(j:AssemblyMeta,owner:string,id:string){
 export async function GET(req:Request){try{
  const c=await context(req);if(!c)return reply({ok:false,code:"verified_account_required"},403);
  const l=rateLimit({key:"server-scene-read:"+c.owner,limit:30,windowMs:60000});if(!l.allowed)return rateLimitResponse(l.resetAt);
- const params=new URL(req.url).searchParams,downloadId=params.get("download"),history=params.get("history");
+ const params=new URL(req.url).searchParams,downloadId=params.get("download"),history=params.get("history"),mode=params.get("mode")??"download";
+ if(params.getAll("download").length>1||params.getAll("mode").length>1||!["download","preview"].includes(mode)||(params.has("mode")&&downloadId===null))return reply({ok:false,code:"invalid_mode"},400);
  if(history!==null){
   const raw=params.get("page")??"0";
   if(downloadId!==null||history!=="1"||params.getAll("history").length!==1||params.getAll("page").length>1||!/^\d{1,4}$/.test(raw)||Number(raw)>2000)return reply({ok:false,code:"invalid_page"},400);
@@ -46,9 +47,11 @@ export async function GET(req:Request){try{
   if(r.error||!j||!assemblyVerified(j,c.owner,downloadId))return reply({ok:false,code:"assembly_not_verified"},409);
   const b=await c.db.storage.getBucket(assemblyBucket);if(b.error||b.data?.public!==false||Number(b.data.file_size_limit)!==assemblyMax||b.data.allowed_mime_types?.join(",")!=="video/mp4")throw Error("bucket");
   const store=c.db.storage.from(assemblyBucket),obj=await store.download(j.assembly_path);if(obj.error||!obj.data||obj.data.size!==j.assembly_bytes||obj.data.type.split(";")[0]!=="video/mp4"||createHash("sha256").update(Buffer.from(await obj.data.arrayBuffer())).digest("hex")!==j.assembly_sha)throw Error("readback");
-  const signed=await store.createSignedUrl(j.assembly_path,60,{download:"crelavo-film-"+downloadId+".mp4"});if(signed.error||!signed.data?.signedUrl)throw Error("sign");
-  const u=new URL(signed.data.signedUrl);if(u.origin!==assemblyOrigin||u.pathname!=="/storage/v1/object/sign/"+assemblyBucket+"/"+j.assembly_path||!u.searchParams.get("token"))throw Error("scope");
-  return reply({ok:true,id:downloadId,url:u.href,sha256:j.assembly_sha,byteLength:j.assembly_bytes,spend:false});
+  const filename="crelavo-film-"+downloadId+".mp4";
+  const signed=await store.createSignedUrl(j.assembly_path,60,mode==="preview"?undefined:{download:filename});if(signed.error||!signed.data?.signedUrl)throw Error("sign");
+  const u=new URL(signed.data.signedUrl),tokens=u.searchParams.getAll("token"),downloads=u.searchParams.getAll("download");
+  if(u.origin!==assemblyOrigin||u.username||u.password||u.hash||u.pathname!=="/storage/v1/object/sign/"+assemblyBucket+"/"+j.assembly_path||tokens.length!==1||!tokens[0].trim()||[...u.searchParams.keys()].some(k=>!["token","download"].includes(k))||(mode==="preview"?downloads.length!==0:downloads.length!==1||downloads[0]!==filename))throw Error("scope");
+  return reply({ok:true,id:downloadId,url:u.href,sha256:j.assembly_sha,byteLength:j.assembly_bytes,mode,kind:"assembly",spend:false});
  }
  const r=await c.db.from(batchTable).select("*").eq("user_id",c.owner).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(1);if(r.error)throw Error("read");
  return reply({ok:true,enabled:serverSceneEnabled(),assemblyEnabled:assemblyEnabled(),batch:r.data?.[0]?view(r.data[0]):null,spend:false});
