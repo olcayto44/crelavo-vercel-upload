@@ -19,3 +19,5 @@ for(const k of ["eq(\"user_id\",c.owner)","capFor(p.scenes)!==p.capCredits","cre
 assert(cron.includes("await serverSceneTick()"));assert(s.includes("/api/studio/server-scene-batch"));console.log("PASS durable scene cap, ownership, state observation and no ambiguous redispatch contracts");
 
 require("node:child_process").execFileSync(process.execPath,["scripts/studio-server-scene-worker-smoke.cjs"],{stdio:"inherit"});
+
+require("node:child_process").execFileSync(process.execPath,["scripts/studio-server-scene-history-smoke.cjs"],{stdio:"inherit"});
