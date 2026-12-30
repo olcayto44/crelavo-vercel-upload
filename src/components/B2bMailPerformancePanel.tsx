@@ -25,6 +25,6 @@ export function B2bMailPerformancePanel(){
   {mailMetrics.map(([key,label])=><tr key={key}><th scope="row">{label}</th><td>{fmt(current.business[key])}</td><td>{fmt(current.space[key])}</td><td>{fmt(sumCounts(current.business[key],current.space[key]))}</td></tr>)}
   </tbody></table></div>
   </>}
-  <p className={styles.note}>Rapor, seçili tarihlerde ayrılmış kuyruk kayıtlarının güncel durumudur. Sağlayıcı kabulü teslimat değildir; teslimat durumları kabulün alt kümesidir. Business teslimat kaydı doğrulanmadığı için — gösterilir. — bilinmeyen veya okunamayan veridir, sıfır değildir. Toplam yalnızca iki kategori de biliniyorsa hesaplanır.</p>
+  <p className={styles.note}>Rapor, seçili tarihlerde ayrılmış kuyruk kayıtlarının güncel durumudur. Sağlayıcı kabulü teslimat değildir; teslimat durumları kabulün alt kümesidir. Teslimat olayları yalnızca imzalı olay kaydı bulunan kabul edilmiş e-postaları kapsar; geçmiş veya henüz bildirilmeyen teslimatlar bilinmeyen olarak kalır. — bilinmeyen veya okunamayan veridir, sıfır değildir. Toplam yalnızca iki kategori de biliniyorsa hesaplanır.</p>
  </section>;
 }

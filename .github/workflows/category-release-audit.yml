@@ -166,6 +166,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
+      - run: node scripts/b2b-business-delivery-sql-smoke.cjs
       - run: npm run test:b2b-growth-workers
       - name: Native PostgreSQL concurrency (local fixture only)
         env:
