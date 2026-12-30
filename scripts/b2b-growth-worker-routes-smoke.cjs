@@ -6,7 +6,7 @@ const db={rpc:async(name)=>{if(name==="b2b_space_dispatch_ready")return {data:tr
 const mocks={"@/lib/supabase":{supabaseAdmin:()=>db},"@/lib/b2b-space-dispatch":lib,"@/lib/providers/env":{optionalProviderEnv:()=>"test-key",optionalEnv:()=>""},"@/lib/b2b-inbox":{businessInboxAddress:"business@crelavo.com"}};
 const business=load("src/app/api/internal/b2b-email/route.ts",mocks),space=load("src/app/api/internal/b2b-space-email/route.ts",mocks);
 async function main(){
- const vars={VERCEL_ENV:"production",CRON_SECRET:"fixture-secret-not-real-123456",B2B_EMAIL_ENABLED:"true",B2B_SPACE_EMAIL_ENABLED:"true",RESEND_B2B_READ_API_KEY:"test-read",RESEND_BUSINESS_TOPIC_ID:token,RESEND_SPACE_READ_API_KEY:"test-read",RESEND_SPACE_SEND_API_KEY:"test-send",RESEND_SPACE_TOPIC_ID:token,B2B_SPACE_FROM:"space@crelavo.com",B2B_SHARED_CAPACITY_ENABLED:"false"};
+ const vars={B2B_CENTRAL_SCHEDULER_ENABLED:"false",VERCEL_ENV:"production",CRON_SECRET:"fixture-secret-not-real-123456",B2B_EMAIL_ENABLED:"true",B2B_SPACE_EMAIL_ENABLED:"true",RESEND_B2B_READ_API_KEY:"test-read",RESEND_BUSINESS_TOPIC_ID:token,RESEND_SPACE_READ_API_KEY:"test-read",RESEND_SPACE_SEND_API_KEY:"test-send",RESEND_SPACE_TOPIC_ID:token,B2B_SPACE_FROM:"space@crelavo.com",B2B_SHARED_CAPACITY_ENABLED:"false"};
  const old={...process.env},previousFetch=global.fetch;Object.assign(process.env,vars);global.fetch=async()=>{throw Error("Network must not be used")};
  const req=(category)=>new Request("https://www.crelavo.com/api/internal/b2b-"+category,{headers:{authorization:"Bearer "+vars.CRON_SECRET}});
  try{
