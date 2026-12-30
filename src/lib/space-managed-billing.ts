@@ -2,13 +2,18 @@ import "server-only";
 import {supabaseAdmin} from "@/lib/supabase";
 import {z} from "zod";
 import {spaceObject as obj,spacePaymentPlan,verifySpacePayment,verifySpaceMembership,spaceProviderCatalogReference} from "@/lib/space-whop-payment-proof";
+import {verifySpaceBillingCatalog} from "@/lib/space-whop-plans";
 import {whopReversalNoticeExists} from "@/lib/whop-reversal-notice";
 export function liveSpaceLedger(){return process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://yahegfagwxvixjnybkaw.supabase.co"}
 export function liveSpaceCheckout(){return liveSpaceLedger()&&process.env.SPACE_DESIGN_CHECKOUT_ENABLED==="true"&&process.env.SPACE_DESIGN_COMMERCIAL_ENABLED==="true"&&process.env.SPACE_DESIGN_GENERATE_ENABLED==="true"&&!!process.env.WHOP_API_KEY?.trim()}
 export async function spaceCheckoutReady(){
  if(!liveSpaceCheckout())return false;
- const r=await supabaseAdmin().from("space_design_tariffs").select("action,credits").eq("action","generate").eq("enabled",true).maybeSingle();
- return !r.error&&Number.isSafeInteger(r.data?.credits)&&r.data!.credits>0;
+ const db=supabaseAdmin();
+ const [r,catalog]=await Promise.all([
+  db.from("space_design_tariffs").select("action,credits").eq("action","generate").eq("enabled",true).maybeSingle(),
+  db.from("space_billing_catalog").select("plan_id,product_id,subtotal_cents,monthly_credits,installments,term_days,renewing")
+ ]);
+ return !r.error&&!catalog.error&&Number.isSafeInteger(r.data?.credits)&&r.data!.credits>0&&verifySpaceBillingCatalog(catalog.data);
 }
 const pay=z.string().regex(/^pay_[A-Za-z0-9_-]{3,156}$/),mem=z.string().regex(/^mem_[A-Za-z0-9_-]{3,156}$/);
 async function readWhop(kind:"payments"|"memberships",id:string,key:string){
