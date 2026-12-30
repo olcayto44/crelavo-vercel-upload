@@ -138,3 +138,14 @@ assert.equal((await call("payment.succeeded",{id:paymentId,plan_id:bp.planId,pro
 assert.equal((await call("payment.succeeded",{id:paymentId,membership_id:membershipId,plan_id:sp.planId})).status,200);assert(events.at(-1).event_id.startsWith("space:"));assert.equal(legacy,0);
 assert.equal((await call("payment.succeeded",{id:paymentId,plan_id:"plan_foreign"})).status,200);assert.equal(legacy,1);
 console.log("PASS: signed webhook routing handler fixtures, Business/Space isolation, retryable failures and legacy compatibility");
+
+const {verifySpaceBillingCatalog}=await import("../src/lib/space-whop-plans.ts");
+const rows=Object.values(spaceWhopPlans).map(plan=>{
+ const {quote}=prepareSpaceCheckout(plan.planId,binding);
+ return {plan_id:plan.planId,product_id:plan.productId,subtotal_cents:quote.totalCents,monthly_credits:quote.monthlyCredits,installments:quote.months,term_days:plan.billing==="annual"?365:30,renewing:plan.billing==="monthly"};
+});
+assert(verifySpaceBillingCatalog(rows));
+assert(verifySpaceBillingCatalog([...rows].reverse()));
+for(const change of [{product_id:"prod_other"},{subtotal_cents:1},{monthly_credits:1},{installments:3},{term_days:31},{renewing:null},{plan_id:"plan_unknown"},{subtotal_cents:String(rows[0].subtotal_cents)}])assert(!verifySpaceBillingCatalog([{...rows[0],...change},...rows.slice(1)]));
+assert(!verifySpaceBillingCatalog(rows.slice(1)));assert(!verifySpaceBillingCatalog([rows[0],rows[0],...rows.slice(2)]));assert(!verifySpaceBillingCatalog(null));assert(!verifySpaceBillingCatalog([...rows,rows[0]]));
+console.log("PASS: dedicated Space ledger catalogue must exactly match all six plans before checkout");
