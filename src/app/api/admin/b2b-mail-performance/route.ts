@@ -22,11 +22,10 @@ export async function GET(req:Request){
   }catch{return null;}
  }
  async function read(table:Table):Promise<MailCounters>{
-  const [reservedTotal,accepted,failed,blocked,unresolved]=await Promise.all([
-   count(table),count(table,"state","accepted"),count(table,"state","failed"),count(table,"state","blocked"),count(table,"state","reserved")
+  const [reservedTotal,accepted,failed,blocked,unresolved,deliveryTracked]=await Promise.all([
+   count(table),count(table,"state","accepted"),count(table,"state","failed"),count(table,"state","blocked"),count(table,"state","reserved"),count(table,"delivery_status","tracked")
   ]);
   // Coverage is explicit: an accepted record without a signed event is unknown, not delivered.
-  const deliveryTracked=reservedTotal!==null?await count(table,"delivery_status","tracked"):null;
   const deliveryUntracked=accepted!==null&&deliveryTracked!==null&&deliveryTracked<=accepted?accepted-deliveryTracked:null;
   const [delayed,delivered,deliveryFailed,bounced,complained,suppressed]=deliveryTracked!==null&&(deliveryTracked>0||accepted===0)?
    await Promise.all(["delayed","delivered","failed","bounced","complained","suppressed"].map(s=>count(table,"delivery_status",s))):[null,null,null,null,null,null];
