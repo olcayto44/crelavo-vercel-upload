@@ -1,3 +1,4 @@
+import {centralWorkerAllowed} from "@/lib/b2b-central-scheduler";
 import {timingSafeEqual} from "node:crypto";
 import {supabaseAdmin} from "@/lib/supabase";
 import {uuid,validSpaceMail,readSpaceSuppressions,spaceProviderConsent,sendSpaceMail} from "@/lib/b2b-space-dispatch";
@@ -6,6 +7,8 @@ export async function GET(req:Request){
  const secret=process.env.CRON_SECRET?.trim(),actual=req.headers.get("authorization")??"",want="Bearer "+secret;
  if(!secret||secret.length<24||Buffer.byteLength(want)!==Buffer.byteLength(actual)||!timingSafeEqual(Buffer.from(want),Buffer.from(actual)))return Response.json({ok:false},{status:401});
  if(process.env.VERCEL_ENV!=="production"||!["https://www.crelavo.com","https://crelavo.com"].includes(new URL(req.url).origin))return Response.json({ok:false},{status:403});
+ try{if(!await centralWorkerAllowed(req))return Response.json({skipped:"central_scheduler_required"});}
+ catch{return Response.json({ok:false},{status:503});}
  if(process.env.B2B_SPACE_EMAIL_ENABLED!=="true")return Response.json({skipped:"disabled"});
  const readKey=process.env.RESEND_SPACE_READ_API_KEY?.trim(),sendKey=process.env.RESEND_SPACE_SEND_API_KEY?.trim(),topic=process.env.RESEND_SPACE_TOPIC_ID?.trim(),from=process.env.B2B_SPACE_FROM?.trim();
  if(!readKey||!sendKey||!uuid(topic)||from!=="space@crelavo.com")return Response.json({ok:false},{status:503});
