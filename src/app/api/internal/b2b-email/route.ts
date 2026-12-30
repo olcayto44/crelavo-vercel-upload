@@ -1,3 +1,4 @@
+import {centralWorkerAllowed} from "@/lib/b2b-central-scheduler";
 import {supabaseAdmin} from "@/lib/supabase";
 import {optionalProviderEnv} from "@/lib/providers/env";
 import {optionalEnv} from "@/lib/providers/env";
@@ -38,6 +39,8 @@ export async function GET(req:Request){
  if(!secret||secret.length<24||Buffer.byteLength(want)!==Buffer.byteLength(actual)||!timingSafeEqual(Buffer.from(want),Buffer.from(actual)))return Response.json({ok:false},{status:401});
  const origins=new Set(["https://www.crelavo.com","https://crelavo.com"]);for(const host of [process.env.VERCEL_URL,process.env.VERCEL_PROJECT_PRODUCTION_URL])if(host&&/^[a-z0-9.-]+\.vercel\.app$/i.test(host))origins.add("https://"+host.toLowerCase());
  if(process.env.VERCEL_ENV!=="production"||!origins.has(new URL(req.url).origin))return Response.json({ok:false},{status:403});
+ try{if(!await centralWorkerAllowed(req))return Response.json({skipped:"central_scheduler_required"});}
+ catch{return Response.json({ok:false},{status:503});}
  if(process.env.B2B_EMAIL_ENABLED!=="true")return Response.json({skipped:"disabled"});
  const key=optionalProviderEnv("resend");
  if(!key)return Response.json({ok:false},{status:503});
