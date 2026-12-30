@@ -1,5 +1,5 @@
 "use client";
-import {validPrivateVideoImportProof,verifyPrivateVideoImportBytes,validUpscaleEditorImportProof} from "@/lib/studio-private-video-import";
+import {validPrivateVideoImportProof,verifyPrivateVideoImportBytes,validUpscaleEditorImportProof,validAssemblyEditorImportProof,studioPrivateImportTarget} from "@/lib/studio-private-video-import";
 import {parseSrt,type CaptionCue} from "@/lib/studio-editor-caption-import";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useWorkspaceLanguage } from "@/components/assistant-work/useWorkspaceLanguage";
@@ -779,10 +779,10 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled:mp4
   const privateImportCompleted=useRef("");
   useEffect(()=>{
     if(!signedIn||!projectOwner||authUser?.id!==projectOwner)return;
-    const params=new URLSearchParams(window.location.search),upscaleId=params.get("upscaleReservationId"),upscaleProject=params.get("upscaleProjectId")||"",id=upscaleId||params.get("privateReservationId")||"";
-    const isUpscale=!!upscaleId;
-    if(isUpscale&&(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(upscaleProject)||params.has("privateReservationId")))return;
-    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||privateImportCompleted.current===projectOwner+":"+id)return;
+    const target=studioPrivateImportTarget(new URLSearchParams(window.location.search));
+    if(!target)return;
+    const {id}=target,isUpscale=target.kind==="upscale",isAssembly=target.kind==="assembly",upscaleProject=target.kind==="upscale"?target.project:"",importKey=projectOwner+":"+target.kind+":"+upscaleProject+":"+id;
+    if(privateImportCompleted.current===importKey)return;
     const controller=new AbortController(),owner=projectOwner;
     let disposed=false,timedOut=false;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort()},90000);
@@ -791,22 +791,22 @@ function LocalVideoEditorWorkspace({allowAnonymousLocalSave=false,mp4Enabled:mp4
         setState(t("Opening verified private video…","Doğrulanmış özel video açılıyor…"));
         const client=supabaseBrowser(),{data}=await client.auth.getSession();
         if(!data.session?.access_token||data.session.user.id!==owner||controller.signal.aborted)throw Error("session");
-        const res=isUpscale?await fetch("/api/studio/upscale-customer?project="+encodeURIComponent(upscaleProject)+"&download="+encodeURIComponent(id)+"&mode=preview",{headers:{Authorization:"Bearer "+data.session.access_token},cache:"no-store",redirect:"error",signal:controller.signal}):await fetch("/api/studio/video-live-download?id="+encodeURIComponent(id)+"&mode=preview",{method:"POST",headers:{"Authorization":"Bearer "+data.session.access_token,"Content-Type":"application/json"},body:"{}",cache:"no-store",redirect:"error",signal:controller.signal});
+        const res=isUpscale?await fetch("/api/studio/upscale-customer?project="+encodeURIComponent(upscaleProject)+"&download="+encodeURIComponent(id)+"&mode=preview",{headers:{Authorization:"Bearer "+data.session.access_token},cache:"no-store",redirect:"error",signal:controller.signal}):isAssembly?await fetch("/api/studio/server-scene-batch?download="+encodeURIComponent(id)+"&mode=preview",{headers:{Authorization:"Bearer "+data.session.access_token},cache:"no-store",redirect:"error",signal:controller.signal}):await fetch("/api/studio/video-live-download?id="+encodeURIComponent(id)+"&mode=preview",{method:"POST",headers:{"Authorization":"Bearer "+data.session.access_token,"Content-Type":"application/json"},body:"{}",cache:"no-store",redirect:"error",signal:controller.signal});
         if(!res.ok)throw Error("delivery");
         const payload=await res.json(),proof=isUpscale?{...payload,byteLength:payload.bytes}:payload,url=new URL(isUpscale?proof.downloadUrl:proof.url);
-        if(isUpscale?proof.ok!==true||!validUpscaleEditorImportProof(proof,owner,upscaleProject,id,url):proof.id!==id||proof.mode!=="preview"||!validPrivateVideoImportProof(proof,owner,id,url))throw Error("scope");
+        if(isUpscale?proof.ok!==true||!validUpscaleEditorImportProof(proof,owner,upscaleProject,id,url):isAssembly?!validAssemblyEditorImportProof(proof,owner,id,url):proof.ok!==true||proof.id!==id||proof.mode!=="preview"||!validPrivateVideoImportProof(proof,owner,id,url))throw Error("scope");
         const media=await fetch(url.href,{credentials:"omit",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal:controller.signal});
         if(!media.ok||media.headers.get("content-type")?.split(";")[0]!=="video/mp4"||!media.body)throw Error("media");
         const reader=media.body.getReader(),parts:Uint8Array<ArrayBuffer>[]=[];let size=0;
         try{for(;;){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>proof.byteLength||size>50*1024*1024){await reader.cancel();throw Error("media_limit")}parts.push(new Uint8Array(part.value))}}finally{reader.releaseLock()}
         if(size!==proof.byteLength||controller.signal.aborted)throw Error("media_size");
-        const file=new File(parts,(isUpscale?"crelavo-upscale-":"crelavo-magi2-")+id.slice(0,8)+".mp4",{type:"video/mp4"});
+        const file=new File(parts,(isUpscale?"crelavo-upscale-":isAssembly?"crelavo-film-":"crelavo-video-")+id.slice(0,8)+".mp4",{type:"video/mp4"});
         if(!await verifyPrivateVideoImportBytes(file,proof)||controller.signal.aborted)throw Error("media_integrity");
         const verified=await client.auth.getUser();
         if(verified.error||verified.data.user?.id!==owner||controller.signal.aborted)throw Error("session_changed");
         const transfer=new DataTransfer();transfer.items.add(file);
         if(!await addFiles(transfer.files,()=>!controller.signal.aborted))throw Error("timeline_import");
-        if(!controller.signal.aborted)privateImportCompleted.current=owner+":"+id;
+        if(!controller.signal.aborted)privateImportCompleted.current=importKey;
       }catch{if(!disposed)setState(timedOut?t("Private video import timed out. Reopen it from production history.","Özel video aktarımı zaman aşımına uğradı. Üretim geçmişinden yeniden açın."):t("Private video import could not be verified. Reopen it from production history.","Özel video aktarımı doğrulanamadı. Üretim geçmişinden yeniden açın."))}finally{clearTimeout(timeout)}
     })();
     return()=>{disposed=true;clearTimeout(timeout);controller.abort()};
