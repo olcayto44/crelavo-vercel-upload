@@ -59,3 +59,20 @@ console.log("PASS private MP4 exact scope, byte count and SHA-256 browser import
 
 
 }
+
+{
+ const {validAssemblyEditorImportProof,studioPrivateImportTarget}=load("src/lib/studio-private-video-import.ts");
+ const owner="11111111-1111-4111-8111-111111111111",id="22222222-2222-4222-8222-222222222222",sha256="a".repeat(64),url=new URL("https://yahegfagwxvixjnybkaw.supabase.co/storage/v1/object/sign/studio-video-live-private/"+owner+"/"+id+"/"+sha256+".mp4?token=fixture"),proof={ok:true,id,kind:"assembly",mode:"preview",spend:false,sha256,byteLength:2048};
+ assert(validAssemblyEditorImportProof(proof,owner,id,url));
+ for(const patch of [{ok:false},{id:owner},{kind:"video"},{mode:"download"},{spend:true},{byteLength:32},{sha256:"b".repeat(64)}])assert(!validAssemblyEditorImportProof({...proof,...patch},owner,id,url));
+ assert(!validAssemblyEditorImportProof(proof,id,owner,url));assert(!validAssemblyEditorImportProof(proof,owner,id,new URL(url.href+"&download=x")));assert(!validAssemblyEditorImportProof(proof,owner,id,new URL(url.href+"&token=duplicate")));
+ const parse=s=>studioPrivateImportTarget(new URLSearchParams(s));
+ assert.deepEqual(parse("assemblyBatchId="+id),{kind:"assembly",id});
+ assert.deepEqual(parse("privateReservationId="+id),{kind:"video",id});
+ assert.deepEqual(parse("upscaleReservationId="+id+"&upscaleProjectId="+owner),{kind:"upscale",id,project:owner});
+ for(const q of ["assemblyBatchId="+id+"&privateReservationId="+id,"assemblyBatchId="+id+"&assemblyBatchId="+id,"assemblyBatchId=bad","assemblyBatchId="+id+"&upscaleProjectId="+owner,"upscaleReservationId="+id,"upscaleReservationId="+id+"&upscaleProjectId="+owner+"&upscaleProjectId="+owner])assert.equal(parse(q),null,q);
+ const fs=require("node:fs"),editor=fs.readFileSync("src/components/studio/LocalVideoEditor.tsx","utf8"),client=fs.readFileSync("src/lib/studio-agent/conversation-client.ts","utf8");
+ for(const bit of ["studioPrivateImportTarget(new URLSearchParams","server-scene-batch?download=","validAssemblyEditorImportProof(proof,owner,id,url)","verifyPrivateVideoImportBytes(file,proof)","verified.data.user?.id!==owner","addFiles(transfer.files"])assert(editor.includes(bit),bit);
+ for(const bit of ["openAssembly(row.id)","openAssembly(serverBatch.id)","&assemblyBatchId="])assert(client.includes(bit),bit);
+ console.log("PASS assembly editor handoff, exact proof and mutually exclusive import targets");
+}
