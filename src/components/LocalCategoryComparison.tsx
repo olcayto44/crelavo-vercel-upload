@@ -1,3 +1,4 @@
+import {hubPath,hubCopy} from "@/lib/comparison-hub";
 import {getDecisionGuide} from "@/lib/decision-guides";
 import {DecisionGuide,decisionGuideMetadata} from "@/components/DecisionGuide";
 import {workflowCopy,workflowPeers,workflowRelatedLabel} from "@/lib/comparison-workflows";
@@ -27,6 +28,7 @@ export function LocalCategoryComparison({locale,slug}:{locale:ComparisonLocale;s
  const schema={"@context":"https://schema.org","@graph":[{"@type":"WebPage",name:p.name+" "+t.vs,description:p.focus,url:canonical,inLanguage:locale,isPartOf:{"@type":"WebSite",name:"Crelavo",url:origin}},{"@type":"FAQPage","@id":canonical+"#faq",inLanguage:locale,mainEntity:faq.map(([name,text])=>({"@type":"Question",name,acceptedAnswer:{"@type":"Answer",text}}))}]};
  const peers=workflowPeers(slug);const related=(peers.length?peers:targetComparisonSlugs.filter(s=>s!==slug)).map(s=>({slug:s,page:getLocalComparison(locale,s)})).filter(x=>x.page?.space===p.space&&x.page?.approved===true).slice(0,5);
  return <><Header hideLanguageLinks languageOverride={locale}/><main lang={locale} dir={locale==="ar"?"rtl":"ltr"} className="container section service-page-detail"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,"\\u003c")}}/>
+ <p><a href={hubPath(locale)}>{hubCopy[locale][6]} ←</a></p>
  {!p.approved&&<p role="status">{t.draft}</p>}
  {p.approved&&<nav aria-label={t.related} style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:16}}>{Object.entries(comparisonAlternates(slug)??{}).filter(([language])=>language!=="x-default").map(([language,path])=><a key={language} href={path} hrefLang={language} lang={language} aria-current={locale===language?"page":undefined}>{({en:"English",tr:"Türkçe",de:"Deutsch",fr:"Français",es:"Español",zh:"中文",ar:"العربية",nl:"Nederlands",it:"Italiano",el:"Ελληνικά",ro:"Română",az:"Azərbaycanca"} as Record<string,string>)[language]??language}</a>)}</nav>}
  <section className="production-hero-card service-hero-card"><h1>{p.name} {t.vs}</h1><p>{p.focus}</p>{priority&&<h2>{labels[0]}</h2>}<p>{fit}</p><a className="btn" href={destination?.path??cta} hrefLang={destination?.locale??locale}>{workflow?workflow.label+(destination?.locale==="en"?" ("+workflow.more+")":""):p.space?t.spaceCta:t.bizCta}</a></section>

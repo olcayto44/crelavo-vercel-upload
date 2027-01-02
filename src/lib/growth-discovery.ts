@@ -1,3 +1,4 @@
+import {hubLocales,hubPath,hubCopy,hubOrigin} from "./comparison-hub";
 import {businessLanguageLinks,businessCopy,businessLocales} from "./business-locales";
 import {stagingLanguages,stagingCopy,stagingLocales} from "./staging-public";
 import {expansionCopy,expansionLocales} from "./category-expansion-copy";
@@ -44,6 +45,8 @@ export function growthSitemapXml(entries=growthDiscoveryEntries()){
 }
 export function growthLlmsText(entries=growthDiscoveryEntries()){
  const lines=["# Crelavo — Business, product imagery and AI Space Design","","> Localized public reference pages and reviewed competitor comparisons.","","These are discovery links, not proof of Google indexing, AI citation, commercial availability or measured performance. Creative services, self-serve tools and architectural visual planning are distinct. Confirm delivery and commercial rights before ordering; space concepts are not measured construction or safety plans."];
+ lines.push("","## Localized comparison directories");
+ for(const locale of hubLocales)lines.push("- ["+locale+": "+hubCopy[locale][0]+"]("+hubOrigin+hubPath(locale)+")");
  for(const group of ["Business","Space Design","Space sector guides","Competitor comparisons"] as const){
   lines.push("","## "+group);
   for(const e of entries.filter(e=>e.group===group))lines.push("- ["+e.locale+": "+e.title.replace(/[\[\]\r\n]/g," ")+"]("+e.url+")");

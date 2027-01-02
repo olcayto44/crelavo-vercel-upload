@@ -1,3 +1,4 @@
+import {hubPath,hubCopy} from "@/lib/comparison-hub";
 import {comparisonPath,getLocalComparison,type ComparisonLocale} from "@/lib/localized-category-comparisons";
 type Locale="en"|ComparisonLocale;
 const copy={
@@ -141,5 +142,6 @@ export function CategoryResearchGuide({locale,category}:{locale:Locale;category:
  return <section className="card" lang={locale} dir={locale==="ar"?"rtl":"ltr"} style={{marginBlock:24,padding:24}}>
  <h2>{question}</h2><p>{answer}</p>
  {links.length>0&&<><h3>{c.related}</h3><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,200px),1fr))",gap:10}}>{links.map(x=><a key={x.slug} href={comparisonPath(locale,x.slug)} hrefLang={locale} style={{padding:"10px 14px",border:"1px solid #354461",borderRadius:10,color:"#e3e9ff",textDecoration:"none"}}>{x.name} / Crelavo →</a>)}</div></>}
+ <p style={{marginTop:16}}><a href={hubPath(locale)}>{hubCopy[locale][6]} →</a></p>
  </section>;
 }

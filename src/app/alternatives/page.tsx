@@ -1,3 +1,5 @@
+import {HubLanguageNav} from "@/components/LocalComparisonHub";
+import {hubLanguages} from "@/lib/comparison-hub";
 import {priorityComparisonSlugs} from "@/lib/priority-comparisons";
 import { ProductionPageCards } from "@/components/ProductionSeoPage";
 import type { Metadata } from "next";
@@ -10,7 +12,7 @@ export const metadata: Metadata = {
   title: "AI Tool Alternatives for Business, Space Design and Video | Crelavo",
   description: "Compare creative services, AI space design, virtual staging, ecommerce content and video tools. Explore workflow differences and current product limitations.",
   keywords: alternativeHubKeywords,
-  alternates: { canonical: "/alternatives" },
+  alternates: { canonical: "/alternatives", languages: hubLanguages },
   openGraph: {
     title: "AI Tool Alternatives | Crelavo",
     description: "Browse Crelavo alternative pages for AI video, ecommerce, ad creative, website builders and campaign production tools.",
@@ -33,6 +35,7 @@ export default async function AlternativesPage() {
     <>
       <Header navLinks={siteContent.navLinks} />
       <main className="container section">
+        <HubLanguageNav locale="en"/>
         <section className="production-hero-card admin-overview-hero">
           <span className="badge">AI tool alternatives</span>
           <h1>Compare tools for Business, AI Space Design and creative production</h1>

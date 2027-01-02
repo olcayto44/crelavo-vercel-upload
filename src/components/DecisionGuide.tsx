@@ -1,3 +1,4 @@
+import {hubPath,hubCopy} from "@/lib/comparison-hub";
 import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 import {Header} from "@/components/Header";
@@ -21,6 +22,7 @@ export function DecisionGuide({locale,slug}:{locale:GuideLocale;slug:string}){
  const schema={"@context":"https://schema.org","@type":"Article",headline:g.title,description:g.body,inLanguage:locale,url:canonical,mainEntityOfPage:canonical,publisher:{"@type":"Organization",name:"Crelavo",url:origin}};
  return <><Header hideLanguageLinks languageOverride={locale}/><main lang={locale} dir={locale==="ar"?"rtl":"ltr"} className="container section service-page-detail">
  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,"\\u003c")}}/>
+ <p><a href={hubPath(locale)}>{hubCopy[locale][6]} ←</a></p>
  <nav aria-label={language} style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:16}}>{guideLocales.map(l=><a key={l} href={guidePath(l,slug)} hrefLang={l} lang={l} aria-current={locale===l?"page":undefined}>{names[l]}</a>)}</nav>
  <section className="production-hero-card service-hero-card"><h1>{g.title}</h1><p>{g.body}</p>{d&&w&&<a className="btn" href={d.path} hrefLang={d.locale}>{w.label}</a>}</section>
  <article className="card service-seo-article" style={{marginTop:18,padding:24}}><h2>{check}</h2><p>{g.check}</p>{w&&<p>{w.cost}</p>}</article>

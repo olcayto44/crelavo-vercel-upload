@@ -1,3 +1,4 @@
+import {hubLocales,hubPath,hubLanguages} from "@/lib/comparison-hub";
 import {guideRoutes,guideSlugs,guideAlternates} from "@/lib/decision-guides";
 import {sectorLocales,slugs,sectorPath,sectorLanguages} from "@/lib/space-sector-locales";
 import {comparisonAlternates,publishedComparisonRoutes,publishedComparisonSlugs} from "@/lib/localized-category-comparisons";
@@ -43,7 +44,7 @@ const publicRoutes = [
   ...studioSurfaces.map(surface => ({ path: surface.path, priority: 0.85, changeFrequency: "monthly" as const })),
   { path: "", priority: 1, changeFrequency: "weekly" as const },
   { path: "/categories", priority: 0.9, changeFrequency: "weekly" as const },
-  { path: "/alternatives", priority: 0.88, changeFrequency: "weekly" as const },
+  ...hubLocales.map(locale=>({path:hubPath(locale),priority:.88,changeFrequency:"weekly" as const})),
   { path: "/tools", priority: 0.88, changeFrequency: "weekly" as const },
   { path: "/tools/brand-files", priority: 0.7, changeFrequency: "monthly" as const },
   { path: "/free-tools", priority: 0.86, changeFrequency: "weekly" as const },
@@ -158,6 +159,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const eligible = routes.filter((route, index, all) => !nonCanonicalPaths.has(route.path) && !retiredPaths.has(route.path) && !excludedServicePaths.has(route.path) && !privateRoutePrefixes.some((prefix) => route.path.startsWith(prefix)) && all.findIndex(item => item.path === route.path) === index);
   const eligiblePaths = new Set(eligible.map(route => route.path));
   const languageAlternates = new Map<string, Record<string, string>>();
+  for(const locale of hubLocales)languageAlternates.set(hubPath(locale),hubLanguages);
   if(eligiblePaths.has("/pricing")&&eligiblePaths.has("/tr/pricing")){const prices={"en-US":baseUrl+"/pricing","tr-TR":baseUrl+"/tr/pricing","x-default":baseUrl+"/pricing"};languageAlternates.set("/pricing",prices);languageAlternates.set("/tr/pricing",prices);}
   for(const slug of publishedComparisonSlugs()){const paths=comparisonAlternates(slug);if(!paths||!Object.values(paths).every(path=>eligiblePaths.has(path)))continue;const alternates=Object.fromEntries(Object.entries(paths).map(([tag,path])=>[tag,baseUrl+path]));for(const path of Object.values(paths))languageAlternates.set(path,alternates);}
   for(const slug of guideSlugs){const paths=guideAlternates(slug)!;if(!Object.values(paths).every(path=>eligiblePaths.has(path)))continue;const alternates=Object.fromEntries(Object.entries(paths).map(([tag,path])=>[tag,baseUrl+path]));for(const path of Object.values(paths))languageAlternates.set(path,alternates);}

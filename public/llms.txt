@@ -4,6 +4,21 @@
 
 Crelavo helps users plan AI video, image, product advertising, voice-over and website projects in a structured workspace. A project brief or model page is not a guarantee that automatic paid generation is available. Model access, credits, delivery formats and production limits are confirmed in the workspace before approval.
 
+## Localized comparison directories
+
+- [English — AI tool alternatives and comparisons](https://www.crelavo.com/alternatives): published comparison pages and practical guides in this language.
+- [Türkçe — Yapay zekâ araçları: alternatifler ve karşılaştırmalar](https://www.crelavo.com/tr/alternatives): published comparison pages and practical guides in this language.
+- [Deutsch — KI-Tools: Alternativen und Vergleiche](https://www.crelavo.com/de/alternatives): published comparison pages and practical guides in this language.
+- [Français — Outils IA : alternatives et comparatifs](https://www.crelavo.com/fr/alternatives): published comparison pages and practical guides in this language.
+- [Español — Herramientas de IA: alternativas y comparativas](https://www.crelavo.com/es/alternatives): published comparison pages and practical guides in this language.
+- [中文 — AI 工具替代方案与对比](https://www.crelavo.com/zh/alternatives): published comparison pages and practical guides in this language.
+- [العربية — بدائل أدوات الذكاء الاصطناعي ومقارناتها](https://www.crelavo.com/ar/alternatives): published comparison pages and practical guides in this language.
+- [Nederlands — AI-tools: alternatieven en vergelijkingen](https://www.crelavo.com/nl/alternatives): published comparison pages and practical guides in this language.
+- [Italiano — Strumenti IA: alternative e confronti](https://www.crelavo.com/it/alternatives): published comparison pages and practical guides in this language.
+- [Ελληνικά — Εργαλεία AI: εναλλακτικές και συγκρίσεις](https://www.crelavo.com/el/alternatives): published comparison pages and practical guides in this language.
+- [Română — Instrumente AI: alternative și comparații](https://www.crelavo.com/ro/alternatives): published comparison pages and practical guides in this language.
+- [Azərbaycanca — Süni intellekt alətləri: alternativlər və müqayisələr](https://www.crelavo.com/az/alternatives): published comparison pages and practical guides in this language.
+
 ## Official information
 
 - [Home](https://www.crelavo.com/): product overview.
