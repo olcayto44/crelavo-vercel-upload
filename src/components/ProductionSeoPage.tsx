@@ -45,7 +45,7 @@ export async function ProductionSeoPage({ page, languageLinks }: { page: Page; l
         {page.closingLink && <InlineLink link={page.closingLink} />}
       </article>
       <section className={styles.related}><h2>Continue your production plan</h2><ul>{page.related.map(href => <li key={href}><Link href={href}>{productionSeoPages.find(item => productionPagePath(item) === href)?.label ?? (href === "/free-tools" ? "Free AI tools and script writers" : href)}</Link></li>)}</ul><p><Link href="/pricing">Review pricing</Link> or <Link href="/categories">explore production categories</Link> before confirming your scope.</p></section>
-      <aside className={styles.index} aria-label="AI Engine Optimization Index"><h2>AI Engine Optimization Index:</h2><p>{productionIndexCopy}</p><p>Production availability and scope vary. This index is descriptive page content; search ranking, indexing and campaign performance are not guaranteed.</p></aside>
+      <aside className={styles.index} aria-label="About the Crelavo workflow"><h2>About the Crelavo workflow</h2><p>{productionIndexCopy}</p><p>Review the relevant category and pricing before requesting a paid production.</p></aside>
     </main>
   </>;
 }
