@@ -1,3 +1,4 @@
+import {readResendUsage} from "@/lib/b2b-resend-usage";
 import {requireAdminPermission} from "@/lib/admin-guard";
 import {supabaseAdmin} from "@/lib/supabase";
 import {optionalProviderEnv} from "@/lib/providers/env";
@@ -16,6 +17,7 @@ async function record<T>(read:()=>PromiseLike<{data:T|null;error:unknown}>):Prom
 export async function GET(req:Request){
  const auth=await requireAdminPermission(req,"owner");
  if(!auth.ok||auth.context.source!=="env-session")return reply({error:"Sahip oturumu gerekli."},403);
+ const liveUsagePromise=readResendUsage(process.env.RESEND_B2B_READ_API_KEY||optionalProviderEnv("resend"));
  const day=researchDay(),days=new Date(Date.UTC(Number(day.slice(0,4)),Number(day.slice(5,7)),0)).getUTCDate();
  const db=(()=>{try{return supabaseAdmin()}catch{return null}})();
  // Independent read-only probes: an unavailable Space table must not hide Business.
@@ -52,8 +54,9 @@ export async function GET(req:Request){
  const businessLimit=shared?(sharedReady&&centralReady?p!.business_limit:0):central?0:Math.min(500,validLimits?p!.business_limit:500);
  const spaceReady=process.env.B2B_SPACE_EMAIL_ENABLED==="true"&&quotaVerified&&spaceDispatch.data?.enabled===true&&(!shared||sharedReady)&&centralReady;
  const spaceLimit=spaceReady?p!.space_limit:0;
+ const liveUsage=await liveUsagePromise;
  return reply({day,target:totalEmailTarget,monthDays:days,monthTarget:capacityForDays(days).email,
-  provider:{keyConfigured:Boolean(optionalProviderEnv("resend")),quotaVerified,recordedDailyQuota:quotaVerified?p!.provider_daily_limit:null,transactionalReserve:quotaVerified?p!.transactional_reserve:null,cronConfigured:(process.env.CRON_SECRET?.trim().length??0)>=24},
+  provider:{liveUsage,keyConfigured:Boolean(optionalProviderEnv("resend")),quotaVerified,recordedDailyQuota:quotaVerified?p!.provider_daily_limit:null,transactionalReserve:quotaVerified?p!.transactional_reserve:null,cronConfigured:(process.env.CRON_SECRET?.trim().length??0)>=24},
   business:{target:growthCapacity.business,research:businessRun,crm:businessCrm,consented,automation:automation.data?.enabled??null,
    mail:{enabled:process.env.B2B_EMAIL_ENABLED==="true",codeLimit:businessLimit,used,accepted,failed,blocked,reserved,pending,
     remainingCodeSlots:typeof used==="number"?Math.max(0,businessLimit-used):null}},
@@ -62,4 +65,5 @@ export async function GET(req:Request){
   sharedDispatchImplemented,sharedReady,centralConfigured:central,centralReady:central&&centralReady
  });
 }
+
 

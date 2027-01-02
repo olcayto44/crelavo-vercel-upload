@@ -5,7 +5,8 @@ import styles from "./B2bResearchPanel.module.css";
 
 type Research={verified:boolean;data:{status:string;requested:number;received?:number|null;qualified?:number|null;added?:number|null}|null};
 type Category={research:Research;crm:number|null;automation:boolean|null};
-type Result={day:string;target:number;monthDays:number;monthTarget:number;provider:{keyConfigured:boolean;quotaVerified:boolean;recordedDailyQuota:number|null;transactionalReserve:number|null;cronConfigured:boolean};
+type Usage={daily:{used:number;limit:number|null};monthly:{used:number;limit:number|null};contacts:{used:number;limit:number|null}};
+type Result={day:string;target:number;monthDays:number;monthTarget:number;provider:{liveUsage:Usage|null;keyConfigured:boolean;quotaVerified:boolean;recordedDailyQuota:number|null;transactionalReserve:number|null;cronConfigured:boolean};
  business:Category&{consented:number|null;mail:{enabled:boolean;codeLimit:number;used:number|null;accepted:number|null;failed:number|null;blocked:number|null;reserved:number|null;pending:number|null;remainingCodeSlots:number|null}};
  space:Category&{mail:{implemented:boolean;enabled:boolean;codeLimit:number;consented:number|null}};sharedDispatchImplemented:boolean;sharedReady:boolean;centralConfigured:boolean;centralReady:boolean};
 const fmt=(n:number|null|undefined)=>typeof n==="number"?n.toLocaleString("tr-TR"):"—";
@@ -26,6 +27,7 @@ export function B2bCapacityPanel({onSettings}:{onSettings:()=>void}){
     <tr><td>AI Mekân Tasarımı</td><td>{fmt(growthCapacity.space.research)} / {fmt(data.space.research.data?.requested)}</td><td>{status(data.space.research)}<small className={styles.note}>{toggle(data.space.automation)}</small></td><td>{fmt(data.space.crm)}</td><td>{fmt(data.space.mail.consented)} / {fmt(growthCapacity.space.email)}</td><td>{toggle(data.space.mail.enabled)}<small className={styles.note}>{data.space.mail.implemented?"Altyapı doğrulandı":"Altyapı doğrulanamadı"} · sınır: {fmt(data.space.mail.codeLimit)} / gün</small></td></tr>
    </tbody></table></div>
    <p>Business · bugün ayrılan {fmt(data.business.mail.used)} · sonucu bekleyen {fmt(data.business.mail.reserved)} · engellenen {fmt(data.business.mail.blocked)} · başarısız {fmt(data.business.mail.failed)} · tüm tarihlerde kuyruk {fmt(data.business.mail.pending)}</p>
+   <p>Resend canlı kullanım: {data.provider.liveUsage?"Günlük "+fmt(data.provider.liveUsage.daily.used)+" / "+(data.provider.liveUsage.daily.limit===null?"Sınırsız":fmt(data.provider.liveUsage.daily.limit))+" · Aylık "+fmt(data.provider.liveUsage.monthly.used)+" / "+(data.provider.liveUsage.monthly.limit===null?"Sınırsız":fmt(data.provider.liveUsage.monthly.limit))+" · Kişiler "+fmt(data.provider.liveUsage.contacts.used)+" / "+(data.provider.liveUsage.contacts.limit===null?"Sınırsız":fmt(data.provider.liveUsage.contacts.limit)):"Doğrulanamadı"}</p>
    <p>Resend anahtarı: {data.provider.keyConfigured?"Tanımlı":"Eksik"} · Cron anahtarı: {data.provider.cronConfigured?"Tanımlı":"Eksik"}. Anahtarın tanımlı olması sağlayıcı erişimini veya kotayı doğrulamaz.</p>
   </>}
   <div className={styles.messageCard}><strong>{data?.sharedReady?"Ortak kota ayarı doğrulandı":"2.000/gün henüz doğrulanmadı"}</strong><p>İki kategori için ayrı belgeli pazarlama izni, ortak günlük rezervasyon ve tekrar engeli, doğrulanmış sağlayıcı kapasitesi ve işlem e-postaları için ayrılmış kota gerekiyor. Firma araştırması izin oluşturmaz. Belgeli izin sayısı sağlayıcı teslimat uygunluğu değildir. Ortak rezervasyon: {data?.sharedDispatchImplemented?"veritabanında doğrulandı":"doğrulanamadı"}. Merkezi zamanlayıcı: {data?.centralReady?"ayarları açık":"kapalı veya doğrulanamadı"}. Kota kaydı canlı sağlayıcı sorgusu değildir. — işareti bilinmeyen veridir, sıfır değildir.</p></div>
@@ -33,4 +35,5 @@ export function B2bCapacityPanel({onSettings}:{onSettings:()=>void}){
   <div className={styles.actions}><button type="button" className="btn secondary" onClick={onSettings}>Gönderim ayarları</button></div>
  </section>;
 }
+
 

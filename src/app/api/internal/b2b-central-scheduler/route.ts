@@ -1,3 +1,4 @@
+import {readResendUsage,usageAllowsBatch} from "@/lib/b2b-resend-usage";
 import {randomUUID} from "node:crypto";
 import {supabaseAdmin} from "@/lib/supabase";
 import {schedulerAuthorized,schedulerProduction,schedulerPlan,SCHEDULER_HEADER} from "@/lib/b2b-central-scheduler";
@@ -30,6 +31,10 @@ export async function GET(req:Request){
    if(!job.enabled)continue;
    const guard=await db.rpc("b2b_central_scheduler_lease_valid",{p_token:token});
    if(guard.error||guard.data!==true)return json({ok:false,ran},503);
+   const limit=await db.from("b2b_growth_capacity_policy").select("transactional_reserve").eq("singleton",true).maybeSingle();
+   if(limit.error||!limit.data)return json({ok:false,ran,reason:"quota_policy_unconfirmed"},503);
+   const usage=await readResendUsage(process.env.RESEND_B2B_READ_API_KEY||process.env.RESEND_API_KEY);
+   if(!usageAllowsBatch(usage,job.name==="business"?10:3,limit.data.transactional_reserve))return json({ok:false,ran,reason:"provider_quota_unconfirmed_or_low"},503);
    const workerReq=new Request(new URL("/api/internal/"+job.path,req.url),{headers:{authorization:req.headers.get("authorization")!,[SCHEDULER_HEADER]:token}});
    const response=await job.run(workerReq);
    ran.push(job.name);
@@ -41,3 +46,4 @@ export async function GET(req:Request){
   if(acquired&&db){try{await db.rpc("b2b_central_scheduler_release",{p_token:token});}catch{/* Expiry recovers a crashed tick; never retry dispatch. */}}
  }
 }
+

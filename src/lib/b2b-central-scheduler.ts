@@ -9,7 +9,10 @@ export function schedulerAuthorized(req:Request){
  return !!secret&&secret.length>=24&&Buffer.byteLength(want)===Buffer.byteLength(actual)&&timingSafeEqual(Buffer.from(want),Buffer.from(actual));
 }
 export function schedulerProduction(req:Request){
- return process.env.VERCEL_ENV==="production"&&["https://www.crelavo.com","https://crelavo.com"].includes(new URL(req.url).origin);
+ if(process.env.VERCEL_ENV!=="production")return false;
+ const origins=new Set(["https://www.crelavo.com","https://crelavo.com"]);
+ for(const host of [process.env.VERCEL_URL,process.env.VERCEL_PROJECT_PRODUCTION_URL])if(host&&/^[a-z0-9.-]+\.vercel\.app$/i.test(host))origins.add("https://"+host.toLowerCase());
+ return origins.has(new URL(req.url).origin);
 }
 // Legacy callers are unchanged while the central flag is off. When on, even a valid
 // cron secret cannot bypass the central DB lease via either individual worker route.
@@ -37,3 +40,4 @@ export function schedulerPlan(rows:unknown){
  // rechecks every candidate, quota, consent and opening before any real dispatch.
  return {openMarkets:open,business:open>0,space:space>0};
 }
+
