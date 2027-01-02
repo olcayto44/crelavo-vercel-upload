@@ -8,6 +8,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {verifyVideoEditSource} from "./studio-video-edit-source-proof.mjs";
 import {runUpscaleSourceQueue} from "./studio-upscale-source-queue.mjs";
+import {assertWorkerDataApi} from "./studio-worker-data-api.mjs";
 import {checkSpecialCustomerAccountRate} from "../src/lib/studio-special-customer-transport.ts";
 const exec=promisify(execFile),e=process.env,origin="https://yahegfagwxvixjnybkaw.supabase.co";
 async function runSceneAssembly(){
@@ -27,6 +28,13 @@ async function main(){
  // Keep the cron's current entrypoint. Partial activation fails closed. The
  // exact pinned Railway service can enter the paid lane only after explicit release.
  const special=e.CRELAVO_SPECIAL_CUSTOMER_WORKER_ENABLED==="1";
+ // Do not dispatch or mutate on a management-SQL-only connection: the worker must have REST access.
+ const needsDatabase=paidFlags.some(k=>e[k]==="1")||special||["CRELAVO_UPSCALE_READINESS","CRELAVO_SERVER_SCENE_ASSEMBLY_ENABLED","CRELAVO_INFLUENCER_PAID_ENABLED"].some(k=>e[k]==="1");
+ if(needsDatabase){
+  if(e.RAILWAY_ENVIRONMENT_ID!=="7cca3e9d-4f1a-43e2-a005-0d09c5dfed30"||e.RAILWAY_SERVICE_NAME!=="upscale-worker"||e.SUPABASE_URL?.trim().replace(/\/$/,"")!==origin||!e.SUPABASE_SERVICE_ROLE_KEY)throw Error("READINESS_SCOPE_REQUIRED");
+  const db=createClient(origin,e.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+  await assertWorkerDataApi(()=>db.from("platform_configs").select("key",{head:true}).limit(1).abortSignal(AbortSignal.timeout(5000)));
+ }
  if(paidFlags.some(k=>e[k]==="1")||special){
   if((paidFlags.some(k=>e[k]==="1")&&!paidFlags.every(k=>e[k]==="1"))||!upscaleProductionWorkerScope(e)||!e.SUPABASE_SERVICE_ROLE_KEY||!e.FAL_KEY||!e.FAL_BILLING_KEY)throw Error("PAID_RELEASE_SCOPE_REQUIRED");
   if(paidFlags.every(k=>e[k]==="1")){const {stdout,stderr}=await exec(process.execPath,["scripts/studio-upscale-live-worker.mjs"],{timeout:240000,maxBuffer:100000});if(stdout)process.stdout.write(stdout);if(stderr)process.stderr.write(stderr);}
