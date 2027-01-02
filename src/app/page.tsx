@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: "Crelavo AI Production Studio for Ecommerce",
   description: "Product videos, campaigns and live-commerce from one AI production studio.",
   alternates: { canonical: "/" },
-  openGraph: { title: "Crelavo AI Production Studio for Ecommerce", description: "Product videos, campaigns and live-commerce from one AI production studio.", url: "/", type: "website", images: [{ url: "https://www.crelavo.com/showcase/ai-production-studio.webp", width: 1792, height: 1024, alt: "Crelavo AI production studio" }] }
+  openGraph: { title: "Crelavo AI Production Studio for Ecommerce", description: "Product videos, campaigns and live-commerce from one AI production studio.", url: "/", type: "website", images: [{ url: "https://www.crelavo.com/crelavo-social-share-v2.jpg", width: 1200, height: 630, alt: "Crelavo AI Creative Production Studio" }] }
 };
 
 const softwareApplicationJsonLd = {

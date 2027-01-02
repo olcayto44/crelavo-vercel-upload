@@ -87,13 +87,13 @@ export const metadata: Metadata = {
     siteName,
     type: "website",
     locale: "en_US",
-    images: [{ url: "/showcase/ai-production-studio.webp", width: 1792, height: 1024, alt: "Crelavo AI production studio preview" }]
+    images: [{ url: "/crelavo-social-share-v2.jpg", width: 1200, height: 630, alt: "Crelavo AI Creative Production Studio" }]
   },
   twitter: {
     card: "summary_large_image",
     title: socialTitle,
     description: socialDescription,
-    images: ["/showcase/ai-production-studio.webp"]
+    images: ["/crelavo-social-share-v2.jpg"]
   },
   robots: {
     index: true,
