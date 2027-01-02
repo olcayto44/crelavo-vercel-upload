@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type ShowcaseFilm = {
@@ -14,51 +15,75 @@ type ShowcaseFilm = {
 const WINDOW_SIZE = 25;
 const ROTATION_STEP = 4;
 const ROTATION_INTERVAL_MS = 12_000;
+const POSTER_SIZES = "(max-width: 980px) 50vw, 25vw";
 
-function ShowcaseFilmCard({ film, eager }: { film: ShowcaseFilm; eager: boolean }) {
+function canOptimizePoster(src: string) {
+  if (src.startsWith("/") && !src.startsWith("//")) return true;
+  try {
+    const url = new URL(src);
+    return url.protocol === "https:" && url.hostname === "cdn.hailuoai.video" &&
+      url.pathname.startsWith("/moss/prod/") && !url.search && !url.port && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+function ShowcaseFilmCard({ film }: { film: ShowcaseFilm }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
+  const [allowMotion, setAllowMotion] = useState(false);
 
   useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const sync = () => setAllowMotion(!motion.matches && !connection?.saveData);
+    sync();
+    motion.addEventListener("change", sync);
+    return () => motion.removeEventListener("change", sync);
+  }, []);
+
+  const showVideo = allowMotion && (hovered || focused);
+
+  useEffect(() => {
+    if (!showVideo) { setPlaying(false); return; }
     const video = videoRef.current;
     if (!video) return;
-
     video.muted = true;
     video.defaultMuted = true;
-
-    const play = () => {
-      const result = video.play();
-      if (result) result.catch(() => undefined);
-    };
-
-    if (!("IntersectionObserver" in window)) {
-      play();
-      return () => video.pause();
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) play();
-        else video.pause();
-      },
-      { threshold: 0.2, rootMargin: "120px 0px" }
-    );
-
-    observer.observe(video);
+    void video.play().catch(() => undefined);
     return () => {
-      observer.disconnect();
       video.pause();
+      video.removeAttribute("src");
+      video.load();
     };
-  }, []);
+  }, [showVideo, film.video]);
 
   const className = film.href.endsWith("/lower-ad-costs-showcase")
     ? "film still"
-    : film.landscape
-      ? "film ls"
-      : "film";
+    : film.landscape ? "film ls" : "film";
+  const posterStyle = { objectFit: "cover" as const, objectPosition: className === "film still" ? "center 12%" : film.landscape ? "center 32%" : "center" };
 
   return (
-    <a className={className} href={film.href}>
-      <video ref={videoRef} muted loop playsInline autoPlay={eager} preload={eager ? "metadata" : "none"} poster={film.poster} src={film.video} />
+    <a className={className} href={film.href}
+      onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}>
+      {film.poster && (!posterFailed && canOptimizePoster(film.poster) ? (
+        <Image src={film.poster} alt="" fill sizes={POSTER_SIZES} loading="lazy"
+          onError={() => setPosterFailed(true)} style={posterStyle} />
+      ) : (
+        <img src={film.poster} alt="" loading="lazy" decoding="async"
+          style={{ ...posterStyle, position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+      ))}
+      {showVideo && (
+        <video ref={videoRef} muted loop playsInline preload="none" src={film.video}
+          onPlaying={() => setPlaying(true)} onError={() => setPlaying(false)}
+          style={{ opacity: playing ? 1 : 0 }} aria-hidden="true" />
+      )}
       <span className="meta"><small>{film.kicker}</small><h3>{film.title}</h3></span>
     </a>
   );
@@ -66,19 +91,36 @@ function ShowcaseFilmCard({ film, eager }: { film: ShowcaseFilm; eager: boolean 
 
 export function HomeShowcaseGrid({ films }: { films: ShowcaseFilm[] }) {
   const [startIndex, setStartIndex] = useState(0);
+  const [inView, setInView] = useState(false);
+  const [interacting, setInteracting] = useState(false);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (films.length <= WINDOW_SIZE) return;
+    const grid = gridRef.current;
+    if (!grid || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => setInView(Boolean(entry?.isIntersecting)));
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (films.length <= WINDOW_SIZE || !inView || interacting ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => {
-      setStartIndex((current) => (current + ROTATION_STEP) % films.length);
+      if (!document.hidden) setStartIndex((current) => (current + ROTATION_STEP) % films.length);
     }, ROTATION_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [films.length]);
+  }, [films.length, inView, interacting]);
 
   const visibleFilms = useMemo(() => {
     const count = Math.min(WINDOW_SIZE, films.length);
     return Array.from({ length: count }, (_, index) => films[(startIndex + index) % films.length]);
   }, [films, startIndex]);
 
-  return <div className="films">{visibleFilms.map((film, index) => <ShowcaseFilmCard film={film} eager={index < 4} key={film.href} />)}</div>;
+  return <div ref={gridRef} className="films"
+    onPointerEnter={() => setInteracting(true)} onPointerLeave={() => setInteracting(false)}
+    onFocusCapture={() => setInteracting(true)}
+    onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setInteracting(false); }}>
+    {visibleFilms.map((film) => <ShowcaseFilmCard film={film} key={film.href} />)}
+  </div>;
 }
