@@ -45,7 +45,7 @@ alter table public.b2b_growth_capacity_policy enable row level security;
 alter table public.b2b_space_campaign_queue enable row level security;
 alter table public.b2b_growth_day_usage enable row level security;
 alter table public.b2b_growth_day_recipient enable row level security;
-revoke all on public.b2b_growth_capacity_policy,public.b2b_space_campaign_queue,public.b2b_growth_day_usage,public.b2b_growth_day_recipient from public,anon,authenticated;
+revoke all on public.b2b_growth_capacity_policy,public.b2b_space_campaign_queue,public.b2b_growth_day_usage,public.b2b_growth_day_recipient from public,anon,authenticated,service_role;
 grant select on public.b2b_growth_capacity_policy to service_role;
 grant select,insert on public.b2b_space_campaign_queue to service_role;
 grant update(state,send_day) on public.b2b_space_campaign_queue to service_role;
@@ -145,6 +145,6 @@ select (now() at time zone 'Europe/Istanbul')::date as day,
  p.business_limit,p.space_limit,p.verified_at
 from public.b2b_growth_capacity_policy p
 left join public.b2b_growth_day_usage u on u.send_day=(now() at time zone 'Europe/Istanbul')::date where p.singleton;
-revoke all on public.b2b_growth_capacity_today from public,anon,authenticated;
+revoke all on public.b2b_growth_capacity_today from public,anon,authenticated,service_role;
 grant select on public.b2b_growth_capacity_today to service_role;
 commit;

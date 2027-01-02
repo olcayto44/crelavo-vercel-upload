@@ -13,7 +13,7 @@ create table if not exists public.b2b_space_email_consent (
 );
 create index if not exists b2b_space_consent_company_idx on public.b2b_space_email_consent(company_key,email);
 alter table public.b2b_space_email_consent enable row level security;
-revoke all on table public.b2b_space_email_consent from public,anon,authenticated;
+revoke all on table public.b2b_space_email_consent from public,anon,authenticated,service_role;
 grant select,insert on table public.b2b_space_email_consent to service_role;
 grant update(revoked_at) on table public.b2b_space_email_consent to service_role;
 
@@ -33,7 +33,7 @@ select c.email,c.company_key,c.evidence_ref,c.confirmed_at,c.recorded_at,c.revok
  when public.b2b_space_business_blocked(c.company_key,c.email) then 'blocked'
  else 'recorded' end as status
 from public.b2b_space_email_consent c;
-revoke all on table public.b2b_space_consent_status from public,anon,authenticated;
+revoke all on table public.b2b_space_consent_status from public,anon,authenticated,service_role;
 grant select on table public.b2b_space_consent_status to service_role;
 
 create or replace function public.record_b2b_space_consent(p_company text,p_email text,p_evidence text,p_confirmed_at timestamptz)

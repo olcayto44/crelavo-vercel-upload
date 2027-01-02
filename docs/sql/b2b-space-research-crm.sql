@@ -33,7 +33,7 @@ create table if not exists public.b2b_space_companies (
 create index if not exists b2b_space_companies_day_idx on public.b2b_space_companies(research_day desc,company_key);
 alter table public.b2b_space_research_runs enable row level security;
 alter table public.b2b_space_companies enable row level security;
-revoke all on table public.b2b_space_research_runs,public.b2b_space_companies from public,anon,authenticated;
+revoke all on table public.b2b_space_research_runs,public.b2b_space_companies from public,anon,authenticated,service_role;
 grant select,insert,update on table public.b2b_space_research_runs to service_role;
 grant select,insert on table public.b2b_space_companies to service_role;
 

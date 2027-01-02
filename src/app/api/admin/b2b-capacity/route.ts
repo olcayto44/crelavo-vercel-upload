@@ -34,14 +34,32 @@ export async function GET(req:Request){
    return q;
   }))
  ]);
- const businessLimit=500; // Existing claim_b2b_email SQL contract, not a verified Resend quota.
+ // Persisted quota evidence is not a direct provider probe. Missing or stale evidence
+ // cannot imply higher capacity; actual dispatch remains governed by DB reservations.
+ const [policy,worker,spaceDispatch,scheduler]=await Promise.all([
+  record<{business_limit:number;space_limit:number;provider_daily_limit:number|null;transactional_reserve:number;verified_at:string|null}>(()=>db!.from("b2b_growth_capacity_policy").select("business_limit,space_limit,provider_daily_limit,transactional_reserve,verified_at").eq("singleton",true).maybeSingle()),
+  record<{enabled:boolean}>(()=>db!.from("b2b_growth_worker_settings").select("enabled").eq("singleton",true).maybeSingle()),
+  record<{enabled:boolean}>(()=>db!.from("b2b_space_dispatch_settings").select("enabled").eq("singleton",true).maybeSingle()),
+  record<{enabled:boolean}>(()=>db!.from("b2b_central_scheduler_settings").select("enabled").eq("singleton",true).maybeSingle())
+ ]);
+ const p=policy.data,checked=p?.verified_at?Date.parse(p.verified_at):NaN,now=Date.now();
+ const validLimits=!!p&&Number.isInteger(p.business_limit)&&p.business_limit>=0&&p.business_limit<=1000&&Number.isInteger(p.space_limit)&&p.space_limit>=0&&p.space_limit<=1000;
+ const quotaVerified=validLimits&&typeof p!.provider_daily_limit==="number"&&Number.isSafeInteger(p!.provider_daily_limit)&&Number.isSafeInteger(p!.transactional_reserve)&&p!.transactional_reserve>0&&p!.business_limit+p!.space_limit<=p!.provider_daily_limit-p!.transactional_reserve&&checked<=now&&checked>=now-7*86400000;
+ const sharedDispatchImplemented=validLimits&&worker.data!==null&&spaceDispatch.data!==null&&scheduler.data!==null;
+ const shared=process.env.B2B_SHARED_CAPACITY_ENABLED==="true",central=process.env.B2B_CENTRAL_SCHEDULER_ENABLED==="true";
+ const sharedReady=shared&&quotaVerified&&worker.data?.enabled===true;
+ const centralReady=!central||(sharedReady&&scheduler.data?.enabled===true);
+ const businessLimit=shared?(sharedReady&&centralReady?p!.business_limit:0):central?0:Math.min(500,validLimits?p!.business_limit:500);
+ const spaceReady=process.env.B2B_SPACE_EMAIL_ENABLED==="true"&&quotaVerified&&spaceDispatch.data?.enabled===true&&(!shared||sharedReady)&&centralReady;
+ const spaceLimit=spaceReady?p!.space_limit:0;
  return reply({day,target:totalEmailTarget,monthDays:days,monthTarget:capacityForDays(days).email,
-  provider:{keyConfigured:Boolean(optionalProviderEnv("resend")),quotaVerified:false,cronConfigured:(process.env.CRON_SECRET?.trim().length??0)>=24},
+  provider:{keyConfigured:Boolean(optionalProviderEnv("resend")),quotaVerified,recordedDailyQuota:quotaVerified?p!.provider_daily_limit:null,transactionalReserve:quotaVerified?p!.transactional_reserve:null,cronConfigured:(process.env.CRON_SECRET?.trim().length??0)>=24},
   business:{target:growthCapacity.business,research:businessRun,crm:businessCrm,consented,automation:automation.data?.enabled??null,
    mail:{enabled:process.env.B2B_EMAIL_ENABLED==="true",codeLimit:businessLimit,used,accepted,failed,blocked,reserved,pending,
     remainingCodeSlots:typeof used==="number"?Math.max(0,businessLimit-used):null}},
   space:{target:growthCapacity.space,research:spaceRun,crm:spaceCrm,automation:process.env.B2B_SPACE_RESEARCH_ENABLED==="true",
-   mail:{implemented:false,enabled:false,codeLimit:0,consented:spaceConsented}},
-  sharedDispatchImplemented:false
+   mail:{implemented:sharedDispatchImplemented,enabled:spaceReady,codeLimit:spaceLimit,consented:spaceConsented}},
+  sharedDispatchImplemented,sharedReady,centralConfigured:central,centralReady:central&&centralReady
  });
 }
+
