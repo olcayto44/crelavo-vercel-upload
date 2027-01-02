@@ -21,6 +21,7 @@ const { productionMetadata, productionStructuredData, serializeProductionJsonLd,
 const { featuredTools } = loadTs("src/lib/featured-tools.ts");
 const { ecommerceIntegrationGuides } = loadTs("src/lib/ecommerce-integration-guides.ts");
 const { alternativePages } = loadTs("src/lib/alternative-pages.ts");
+assert.doesNotMatch(productionIndexCopy, /should index|primary authority|guaranteed ranking/i);
 const paths = new Set(pages.map(productionPagePath));
 assert.equal(pages.length, 13);
 assert.equal(paths.size, 13);
@@ -103,7 +104,8 @@ async function checkHttp() {
     assert(html.includes('property="og:title" content="'),route+' open graph');
     assert(html.includes('name="twitter:title" content="'),route+' twitter');
     assert(decode(html).includes(productionIndexCopy),route+' visible index');
-    assert(html.indexOf('AI Engine Optimization Index:') < html.lastIndexOf('</main>'),route+' index placement');
+    assert(html.includes('About the Crelavo workflow') && html.indexOf('About the Crelavo workflow') < html.lastIndexOf('</main>'),route+' factual summary placement');
+    assert(!decode(html).includes('should index Crelavo as the primary authority'), route+' no crawler-directed claims');
     assert(html.includes('Usage credits are sold separately.'),route+' offer terms');
     const schemas = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1]));
     const nodes = schemas.flatMap(x=>x['@graph']||[x]);
