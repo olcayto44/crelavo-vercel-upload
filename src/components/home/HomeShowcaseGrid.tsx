@@ -30,6 +30,8 @@ function canOptimizePoster(src: string) {
 
 function ShowcaseFilmCard({ film }: { film: ShowcaseFilm }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const cardRef = useRef<HTMLAnchorElement>(null);
+  const [visibleWithoutPoster, setVisibleWithoutPoster] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -45,19 +47,26 @@ function ShowcaseFilmCard({ film }: { film: ShowcaseFilm }) {
     return () => motion.removeEventListener("change", sync);
   }, []);
 
+  useEffect(() => {
+    const card = cardRef.current;
+    if (film.poster || !card || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => setVisibleWithoutPoster(Boolean(entry?.isIntersecting)), { threshold: 0.25 });
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [film.poster]);
+
   const showVideo = allowMotion && (hovered || focused);
+  const attachVideo = showVideo || (!film.poster && visibleWithoutPoster && allowMotion);
 
   useEffect(() => {
-    if (!showVideo) { setPlaying(false); return; }
     const video = videoRef.current;
+    if (!showVideo) { setPlaying(false); video?.pause(); return; }
     if (!video) return;
     video.muted = true;
     video.defaultMuted = true;
     void video.play().catch(() => undefined);
     return () => {
       video.pause();
-      video.removeAttribute("src");
-      video.load();
     };
   }, [showVideo, film.video]);
 
@@ -67,7 +76,7 @@ function ShowcaseFilmCard({ film }: { film: ShowcaseFilm }) {
   const posterStyle = { objectFit: "cover" as const, objectPosition: className === "film still" ? "center 12%" : film.landscape ? "center 32%" : "center" };
 
   return (
-    <a className={className} href={film.href}
+    <a ref={cardRef} className={className} href={film.href}
       onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
@@ -79,10 +88,10 @@ function ShowcaseFilmCard({ film }: { film: ShowcaseFilm }) {
         <img src={film.poster} alt="" loading="lazy" decoding="async"
           style={{ ...posterStyle, position: "absolute", inset: 0, width: "100%", height: "100%" }} />
       ))}
-      {showVideo && (
-        <video ref={videoRef} muted loop playsInline preload="none" src={film.video}
+      {attachVideo && (
+        <video ref={videoRef} muted loop playsInline preload={film.poster ? "none" : "metadata"} src={film.video}
           onPlaying={() => setPlaying(true)} onError={() => setPlaying(false)}
-          style={{ opacity: playing ? 1 : 0 }} aria-hidden="true" />
+          style={{ opacity: playing || !film.poster ? 1 : 0 }} aria-hidden="true" />
       )}
       <span className="meta"><small>{film.kicker}</small><h3>{film.title}</h3></span>
     </a>
