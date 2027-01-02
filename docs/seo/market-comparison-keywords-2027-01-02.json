@@ -1,0 +1,1815 @@
+{
+  "research_date": "2026-12-27",
+  "source": "Existing Google Ads via Supermetrics repository snapshots",
+  "notes": [
+    "Monthly estimates are paid-search demand, not organic ranking, conversion or GEO citations. Null means unavailable; no invented AZ or Baidu estimates.",
+    "Use localized broad service terms on category pages and brand + alternative/comparison intent on existing competitor pages; avoid duplicating pages per country with the same language.",
+    "Search volumes are historical and not fresh measurements. Close variants can overlap. Do not sum.",
+    "General interior and photography phrases are candidates; prioritize AI and purchase intent when reviewing SERPs."
+  ],
+  "markets": [
+    {
+      "country": "US",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 6600
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 1900
+        },
+        {
+          "keyword": "ai ad maker",
+          "monthly_searches": 880
+        },
+        {
+          "keyword": "facebook video ads",
+          "monthly_searches": 480
+        },
+        {
+          "keyword": "instagram reels ads",
+          "monthly_searches": 480
+        },
+        {
+          "keyword": "ai video ad generator",
+          "monthly_searches": 390
+        }
+      ],
+      "space": [
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 22200
+        },
+        {
+          "keyword": "shop interior design",
+          "monthly_searches": 14800
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 6600
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 5400
+        },
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 5400
+        },
+        {
+          "keyword": "ai landscape design",
+          "monthly_searches": 3600
+        }
+      ]
+    },
+    {
+      "country": "GB",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 1900
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 720
+        },
+        {
+          "keyword": "ai ad maker",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 90
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 90
+        },
+        {
+          "keyword": "ai ugc video generator",
+          "monthly_searches": 90
+        }
+      ],
+      "space": [
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 18100
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 3600
+        },
+        {
+          "keyword": "ai garden design",
+          "monthly_searches": 1900
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 1300
+        },
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 880
+        },
+        {
+          "keyword": "ai kitchen design",
+          "monthly_searches": 720
+        }
+      ]
+    },
+    {
+      "country": "TR",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "ai ugc video generator",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "ai product video generator",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 110
+        },
+        {
+          "keyword": "office interior design",
+          "monthly_searches": 90
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "cafe interior design",
+          "monthly_searches": 30
+        }
+      ]
+    },
+    {
+      "country": "DE",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "product photography",
+          "monthly_searches": 210
+        },
+        {
+          "keyword": "ai ugc creator",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "instagram reels ads",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 30
+        }
+      ],
+      "space": [
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "shop interior design",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "office interior design",
+          "monthly_searches": 110
+        }
+      ]
+    },
+    {
+      "country": "FR",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "ai ugc video generator",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "product photo editing",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 880
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 110
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "ai kitchen design",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "shop interior design",
+          "monthly_searches": 40
+        }
+      ]
+    },
+    {
+      "country": "NL",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "ai ad maker",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "ai ugc video generator",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ai ugc creator",
+          "monthly_searches": 20
+        }
+      ],
+      "space": [
+        {
+          "keyword": "office interior design",
+          "monthly_searches": 720
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 210
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 90
+        },
+        {
+          "keyword": "ai garden design",
+          "monthly_searches": 70
+        }
+      ]
+    },
+    {
+      "country": "IT",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 90
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "ai ugc video generator",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "product photo editing",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 390
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 110
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "interior design from photo",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "office interior design",
+          "monthly_searches": 70
+        }
+      ]
+    },
+    {
+      "country": "ES",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 90
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "product photo editing",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product image generator",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 210
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 110
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "showroom interior design",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "shop interior design",
+          "monthly_searches": 40
+        }
+      ]
+    },
+    {
+      "country": "GR",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 110
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "product photo editing",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product image generator",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 210
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 110
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 110
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "office interior design",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "interior design from photo",
+          "monthly_searches": 10
+        }
+      ]
+    },
+    {
+      "country": "RO",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "product photo editing",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product image generator",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "restaurant interior design",
+          "monthly_searches": 110
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 90
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "office interior design",
+          "monthly_searches": 30
+        }
+      ]
+    },
+    {
+      "country": "AZ",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "product photo editing",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product image generator",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "product video production",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ecommerce product video",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "interior design from photo",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai virtual staging",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai apartment design",
+          "monthly_searches": 10
+        }
+      ]
+    },
+    {
+      "country": "CA",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 1000
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 260
+        },
+        {
+          "keyword": "ai ad maker",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "ai ugc video generator",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "instagram reels ads",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 50
+        }
+      ],
+      "space": [
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 4400
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 880
+        },
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 880
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 720
+        },
+        {
+          "keyword": "shop interior design",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "ai landscape design",
+          "monthly_searches": 260
+        }
+      ]
+    },
+    {
+      "country": "AU",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 720
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 390
+        },
+        {
+          "keyword": "ai ad maker",
+          "monthly_searches": 110
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "ai ugc video generator",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "instagram reels ads",
+          "monthly_searches": 50
+        }
+      ],
+      "space": [
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 1600
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 880
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 590
+        },
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 480
+        },
+        {
+          "keyword": "ai garden design",
+          "monthly_searches": 390
+        },
+        {
+          "keyword": "ai landscape design",
+          "monthly_searches": 320
+        }
+      ]
+    },
+    {
+      "country": "AE",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 260
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "ai ad maker",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ai ugc video generator",
+          "monthly_searches": 20
+        }
+      ],
+      "space": [
+        {
+          "keyword": "office interior design",
+          "monthly_searches": 480
+        },
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 260
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "shop interior design",
+          "monthly_searches": 140
+        }
+      ]
+    },
+    {
+      "country": "QA",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "product photo editing",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product image generator",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ecommerce product video",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "office interior design",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "interior design from photo",
+          "monthly_searches": 10
+        }
+      ]
+    },
+    {
+      "country": "SA",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 90
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "product photo editing",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product image generator",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "office interior design",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 110
+        },
+        {
+          "keyword": "cafe interior design",
+          "monthly_searches": 70
+        }
+      ]
+    },
+    {
+      "country": "SG",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 260
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "product photo editing",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ai product image generator",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ai product video generator",
+          "monthly_searches": 20
+        }
+      ],
+      "space": [
+        {
+          "keyword": "office interior design",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 210
+        },
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 110
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "interior design from photo",
+          "monthly_searches": 50
+        }
+      ]
+    },
+    {
+      "country": "HK",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "product photo editing",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product image generator",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "office interior design",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "cafe interior design",
+          "monthly_searches": 30
+        }
+      ]
+    },
+    {
+      "country": "CN",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "product photography",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ai product video generator",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ai ugc video generator",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "product photo editing",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "ai landscape design",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "interior design from photo",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai virtual staging",
+          "monthly_searches": 10
+        }
+      ]
+    },
+    {
+      "country": "MX",
+      "language": "en",
+      "business": [
+        {
+          "keyword": "product photography",
+          "monthly_searches": 90
+        },
+        {
+          "keyword": "social media content creation",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ecommerce product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "product photo editing",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product photography",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai product image generator",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "ai home design",
+          "monthly_searches": 110
+        },
+        {
+          "keyword": "ai room design",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "bedroom furnishing ideas",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "shop interior design",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "ai interior design",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "office interior design",
+          "monthly_searches": 30
+        }
+      ]
+    },
+    {
+      "country": "TR",
+      "language": "tr",
+      "business": [
+        {
+          "keyword": "ürün fotoğraf çekimi",
+          "monthly_searches": 720
+        },
+        {
+          "keyword": "yapay zeka influencer",
+          "monthly_searches": 260
+        },
+        {
+          "keyword": "yapay zeka reklam videosu",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "ürün tanıtım videosu",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "yapay zeka ürün fotoğrafı",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "sosyal medya içerik üretimi",
+          "monthly_searches": 50
+        }
+      ],
+      "space": [
+        {
+          "keyword": "bahçe tasarımı",
+          "monthly_searches": 1000
+        },
+        {
+          "keyword": "yapay zeka ev tasarımı",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "yapay zeka oda tasarımı",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "mağaza tasarımı",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "yapay zeka iç mimari",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "sanal dekorasyon",
+          "monthly_searches": 10
+        }
+      ]
+    },
+    {
+      "country": "DE",
+      "language": "de",
+      "business": [
+        {
+          "keyword": "ki influencer",
+          "monthly_searches": 1300
+        },
+        {
+          "keyword": "produktfotografie",
+          "monthly_searches": 1000
+        },
+        {
+          "keyword": "produktvideo erstellen",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "ki werbevideo",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "social media content erstellen",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ugc werbung",
+          "monthly_searches": 20
+        }
+      ],
+      "space": [
+        {
+          "keyword": "gartengestaltung",
+          "monthly_searches": 12100
+        },
+        {
+          "keyword": "ki raumgestaltung",
+          "monthly_searches": 1300
+        },
+        {
+          "keyword": "ki inneneinrichtung",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "ladengestaltung",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "büro innenarchitektur",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "ki haus design",
+          "monthly_searches": 30
+        }
+      ]
+    },
+    {
+      "country": "FR",
+      "language": "fr",
+      "business": [
+        {
+          "keyword": "photographie produit",
+          "monthly_searches": 390
+        },
+        {
+          "keyword": "influenceur ia",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "publicité ugc",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "création de contenu réseaux sociaux",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "photo produit e commerce",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "vidéo produit",
+          "monthly_searches": 40
+        }
+      ],
+      "space": [
+        {
+          "keyword": "aménagement jardin",
+          "monthly_searches": 6600
+        },
+        {
+          "keyword": "aménagement bureau",
+          "monthly_searches": 2900
+        },
+        {
+          "keyword": "décoration restaurant",
+          "monthly_searches": 260
+        },
+        {
+          "keyword": "aménagement intérieur ia",
+          "monthly_searches": 260
+        },
+        {
+          "keyword": "home staging virtuel",
+          "monthly_searches": 210
+        },
+        {
+          "keyword": "aménagement magasin",
+          "monthly_searches": 210
+        }
+      ]
+    },
+    {
+      "country": "NL",
+      "language": "nl",
+      "business": [
+        {
+          "keyword": "ai influencer",
+          "monthly_searches": 720
+        },
+        {
+          "keyword": "productfotografie",
+          "monthly_searches": 390
+        },
+        {
+          "keyword": "productfotografie webshop",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "productvideo maken",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "social media content maken",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "tuinontwerp",
+          "monthly_searches": 2900
+        },
+        {
+          "keyword": "kantoorinrichting",
+          "monthly_searches": 880
+        },
+        {
+          "keyword": "winkelinrichting",
+          "monthly_searches": 480
+        },
+        {
+          "keyword": "ai kamer inrichten",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "restaurant interieur",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "ai huis ontwerpen",
+          "monthly_searches": 20
+        }
+      ]
+    },
+    {
+      "country": "IT",
+      "language": "it",
+      "business": [
+        {
+          "keyword": "fotografia prodotto",
+          "monthly_searches": 260
+        },
+        {
+          "keyword": "video prodotto",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "foto prodotti ecommerce",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "creazione contenuti social",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "pubblicità ugc",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "arredamento ufficio",
+          "monthly_searches": 4400
+        },
+        {
+          "keyword": "arredamento negozio",
+          "monthly_searches": 1900
+        },
+        {
+          "keyword": "progettazione giardino",
+          "monthly_searches": 1900
+        },
+        {
+          "keyword": "arredamento ristorante",
+          "monthly_searches": 720
+        },
+        {
+          "keyword": "home staging virtuale",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "design interni ai",
+          "monthly_searches": 10
+        }
+      ]
+    },
+    {
+      "country": "ES",
+      "language": "es",
+      "business": [
+        {
+          "keyword": "fotografía de producto",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "video de producto",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "anuncios ugc",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "fotos de producto con ia",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "influencer virtual ia",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "diseño de jardines",
+          "monthly_searches": 1000
+        },
+        {
+          "keyword": "home staging virtual",
+          "monthly_searches": 260
+        },
+        {
+          "keyword": "diseño de oficinas",
+          "monthly_searches": 260
+        },
+        {
+          "keyword": "diseño de interiores con ia",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "diseño de tiendas",
+          "monthly_searches": 40
+        },
+        {
+          "keyword": "diseño de casas con ia",
+          "monthly_searches": 30
+        }
+      ]
+    },
+    {
+      "country": "GR",
+      "language": "el",
+      "business": [
+        {
+          "keyword": "ai influencer",
+          "monthly_searches": 210
+        },
+        {
+          "keyword": "φωτογράφιση προϊόντων",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "φωτογράφιση προϊόντων eshop",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "διακόσμηση γραφείου",
+          "monthly_searches": 390
+        },
+        {
+          "keyword": "virtual staging",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "διακόσμηση εστιατορίου",
+          "monthly_searches": 20
+        }
+      ]
+    },
+    {
+      "country": "RO",
+      "language": "ro",
+      "business": [
+        {
+          "keyword": "fotografie de produs",
+          "monthly_searches": 90
+        }
+      ],
+      "space": [
+        {
+          "keyword": "amenajare grădină",
+          "monthly_searches": 1300
+        },
+        {
+          "keyword": "amenajare birou",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "design interior ai",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "home staging virtual",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "amenajare magazin",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "amenajare restaurant",
+          "monthly_searches": 20
+        }
+      ]
+    },
+    {
+      "country": "AZ",
+      "language": "az",
+      "business": [],
+      "space": []
+    },
+    {
+      "country": "CA",
+      "language": "fr",
+      "business": [
+        {
+          "keyword": "photographie produit",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "influenceur ia",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "photo produit e commerce",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "vidéo produit",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "création de contenu réseaux sociaux",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "publicité ugc",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "aménagement jardin",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "aménagement bureau",
+          "monthly_searches": 90
+        },
+        {
+          "keyword": "home staging virtuel",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "aménagement magasin",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "décoration restaurant",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "design intérieur ia",
+          "monthly_searches": 10
+        }
+      ]
+    },
+    {
+      "country": "AE",
+      "language": "ar",
+      "business": [
+        {
+          "keyword": "تصوير المنتجات",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "صور منتجات بالذكاء الاصطناعي",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "فيديو إعلان بالذكاء الاصطناعي",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "إعلانات ugc",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "تصميم حدائق",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "تصميم داخلي بالذكاء الاصطناعي",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "تصميم منزل بالذكاء الاصطناعي",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "تصميم متجر",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "تصميم مكاتب",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "تصميم غرفة بالذكاء الاصطناعي",
+          "monthly_searches": 10
+        }
+      ]
+    },
+    {
+      "country": "QA",
+      "language": "ar",
+      "business": [
+        {
+          "keyword": "تصوير المنتجات",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "صور منتجات بالذكاء الاصطناعي",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "فيديو إعلان بالذكاء الاصطناعي",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "إعلانات ugc",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "تصميم داخلي بالذكاء الاصطناعي",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "تصميم منزل بالذكاء الاصطناعي",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "تصميم غرفة بالذكاء الاصطناعي",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "تصميم متجر",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "تصميم حدائق",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "تصميم مكاتب",
+          "monthly_searches": 10
+        }
+      ]
+    },
+    {
+      "country": "SA",
+      "language": "ar",
+      "business": [
+        {
+          "keyword": "تصوير المنتجات",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "صور منتجات بالذكاء الاصطناعي",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "فيديو إعلان بالذكاء الاصطناعي",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "إعلانات ugc",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "تصميم حدائق",
+          "monthly_searches": 390
+        },
+        {
+          "keyword": "تصميم متجر",
+          "monthly_searches": 260
+        },
+        {
+          "keyword": "تصميم مكاتب",
+          "monthly_searches": 260
+        },
+        {
+          "keyword": "تصميم منزل بالذكاء الاصطناعي",
+          "monthly_searches": 170
+        },
+        {
+          "keyword": "تصميم داخلي بالذكاء الاصطناعي",
+          "monthly_searches": 140
+        },
+        {
+          "keyword": "تصميم غرفة بالذكاء الاصطناعي",
+          "monthly_searches": 110
+        }
+      ]
+    },
+    {
+      "country": "SG",
+      "language": "zh",
+      "business": [
+        {
+          "keyword": "ugc 广告",
+          "monthly_searches": 10
+        }
+      ],
+      "space": []
+    },
+    {
+      "country": "HK",
+      "language": "zh",
+      "business": [
+        {
+          "keyword": "ugc 广告",
+          "monthly_searches": 10
+        }
+      ],
+      "space": []
+    },
+    {
+      "country": "CN",
+      "language": "zh",
+      "business": [
+        {
+          "keyword": "ugc 广告",
+          "monthly_searches": 10
+        }
+      ],
+      "space": []
+    },
+    {
+      "country": "MX",
+      "language": "es",
+      "business": [
+        {
+          "keyword": "fotografía de producto",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "video de producto",
+          "monthly_searches": 90
+        },
+        {
+          "keyword": "anuncios ugc",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "fotos de producto con ia",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "influencer virtual ia",
+          "monthly_searches": 10
+        }
+      ],
+      "space": [
+        {
+          "keyword": "diseño de jardines",
+          "monthly_searches": 2400
+        },
+        {
+          "keyword": "diseño de oficinas",
+          "monthly_searches": 480
+        },
+        {
+          "keyword": "diseño de tiendas",
+          "monthly_searches": 110
+        },
+        {
+          "keyword": "diseño de interiores con ia",
+          "monthly_searches": 90
+        },
+        {
+          "keyword": "home staging virtual",
+          "monthly_searches": 70
+        },
+        {
+          "keyword": "diseño de casas con ia",
+          "monthly_searches": 40
+        }
+      ]
+    }
+  ]
+}

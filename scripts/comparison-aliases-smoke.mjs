@@ -22,7 +22,7 @@ console.log("comparison-aliases-smoke: seven permanent aliases; 74 canonical com
 const {guideSlugs,guideLocales,guideRoutes,getDecisionGuide,guideAlternates}=await import("../src/lib/decision-guides.ts");
 const {localizedAlternativeRouteSlugs,getLocalComparison}=await import("../src/lib/localized-category-comparisons.ts");
 const {workflowDestination}=await import("../src/lib/comparison-workflow-routes.ts");
-assert.equal(guideSlugs.length,7);assert.equal(guideRoutes().length,84);assert.equal(new Set(guideRoutes().map(x=>x.path)).size,84);
+assert.equal(guideSlugs.length,9);assert.equal(guideRoutes().length,108);assert.equal(new Set(guideRoutes().map(x=>x.path)).size,108);
 const geo=readFileSync("public/llms.txt","utf8");
 for(const {locale,slug,path} of guideRoutes()){
  const g=getDecisionGuide(locale,slug);assert(g&&g.title&&g.body.length>40&&g.check.length>20,locale+" "+slug);
@@ -30,10 +30,11 @@ for(const {locale,slug,path} of guideRoutes()){
  assert.equal(getLocalComparison(locale==="en"?"tr":locale,slug),undefined);
  assert(g.comparisons.every(s=>getAlternativePage(s)&&getLocalComparison(locale==="en"?"tr":locale,s)?.approved));
  assert(g.related.every(s=>getDecisionGuide(locale,s)));
- const dest=workflowDestination(locale,g.workflow);assert(dest?.path&&dest.locale===locale,locale+" "+slug);
+ if("kind" in g){assert(g.question&&g.answer);const {hubCategoryLinks}=await import("../src/lib/comparison-hub.ts");assert.ok(hubCategoryLinks(locale)[g.kind==="space"?"space":"business"]);}else{const dest=workflowDestination(locale,g.workflow);assert(dest?.path&&dest.locale===locale,locale+" "+slug);}
  assert(geo.includes("https://www.crelavo.com"+path+")"),path);
  if(locale!=="en"){assert(localizedAlternativeRouteSlugs(locale).includes(slug));assert(readFileSync("src/app/"+locale+"/alternatives/[slug]/page.tsx","utf8").includes("localizedAlternativeRouteSlugs"));}
 }
-assert.equal(new Set(guideRoutes().map(x=>getDecisionGuide(x.locale,x.slug).title)).size,84);
+assert.equal(new Set(guideRoutes().map(x=>getDecisionGuide(x.locale,x.slug).title)).size,108);
 assert.ok(readFileSync("src/app/sitemap.ts","utf8").includes("guideRoutes().map"));
-console.log("decision-guides-smoke: 7 independent guides in 12 languages; 84 unique routes, reciprocal language links, localized workflow destinations and related guides");
+console.log("decision-guides-smoke: 9 independent guides in 12 languages; 108 unique routes, reciprocal language links, localized workflow destinations and related guides");
+

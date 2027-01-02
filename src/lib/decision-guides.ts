@@ -1,5 +1,6 @@
+import {marketGuide,marketGuideSlugs} from "./market-comparison-guides";
 // Editorial guides are separate from named-product comparison counts. No ranking, pricing or production availability is inferred.
-export const guideSlugs=["capcut-ai-alternative","product-video-generator-alternative","shopify-video-app-alternative","best-shopify-video-generator-tools","best-ai-product-video-generators","best-ecommerce-video-creation-tools","best-ai-production-studio-alternatives"] as const;
+export const guideSlugs=["capcut-ai-alternative","product-video-generator-alternative","shopify-video-app-alternative","best-shopify-video-generator-tools","best-ai-product-video-generators","best-ecommerce-video-creation-tools","best-ai-production-studio-alternatives",...marketGuideSlugs] as const;
 export const guideLocales=["en","tr","de","fr","es","zh","ar","nl","it","el","ro","az"] as const;
 export type GuideLocale=typeof guideLocales[number];
 const guideCopy={
@@ -629,6 +630,7 @@ const configs=[
 ] as const;
 export function guidePath(locale:GuideLocale,slug:string){return (locale==="en"?"":"/"+locale)+"/alternatives/"+slug;}
 export function getDecisionGuide(locale:GuideLocale,slug:string){
+ const market=marketGuide(locale,slug);if(market)return market;
  const i=guideSlugs.findIndex(s=>s===slug);if(i<0)return undefined;
  const [title,body,check]=guideCopy[locale][i];const [workflow,comparisons,related]=configs[i];
  return {slug,title,body,check,workflow,comparisons,related:related.map(index=>guideSlugs[index])};
@@ -638,3 +640,4 @@ export function guideAlternates(slug:string):Record<string,string>|undefined{
  return {...Object.fromEntries(guideLocales.map(locale=>[locale,guidePath(locale,slug)])),"x-default":guidePath("en",slug)};
 }
 export function guideRoutes(){return guideLocales.flatMap(locale=>guideSlugs.map(slug=>({locale,slug,path:guidePath(locale,slug)})));}
+

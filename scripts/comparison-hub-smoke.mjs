@@ -7,7 +7,7 @@ assert.equal(hubLocales.length,12);assert.equal(Object.keys(hubLanguages).length
 const source=readFileSync("src/app/sitemap.ts","utf8"), llms=readFileSync("public/llms.txt","utf8");
 for(const locale of hubLocales){
  const entries=hubEntries(locale),path=hubPath(locale);
- assert.equal(entries.length,81,locale);assert.equal(new Set(entries.map(e=>e.path)).size,81);
+ assert.equal(entries.length,83,locale);assert.equal(new Set(entries.map(e=>e.path)).size,83);
  assert.equal(new Set(entries.map(e=>e.group)).size,4);
  assert.ok(entries.every(e=>e.path.startsWith(path+"/")&&e.title&&e.description),locale);
  assert.ok(hubCategoryLinks(locale).business&&hubCategoryLinks(locale).space,locale);
@@ -17,4 +17,5 @@ for(const locale of hubLocales){
 }
 assert.equal(new Set(hubLocales.map(l=>hubCopy[l][0])).size,12);
 assert.ok(source.includes("languageAlternates.set(hubPath(locale),hubLanguages)"));
-console.log("comparison-hub-smoke: 12 reciprocal hubs; 81 unique destination links per locale; 972 total.");
+console.log("comparison-hub-smoke: 12 reciprocal hubs; 83 unique destination links per locale; 996 total.");
+

@@ -1,4 +1,6 @@
 import {hubPath,hubCopy} from "@/lib/comparison-hub";
+import {marketGuideSlugForCompetitor,marketGuide} from "@/lib/market-comparison-guides";
+import {guidePath} from "@/lib/decision-guides";
 import {getDecisionGuide} from "@/lib/decision-guides";
 import {DecisionGuide,decisionGuideMetadata} from "@/components/DecisionGuide";
 import {workflowCopy,workflowPeers,workflowRelatedLabel} from "@/lib/comparison-workflows";
@@ -24,6 +26,7 @@ export function LocalCategoryComparison({locale,slug}:{locale:ComparisonLocale;s
  const p=getLocalComparison(locale,slug);if(!p)notFound();const t=comparisonUi[locale];const workflow=workflowCopy(locale,slug),destination=workflowDestination(locale,slug);const fit=workflow?.fit??(p.space?t.spaceFit:t.bizFit);const limit=workflow?.cost??(p.space?t.spaceLimit:t.bizLimit);
  const canonical=origin+comparisonPath(locale,slug);const expanded=expansionLocales.includes(locale as string as ExpansionLocale);const cta=expanded?expansionPath(locale as string as ExpansionLocale,p.space?"space":"business"):p.space?stagingPath(locale as Parameters<typeof stagingPath>[0]):businessPath(locale as Parameters<typeof businessPath>[0]);
  const priority=priorityComparison(slug),labels=priorityUi[locale];
+ const marketSlug=marketGuideSlugForCompetitor(slug),market=marketSlug?marketGuide(locale,marketSlug):undefined;
  const faq=[[t.question,p.body+" "+fit],[t.question2,limit]];
  const schema={"@context":"https://schema.org","@graph":[{"@type":"WebPage",name:p.name+" "+t.vs,description:p.focus,url:canonical,inLanguage:locale,isPartOf:{"@type":"WebSite",name:"Crelavo",url:origin}},{"@type":"FAQPage","@id":canonical+"#faq",inLanguage:locale,mainEntity:faq.map(([name,text])=>({"@type":"Question",name,acceptedAnswer:{"@type":"Answer",text}}))}]};
  const peers=workflowPeers(slug);const related=(peers.length?peers:targetComparisonSlugs.filter(s=>s!==slug)).map(s=>({slug:s,page:getLocalComparison(locale,s)})).filter(x=>x.page?.space===p.space&&x.page?.approved===true).slice(0,5);
@@ -36,6 +39,8 @@ export function LocalCategoryComparison({locale,slug}:{locale:ComparisonLocale;s
  <h2>{t.comparison}</h2><div style={{overflowX:"auto"}}><table className="admin-table"><thead><tr><th>{p.name}</th><th>Crelavo</th></tr></thead><tbody><tr><td>{p.focus}</td><td>{fit}</td></tr>{priority&&<tr><td><strong>{labels[1]}</strong><p>{priority.price?priority.plan+" · "+priority.price+" "+labels[2]:labels[3]}</p><a href={priority.source} rel="noopener noreferrer">{t.official}</a></td><td><strong>{labels[1]}</strong><p>{workflow?workflow.cost:p.space?labels[4]+" "+labels[2]+" · "+labels[5]:"Business Starter · $99 "+labels[2]}</p></td></tr>}</tbody></table></div><p>{limit}</p>{priority&&<div style={{display:"flex",gap:12,flexWrap:"wrap"}}><a className="btn secondary" href="/free-tools">{labels[6]}</a>{!workflow&&<a className="btn secondary" href={cta} hrefLang={locale}>{p.space?t.spaceCta:labels[7]}</a>}</div>}
  {p.source&&<p><a href={p.source} rel="noopener noreferrer">{p.name} — {t.official}</a></p>}<p><a href={comparisonPath("en",slug)} hrefLang="en">{t.english}</a></p></article>
  <section className="card" style={{padding:24,marginTop:18}}><h2>{t.faq}</h2>{faq.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
+ {market&&<section className="card" style={{padding:24,marginTop:18}}><h2><a href={guidePath(locale,market.slug)}>{market.title}</a></h2><p>{market.body}</p></section>}
  {related.length>0&&<section className="card" style={{padding:24,marginTop:18}}><h2>{workflowRelatedLabel(locale)}</h2><ul>{related.map(x=><li key={x.slug}><a href={comparisonPath(locale,x.slug)}>{x.page!.name} {t.vs}</a></li>)}</ul></section>}
  </main></>;
 }
+

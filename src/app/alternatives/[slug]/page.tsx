@@ -1,4 +1,5 @@
-import {getDecisionGuide} from "@/lib/decision-guides";
+import {marketGuideSlugForCompetitor,marketGuide} from "@/lib/market-comparison-guides";
+import {getDecisionGuide,guideSlugs} from "@/lib/decision-guides";
 import {DecisionGuide,decisionGuideMetadata} from "@/components/DecisionGuide";
 import {workflowCopy,workflowPeers} from "@/lib/comparison-workflows";
 import {workflowDestination} from "@/lib/comparison-workflow-routes";
@@ -68,7 +69,7 @@ function AlternativeStructuredData({ page }: { page: NonNullable<ReturnType<type
 }
 
 export function generateStaticParams() {
-  return [...new Set([...alternativePages.map(page => page.slug), ...productionSeoPages.filter(page => page.section === "alternatives").map(page => page.slug)])].map(slug => ({ slug }));
+  return [...new Set([...guideSlugs,...alternativePages.map(page => page.slug), ...productionSeoPages.filter(page => page.section === "alternatives").map(page => page.slug)])].map(slug => ({ slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -119,6 +120,7 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
   const isSpace = page.category === "AI space design";
   const isBusiness = page.category === "Business creative services";
   const priority = priorityComparison(page.slug);
+  const marketSlug=marketGuideSlugForCompetitor(page.slug),market=marketSlug?marketGuide("en",marketSlug):undefined;
   const officialSource = priority?.source ?? categoryComparisonSources[page.slug];
   if (page.slug === "best-ai-product-video-generators") return <ProductGeneratorsListicle page={page} navLinks={siteContent.navLinks} />;
 
@@ -268,6 +270,7 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
           </div>
         </section>
 
+        {market&&<section className="card admin-wide-card" style={{marginTop:18}}><h2><Link href={"/alternatives/"+market.slug}>{market.title}</Link></h2><p>{market.body}</p></section>}
         {related.length ? (
           <section className="card admin-wide-card" style={{ marginTop: 18 }}>
             <span className="badge">Related alternatives</span>
@@ -286,3 +289,4 @@ export default async function AlternativeDetailPage({ params }: { params: Promis
     </>
   );
 }
+
