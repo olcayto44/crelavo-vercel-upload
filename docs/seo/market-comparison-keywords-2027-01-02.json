@@ -1731,33 +1731,168 @@
       "language": "zh",
       "business": [
         {
+          "keyword": "产品 摄影",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai 产品 图",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "产品 宣传 视频",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai 广告 视频",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai 虚拟 网 红",
+          "monthly_searches": 10
+        },
+        {
           "keyword": "ugc 广告",
           "monthly_searches": 10
         }
       ],
-      "space": []
+      "space": [
+        {
+          "keyword": "ai 室内 设计",
+          "monthly_searches": 20
+        },
+        {
+          "keyword": "ai 房屋 设计",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "店铺 设计",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "餐厅 室内 设计",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "花园 设计",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "办公室 设计",
+          "monthly_searches": 10
+        }
+      ]
     },
     {
       "country": "HK",
       "language": "zh",
       "business": [
         {
+          "keyword": "产品 摄影",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "ai 产品 图",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "产品 宣传 视频",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai 广告 视频",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai 虚拟 网 红",
+          "monthly_searches": 10
+        },
+        {
           "keyword": "ugc 广告",
           "monthly_searches": 10
         }
       ],
-      "space": []
+      "space": [
+        {
+          "keyword": "办公室 设计",
+          "monthly_searches": 320
+        },
+        {
+          "keyword": "店铺 设计",
+          "monthly_searches": 50
+        },
+        {
+          "keyword": "ai 室内 设计",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "ai 房屋 设计",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "餐厅 室内 设计",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "花园 设计",
+          "monthly_searches": 10
+        }
+      ]
     },
     {
       "country": "CN",
       "language": "zh",
       "business": [
         {
+          "keyword": "产品 摄影",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai 产品 图",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "产品 宣传 视频",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai 广告 视频",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "ai 虚拟 网 红",
+          "monthly_searches": 10
+        },
+        {
           "keyword": "ugc 广告",
           "monthly_searches": 10
         }
       ],
-      "space": []
+      "space": [
+        {
+          "keyword": "ai 室内 设计",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "办公室 设计",
+          "monthly_searches": 30
+        },
+        {
+          "keyword": "ai 房屋 设计",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "店铺 设计",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "餐厅 室内 设计",
+          "monthly_searches": 10
+        },
+        {
+          "keyword": "花园 设计",
+          "monthly_searches": 10
+        }
+      ]
     },
     {
       "country": "MX",
