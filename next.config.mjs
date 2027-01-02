@@ -57,6 +57,16 @@ const nextConfig = {
         destination: "https://www.crelavo.com" + path,
         permanent: true
       })),
+      // Preserve locale and search intent for verified English-slug URL variants.
+      { source: "/tr/ai-video-generator", destination: "/tr/yapay-zeka-video-uretici", permanent: true },
+      { source: "/de/ai-video-generator", destination: "/de/ki-video-generator", permanent: true },
+      { source: "/fr/ai-video-generator", destination: "/fr/generateur-video-ia", permanent: true },
+      { source: "/es/ai-video-generator", destination: "/es/generador-de-videos-ia", permanent: true },
+      { source: "/pt/ai-video-generator", destination: "/pt/gerador-de-video-ia", permanent: true },
+      { source: "/it/ai-video-generator", destination: "/it/generatore-video-ia", permanent: true },
+      { source: "/el/ai-video-generator", destination: "/el/dimiourgia-vinteo-ai", permanent: true },
+      { source: "/ro/ai-video-generator", destination: "/ro/generator-video-ai", permanent: true },
+      { source: "/az/ai-video-generator", destination: "/az/suni-intellekt-video-generatoru", permanent: true },
       // Search Console legacy malformed links (2026-12-21). Preserve intent without reopening retired or checkout routes.
       { source: "/growth-intelligence&niche=:niche", destination: "/growth-intelligence?niche=:niche", permanent: true },
       { source: "/-Home", destination: "/", permanent: true },
