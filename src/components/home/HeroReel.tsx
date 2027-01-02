@@ -16,9 +16,13 @@ function HeroReelInner() {
 
     const media = window.matchMedia("(min-width: 768px)");
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const restricted = () => Boolean(connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType ?? ""));
+    let timer: number | undefined;
+    let ready = false;
     const play = () => { void video.play().catch(() => {}); };
     const pick = () => {
-      if (motion.matches) {
+      if (motion.matches || restricted()) {
         video.pause();
         if (video.hasAttribute("src")) {
           video.removeAttribute("src");
@@ -26,6 +30,7 @@ function HeroReelInner() {
         }
         return;
       }
+      if (!ready) return;
       const next = media.matches ? DESKTOP_SRC : MOBILE_SRC;
       if (video.getAttribute("src") !== next) {
         delete video.dataset.fallback;
@@ -37,10 +42,15 @@ function HeroReelInner() {
       video.playsInline = true;
       play();
     };
-    pick();
+    // Give the poster and foreground initial paint priority over decorative video.
+    const schedule = () => { timer = window.setTimeout(() => { ready = true; pick(); }, 1200); };
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
     media.addEventListener("change", pick);
     motion.addEventListener("change", pick);
     return () => {
+      window.removeEventListener("load", schedule);
+      if (timer !== undefined) window.clearTimeout(timer);
       media.removeEventListener("change", pick);
       motion.removeEventListener("change", pick);
       video.pause();
